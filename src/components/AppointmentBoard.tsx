@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
 import { AppointmentCard } from '@/components/AppointmentCard'
 import { AppointmentModal } from '@/components/AppointmentModal'
+import { ReminderModal } from '@/components/ReminderModal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -19,6 +20,7 @@ import {
   Send,
   Sparkle,
   Radio,
+  Bell,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
@@ -75,7 +77,10 @@ export const AppointmentBoard: React.FC = () => {
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState<boolean>(false)
   const [selectedUrgencyForNew, setSelectedUrgencyForNew] =
+    useState<AppointmentUrgency>('Pouco Urgente')
+  const [selectedUrgencyForReminder, setSelectedUrgencyForReminder] =
     useState<AppointmentUrgency>('Pouco Urgente')
   const [appointmentToEdit, setAppointmentToEdit] = useState<AppointmentRecord | null>(null)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
@@ -217,11 +222,16 @@ export const AppointmentBoard: React.FC = () => {
     setIsModalOpen(true)
   }
 
+  const openNewReminderModal = (urgency: AppointmentUrgency = 'Pouco Urgente') => {
+    setSelectedUrgencyForReminder(urgency)
+    setIsReminderModalOpen(true)
+  }
+
   const handleEditAppointment = (appointment: AppointmentRecord) => {
     setAppointmentToEdit(appointment)
     setSelectedUrgencyForNew(appointment.urgency)
-    setModalInitialDescription('')
-    setModalInitialTitle('')
+    setModalInitialDescription(appointment.description || '')
+    setModalInitialTitle(appointment.title || '')
     setIsModalOpen(true)
   }
 
@@ -389,9 +399,19 @@ export const AppointmentBoard: React.FC = () => {
             </div>
           )}
 
+          {/* Novo Lembrete Button (Fast, minimal capture) */}
+          <Button
+            onClick={() => openNewReminderModal('Pouco Urgente')}
+            className="bg-amber-600 hover:bg-amber-700 text-white shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
+          >
+            <Bell className="w-4 h-4" />
+            Novo Lembrete
+          </Button>
+
+          {/* Novo Compromisso Button (Full schedule form) */}
           <Button
             onClick={() => openNewAppointmentModal('Pouco Urgente')}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm gap-2 font-semibold text-sm transition-all hover:shadow"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
           >
             <Plus className="w-4 h-4" />
             Novo Compromisso
@@ -421,15 +441,26 @@ export const AppointmentBoard: React.FC = () => {
                       {colAppointments.length}
                     </span>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => openNewAppointmentModal(col.urgency)}
-                    className="h-7 w-7 text-slate-600 hover:text-slate-900 hover:bg-white/80 rounded-lg"
-                    title={`Adicionar em ${col.label}`}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openNewReminderModal(col.urgency)}
+                      className="h-7 w-7 text-amber-700 hover:text-amber-900 hover:bg-amber-100/70 rounded-lg"
+                      title={`Novo Lembrete em ${col.label}`}
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openNewAppointmentModal(col.urgency)}
+                      className="h-7 w-7 text-slate-600 hover:text-slate-900 hover:bg-white/80 rounded-lg"
+                      title={`Novo Compromisso em ${col.label}`}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1 opacity-90 leading-tight">
                   {col.description}
@@ -454,12 +485,17 @@ export const AppointmentBoard: React.FC = () => {
                   ))
                 ) : (
                   <div
-                    onClick={() => openNewAppointmentModal(col.urgency)}
-                    className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-xl text-center text-slate-400 hover:border-indigo-300 hover:text-indigo-600 hover:bg-white/40 cursor-pointer transition-all"
+                    onClick={() => openNewReminderModal(col.urgency)}
+                    className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-xl text-center text-slate-400 hover:border-amber-300 hover:text-amber-700 hover:bg-white/40 cursor-pointer transition-all"
                   >
-                    <Plus className="w-6 h-6 mb-1 opacity-50" />
-                    <p className="text-xs font-medium">Nenhum compromisso</p>
-                    <span className="text-[11px] text-slate-400">Clique para agendar</span>
+                    <div className="flex items-center gap-1.5 mb-1 opacity-60">
+                      <Bell className="w-4 h-4 text-amber-600" />
+                      <Plus className="w-4 h-4 text-indigo-600" />
+                    </div>
+                    <p className="text-xs font-medium">Nenhum compromisso ou lembrete</p>
+                    <span className="text-[11px] text-slate-400">
+                      Clique para criar um lembrete
+                    </span>
                   </div>
                 )}
               </div>
@@ -482,6 +518,14 @@ export const AppointmentBoard: React.FC = () => {
         appointmentToEdit={appointmentToEdit}
         initialDescription={modalInitialDescription}
         initialTitle={modalInitialTitle}
+      />
+
+      {/* Quick Reminder Modal */}
+      <ReminderModal
+        isOpen={isReminderModalOpen}
+        onClose={() => setIsReminderModalOpen(false)}
+        onSuccess={fetchAppointments}
+        initialUrgency={selectedUrgencyForReminder}
       />
     </div>
   )

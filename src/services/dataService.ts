@@ -37,26 +37,26 @@ export const appointmentService = {
   async getAll(): Promise<AppointmentRecord[]> {
     const records = await pb.collection('appointments').getFullList<AppointmentRecord>({
       sort: 'date,time',
-      expand: 'assignee',
+      expand: 'assignee,created_by',
     })
     return records
   },
 
   async getById(id: string): Promise<AppointmentRecord> {
     return await pb.collection('appointments').getOne<AppointmentRecord>(id, {
-      expand: 'assignee',
+      expand: 'assignee,created_by',
     })
   },
 
   async create(data: Partial<AppointmentRecord>): Promise<AppointmentRecord> {
     return await pb.collection('appointments').create<AppointmentRecord>(data, {
-      expand: 'assignee',
+      expand: 'assignee,created_by',
     })
   },
 
   async update(id: string, data: Partial<AppointmentRecord>): Promise<AppointmentRecord> {
     return await pb.collection('appointments').update<AppointmentRecord>(id, data, {
-      expand: 'assignee',
+      expand: 'assignee,created_by',
     })
   },
 

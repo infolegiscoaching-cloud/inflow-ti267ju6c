@@ -198,6 +198,8 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           title: title.trim(),
           description: description.trim(),
           assignee: assigneeId || undefined,
+          created_by: currentUser?.id || undefined,
+          item_type: 'compromisso',
           date: dateIso,
           time: time || '09:00',
           urgency,

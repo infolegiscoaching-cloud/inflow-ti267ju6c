@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-30T19:14:16.832Z",
+  "generatedAt": "2026-08-30T21:34:07.771Z",
   "collections": [
     {
       "name": "users",
@@ -201,6 +201,20 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "item_type",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["compromisso", "lembrete"]
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
         }
       ],
       "indexes": [

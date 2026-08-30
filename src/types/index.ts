@@ -37,6 +37,8 @@ export interface TaskRecord {
 
 export type AppointmentUrgency = 'Pouco Urgente' | 'Urgente' | 'Extremamente Urgente'
 
+export type AppointmentItemType = 'compromisso' | 'lembrete'
+
 export interface AppointmentRecord {
   id: string
   collectionId: string
@@ -46,8 +48,11 @@ export interface AppointmentRecord {
   title: string
   description?: string
   assignee?: string
+  item_type?: AppointmentItemType
+  created_by?: string
   expand?: {
     assignee?: UserRecord
+    created_by?: UserRecord
   }
   date: string
   time: string
