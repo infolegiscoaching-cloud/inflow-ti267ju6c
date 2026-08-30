@@ -1,0 +1,234 @@
+import React, { useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
+import {
+  KanbanSquare,
+  CalendarDays,
+  Shield,
+  Layers,
+  Building2,
+  Users,
+  Sparkles,
+  ChevronRight,
+  Info,
+} from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
+import { ProfileSimulator } from '@/components/ProfileSimulator'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+
+interface LayoutProps {
+  children: React.ReactNode
+  activeTab: 'tasks' | 'agenda'
+  setActiveTab: (tab: 'tasks' | 'agenda') => void
+}
+
+export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
+  const { currentUser, activePersona } = useAuth()
+  const [showVisibilityExplainer, setShowVisibilityExplainer] = useState<boolean>(true)
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-slate-900 font-sans">
+      {/* Dark Sidebar (Desktop & Tablet) */}
+      <aside className="hidden md:flex flex-col w-64 lg:w-72 bg-slate-950 text-slate-100 border-r border-slate-800 shrink-0 sticky top-0 h-screen z-20">
+        {/* Brand Header */}
+        <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-800/80">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+            <Layers className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-lg font-black tracking-tight text-white">Elo Gestão</span>
+              <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+                PRO
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400">Sistema Interno de Equipe</p>
+          </div>
+        </div>
+
+        {/* Navigation Modules */}
+        <div className="flex-1 px-4 py-6 space-y-6 overflow-y-auto">
+          <div className="space-y-1">
+            <span className="px-3 text-[10px] font-bold text-slate-400 tracking-wider uppercase">
+              Módulos do Sistema
+            </span>
+
+            {/* Módulo 1: Quadro de Tarefas */}
+            <button
+              onClick={() => setActiveTab('tasks')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                activeTab === 'tasks'
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              }`}
+            >
+              <KanbanSquare
+                className={`w-4 h-4 ${activeTab === 'tasks' ? 'text-white' : 'text-indigo-400'}`}
+              />
+              <div className="flex-1">
+                <span className="block leading-tight font-semibold">Quadro de Tarefas</span>
+                <span
+                  className={`text-[11px] ${activeTab === 'tasks' ? 'text-indigo-100' : 'text-slate-400'}`}
+                >
+                  Kanban A Fazer / Em And. / Conc.
+                </span>
+              </div>
+              {activeTab === 'tasks' && <ChevronRight className="w-4 h-4 text-white" />}
+            </button>
+
+            {/* Módulo 2: Agenda de Compromissos */}
+            <button
+              onClick={() => setActiveTab('agenda')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                activeTab === 'agenda'
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              }`}
+            >
+              <CalendarDays
+                className={`w-4 h-4 ${activeTab === 'agenda' ? 'text-white' : 'text-sky-400'}`}
+              />
+              <div className="flex-1">
+                <span className="block leading-tight font-semibold">Agenda de Compromissos</span>
+                <span
+                  className={`text-[11px] ${activeTab === 'agenda' ? 'text-indigo-100' : 'text-slate-400'}`}
+                >
+                  Classificação por Urgência
+                </span>
+              </div>
+              {activeTab === 'agenda' && <ChevronRight className="w-4 h-4 text-white" />}
+            </button>
+          </div>
+
+          {/* Sector & Permissions Information Box */}
+          <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs space-y-2">
+            <div className="flex items-center justify-between text-slate-300 font-semibold">
+              <span className="flex items-center gap-1.5 text-indigo-400">
+                <Shield className="w-3.5 h-3.5" />
+                Regras de Setor
+              </span>
+              <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                {activePersona.role}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {activePersona.role === 'gestor'
+                ? 'Como Gestor, você visualiza os espaços de Marketing, TI e Gestão Geral.'
+                : `Como colaborador do setor ${activePersona.sector}, você visualiza seu próprio espaço e de colegas do mesmo setor.`}
+            </p>
+          </div>
+        </div>
+
+        {/* User Profile Footer */}
+        <div className="p-4 border-t border-slate-800/80 bg-slate-950/90">
+          <div className="flex items-center gap-3">
+            <Avatar className="w-9 h-9 ring-2 ring-indigo-500/30">
+              <AvatarImage src={getAvatarUrl(activePersona.name, activePersona.name)} />
+              <AvatarFallback className="text-xs bg-indigo-900 text-indigo-200 font-bold">
+                {getInitials(activePersona.name)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h5 className="text-xs font-bold text-white truncate">{activePersona.name}</h5>
+                <Badge
+                  variant="outline"
+                  className={`text-[9px] px-1.5 py-0 h-4 rounded uppercase font-semibold ${
+                    activePersona.role === 'gestor'
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                      : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
+                  }`}
+                >
+                  {activePersona.role}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+                <Building2 className="w-3 h-3 text-slate-500" />
+                <span className="truncate">Setor: {activePersona.sector}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+        {/* Global Header with Profile Simulator */}
+        <header className="sticky top-0 z-10 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+          <div className="px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            {/* Left title info */}
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+              <div className="md:hidden flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <span className="font-bold text-white text-base">Elo Gestão</span>
+              </div>
+              <div className="hidden md:block">
+                <span className="text-xs text-indigo-300 font-semibold tracking-wider uppercase block">
+                  {activeTab === 'tasks' ? 'Módulo 1' : 'Módulo 2'}
+                </span>
+                <h1 className="text-lg font-bold text-white">
+                  {activeTab === 'tasks'
+                    ? 'Quadro de Tarefas (Kanban)'
+                    : 'Agenda de Compromissos (Urgência)'}
+                </h1>
+              </div>
+            </div>
+
+            {/* Profile Simulator Dropdown */}
+            <div className="w-full sm:w-auto flex justify-end">
+              <ProfileSimulator />
+            </div>
+          </div>
+
+          {/* Persona Visibility Banner */}
+          <div className="bg-indigo-950/80 border-t border-indigo-900/60 px-4 sm:px-6 lg:px-8 py-2 text-xs text-indigo-200 flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 font-medium">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span>
+                <strong>Perfil Conectado:</strong> {activePersona.label}
+              </span>
+              <span className="hidden sm:inline text-indigo-400">|</span>
+              <span className="text-slate-300 text-[11px]">
+                {activePersona.visibilityDescription}
+              </span>
+            </div>
+            <div className="text-[11px] text-indigo-300 font-semibold">
+              Setor Ativo: <span className="text-white underline">{activePersona.sector}</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Content View with smooth fade animation */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full animate-fade-in">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-950 border-t border-slate-800 px-4 py-2 flex items-center justify-around z-30 shadow-2xl">
+        <button
+          onClick={() => setActiveTab('tasks')}
+          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
+            activeTab === 'tasks' ? 'text-indigo-400 font-bold' : 'text-slate-400'
+          }`}
+        >
+          <KanbanSquare className="w-5 h-5" />
+          <span>Tarefas</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('agenda')}
+          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
+            activeTab === 'agenda' ? 'text-sky-400 font-bold' : 'text-slate-400'
+          }`}
+        >
+          <CalendarDays className="w-5 h-5" />
+          <span>Agenda</span>
+        </button>
+      </nav>
+    </div>
+  )
+}

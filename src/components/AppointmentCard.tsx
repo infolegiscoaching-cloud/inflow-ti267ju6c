@@ -1,0 +1,114 @@
+import React from 'react'
+import { Card, CardContent } from '@/components/ui/card'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Calendar, Clock, AlertTriangle, User as UserIcon, Flag } from 'lucide-react'
+import type { AppointmentRecord, UserRecord } from '@/types'
+import {
+  formatAppointmentDate,
+  getAvatarUrl,
+  getInitials,
+  getSectorColor,
+  getUrgencyStyle,
+} from '@/lib/formatters'
+
+interface AppointmentCardProps {
+  appointment: AppointmentRecord
+  allUsers: UserRecord[]
+  onClick?: () => void
+}
+
+export const AppointmentCard: React.FC<AppointmentCardProps> = ({
+  appointment,
+  allUsers,
+  onClick,
+}) => {
+  const assigneeUser =
+    appointment.expand?.assignee || allUsers.find((u) => u.id === appointment.assignee)
+  const dateInfo = formatAppointmentDate(appointment.date, appointment.time)
+  const urgencyStyle = getUrgencyStyle(appointment.urgency)
+
+  return (
+    <div
+      onClick={onClick}
+      className={`relative rounded-xl p-4 border bg-white shadow-sm hover:shadow-md transition-all duration-200 border-l-4 ${urgencyStyle.border} ${urgencyStyle.accentBar}`}
+    >
+      {/* Top Header: Urgency tag + Sector */}
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <Badge
+          variant="outline"
+          className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${urgencyStyle.badge}`}
+        >
+          {appointment.urgency === 'Extremamente Urgente' && (
+            <AlertTriangle className="w-3 h-3 mr-1 text-rose-600 inline" />
+          )}
+          {appointment.urgency}
+        </Badge>
+        <Badge
+          variant="outline"
+          className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getSectorColor(
+            appointment.sector,
+          )}`}
+        >
+          {appointment.sector}
+        </Badge>
+      </div>
+
+      {/* Appointment Title */}
+      <h4 className="text-sm font-semibold text-slate-900 leading-snug mb-1.5 line-clamp-2">
+        {appointment.title}
+      </h4>
+
+      {/* Description */}
+      {appointment.description && (
+        <p className="text-xs text-slate-500 line-clamp-2 mb-3 leading-relaxed">
+          {appointment.description}
+        </p>
+      )}
+
+      {/* Footer Info: Assignee, Date & Time */}
+      <div className="flex items-center justify-between pt-2.5 mt-1 border-t border-slate-100 text-xs">
+        {/* Assignee */}
+        <div className="flex items-center gap-2 min-w-0 pr-2">
+          {assigneeUser ? (
+            <>
+              <Avatar className="w-6 h-6 ring-1 ring-slate-200 shrink-0">
+                <AvatarImage
+                  src={getAvatarUrl(assigneeUser.name, assigneeUser.name)}
+                  alt={assigneeUser.name}
+                />
+                <AvatarFallback className="text-[10px] bg-slate-100 text-slate-700 font-bold">
+                  {getInitials(assigneeUser.name)}
+                </AvatarFallback>
+              </Avatar>
+              <span
+                className="text-xs text-slate-600 font-medium truncate max-w-[100px]"
+                title={assigneeUser.name}
+              >
+                {assigneeUser.name}
+              </span>
+            </>
+          ) : (
+            <div className="flex items-center gap-1 text-slate-400">
+              <UserIcon className="w-3.5 h-3.5" />
+              <span className="text-[11px]">Sem responsável</span>
+            </div>
+          )}
+        </div>
+
+        {/* Date & Time pill */}
+        <div className="flex items-center gap-2 text-slate-700 font-medium shrink-0 bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
+          <div className="flex items-center gap-1 text-[11px]">
+            <Calendar className="w-3 h-3 text-slate-400" />
+            <span>{dateInfo.dateText}</span>
+          </div>
+          <span className="text-slate-300">•</span>
+          <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-800">
+            <Clock className="w-3 h-3 text-indigo-500" />
+            <span>{dateInfo.timeText}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
