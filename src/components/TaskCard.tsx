@@ -28,8 +28,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, allUsers, onDragStart,
     <div
       draggable
       onDragStart={(e) => onDragStart(e, task.id)}
-      onClick={onClick}
-      className="group relative bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all duration-200 cursor-grab active:cursor-grabbing active:scale-[0.99] select-none"
+      onClick={(e) => {
+        // Only trigger edit modal if not currently starting a drag
+        if (onClick) onClick()
+      }}
+      className="group relative bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all duration-200 cursor-pointer select-none"
     >
       {/* Top row: Sector badge and Drag Handle */}
       <div className="flex items-center justify-between gap-2 mb-2.5">

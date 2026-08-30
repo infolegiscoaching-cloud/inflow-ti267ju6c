@@ -31,7 +31,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`relative rounded-xl p-4 border bg-white shadow-sm hover:shadow-md transition-all duration-200 border-l-4 ${urgencyStyle.border} ${urgencyStyle.accentBar}`}
+      className={`relative rounded-xl p-4 border bg-white shadow-sm hover:shadow-md transition-all duration-200 border-l-4 cursor-pointer hover:border-indigo-300 ${urgencyStyle.border} ${urgencyStyle.accentBar}`}
     >
       {/* Top Header: Urgency tag + Sector */}
       <div className="flex items-center justify-between gap-2 mb-2">

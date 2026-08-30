@@ -41,6 +41,7 @@ export const TaskBoard: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
   const [selectedColumnForNew, setSelectedColumnForNew] = useState<TaskStatus>('A Fazer')
+  const [taskToEdit, setTaskToEdit] = useState<TaskRecord | null>(null)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
@@ -137,7 +138,14 @@ export const TaskBoard: React.FC = () => {
   }
 
   const openNewTaskModal = (status: TaskStatus = 'A Fazer') => {
+    setTaskToEdit(null)
     setSelectedColumnForNew(status)
+    setIsModalOpen(true)
+  }
+
+  const handleEditTask = (task: TaskRecord) => {
+    setTaskToEdit(task)
+    setSelectedColumnForNew(task.status)
     setIsModalOpen(true)
   }
 
@@ -272,6 +280,7 @@ export const TaskBoard: React.FC = () => {
                       task={task}
                       allUsers={allUsers}
                       onDragStart={handleDragStart}
+                      onClick={() => handleEditTask(task)}
                     />
                   ))
                 ) : (
@@ -290,12 +299,16 @@ export const TaskBoard: React.FC = () => {
         })}
       </div>
 
-      {/* Task Creation Modal */}
+      {/* Task Creation & Edit Modal */}
       <TaskModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false)
+          setTaskToEdit(null)
+        }}
         onSuccess={fetchTasks}
         initialStatus={selectedColumnForNew}
+        taskToEdit={taskToEdit}
       />
     </div>
   )

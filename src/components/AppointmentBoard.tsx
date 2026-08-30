@@ -54,6 +54,7 @@ export const AppointmentBoard: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
   const [selectedUrgencyForNew, setSelectedUrgencyForNew] =
     useState<AppointmentUrgency>('Pouco Urgente')
+  const [appointmentToEdit, setAppointmentToEdit] = useState<AppointmentRecord | null>(null)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
 
   const fetchAppointments = useCallback(async () => {
@@ -95,7 +96,14 @@ export const AppointmentBoard: React.FC = () => {
   })
 
   const openNewAppointmentModal = (urgency: AppointmentUrgency = 'Pouco Urgente') => {
+    setAppointmentToEdit(null)
     setSelectedUrgencyForNew(urgency)
+    setIsModalOpen(true)
+  }
+
+  const handleEditAppointment = (appointment: AppointmentRecord) => {
+    setAppointmentToEdit(appointment)
+    setSelectedUrgencyForNew(appointment.urgency)
     setIsModalOpen(true)
   }
 
@@ -220,7 +228,12 @@ export const AppointmentBoard: React.FC = () => {
                   </div>
                 ) : colAppointments.length > 0 ? (
                   colAppointments.map((app) => (
-                    <AppointmentCard key={app.id} appointment={app} allUsers={allUsers} />
+                    <AppointmentCard
+                      key={app.id}
+                      appointment={app}
+                      allUsers={allUsers}
+                      onClick={() => handleEditAppointment(app)}
+                    />
                   ))
                 ) : (
                   <div
@@ -238,12 +251,16 @@ export const AppointmentBoard: React.FC = () => {
         })}
       </div>
 
-      {/* Appointment Creation Modal */}
+      {/* Appointment Creation & Edit Modal */}
       <AppointmentModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false)
+          setAppointmentToEdit(null)
+        }}
         onSuccess={fetchAppointments}
         initialUrgency={selectedUrgencyForNew}
+        appointmentToEdit={appointmentToEdit}
       />
     </div>
   )
