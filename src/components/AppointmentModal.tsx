@@ -22,7 +22,7 @@ import { useAuth } from '@/context/AuthContext'
 import { appointmentService } from '@/services/dataService'
 import { toast } from '@/hooks/use-toast'
 import type { AppointmentRecord, AppointmentUrgency } from '@/types'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Mic, MicOff, Volume2, AlertTriangle, Sparkles, Trash2 } from 'lucide-react'
 
 import {
   AlertDialog,
@@ -34,7 +34,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Trash2 } from 'lucide-react'
+import { useSpeechToText } from '@/hooks/use-speech-to-text'
 
 interface AppointmentModalProps {
   isOpen: boolean
@@ -42,6 +42,8 @@ interface AppointmentModalProps {
   onSuccess: () => void
   initialUrgency?: AppointmentUrgency
   appointmentToEdit?: AppointmentRecord | null
+  initialDescription?: string
+  initialTitle?: string
 }
 
 export const AppointmentModal: React.FC<AppointmentModalProps> = ({
@@ -50,6 +52,8 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   onSuccess,
   initialUrgency = 'Pouco Urgente',
   appointmentToEdit = null,
+  initialDescription = '',
+  initialTitle = '',
 }) => {
   const { currentUser, allUsers } = useAuth()
   const [loading, setLoading] = useState(false)
@@ -65,6 +69,39 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   const [time, setTime] = useState('09:00')
   const [urgency, setUrgency] = useState<AppointmentUrgency>(initialUrgency)
   const [sector, setSector] = useState<string>(currentUser?.sector || 'Marketing')
+
+  // Speech to text hook for description capture
+  const {
+    isListening,
+    isSupported,
+    startListening,
+    stopListening,
+    toggleListening,
+    error: speechError,
+    interimTranscript,
+  } = useSpeechToText({
+    lang: 'pt-BR',
+    continuous: true,
+    interimResults: true,
+    onResult: (text, isFinal) => {
+      if (isFinal) {
+        setDescription((prev) => {
+          if (!prev.trim()) {
+            return text
+          }
+          const separator = prev.endsWith('.') || prev.endsWith('\n') ? ' ' : '. '
+          return `${prev}${separator}${text}`
+        })
+      }
+    },
+    onError: (err) => {
+      toast({
+        title: 'Reconhecimento de Voz',
+        description: err,
+        variant: 'destructive',
+      })
+    },
+  })
 
   const eligibleAssignees = allUsers.filter((u) => {
     if (currentUser?.role === 'gestor') return true
@@ -97,8 +134,8 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           setDate(new Date().toISOString().substring(0, 10))
         }
       } else {
-        setTitle('')
-        setDescription('')
+        setTitle(initialTitle || '')
+        setDescription(initialDescription || '')
         setUrgency(initialUrgency)
         const defaultAssignee = currentUser?.id || (eligibleAssignees[0]?.id ?? '')
         setAssigneeId(defaultAssignee)
@@ -109,8 +146,12 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
         setDate(today)
         setTime('10:00')
       }
+    } else {
+      if (isListening) {
+        stopListening()
+      }
     }
-  }, [isOpen, initialUrgency, appointmentToEdit, currentUser])
+  }, [isOpen, initialUrgency, appointmentToEdit, currentUser, initialDescription, initialTitle])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -238,17 +279,95 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="app-desc" className="text-slate-700 font-medium">
-                Descrição ou Pauta
-              </Label>
-              <Textarea
-                id="app-desc"
-                placeholder="Descreva o objetivo do compromisso, link da sala ou pauta..."
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="border-slate-300 focus-visible:ring-indigo-500"
-              />
+              <div className="flex items-center justify-between">
+                <Label
+                  htmlFor="app-desc"
+                  className="text-slate-700 font-medium flex items-center gap-1.5"
+                >
+                  <span>Descrição ou Pauta</span>
+                </Label>
+
+                {/* Voice capture button & status */}
+                {isSupported ? (
+                  <div className="flex items-center gap-1.5">
+                    {isListening && (
+                      <span className="flex items-center gap-1.5 text-xs text-rose-600 font-medium animate-pulse bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                        <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />
+                        Ouvindo sua voz...
+                      </span>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={isListening ? 'destructive' : 'outline'}
+                      onClick={toggleListening}
+                      className={`h-7 px-2.5 text-xs gap-1.5 transition-all shadow-xs ${
+                        isListening
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
+                          : 'border-indigo-200 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800'
+                      }`}
+                      title={
+                        isListening
+                          ? 'Clique para parar a gravação por voz'
+                          : 'Clique para ditar a descrição por voz'
+                      }
+                    >
+                      {isListening ? (
+                        <>
+                          <MicOff className="w-3.5 h-3.5" />
+                          <span>Parar gravação</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>Gravar por Voz</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                ) : (
+                  <span
+                    className="flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded"
+                    title="Seu navegador não possui suporte à API de Reconhecimento de Fala (Web Speech API). Recomendamos o Google Chrome ou Microsoft Edge."
+                  >
+                    <AlertTriangle className="w-3 h-3" />
+                    Voz não suportada neste navegador
+                  </span>
+                )}
+              </div>
+
+              <div className="relative">
+                <Textarea
+                  id="app-desc"
+                  placeholder={
+                    isListening
+                      ? 'Fale agora no microfone... o texto será transcrito automaticamente aqui.'
+                      : 'Descreva o objetivo do compromisso, link da sala ou pauta (digite ou use o botão de voz)...'
+                  }
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className={`border-slate-300 focus-visible:ring-indigo-500 transition-colors ${
+                    isListening ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : ''
+                  }`}
+                />
+              </div>
+
+              {/* Realtime speech interim feedback banner */}
+              {isListening && interimTranscript && (
+                <div className="flex items-start gap-1.5 p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 animate-fade-in">
+                  <Volume2 className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5 animate-pulse" />
+                  <div className="flex-1">
+                    <span className="font-medium text-indigo-700">Detectando: </span>
+                    <span className="italic text-indigo-900">"{interimTranscript}"</span>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-[11px] text-slate-500">
+                Você pode ditar por voz e editar o texto livremente com o teclado a qualquer momento
+                antes de salvar.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

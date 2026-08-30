@@ -32,6 +32,9 @@
     "README.md"
   ],
   "deployment": {
-    "lastDevBuildRef": "bbadc86"
+    "lastDevBuildRef": "fe16e64",
+    "lastProdBuildRef": "fe16e64",
+    "publishedAt": "2026-08-30T18:20:41.017Z",
+    "lastPublishedRef": "fe16e64"
   }
 }

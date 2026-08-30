@@ -6,7 +6,30 @@ import { AppointmentCard } from '@/components/AppointmentCard'
 import { AppointmentModal } from '@/components/AppointmentModal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Plus, Flame, AlertCircle, Sparkles, Eye, Calendar, Clock } from 'lucide-react'
+import {
+  Plus,
+  Flame,
+  AlertCircle,
+  Sparkles,
+  Eye,
+  Calendar,
+  Clock,
+  Mic,
+  MicOff,
+  Send,
+  Sparkle,
+  Radio,
+} from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useSpeechToText } from '@/hooks/use-speech-to-text'
+import { toast } from '@/hooks/use-toast'
 import type { AppointmentRecord, AppointmentUrgency } from '@/types'
 
 const URGENCY_COLUMNS: {
@@ -57,6 +80,93 @@ export const AppointmentBoard: React.FC = () => {
   const [appointmentToEdit, setAppointmentToEdit] = useState<AppointmentRecord | null>(null)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
 
+  // Quick capture states
+  const [quickTitle, setQuickTitle] = useState('')
+  const [quickUrgency, setQuickUrgency] = useState<AppointmentUrgency>('Pouco Urgente')
+  const [quickDate, setQuickDate] = useState(() => new Date().toISOString().substring(0, 10))
+  const [quickTime, setQuickTime] = useState('10:00')
+  const [quickSaving, setQuickSaving] = useState(false)
+  const [modalInitialDescription, setModalInitialDescription] = useState('')
+  const [modalInitialTitle, setModalInitialTitle] = useState('')
+
+  // Quick speech to text
+  const {
+    isListening: isQuickListening,
+    isSupported: isSpeechSupported,
+    startListening: startQuickListening,
+    stopListening: stopQuickListening,
+    toggleListening: toggleQuickListening,
+    interimTranscript: quickInterimTranscript,
+  } = useSpeechToText({
+    lang: 'pt-BR',
+    continuous: true,
+    interimResults: true,
+    onResult: (text, isFinal) => {
+      if (isFinal) {
+        setQuickTitle((prev) => {
+          if (!prev.trim()) return text
+          return `${prev} ${text}`
+        })
+      }
+    },
+    onError: (err) => {
+      toast({
+        title: 'Reconhecimento de Voz',
+        description: err,
+        variant: 'destructive',
+      })
+    },
+  })
+
+  const handleQuickCreate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!quickTitle.trim()) {
+      toast({
+        title: 'Informe o compromisso',
+        description: 'Digite ou grave por voz o título ou descrição do compromisso.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (isQuickListening) {
+      stopQuickListening()
+    }
+
+    setQuickSaving(true)
+    try {
+      const dateIso =
+        new Date(quickDate + 'T12:00:00Z').toISOString().replace('T', ' ').substring(0, 19) + 'Z'
+
+      await appointmentService.create({
+        title: quickTitle.trim(),
+        description: '',
+        assignee: currentUser?.id || undefined,
+        date: dateIso,
+        time: quickTime || '10:00',
+        urgency: quickUrgency,
+        sector: currentUser?.sector || 'Marketing',
+      })
+
+      toast({
+        title: 'Compromisso criado!',
+        description: `"${quickTitle.trim()}" foi adicionado à coluna ${quickUrgency}.`,
+      })
+
+      setQuickTitle('')
+      fetchAppointments()
+    } catch (err: any) {
+      console.error('Error creating quick appointment:', err)
+      toast({
+        title: 'Erro ao criar compromisso',
+        description: err?.message || 'Falha ao salvar o compromisso rápido.',
+        variant: 'destructive',
+      })
+    } finally {
+      setQuickSaving(false)
+    }
+  }
+
   const fetchAppointments = useCallback(async () => {
     try {
       const records = await appointmentService.getAll()
@@ -95,20 +205,127 @@ export const AppointmentBoard: React.FC = () => {
     return true
   })
 
-  const openNewAppointmentModal = (urgency: AppointmentUrgency = 'Pouco Urgente') => {
+  const openNewAppointmentModal = (
+    urgency: AppointmentUrgency = 'Pouco Urgente',
+    initialDesc: string = '',
+    initialTit: string = '',
+  ) => {
     setAppointmentToEdit(null)
     setSelectedUrgencyForNew(urgency)
+    setModalInitialDescription(initialDesc)
+    setModalInitialTitle(initialTit)
     setIsModalOpen(true)
   }
 
   const handleEditAppointment = (appointment: AppointmentRecord) => {
     setAppointmentToEdit(appointment)
     setSelectedUrgencyForNew(appointment.urgency)
+    setModalInitialDescription('')
+    setModalInitialTitle('')
     setIsModalOpen(true)
   }
 
   return (
     <div className="space-y-6">
+      {/* Quick Capture Bar for Voice and Text */}
+      <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 rounded-2xl p-4 sm:p-5 text-white shadow-lg border border-indigo-700/50">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-indigo-500/30 text-indigo-300 border border-indigo-400/30">
+                <Mic className="w-4 h-4" />
+              </span>
+              <h3 className="font-bold text-base text-white flex items-center gap-2">
+                Captura Rápida de Compromissos
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  Voz & Texto
+                </span>
+              </h3>
+            </div>
+            <p className="text-xs text-indigo-200/90 leading-relaxed max-w-2xl">
+              Fale pelo microfone ou digite rapidamente para agendar diretamente na coluna de
+              urgência correspondente.
+            </p>
+          </div>
+
+          {/* Quick Voice / Text Input Form */}
+          <form
+            onSubmit={handleQuickCreate}
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto"
+          >
+            {/* Urgency Selector */}
+            <Select
+              value={quickUrgency}
+              onValueChange={(val) => setQuickUrgency(val as AppointmentUrgency)}
+            >
+              <SelectTrigger className="w-full sm:w-44 bg-indigo-950/80 border-indigo-600/60 text-white text-xs h-10">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Pouco Urgente">Pouco Urgente</SelectItem>
+                <SelectItem value="Urgente">Urgente</SelectItem>
+                <SelectItem value="Extremamente Urgente">Extremamente Urgente</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Input with Voice Button Attached */}
+            <div className="relative flex-1 sm:min-w-[280px]">
+              <Input
+                placeholder={
+                  isQuickListening
+                    ? 'Ouvindo sua fala em tempo real...'
+                    : 'Título ou pauta do compromisso...'
+                }
+                value={quickTitle}
+                onChange={(e) => setQuickTitle(e.target.value)}
+                className={`h-10 pr-10 bg-indigo-950/80 border-indigo-600/60 text-white placeholder:text-indigo-300/60 text-sm focus-visible:ring-indigo-400 ${
+                  isQuickListening
+                    ? 'border-rose-400 ring-2 ring-rose-400 bg-rose-950/40 animate-pulse'
+                    : ''
+                }`}
+              />
+              {isSpeechSupported ? (
+                <button
+                  type="button"
+                  onClick={toggleQuickListening}
+                  className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
+                    isQuickListening
+                      ? 'bg-rose-600 text-white animate-pulse shadow-md shadow-rose-600/50'
+                      : 'text-indigo-300 hover:text-white hover:bg-indigo-700/60'
+                  }`}
+                  title={isQuickListening ? 'Parar gravação' : 'Falar compromisso por voz'}
+                >
+                  {isQuickListening ? (
+                    <MicOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Mic className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              ) : null}
+            </div>
+
+            {/* Submit Quick Button */}
+            <Button
+              type="submit"
+              disabled={quickSaving || !quickTitle.trim()}
+              className="h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs gap-1.5 px-4 shadow-sm"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Agendar Rápido
+            </Button>
+          </form>
+        </div>
+
+        {/* Live speech feedback if recording */}
+        {isQuickListening && quickInterimTranscript && (
+          <div className="mt-3 p-2 bg-indigo-950/90 rounded-lg border border-rose-500/50 text-xs flex items-center gap-2 text-rose-200 animate-fade-in">
+            <Radio className="w-4 h-4 text-rose-400 animate-spin" />
+            <span className="font-semibold text-rose-300">Capturando: </span>
+            <span className="italic text-white">"{quickInterimTranscript}"</span>
+          </div>
+        )}
+      </div>
+
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="space-y-1">
@@ -257,10 +474,14 @@ export const AppointmentBoard: React.FC = () => {
         onClose={() => {
           setIsModalOpen(false)
           setAppointmentToEdit(null)
+          setModalInitialDescription('')
+          setModalInitialTitle('')
         }}
         onSuccess={fetchAppointments}
         initialUrgency={selectedUrgencyForNew}
         appointmentToEdit={appointmentToEdit}
+        initialDescription={modalInitialDescription}
+        initialTitle={modalInitialTitle}
       />
     </div>
   )
