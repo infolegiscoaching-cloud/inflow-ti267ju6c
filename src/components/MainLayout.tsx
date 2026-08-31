@@ -4,6 +4,7 @@ import {
   KanbanSquare,
   CalendarDays,
   CheckSquare2,
+  BarChart3,
   Shield,
   Layers,
   Building2,
@@ -18,10 +19,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
 
+export type ActiveTabType = 'tasks' | 'agenda' | 'checklists' | 'productivity'
+
 interface LayoutProps {
   children: React.ReactNode
-  activeTab: 'tasks' | 'agenda' | 'checklists'
-  setActiveTab: (tab: 'tasks' | 'agenda' | 'checklists') => void
+  activeTab: ActiveTabType
+  setActiveTab: (tab: ActiveTabType) => void
 }
 
 export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
@@ -39,12 +42,12 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-lg font-black tracking-tight text-white">Elo Gestão</span>
+              <span className="text-xl font-black tracking-tight text-white">Inflow</span>
               <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
                 PRO
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">Sistema Interno de Equipe</p>
+            <p className="text-[11px] text-slate-400">Sistema de Gestão & Produtividade</p>
           </div>
         </div>
 
@@ -123,6 +126,31 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </div>
               {activeTab === 'checklists' && <ChevronRight className="w-4 h-4 text-white" />}
             </button>
+
+            {/* Módulo 4: Dashboard de Produtividade */}
+            <button
+              onClick={() => setActiveTab('productivity')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                activeTab === 'productivity'
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              }`}
+            >
+              <BarChart3
+                className={`w-4 h-4 ${activeTab === 'productivity' ? 'text-white' : 'text-amber-400'}`}
+              />
+              <div className="flex-1">
+                <span className="block leading-tight font-semibold">
+                  Dashboard de Produtividade
+                </span>
+                <span
+                  className={`text-[11px] ${activeTab === 'productivity' ? 'text-indigo-100' : 'text-slate-400'}`}
+                >
+                  Métricas & Gráficos da Equipe
+                </span>
+              </div>
+              {activeTab === 'productivity' && <ChevronRight className="w-4 h-4 text-white" />}
+            </button>
           </div>
 
           {/* Sector & Permissions Information Box */}
@@ -187,22 +215,26 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
                   <Layers className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-white text-base">Elo Gestão</span>
+                <span className="font-bold text-white text-base">Inflow</span>
               </div>
               <div className="hidden md:block">
                 <span className="text-xs text-indigo-300 font-semibold tracking-wider uppercase block">
                   {activeTab === 'tasks'
-                    ? 'Módulo 1 • Produtividade'
+                    ? 'Módulo 1 • Quadro Operacional'
                     : activeTab === 'agenda'
                       ? 'Módulo 2 • Prazos & Compromissos'
-                      : 'Módulo 3 • Gestão Operacional'}
+                      : activeTab === 'checklists'
+                        ? 'Módulo 3 • Gestão Operacional'
+                        : 'Módulo 4 • Indicadores & Performance'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
                     ? 'Quadro de Tarefas (Kanban)'
                     : activeTab === 'agenda'
                       ? 'Agenda de Compromissos (Urgência)'
-                      : 'Checklists de Rotinas Mensais (Fiscal, Contábil, RH)'}
+                      : activeTab === 'checklists'
+                        ? 'Checklists de Rotinas Mensais (Fiscal, Contábil, RH)'
+                        : 'Dashboard de Produtividade da Equipe'}
                 </h1>
               </div>
             </div>
@@ -267,6 +299,16 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         >
           <CheckSquare2 className="w-5 h-5" />
           <span>Checklists</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('productivity')}
+          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
+            activeTab === 'productivity' ? 'text-amber-400 font-bold' : 'text-slate-400'
+          }`}
+        >
+          <BarChart3 className="w-5 h-5" />
+          <span>Dashboard</span>
         </button>
       </nav>
     </div>

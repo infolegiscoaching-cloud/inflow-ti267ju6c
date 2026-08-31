@@ -1,0 +1,1122 @@
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import {
+  TrendingUp,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  Flame,
+  Calendar,
+  Layers,
+  BarChart3,
+  PieChart as PieChartIcon,
+  Users,
+  ShieldCheck,
+  RefreshCw,
+  Sparkles,
+  CalendarDays,
+  ListTodo,
+  CheckSquare,
+  Activity,
+  ArrowUpRight,
+  Filter,
+} from 'lucide-react'
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts'
+import { useAuth } from '@/context/AuthContext'
+import { taskService, appointmentService, checklistService } from '@/services/dataService'
+import { useRealtime } from '@/hooks/use-realtime'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import type { TaskRecord, AppointmentRecord, ChecklistItemRecord, UserRecord } from '@/types'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+
+// Paleta de cores vibrante e consistente com o Inflow
+const COLLAB_COLORS = [
+  '#6366f1', // Indigo
+  '#0ea5e9', // Sky
+  '#10b981', // Emerald
+  '#f59e0b', // Amber
+  '#ec4899', // Pink
+  '#8b5cf6', // Violet
+  '#14b8a6', // Teal
+  '#f97316', // Orange
+  '#06b6d4', // Cyan
+  '#84cc16', // Lime
+]
+
+const URGENCY_CONFIG = {
+  'Pouco Urgente': {
+    color: '#0284c7', // Sky-600
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    icon: Sparkles,
+  },
+  Urgente: {
+    color: '#d97706', // Amber-600
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+    icon: Clock,
+  },
+  'Extremamente Urgente': {
+    color: '#e11d48', // Rose-600
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+    icon: Flame,
+  },
+}
+
+export const ProductivityDashboard: React.FC = () => {
+  const { currentUser, activePersona, allUsers, canViewSector } = useAuth()
+
+  const isGestor = currentUser?.role === 'gestor'
+
+  // Competência selecionada (ex: 2026-08 ou mês corrente)
+  const now = new Date()
+  const initialYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  const [selectedYearMonth, setSelectedYearMonth] = useState<string>(initialYearMonth)
+  const [sectorFilter, setSectorFilter] = useState<string>('all')
+
+  // Estado dos dados brutos
+  const [tasks, setTasks] = useState<TaskRecord[]>([])
+  const [appointments, setAppointments] = useState<AppointmentRecord[]>([])
+  const [checklistItems, setChecklistItems] = useState<ChecklistItemRecord[]>([])
+  const [loading, setLoading] = useState<boolean>(true)
+
+  // Gerador de meses para o filtro
+  const monthOptions = useMemo(() => {
+    const opts = []
+    const baseDate = new Date()
+    for (let i = -4; i <= 4; i++) {
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + i, 1)
+      const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      const label = format(d, 'MMMM yyyy', { locale: ptBR })
+      opts.push({
+        value,
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+      })
+    }
+    return opts
+  }, [])
+
+  const currentMonthLabel = useMemo(() => {
+    try {
+      const [year, month] = selectedYearMonth.split('-')
+      const d = new Date(parseInt(year, 10), parseInt(month, 10) - 1, 1)
+      const str = format(d, 'MMMM yyyy', { locale: ptBR })
+      return str.charAt(0).toUpperCase() + str.slice(1)
+    } catch {
+      return selectedYearMonth
+    }
+  }, [selectedYearMonth])
+
+  // Carregar dados reais do backend PocketBase
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [allTasks, allAppts, allCheckItems] = await Promise.all([
+        taskService.getAll(),
+        appointmentService.getAll(),
+        checklistService.getAllItemsByMonth(selectedYearMonth),
+      ])
+
+      setTasks(allTasks)
+      setAppointments(allAppts)
+      setChecklistItems(allCheckItems)
+    } catch (err) {
+      console.error('Erro ao carregar dados do Dashboard de Produtividade:', err)
+    } finally {
+      setLoading(false)
+    }
+  }, [selectedYearMonth])
+
+  useEffect(() => {
+    loadDashboardData()
+  }, [loadDashboardData, activePersona])
+
+  // Realtime updates
+  useRealtime<TaskRecord>('tasks', () => loadDashboardData())
+  useRealtime<AppointmentRecord>('appointments', () => loadDashboardData())
+  useRealtime<ChecklistItemRecord>('checklist_items', () => loadDashboardData())
+
+  // Lista de colaboradores visíveis de acordo com a regra de permissão
+  const visibleUsers = useMemo(() => {
+    return allUsers.filter((u) => {
+      // Filtrar apenas usuários colaboradores ou com tarefas associadas
+      if (isGestor) {
+        if (sectorFilter !== 'all' && u.sector !== sectorFilter) return false
+        return true
+      }
+      // Colaborador vê apenas membros do seu próprio setor
+      return u.sector === currentUser?.sector
+    })
+  }, [allUsers, isGestor, sectorFilter, currentUser])
+
+  // Tarefas filtradas pelas regras de visibilidade
+  const visibleTasks = useMemo(() => {
+    return tasks.filter((t) => {
+      if (!canViewSector(t.sector)) return false
+      if (isGestor && sectorFilter !== 'all' && t.sector !== sectorFilter) return false
+      return true
+    })
+  }, [tasks, canViewSector, isGestor, sectorFilter])
+
+  // Compromissos filtrados pelas regras de visibilidade
+  const visibleAppointments = useMemo(() => {
+    return appointments.filter((a) => {
+      if (!canViewSector(a.sector)) return false
+      if (isGestor && sectorFilter !== 'all' && a.sector !== sectorFilter) return false
+      return true
+    })
+  }, [appointments, canViewSector, isGestor, sectorFilter])
+
+  // Checklist items filtrados pelas regras de visibilidade
+  const visibleChecklistItems = useMemo(() => {
+    return checklistItems.filter((it) => {
+      if (!canViewSector(it.sector)) return false
+      if (isGestor && sectorFilter !== 'all' && it.sector !== sectorFilter) return false
+      return true
+    })
+  }, [checklistItems, canViewSector, isGestor, sectorFilter])
+
+  // ==========================================
+  // CÁLCULOS E INDICADORES DO MÊS
+  // ==========================================
+
+  // 1. Totalizadores de Tarefas (Quadro + Checklists)
+  const taskTotals = useMemo(() => {
+    const kanbanDone = visibleTasks.filter((t) => t.status === 'Concluído').length
+    const kanbanInProgress = visibleTasks.filter((t) => t.status === 'Em Andamento').length
+    const kanbanPending = visibleTasks.filter((t) => t.status === 'A Fazer').length
+
+    const checklistDone = visibleChecklistItems.filter((i) => i.completed).length
+    const checklistPending = visibleChecklistItems.filter((i) => !i.completed).length
+
+    const totalConcluidas = kanbanDone + checklistDone
+    const totalEmAndamento = kanbanInProgress
+    const totalPendentes = kanbanPending + checklistPending
+    const totalGeral = totalConcluidas + totalEmAndamento + totalPendentes
+
+    const taxaConclusao = totalGeral > 0 ? Math.round((totalConcluidas / totalGeral) * 100) : 0
+
+    return {
+      kanbanDone,
+      kanbanInProgress,
+      kanbanPending,
+      checklistDone,
+      checklistPending,
+      totalConcluidas,
+      totalEmAndamento,
+      totalPendentes,
+      totalGeral,
+      taxaConclusao,
+    }
+  }, [visibleTasks, visibleChecklistItems])
+
+  // 2. Gráfico 1: Pizza de Produtividade por Colaborador (Tarefas e Checklists Concluídos no mês)
+  const collaboratorPieData = useMemo(() => {
+    const countsMap = new Map<string, { user: UserRecord; count: number }>()
+
+    // Inicializar mapa com todos os usuários visíveis
+    visibleUsers.forEach((u) => {
+      countsMap.set(u.id, { user: u, count: 0 })
+    })
+
+    // Contabilizar tarefas Kanban concluídas atribuídas a cada colaborador
+    visibleTasks.forEach((t) => {
+      if (t.status === 'Concluído' && t.assignee && countsMap.has(t.assignee)) {
+        const entry = countsMap.get(t.assignee)!
+        entry.count += 1
+      }
+    })
+
+    // Contabilizar itens de checklist executados por cada colaborador
+    visibleChecklistItems.forEach((it) => {
+      if (it.completed && it.completed_by && countsMap.has(it.completed_by)) {
+        const entry = countsMap.get(it.completed_by)!
+        entry.count += 1
+      }
+    })
+
+    // Transformar em array de dados para a pizza
+    const data = Array.from(countsMap.values())
+      .filter((item) => item.count > 0 || visibleUsers.length <= 5) // manter se houver poucos ou se tiver dados
+      .map((item, index) => ({
+        id: item.user.id,
+        name: item.user.name,
+        sector: item.user.sector,
+        role: item.user.role,
+        value: item.count,
+        color: COLLAB_COLORS[index % COLLAB_COLORS.length],
+      }))
+      .sort((a, b) => b.value - a.value)
+
+    return data
+  }, [visibleUsers, visibleTasks, visibleChecklistItems])
+
+  // 3. Gráfico 2: Barras comparando Concluídas, Em Andamento e Atrasadas por Colaborador
+  const collaboratorBarData = useMemo(() => {
+    const today = new Date().toISOString().substring(0, 10)
+
+    return visibleUsers.map((user) => {
+      // Tarefas Kanban atribuídas ao colaborador
+      const userKanbanTasks = visibleTasks.filter((t) => t.assignee === user.id)
+
+      // Itens de checklist executados pelo colaborador (somam como concluídas)
+      const userChecklistDone = visibleChecklistItems.filter(
+        (it) => it.completed && it.completed_by === user.id,
+      ).length
+
+      // Concluídas
+      const concluidas =
+        userKanbanTasks.filter((t) => t.status === 'Concluído').length + userChecklistDone
+
+      // Em Andamento
+      const emAndamento = userKanbanTasks.filter((t) => t.status === 'Em Andamento').length
+
+      // Atrasadas: tarefas não concluídas com deadline anterior a hoje
+      const atrasadas = userKanbanTasks.filter((t) => {
+        if (t.status === 'Concluído') return false
+        if (!t.deadline) return false
+        const deadlineDate = t.deadline.substring(0, 10)
+        return deadlineDate < today
+      }).length
+
+      // Pendentes sem atraso (A Fazer no prazo)
+      const aFazer = userKanbanTasks.filter(
+        (t) => t.status === 'A Fazer' && (!t.deadline || t.deadline.substring(0, 10) >= today),
+      ).length
+
+      return {
+        id: user.id,
+        name: user.name.split(' ')[0] + ' ' + (user.name.split(' ')[1]?.[0] || '') + '.',
+        fullName: user.name,
+        sector: user.sector,
+        concluidas,
+        emAndamento,
+        atrasadas,
+        aFazer,
+        total: concluidas + emAndamento + atrasadas + aFazer,
+      }
+    })
+  }, [visibleUsers, visibleTasks, visibleChecklistItems])
+
+  // 4. Gráfico 3: Pizza / Rosca de Compromissos da Agenda por Nível de Urgência
+  const appointmentsUrgencyData = useMemo(() => {
+    const countExtremamente = visibleAppointments.filter(
+      (a) => a.urgency === 'Extremamente Urgente',
+    ).length
+    const countUrgente = visibleAppointments.filter((a) => a.urgency === 'Urgente').length
+    const countPouco = visibleAppointments.filter((a) => a.urgency === 'Pouco Urgente').length
+
+    const total = countExtremamente + countUrgente + countPouco
+
+    return [
+      {
+        name: 'Extremamente Urgente',
+        value: countExtremamente,
+        color: '#e11d48', // Rose
+        percentage: total > 0 ? Math.round((countExtremamente / total) * 100) : 0,
+      },
+      {
+        name: 'Urgente',
+        value: countUrgente,
+        color: '#d97706', // Amber
+        percentage: total > 0 ? Math.round((countUrgente / total) * 100) : 0,
+      },
+      {
+        name: 'Pouco Urgente',
+        value: countPouco,
+        color: '#0284c7', // Sky
+        percentage: total > 0 ? Math.round((countPouco / total) * 100) : 0,
+      },
+    ]
+  }, [visibleAppointments])
+
+  const totalAppointmentsCount = visibleAppointments.length
+
+  return (
+    <div className="space-y-6">
+      {/* Top Header Banner */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Módulo 4 • Analytics & Desempenho
+              </span>
+              <Badge
+                variant="outline"
+                className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-semibold gap-1"
+              >
+                <Activity className="w-3.5 h-3.5" />
+                Tempo Real
+              </Badge>
+            </div>
+            <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+              <BarChart3 className="w-7 h-7 text-indigo-600" />
+              Dashboard de Produtividade
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Métricas consolidadas de tarefas concluídas, compromissos por urgência e taxa de
+              entrega da equipe em <strong>{currentMonthLabel}</strong>.
+            </p>
+          </div>
+
+          {/* Filters: Month and Sector */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Month selector */}
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+              <CalendarDays className="w-4 h-4 text-indigo-600 shrink-0" />
+              <Select value={selectedYearMonth} onValueChange={setSelectedYearMonth}>
+                <SelectTrigger className="w-[160px] h-8 bg-transparent border-none text-xs font-bold text-slate-800 focus:ring-0 shadow-none">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-white border-slate-200">
+                  {monthOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Sector filter for Gestor */}
+            {isGestor && (
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                <Filter className="w-4 h-4 text-indigo-600 shrink-0" />
+                <Select value={sectorFilter} onValueChange={setSectorFilter}>
+                  <SelectTrigger className="w-[145px] h-8 bg-transparent border-none text-xs font-bold text-slate-800 focus:ring-0 shadow-none">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border-slate-200">
+                    <SelectItem value="all">Todos Setores</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
+                    <SelectItem value="TI">TI</SelectItem>
+                    <SelectItem value="Fiscal">Fiscal</SelectItem>
+                    <SelectItem value="Contábil">Contábil</SelectItem>
+                    <SelectItem value="RH">RH</SelectItem>
+                    <SelectItem value="Gestão">Gestão</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Refresh Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadDashboardData}
+              disabled={loading}
+              className="h-10 px-3 border-slate-200 text-slate-700 hover:bg-slate-100"
+              title="Atualizar dados"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* ============================================================== */}
+      {/* 4 & 5. CARDS DE INDICADORES PRINCIPAIS (KPIs)                  */}
+      {/* ============================================================== */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Taxa de Conclusão Geral da Equipe no Mês */}
+        <Card className="border-slate-200 bg-white shadow-xs overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-indigo-500/10 to-transparent rounded-bl-full pointer-events-none" />
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Taxa de Conclusão Geral
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-xs">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-black text-slate-900 tracking-tight">
+                  {taskTotals.taxaConclusao}%
+                </span>
+                <span className="text-xs text-slate-500 font-medium">da equipe no mês</span>
+              </div>
+              <Progress value={taskTotals.taxaConclusao} className="h-2 bg-slate-100" />
+              <p className="text-[11px] text-slate-400">
+                {taskTotals.totalConcluidas} de {taskTotals.totalGeral} tarefas finalizadas
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card 2: Total de Tarefas Concluídas */}
+        <Card className="border-slate-200 bg-white shadow-xs">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                Tarefas Concluídas
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-xs">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-3xl font-black text-emerald-700 tracking-tight">
+                {taskTotals.totalConcluidas}
+              </div>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                <span className="font-semibold text-slate-700">{taskTotals.kanbanDone}</span> do
+                Kanban •{' '}
+                <span className="font-semibold text-slate-700">{taskTotals.checklistDone}</span> de
+                Checklists
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card 3: Total de Tarefas em Andamento */}
+        <Card className="border-slate-200 bg-white shadow-xs">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                Em Andamento
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-xs">
+                <Clock className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-3xl font-black text-indigo-700 tracking-tight">
+                {taskTotals.totalEmAndamento}
+              </div>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                <span>Demandas em execução no quadro</span>
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card 4: Total de Tarefas Pendentes */}
+        <Card className="border-slate-200 bg-white shadow-xs">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
+                Tarefas Pendentes
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-xs">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-3xl font-black text-amber-700 tracking-tight">
+                {taskTotals.totalPendentes}
+              </div>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                <span className="font-semibold text-slate-700">{taskTotals.kanbanPending}</span> A
+                Fazer •{' '}
+                <span className="font-semibold text-slate-700">{taskTotals.checklistPending}</span>{' '}
+                Checklist a realizar
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ============================================================== */}
+      {/* GRÁFICOS PRINCIPAIS: PIZZA PRODUTIVIDADE + BARRAS POR COLAB     */}
+      {/* ============================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* 1. Gráfico de Pizza: Produtividade por Colaborador */}
+        <Card className="border-slate-200 bg-white shadow-xs lg:col-span-6 flex flex-col">
+          <CardHeader className="pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <PieChartIcon className="w-4 h-4 text-indigo-600" />
+                  Produtividade por Colaborador
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500">
+                  Tarefas e checklists concluídos no mês por membro da equipe
+                </CardDescription>
+              </div>
+              <Badge variant="outline" className="bg-slate-50 text-slate-700 text-xs">
+                {collaboratorPieData.reduce((acc, curr) => acc + curr.value, 0)} entregas
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-4 sm:p-6 flex-1 flex flex-col justify-between">
+            {collaboratorPieData.length === 0 ||
+            collaboratorPieData.every((item) => item.value === 0) ? (
+              <div className="py-16 text-center text-slate-400 space-y-2">
+                <PieChartIcon className="w-10 h-10 mx-auto text-slate-300" />
+                <p className="text-xs font-medium">Nenhuma tarefa concluída no período.</p>
+                <p className="text-[11px] text-slate-400">
+                  Conclua itens no Kanban ou no Checklist para visualizar a divisão.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* Gráfico Recharts Pizza */}
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Tooltip
+                        formatter={(val: any, name: any) => [
+                          `${val} concluídas`,
+                          `Colaborador: ${name}`,
+                        ]}
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          color: '#fff',
+                          borderRadius: '8px',
+                          fontSize: '12px',
+                          border: 'none',
+                        }}
+                        itemStyle={{ color: '#fff' }}
+                      />
+                      <Pie
+                        data={collaboratorPieData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={85}
+                        innerRadius={45}
+                        paddingAngle={3}
+                        label={({ name, percent }) =>
+                          percent > 0.05
+                            ? `${name.split(' ')[0]} (${(percent * 100).toFixed(0)}%)`
+                            : ''
+                        }
+                        labelLine={true}
+                      >
+                        {collaboratorPieData.map((entry) => (
+                          <Cell
+                            key={`cell-${entry.id}`}
+                            fill={entry.color}
+                            stroke="#ffffff"
+                            strokeWidth={2}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Legenda com Nomes e Valores ao lado/abaixo */}
+                <div className="pt-3 border-t border-slate-100">
+                  <h5 className="text-xs font-bold text-slate-700 mb-2 uppercase tracking-wider">
+                    Detalhamento de Entregas por Colaborador
+                  </h5>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {collaboratorPieData.map((entry) => {
+                      const totalDone = collaboratorPieData.reduce((acc, c) => acc + c.value, 0)
+                      const pct = totalDone > 0 ? Math.round((entry.value / totalDone) * 100) : 0
+
+                      return (
+                        <div
+                          key={entry.id}
+                          className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/70 text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-3 h-3 rounded-full shrink-0 shadow-xs"
+                              style={{ backgroundColor: entry.color }}
+                            />
+                            <span
+                              className="font-semibold text-slate-800 truncate"
+                              title={entry.name}
+                            >
+                              {entry.name}
+                            </span>
+                            <span className="text-[10px] text-slate-400">({entry.sector})</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0 pl-2">
+                            <span className="font-bold text-slate-900">{entry.value}</span>
+                            <span className="text-[10px] text-slate-500 font-medium">({pct}%)</span>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 2. Gráfico de Barras: Comparando Concluídas, Em Andamento e Atrasadas */}
+        <Card className="border-slate-200 bg-white shadow-xs lg:col-span-6 flex flex-col">
+          <CardHeader className="pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-indigo-600" />
+                  Status de Tarefas por Colaborador
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500">
+                  Comparativo de Concluídas, Em Andamento e Atrasadas
+                </CardDescription>
+              </div>
+              <Badge
+                variant="outline"
+                className="bg-indigo-50 text-indigo-700 text-xs font-semibold"
+              >
+                {visibleUsers.length} colaboradores
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-4 sm:p-6 flex-1 flex flex-col justify-between">
+            {collaboratorBarData.length === 0 ? (
+              <div className="py-16 text-center text-slate-400 space-y-2">
+                <BarChart3 className="w-10 h-10 mx-auto text-slate-300" />
+                <p className="text-xs font-medium">Nenhum dado disponível para exibição.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={collaboratorBarData}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 25 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey="name"
+                        stroke="#64748b"
+                        fontSize={11}
+                        tickLine={false}
+                        interval={0}
+                        angle={-15}
+                        textAnchor="end"
+                      />
+                      <YAxis
+                        stroke="#64748b"
+                        fontSize={11}
+                        tickLine={false}
+                        allowDecimals={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          color: '#fff',
+                          borderRadius: '8px',
+                          fontSize: '12px',
+                          border: 'none',
+                        }}
+                        itemStyle={{ color: '#fff' }}
+                        formatter={(value: any, name: any) => {
+                          const labels: Record<string, string> = {
+                            concluidas: 'Concluídas',
+                            emAndamento: 'Em Andamento',
+                            atrasadas: 'Atrasadas',
+                          }
+                          return [`${value} tarefas`, labels[name] || name]
+                        }}
+                        labelFormatter={(label, payload) => {
+                          if (payload && payload[0]?.payload?.fullName) {
+                            return `${payload[0].payload.fullName} (${payload[0].payload.sector})`
+                          }
+                          return label
+                        }}
+                      />
+                      <Legend
+                        verticalAlign="top"
+                        align="right"
+                        wrapperStyle={{ paddingBottom: '10px', fontSize: '11px' }}
+                        formatter={(val) => {
+                          if (val === 'concluidas')
+                            return (
+                              <span className="text-emerald-700 font-semibold">Concluídas</span>
+                            )
+                          if (val === 'emAndamento')
+                            return (
+                              <span className="text-indigo-700 font-semibold">Em Andamento</span>
+                            )
+                          if (val === 'atrasadas')
+                            return <span className="text-rose-700 font-semibold">Atrasadas</span>
+                          return val
+                        }}
+                      />
+                      <Bar
+                        dataKey="concluidas"
+                        name="concluidas"
+                        fill="#10b981"
+                        radius={[4, 4, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="emAndamento"
+                        name="emAndamento"
+                        fill="#6366f1"
+                        radius={[4, 4, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="atrasadas"
+                        name="atrasadas"
+                        fill="#ef4444"
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Sub-tabela com os números consolidados */}
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                    <div className="p-2 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-100">
+                      <span className="block font-bold text-emerald-700 text-sm">
+                        {collaboratorBarData.reduce((acc, c) => acc + c.concluidas, 0)}
+                      </span>
+                      <span className="text-[11px] text-emerald-600">Total Concluídas</span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-100">
+                      <span className="block font-bold text-indigo-700 text-sm">
+                        {collaboratorBarData.reduce((acc, c) => acc + c.emAndamento, 0)}
+                      </span>
+                      <span className="text-[11px] text-indigo-600">Total Em Andamento</span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-rose-50 text-rose-900 border border-rose-100">
+                      <span className="block font-bold text-rose-700 text-sm">
+                        {collaboratorBarData.reduce((acc, c) => acc + c.atrasadas, 0)}
+                      </span>
+                      <span className="text-[11px] text-rose-600">Total Atrasadas</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ============================================================== */}
+      {/* 3. GRÁFICO DE ROSCA: COMPROMISSOS DA AGENDA POR URGÊNCIA       */}
+      {/* ============================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Rosca / Donut de Urgência */}
+        <Card className="border-slate-200 bg-white shadow-xs lg:col-span-5 flex flex-col">
+          <CardHeader className="pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <CalendarDays className="w-4 h-4 text-sky-600" />
+                  Compromissos por Nível de Urgência
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500">
+                  Distribuição da agenda e prazos críticos
+                </CardDescription>
+              </div>
+              <Badge variant="outline" className="bg-slate-50 text-slate-700 text-xs">
+                {totalAppointmentsCount} no total
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-4 sm:p-6 flex-1 flex flex-col justify-between">
+            {totalAppointmentsCount === 0 ? (
+              <div className="py-14 text-center text-slate-400 space-y-2">
+                <Calendar className="w-10 h-10 mx-auto text-slate-300" />
+                <p className="text-xs font-medium">Nenhum compromisso cadastrado no setor.</p>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <div className="h-56 w-full relative">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Tooltip
+                        formatter={(val: any, name: any) => [
+                          `${val} compromissos`,
+                          `Urgência: ${name}`,
+                        ]}
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          color: '#fff',
+                          borderRadius: '8px',
+                          fontSize: '12px',
+                          border: 'none',
+                        }}
+                        itemStyle={{ color: '#fff' }}
+                      />
+                      <Pie
+                        data={appointmentsUrgencyData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={85}
+                        paddingAngle={4}
+                      >
+                        {appointmentsUrgencyData.map((entry) => (
+                          <Cell
+                            key={`cell-${entry.name}`}
+                            fill={entry.color}
+                            stroke="#ffffff"
+                            strokeWidth={2}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  {/* Centro da Rosca com o Total */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-2xl font-black text-slate-900 leading-none">
+                      {totalAppointmentsCount}
+                    </span>
+                    <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
+                      Compromissos
+                    </span>
+                  </div>
+                </div>
+
+                {/* Badges explicativos dos 3 níveis de urgência */}
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  {appointmentsUrgencyData.map((item) => (
+                    <div
+                      key={item.name}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-3 h-3 rounded-full shrink-0 shadow-xs"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="font-bold text-slate-900">{item.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-slate-900 text-sm">{item.value}</span>
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          ({item.percentage}%)
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Lista detalhada de compromissos prioritários */}
+        <Card className="border-slate-200 bg-white shadow-xs lg:col-span-7 flex flex-col">
+          <CardHeader className="pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-rose-600" />
+                  Compromissos Mais Urgentes da Equipe
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500">
+                  Itens marcados como "Extremamente Urgente" e "Urgente"
+                </CardDescription>
+              </div>
+              <Badge
+                variant="outline"
+                className="bg-rose-50 text-rose-700 border-rose-200 text-xs font-semibold"
+              >
+                {
+                  visibleAppointments.filter(
+                    (a) => a.urgency === 'Extremamente Urgente' || a.urgency === 'Urgente',
+                  ).length
+                }{' '}
+                prioritários
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-4 sm:p-6 flex-1 overflow-y-auto max-h-[380px] space-y-3">
+            {visibleAppointments
+              .filter((a) => a.urgency === 'Extremamente Urgente' || a.urgency === 'Urgente')
+              .sort((a, b) => {
+                if (a.urgency === 'Extremamente Urgente' && b.urgency !== 'Extremamente Urgente')
+                  return -1
+                if (a.urgency !== 'Extremamente Urgente' && b.urgency === 'Extremamente Urgente')
+                  return 1
+                return a.date.localeCompare(b.date)
+              })
+              .map((app) => {
+                const cfg = URGENCY_CONFIG[app.urgency]
+                const Icon = cfg.icon
+                const assigneeUser = allUsers.find((u) => u.id === app.assignee)
+
+                return (
+                  <div
+                    key={app.id}
+                    className="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-slate-50/80 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white"
+                  >
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] font-bold ${cfg.badgeClass} gap-1`}
+                        >
+                          <Icon className="w-3 h-3" />
+                          {app.urgency}
+                        </Badge>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                          {app.sector}
+                        </span>
+                        <h4 className="text-xs font-bold text-slate-900 truncate">{app.title}</h4>
+                      </div>
+                      {app.description && (
+                        <p className="text-[11px] text-slate-500 line-clamp-1">{app.description}</p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0 text-xs text-slate-500 justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                      <div className="flex items-center gap-1.5 font-medium">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{app.date.substring(0, 10)}</span>
+                        <span>às {app.time}</span>
+                      </div>
+
+                      {assigneeUser && (
+                        <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200">
+                          <Avatar className="w-5 h-5">
+                            <AvatarImage src={getAvatarUrl(assigneeUser.name, assigneeUser.name)} />
+                            <AvatarFallback className="text-[8px] bg-indigo-100 text-indigo-700 font-bold">
+                              {getInitials(assigneeUser.name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-[11px] font-semibold text-slate-700">
+                            {assigneeUser.name.split(' ')[0]}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+
+            {visibleAppointments.filter(
+              (a) => a.urgency === 'Extremamente Urgente' || a.urgency === 'Urgente',
+            ).length === 0 && (
+              <div className="py-12 text-center text-slate-400 space-y-2">
+                <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-500" />
+                <p className="text-xs font-medium text-slate-600">
+                  Nenhum compromisso urgente pendente no momento.
+                </p>
+                <p className="text-[11px] text-slate-400">Tudo sob controle na equipe!</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ============================================================== */}
+      {/* PAINEL DE DESEMPENHO INDIVIDUAL DETALHADO POR COLABORADOR       */}
+      {/* ============================================================== */}
+      <Card className="border-slate-200 bg-white shadow-xs overflow-hidden">
+        <CardHeader className="bg-slate-50/80 border-b border-slate-200 p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-indigo-600" />
+              <CardTitle className="text-base font-bold text-slate-900">
+                Resumo Individual de Produtividade
+              </CardTitle>
+            </div>
+            <p className="text-xs text-slate-500">
+              Taxa de conclusão e volume de entregas por membro ativo
+            </p>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-4 sm:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {collaboratorBarData.map((collab) => {
+              const userObj = visibleUsers.find((u) => u.id === collab.id)
+              const userRate =
+                collab.total > 0 ? Math.round((collab.concluidas / collab.total) * 100) : 0
+
+              return (
+                <div
+                  key={collab.id}
+                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-indigo-200 transition-all space-y-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <Avatar className="w-10 h-10 ring-2 ring-white shadow-xs">
+                      <AvatarImage src={getAvatarUrl(collab.fullName, collab.fullName)} />
+                      <AvatarFallback className="bg-indigo-100 text-indigo-700 font-bold text-xs">
+                        {getInitials(collab.fullName)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <h5 className="text-xs font-bold text-slate-900 truncate">
+                        {collab.fullName}
+                      </h5>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span
+                          className={`text-[10px] font-medium px-1.5 py-0.2 rounded border ${getSectorColor(
+                            collab.sector || '',
+                          )}`}
+                        >
+                          {collab.sector}
+                        </span>
+                        <span className="text-[10px] text-slate-400 capitalize">
+                          {userObj?.role || 'Colaborador'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Indicadores do colaborador */}
+                  <div className="space-y-2 pt-2 border-t border-slate-200/60 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Concluídas no mês:</span>
+                      <span className="font-bold text-emerald-700 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {collab.concluidas} tarefas
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Em andamento:</span>
+                      <span className="font-semibold text-indigo-700">{collab.emAndamento}</span>
+                    </div>
+
+                    {collab.atrasadas > 0 && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-rose-600 font-medium">Tarefas em atraso:</span>
+                        <span className="font-bold text-rose-700">{collab.atrasadas}</span>
+                      </div>
+                    )}
+
+                    <div className="pt-1">
+                      <div className="flex items-center justify-between text-[11px] mb-1">
+                        <span className="text-slate-500">Taxa de Conclusão:</span>
+                        <span className="font-bold text-slate-800">{userRate}%</span>
+                      </div>
+                      <Progress value={userRate} className="h-2 bg-slate-200" />
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

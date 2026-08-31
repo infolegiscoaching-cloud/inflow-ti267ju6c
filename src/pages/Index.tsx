@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { MainLayout } from '@/components/MainLayout'
+import { MainLayout, type ActiveTabType } from '@/components/MainLayout'
 import { TaskBoard } from '@/components/TaskBoard'
 import { AppointmentBoard } from '@/components/AppointmentBoard'
 import { MonthlyChecklistModule } from '@/components/MonthlyChecklistModule'
+import { ProductivityDashboard } from '@/components/ProductivityDashboard'
 
 export default function Index() {
-  const [activeTab, setActiveTab] = useState<'tasks' | 'agenda' | 'checklists'>('tasks')
+  const [activeTab, setActiveTab] = useState<ActiveTabType>('tasks')
 
   return (
     <MainLayout activeTab={activeTab} setActiveTab={setActiveTab}>
@@ -14,8 +15,10 @@ export default function Index() {
           <TaskBoard />
         ) : activeTab === 'agenda' ? (
           <AppointmentBoard />
-        ) : (
+        ) : activeTab === 'checklists' ? (
           <MonthlyChecklistModule />
+        ) : (
+          <ProductivityDashboard />
         )}
       </div>
     </MainLayout>
