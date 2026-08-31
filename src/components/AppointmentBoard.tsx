@@ -73,7 +73,7 @@ const URGENCY_COLUMNS: {
 ]
 
 export const AppointmentBoard: React.FC = () => {
-  const { currentUser, activePersona, allUsers, canViewSector } = useAuth()
+  const { currentUser, activePersona, allUsers, allSectors, canViewSector } = useAuth()
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
@@ -355,47 +355,30 @@ export const AppointmentBoard: React.FC = () => {
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
           {currentUser?.role === 'gestor' && (
-            <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600">
+            <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 flex-wrap gap-1">
               <button
                 onClick={() => setSectorFilter('all')}
                 className={`px-2.5 py-1 rounded-md transition-all ${
                   sectorFilter === 'all'
-                    ? 'bg-white text-indigo-700 shadow-sm font-semibold'
+                    ? 'bg-white text-indigo-700 shadow-xs font-semibold'
                     : 'hover:text-slate-900'
                 }`}
               >
                 Todos Setores
               </button>
-              <button
-                onClick={() => setSectorFilter('Marketing')}
-                className={`px-2.5 py-1 rounded-md transition-all ${
-                  sectorFilter === 'Marketing'
-                    ? 'bg-white text-purple-700 shadow-sm font-semibold'
-                    : 'hover:text-slate-900'
-                }`}
-              >
-                Marketing
-              </button>
-              <button
-                onClick={() => setSectorFilter('TI')}
-                className={`px-2.5 py-1 rounded-md transition-all ${
-                  sectorFilter === 'TI'
-                    ? 'bg-white text-emerald-700 shadow-sm font-semibold'
-                    : 'hover:text-slate-900'
-                }`}
-              >
-                TI
-              </button>
-              <button
-                onClick={() => setSectorFilter('Gestão')}
-                className={`px-2.5 py-1 rounded-md transition-all ${
-                  sectorFilter === 'Gestão'
-                    ? 'bg-white text-indigo-700 shadow-sm font-semibold'
-                    : 'hover:text-slate-900'
-                }`}
-              >
-                Gestão
-              </button>
+              {allSectors.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => setSectorFilter(s.name)}
+                  className={`px-2.5 py-1 rounded-md transition-all ${
+                    sectorFilter === s.name
+                      ? 'bg-white text-indigo-700 shadow-xs font-semibold'
+                      : 'hover:text-slate-900'
+                  }`}
+                >
+                  {s.name}
+                </button>
+              ))}
             </div>
           )}
 

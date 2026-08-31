@@ -1,7 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import pb from '@/lib/pocketbase/client'
-import type { UserRecord, DemoPersona, ChatConversationRecord, ChatMessageRecord } from '@/types'
-import { chatService } from '@/services/dataService'
+import type {
+  UserRecord,
+  DemoPersona,
+  SectorRecord,
+  ChatConversationRecord,
+  ChatMessageRecord,
+} from '@/types'
+import { chatService, sectorService } from '@/services/dataService'
 import { useRealtime } from '@/hooks/use-realtime'
 import { soundNotifier } from '@/lib/soundNotifier'
 import { useToast } from '@/hooks/use-toast'
@@ -120,9 +126,11 @@ interface AuthContextType {
   currentUser: UserRecord | null
   activePersona: DemoPersona
   allUsers: UserRecord[]
+  allSectors: SectorRecord[]
   isLoading: boolean
   switchPersona: (personaEmail: string) => Promise<void>
   refreshUsers: () => Promise<void>
+  refreshSectors: () => Promise<void>
   canViewSector: (sector: string) => boolean
   canViewAssignee: (assigneeId?: string) => boolean
   // Chat state & unread notifications
@@ -141,10 +149,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activePersona, setActivePersona] = useState<DemoPersona>(DEMO_PERSONAS[0])
   const [currentUser, setCurrentUser] = useState<UserRecord | null>(null)
   const [allUsers, setAllUsers] = useState<UserRecord[]>([])
+  const [allSectors, setAllSectors] = useState<SectorRecord[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const { toast } = useToast()
+
+  const refreshSectors = async () => {
+    try {
+      const list = await sectorService.getAll()
+      setAllSectors(list)
+    } catch (err) {
+      console.error('Error fetching sectors:', err)
+    }
+  }
 
   const fetchUsersAndSyncAuth = async (persona: DemoPersona) => {
     try {
@@ -154,10 +172,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Auth with password fallback:', authErr)
       }
 
-      const usersList = await pb.collection('users').getFullList<UserRecord>({
-        sort: 'name',
-      })
+      const [usersList, sectorsList] = await Promise.all([
+        pb.collection('users').getFullList<UserRecord>({ sort: 'name' }),
+        sectorService.getAll().catch(() => [] as SectorRecord[]),
+      ])
+
       setAllUsers(usersList)
+      setAllSectors(sectorsList)
 
       const matched = usersList.find((u) => u.email === persona.email)
       if (matched) {
@@ -177,7 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
       }
     } catch (err) {
-      console.error('Error fetching users:', err)
+      console.error('Error fetching users/sectors:', err)
     } finally {
       setIsLoading(false)
     }
@@ -299,15 +320,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     Boolean(currentUser),
   )
 
+  // Realtime listener for sectors collection to keep lists updated instantly across tabs
+  useRealtime<SectorRecord>('sectors', () => {
+    refreshSectors()
+  })
+
+  useRealtime<UserRecord>('users', () => {
+    refreshUsers()
+  })
+
   return (
     <AuthContext.Provider
       value={{
         currentUser,
         activePersona,
         allUsers,
+        allSectors,
         isLoading,
         switchPersona,
         refreshUsers,
+        refreshSectors,
         canViewSector,
         canViewAssignee,
         selectedConversationId,

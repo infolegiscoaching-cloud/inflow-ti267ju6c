@@ -7,6 +7,7 @@ import {
   BarChart3,
   MessageSquare,
   Shield,
+  ShieldCheck,
   Layers,
   Building2,
   Users,
@@ -20,7 +21,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
 
-export type ActiveTabType = 'tasks' | 'agenda' | 'checklists' | 'productivity' | 'chat'
+export type ActiveTabType =
+  | 'tasks'
+  | 'agenda'
+  | 'checklists'
+  | 'productivity'
+  | 'chat'
+  | 'sector_rules'
 
 interface LayoutProps {
   children: React.ReactNode
@@ -184,6 +191,38 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </div>
               {activeTab === 'chat' && <ChevronRight className="w-4 h-4 text-white" />}
             </button>
+
+            {/* Módulo 6: Regras de Setor (Gestão de Setores) - APENAS GESTOR */}
+            {activePersona.role === 'gestor' && (
+              <button
+                onClick={() => setActiveTab('sector_rules')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                  activeTab === 'sector_rules'
+                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-600/30 ring-1 ring-white/20'
+                    : 'text-amber-300/90 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20'
+                }`}
+              >
+                <ShieldCheck
+                  className={`w-4 h-4 ${activeTab === 'sector_rules' ? 'text-white' : 'text-amber-400'}`}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <span className="block leading-tight font-semibold">Regras de Setor</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 uppercase tracking-wider bg-amber-500/20 text-amber-300 rounded border border-amber-400/30">
+                      Gestor
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[11px] ${
+                      activeTab === 'sector_rules' ? 'text-indigo-100' : 'text-slate-400'
+                    }`}
+                  >
+                    Gestão de Setores & Membros
+                  </span>
+                </div>
+                {activeTab === 'sector_rules' && <ChevronRight className="w-4 h-4 text-white" />}
+              </button>
+            )}
           </div>
 
           {/* Sector & Permissions Information Box */}
@@ -199,8 +238,8 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
               {activePersona.role === 'gestor'
-                ? 'Como Gestor, você visualiza todos os setores (Fiscal, Contábil, RH, Mkt, TI) e indicadores de produtividade.'
-                : `Como colaborador do setor ${activePersona.sector}, você visualiza seu próprio espaço e rotinas do seu setor.`}
+                ? 'Como Gestor, você tem acesso ao menu "Regras de Setor" para gerenciar setores, alocar colaboradores e visualizar todo o fluxo da empresa.'
+                : `Como colaborador do setor ${activePersona.sector}, você visualiza exclusivamente seu próprio espaço e rotinas do seu setor.`}
             </p>
           </div>
         </div>
@@ -260,7 +299,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                         ? 'Módulo 3 • Gestão Operacional'
                         : activeTab === 'productivity'
                           ? 'Módulo 4 • Indicadores & Performance'
-                          : 'Módulo 5 • Comunicação & Chat'}
+                          : activeTab === 'sector_rules'
+                            ? 'Módulo de Governança • Administração'
+                            : 'Módulo 5 • Comunicação & Chat'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
@@ -268,10 +309,12 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                     : activeTab === 'agenda'
                       ? 'Agenda de Compromissos (Urgência)'
                       : activeTab === 'checklists'
-                        ? 'Checklists de Rotinas Mensais (Fiscal, Contábil, RH)'
+                        ? 'Checklists de Rotinas Mensais'
                         : activeTab === 'productivity'
                           ? 'Dashboard de Produtividade da Equipe'
-                          : 'Chat Interno & Comunicação da Equipe'}
+                          : activeTab === 'sector_rules'
+                            ? 'Regras de Setor • Gestão de Departamentos & Membros'
+                            : 'Chat Interno & Comunicação da Equipe'}
                 </h1>
               </div>
             </div>
@@ -362,6 +405,18 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           </div>
           <span>Chat</span>
         </button>
+
+        {activePersona.role === 'gestor' && (
+          <button
+            onClick={() => setActiveTab('sector_rules')}
+            className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
+              activeTab === 'sector_rules' ? 'text-amber-400 font-bold' : 'text-slate-400'
+            }`}
+          >
+            <ShieldCheck className="w-5 h-5" />
+            <span>Setores</span>
+          </button>
+        )}
       </nav>
     </div>
   )

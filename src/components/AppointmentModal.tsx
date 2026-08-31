@@ -55,7 +55,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   initialDescription = '',
   initialTitle = '',
 }) => {
-  const { currentUser, allUsers } = useAuth()
+  const { currentUser, allUsers, allSectors } = useAuth()
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -68,7 +68,9 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   const [date, setDate] = useState('')
   const [time, setTime] = useState('09:00')
   const [urgency, setUrgency] = useState<AppointmentUrgency>(initialUrgency)
-  const [sector, setSector] = useState<string>(currentUser?.sector || 'Marketing')
+  const [sector, setSector] = useState<string>(
+    currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
+  )
 
   // Speech to text hook for description capture
   const {
@@ -125,7 +127,9 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
         setAssigneeId(appointmentToEdit.assignee || '')
         setTime(appointmentToEdit.time || '09:00')
         setUrgency(appointmentToEdit.urgency || initialUrgency)
-        setSector(appointmentToEdit.sector || currentUser?.sector || 'Marketing')
+        setSector(
+          appointmentToEdit.sector || currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
+        )
 
         if (appointmentToEdit.date) {
           const cleanDate = appointmentToEdit.date.replace(' ', 'T').substring(0, 10)
@@ -139,7 +143,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
         setUrgency(initialUrgency)
         const defaultAssignee = currentUser?.id || (eligibleAssignees[0]?.id ?? '')
         setAssigneeId(defaultAssignee)
-        setSector(currentUser?.sector || 'Marketing')
+        setSector(currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'))
 
         // Default date to today
         const today = new Date().toISOString().substring(0, 10)
@@ -401,12 +405,11 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Marketing">Marketing</SelectItem>
-                      <SelectItem value="TI">TI</SelectItem>
-                      <SelectItem value="Gestão">Gestão</SelectItem>
-                      <SelectItem value="Fiscal">Fiscal</SelectItem>
-                      <SelectItem value="Contábil">Contábil</SelectItem>
-                      <SelectItem value="RH">RH</SelectItem>
+                      {allSectors.map((s) => (
+                        <SelectItem key={s.id} value={s.name}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 ) : (

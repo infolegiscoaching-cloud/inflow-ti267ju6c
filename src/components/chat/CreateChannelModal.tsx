@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -23,8 +23,6 @@ import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import type { ChatConversationRecord } from '@/types'
 
-const SECTORS = ['Marketing', 'TI', 'Fiscal', 'Contábil', 'RH', 'Gestão', 'Geral']
-
 interface CreateChannelModalProps {
   isOpen: boolean
   onClose: () => void
@@ -36,12 +34,21 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
   onClose,
   onCreated,
 }) => {
-  const { currentUser, activePersona } = useAuth()
+  const { currentUser, activePersona, allSectors } = useAuth()
   const { toast } = useToast()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+
+  const availableSectors = useMemo(() => {
+    const list = (allSectors || []).map((s) => s.name)
+    if (!list.includes('Geral')) list.push('Geral')
+    return list
+  }, [allSectors])
+
   const [sector, setSector] = useState<string>(
-    currentUser?.role === 'gestor' ? 'Marketing' : currentUser?.sector || 'Marketing',
+    currentUser?.role === 'gestor'
+      ? availableSectors[0] || 'Gestão'
+      : currentUser?.sector || availableSectors[0] || 'Geral',
   )
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -126,7 +133,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
                 <SelectValue placeholder="Selecione o setor" />
               </SelectTrigger>
               <SelectContent className="bg-white border-slate-200">
-                {SECTORS.map((sec) => (
+                {availableSectors.map((sec) => (
                   <SelectItem key={sec} value={sec}>
                     <div className="flex items-center gap-2">
                       <Building2 className="w-3.5 h-3.5 text-slate-500" />

@@ -86,7 +86,7 @@ const URGENCY_CONFIG = {
 }
 
 export const ProductivityDashboard: React.FC = () => {
-  const { currentUser, activePersona, allUsers, canViewSector } = useAuth()
+  const { currentUser, activePersona, allUsers, allSectors, canViewSector } = useAuth()
 
   const isGestor = currentUser?.role === 'gestor'
 
@@ -411,12 +411,11 @@ export const ProductivityDashboard: React.FC = () => {
                   </SelectTrigger>
                   <SelectContent className="bg-white border-slate-200">
                     <SelectItem value="all">Todos Setores</SelectItem>
-                    <SelectItem value="Marketing">Marketing</SelectItem>
-                    <SelectItem value="TI">TI</SelectItem>
-                    <SelectItem value="Fiscal">Fiscal</SelectItem>
-                    <SelectItem value="Contábil">Contábil</SelectItem>
-                    <SelectItem value="RH">RH</SelectItem>
-                    <SelectItem value="Gestão">Gestão</SelectItem>
+                    {allSectors.map((s) => (
+                      <SelectItem key={s.id} value={s.name}>
+                        {s.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

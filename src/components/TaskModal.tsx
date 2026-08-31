@@ -51,7 +51,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   initialStatus = 'A Fazer',
   taskToEdit = null,
 }) => {
-  const { currentUser, allUsers } = useAuth()
+  const { currentUser, allUsers, allSectors } = useAuth()
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -63,7 +63,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [assigneeId, setAssigneeId] = useState<string>(currentUser?.id || '')
   const [deadline, setDeadline] = useState('')
   const [status, setStatus] = useState<TaskStatus>(initialStatus)
-  const [sector, setSector] = useState<string>(currentUser?.sector || 'Marketing')
+  const [sector, setSector] = useState<string>(
+    currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
+  )
 
   // Available assignees based on current user's role
   // Gestores can assign anyone. Colaboradores assign within their sector.
@@ -91,7 +93,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         setDescription(taskToEdit.description || '')
         setAssigneeId(taskToEdit.assignee || '')
         setStatus(taskToEdit.status || 'A Fazer')
-        setSector(taskToEdit.sector || currentUser?.sector || 'Marketing')
+        setSector(taskToEdit.sector || currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'))
 
         if (taskToEdit.deadline) {
           const cleanDate = taskToEdit.deadline.replace(' ', 'T').substring(0, 10)
@@ -105,7 +107,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         setStatus(initialStatus)
         const defaultAssignee = currentUser?.id || (eligibleAssignees[0]?.id ?? '')
         setAssigneeId(defaultAssignee)
-        setSector(currentUser?.sector || 'Marketing')
+        setSector(currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'))
 
         // Default deadline to 3 days from now
         const d = new Date()
@@ -276,12 +278,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Marketing">Marketing</SelectItem>
-                      <SelectItem value="TI">TI</SelectItem>
-                      <SelectItem value="Gestão">Gestão</SelectItem>
-                      <SelectItem value="Fiscal">Fiscal</SelectItem>
-                      <SelectItem value="Contábil">Contábil</SelectItem>
-                      <SelectItem value="RH">RH</SelectItem>
+                      {allSectors.map((s) => (
+                        <SelectItem key={s.id} value={s.name}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 ) : (

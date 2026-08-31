@@ -54,16 +54,19 @@ import { CustomChecklistItemModal } from '@/components/CustomChecklistItemModal'
 import { CollaboratorStatsPanel } from '@/components/CollaboratorStatsPanel'
 
 export const MonthlyChecklistModule: React.FC = () => {
-  const { currentUser, allUsers, activePersona, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, activePersona, canViewSector } = useAuth()
 
-  // Available sectors for the checklist module
-  const allowedSectors = ['Fiscal', 'Contábil', 'RH']
+  // Dynamic sectors list from backend; fallback to default accounting sectors if empty
+  const allowedSectors = useMemo(() => {
+    if (allSectors && allSectors.length > 0) {
+      return allSectors.map((s) => s.name)
+    }
+    return ['Fiscal', 'Contábil', 'RH', 'Marketing', 'TI', 'Gestão']
+  }, [allSectors])
 
-  // Determine initial sector: if user is in Fiscal/Contábil/RH, select their sector; otherwise default to Fiscal
+  // Determine initial sector
   const initialSector =
-    currentUser && allowedSectors.includes(currentUser.sector || '')
-      ? currentUser.sector!
-      : 'Fiscal'
+    currentUser?.sector || (allowedSectors.length > 0 ? allowedSectors[0] : 'Fiscal')
 
   const [selectedSector, setSelectedSector] = useState<string>(initialSector)
 
@@ -96,7 +99,7 @@ export const MonthlyChecklistModule: React.FC = () => {
 
   // Update selected sector if activePersona changes and is a collaborator
   useEffect(() => {
-    if (!isGestor && currentUser?.sector && allowedSectors.includes(currentUser.sector)) {
+    if (!isGestor && currentUser?.sector) {
       setSelectedSector(currentUser.sector)
     }
   }, [currentUser, isGestor])
@@ -395,9 +398,11 @@ export const MonthlyChecklistModule: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white border-slate-200">
-                    <SelectItem value="Fiscal">Setor Fiscal</SelectItem>
-                    <SelectItem value="Contábil">Setor Contábil</SelectItem>
-                    <SelectItem value="RH">Setor RH</SelectItem>
+                    {allowedSectors.map((sec) => (
+                      <SelectItem key={sec} value={sec}>
+                        Setor {sec}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               ) : (

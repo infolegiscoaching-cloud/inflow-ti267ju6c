@@ -62,21 +62,56 @@ export function formatAppointmentDate(dateStr?: string, timeStr?: string) {
 }
 
 export function getSectorColor(sector: string) {
-  switch (sector) {
-    case 'Marketing':
+  const norm = (sector || '').trim().toLowerCase()
+  switch (norm) {
+    case 'marketing':
       return 'bg-purple-100 text-purple-700 border-purple-200'
-    case 'TI':
+    case 'ti':
+    case 'tecnologia':
       return 'bg-emerald-100 text-emerald-700 border-emerald-200'
-    case 'Gestão':
+    case 'gestão':
+    case 'gestao':
+    case 'diretoria':
       return 'bg-indigo-100 text-indigo-700 border-indigo-200'
-    case 'Fiscal':
+    case 'fiscal':
       return 'bg-amber-100 text-amber-700 border-amber-200'
-    case 'Contábil':
+    case 'contábil':
+    case 'contabil':
       return 'bg-blue-100 text-blue-700 border-blue-200'
-    case 'RH':
+    case 'rh':
+    case 'recursos humanos':
+    case 'departamento pessoal':
       return 'bg-rose-100 text-rose-700 border-rose-200'
-    default:
-      return 'bg-slate-100 text-slate-700 border-slate-200'
+    case 'vendas':
+    case 'comercial':
+      return 'bg-orange-100 text-orange-700 border-orange-200'
+    case 'financeiro':
+      return 'bg-teal-100 text-teal-700 border-teal-200'
+    case 'jurídico':
+    case 'juridico':
+      return 'bg-cyan-100 text-cyan-700 border-cyan-200'
+    case 'operações':
+    case 'operacoes':
+      return 'bg-violet-100 text-violet-700 border-violet-200'
+    default: {
+      // Deterministic color palette for custom user-created sectors
+      const palettes = [
+        'bg-indigo-100 text-indigo-700 border-indigo-200',
+        'bg-purple-100 text-purple-700 border-purple-200',
+        'bg-emerald-100 text-emerald-700 border-emerald-200',
+        'bg-sky-100 text-sky-700 border-sky-200',
+        'bg-amber-100 text-amber-700 border-amber-200',
+        'bg-rose-100 text-rose-700 border-rose-200',
+        'bg-teal-100 text-teal-700 border-teal-200',
+        'bg-orange-100 text-orange-700 border-orange-200',
+      ]
+      let hash = 0
+      for (let i = 0; i < norm.length; i++) {
+        hash = norm.charCodeAt(i) + ((hash << 5) - hash)
+      }
+      const index = Math.abs(hash) % palettes.length
+      return palettes[index]
+    }
   }
 }
 

@@ -3,6 +3,7 @@ import type {
   TaskRecord,
   AppointmentRecord,
   UserRecord,
+  SectorRecord,
   SectorRoutineRecord,
   MonthlyChecklistRecord,
   ChecklistItemRecord,
@@ -83,6 +84,175 @@ export const userService = {
 
   async getById(id: string): Promise<UserRecord> {
     return await pb.collection('users').getOne<UserRecord>(id)
+  },
+
+  async updateSector(userId: string, sector: string): Promise<UserRecord> {
+    return await pb.collection('users').update<UserRecord>(userId, { sector })
+  },
+}
+
+export const sectorService = {
+  async getAll(): Promise<SectorRecord[]> {
+    return await pb.collection('sectors').getFullList<SectorRecord>({
+      sort: 'name',
+    })
+  },
+
+  async getById(id: string): Promise<SectorRecord> {
+    return await pb.collection('sectors').getOne<SectorRecord>(id)
+  },
+
+  async getByName(name: string): Promise<SectorRecord | null> {
+    try {
+      const records = await pb.collection('sectors').getFullList<SectorRecord>({
+        filter: `name = "${name}"`,
+        limit: 1,
+      })
+      return records[0] || null
+    } catch {
+      return null
+    }
+  },
+
+  async create(data: {
+    name: string
+    description?: string
+    color?: string
+  }): Promise<SectorRecord> {
+    return await pb.collection('sectors').create<SectorRecord>(data)
+  },
+
+  async update(id: string, data: Partial<SectorRecord>): Promise<SectorRecord> {
+    return await pb.collection('sectors').update<SectorRecord>(id, data)
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('sectors').delete(id)
+  },
+
+  // Check dependencies before deletion (users, tasks, appointments, routines, checklists, channels)
+  async getSectorStats(sectorName: string): Promise<{
+    usersCount: number
+    tasksCount: number
+    appointmentsCount: number
+    routinesCount: number
+    checklistsCount: number
+    channelsCount: number
+  }> {
+    try {
+      const [users, tasks, appointments, routines, checklists, channels] = await Promise.all([
+        pb.collection('users').getFullList({ filter: `sector = "${sectorName}"` }),
+        pb.collection('tasks').getFullList({ filter: `sector = "${sectorName}"` }),
+        pb.collection('appointments').getFullList({ filter: `sector = "${sectorName}"` }),
+        pb.collection('sector_routines').getFullList({ filter: `sector = "${sectorName}"` }),
+        pb.collection('monthly_checklists').getFullList({ filter: `sector = "${sectorName}"` }),
+        pb.collection('chat_conversations').getFullList({ filter: `sector = "${sectorName}"` }),
+      ])
+
+      return {
+        usersCount: users.length,
+        tasksCount: tasks.length,
+        appointmentsCount: appointments.length,
+        routinesCount: routines.length,
+        checklistsCount: checklists.length,
+        channelsCount: channels.length,
+      }
+    } catch (err) {
+      console.error('Error fetching sector stats:', err)
+      return {
+        usersCount: 0,
+        tasksCount: 0,
+        appointmentsCount: 0,
+        routinesCount: 0,
+        checklistsCount: 0,
+        channelsCount: 0,
+      }
+    }
+  },
+
+  // Rename sector across related records (optional batch sync when name changes)
+  async renameSectorEverywhere(oldName: string, newName: string): Promise<void> {
+    if (oldName === newName) return
+
+    // 1. Update users in old sector
+    try {
+      const users = await pb.collection('users').getFullList<UserRecord>({
+        filter: `sector = "${oldName}"`,
+      })
+      for (const u of users) {
+        await pb.collection('users').update(u.id, { sector: newName })
+      }
+    } catch (err) {
+      console.warn('Error syncing users on sector rename:', err)
+    }
+
+    // 2. Update tasks
+    try {
+      const tasks = await pb.collection('tasks').getFullList<TaskRecord>({
+        filter: `sector = "${oldName}"`,
+      })
+      for (const t of tasks) {
+        await pb.collection('tasks').update(t.id, { sector: newName })
+      }
+    } catch (err) {
+      console.warn('Error syncing tasks on sector rename:', err)
+    }
+
+    // 3. Update appointments
+    try {
+      const appts = await pb.collection('appointments').getFullList<AppointmentRecord>({
+        filter: `sector = "${oldName}"`,
+      })
+      for (const a of appts) {
+        await pb.collection('appointments').update(a.id, { sector: newName })
+      }
+    } catch (err) {
+      console.warn('Error syncing appointments on sector rename:', err)
+    }
+
+    // 4. Update routines
+    try {
+      const routines = await pb.collection('sector_routines').getFullList<SectorRoutineRecord>({
+        filter: `sector = "${oldName}"`,
+      })
+      for (const r of routines) {
+        await pb.collection('sector_routines').update(r.id, { sector: newName })
+      }
+    } catch (err) {
+      console.warn('Error syncing routines on sector rename:', err)
+    }
+
+    // 5. Update checklists and items
+    try {
+      const chks = await pb.collection('monthly_checklists').getFullList<MonthlyChecklistRecord>({
+        filter: `sector = "${oldName}"`,
+      })
+      for (const c of chks) {
+        await pb.collection('monthly_checklists').update(c.id, { sector: newName })
+      }
+      const chkItems = await pb.collection('checklist_items').getFullList<ChecklistItemRecord>({
+        filter: `sector = "${oldName}"`,
+      })
+      for (const ci of chkItems) {
+        await pb.collection('checklist_items').update(ci.id, { sector: newName })
+      }
+    } catch (err) {
+      console.warn('Error syncing checklists on sector rename:', err)
+    }
+
+    // 6. Update channels
+    try {
+      const channels = await pb
+        .collection('chat_conversations')
+        .getFullList<ChatConversationRecord>({
+          filter: `sector = "${oldName}"`,
+        })
+      for (const ch of channels) {
+        await pb.collection('chat_conversations').update(ch.id, { sector: newName })
+      }
+    } catch (err) {
+      console.warn('Error syncing channels on sector rename:', err)
+    }
   },
 }
 

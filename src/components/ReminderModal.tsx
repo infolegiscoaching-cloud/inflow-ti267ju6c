@@ -85,7 +85,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
   onSuccess,
   initialUrgency = 'Pouco Urgente',
 }) => {
-  const { currentUser } = useAuth()
+  const { currentUser, allSectors } = useAuth()
   const [text, setText] = useState('')
   const [urgency, setUrgency] = useState<AppointmentUrgency>(initialUrgency)
   const [loading, setLoading] = useState(false)
@@ -165,7 +165,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
         date: dateIso,
         time: timeStr,
         urgency,
-        sector: currentUser?.sector || 'Marketing',
+        sector: currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
       })
 
       if (urgency === 'Extremamente Urgente') {

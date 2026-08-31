@@ -1,5 +1,16 @@
 export type UserRole = 'gestor' | 'colaborador'
-export type UserSector = 'Marketing' | 'TI' | 'Gestão' | 'Fiscal' | 'Contábil' | 'RH'
+export type UserSector = string
+
+export interface SectorRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  name: string
+  description?: string
+  color?: string
+}
 
 export interface UserRecord {
   id: string
@@ -11,7 +22,7 @@ export interface UserRecord {
   name: string
   avatar?: string
   role?: UserRole
-  sector?: UserSector
+  sector?: string
   verified?: boolean
 }
 
@@ -65,7 +76,7 @@ export interface DemoPersona {
   name: string
   email: string
   role: UserRole
-  sector: UserSector
+  sector: string
   avatarSeed: string
   label: string
   visibilityDescription: string
