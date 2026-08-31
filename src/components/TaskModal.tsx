@@ -279,6 +279,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       <SelectItem value="Marketing">Marketing</SelectItem>
                       <SelectItem value="TI">TI</SelectItem>
                       <SelectItem value="Gestão">Gestão</SelectItem>
+                      <SelectItem value="Fiscal">Fiscal</SelectItem>
+                      <SelectItem value="Contábil">Contábil</SelectItem>
+                      <SelectItem value="RH">RH</SelectItem>
                     </SelectContent>
                   </Select>
                 ) : (

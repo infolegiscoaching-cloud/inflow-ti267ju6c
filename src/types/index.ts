@@ -1,5 +1,5 @@
 export type UserRole = 'gestor' | 'colaborador'
-export type UserSector = 'Marketing' | 'TI' | 'Gestão'
+export type UserSector = 'Marketing' | 'TI' | 'Gestão' | 'Fiscal' | 'Contábil' | 'RH'
 
 export interface UserRecord {
   id: string
@@ -69,4 +69,64 @@ export interface DemoPersona {
   avatarSeed: string
   label: string
   visibilityDescription: string
+}
+
+export interface SectorRoutineRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  title: string
+  description?: string
+  sector: string
+  order?: number
+  is_active?: boolean
+}
+
+export type MonthlyChecklistStatus = 'Em andamento' | 'Concluído'
+
+export interface MonthlyChecklistRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  sector: string
+  year_month: string // e.g. "2025-03"
+  status: MonthlyChecklistStatus
+  completed_at?: string
+  total_items?: number
+  completed_items?: number
+}
+
+export interface ChecklistItemRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  checklist: string
+  routine?: string
+  title: string
+  description?: string
+  sector: string
+  year_month: string
+  completed: boolean
+  completed_by?: string
+  completed_at?: string
+  order?: number
+  expand?: {
+    completed_by?: UserRecord
+    checklist?: MonthlyChecklistRecord
+    routine?: SectorRoutineRecord
+  }
+}
+
+export interface CollaboratorStats {
+  user: UserRecord
+  completedCount: number
+  pendingCount: number
+  totalSectorItems: number
+  completionRate: number
 }

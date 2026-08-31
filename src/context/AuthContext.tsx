@@ -10,9 +10,75 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     role: 'gestor',
     sector: 'Gestão',
     avatarSeed: 'ricardo',
-    label: '4. Gestor — Setor Gestão',
+    label: 'Ricardo — Gestor Geral',
     visibilityDescription:
-      'Vê tarefas e agendas de A, B, C e o espaço exclusivo de Gestão (visão global)',
+      'Visão global: Vê todos os setores (Fiscal, Contábil, RH, Mkt, TI) e painéis de indicadores',
+  },
+  {
+    id: 'persona-fiscal-1',
+    email: 'mariana.fiscal@example.com',
+    name: 'Mariana Fiscal',
+    role: 'colaborador',
+    sector: 'Fiscal',
+    avatarSeed: 'mariana',
+    label: 'Mariana — Setor Fiscal',
+    visibilityDescription:
+      'Acessa rotinas e checklists do Setor Fiscal (marcação automática no perfil)',
+  },
+  {
+    id: 'persona-fiscal-2',
+    email: 'gabriel.fiscal@example.com',
+    name: 'Gabriel Santos',
+    role: 'colaborador',
+    sector: 'Fiscal',
+    avatarSeed: 'gabriel',
+    label: 'Gabriel — Setor Fiscal',
+    visibilityDescription:
+      'Acessa rotinas e checklists do Setor Fiscal (marcação automática no perfil)',
+  },
+  {
+    id: 'persona-contabil-1',
+    email: 'fernando.contabil@example.com',
+    name: 'Fernando Contábil',
+    role: 'colaborador',
+    sector: 'Contábil',
+    avatarSeed: 'fernando',
+    label: 'Fernando — Setor Contábil',
+    visibilityDescription:
+      'Acessa rotinas e checklists do Setor Contábil (marcação automática no perfil)',
+  },
+  {
+    id: 'persona-contabil-2',
+    email: 'juliana.contabil@example.com',
+    name: 'Juliana Lima',
+    role: 'colaborador',
+    sector: 'Contábil',
+    avatarSeed: 'juliana',
+    label: 'Juliana — Setor Contábil',
+    visibilityDescription:
+      'Acessa rotinas e checklists do Setor Contábil (marcação automática no perfil)',
+  },
+  {
+    id: 'persona-rh-1',
+    email: 'patricia.rh@example.com',
+    name: 'Patrícia RH',
+    role: 'colaborador',
+    sector: 'RH',
+    avatarSeed: 'patricia',
+    label: 'Patrícia — Setor RH',
+    visibilityDescription:
+      'Acessa rotinas e checklists do Setor RH (marcação automática no perfil)',
+  },
+  {
+    id: 'persona-rh-2',
+    email: 'lucas.rh@example.com',
+    name: 'Lucas Mendes',
+    role: 'colaborador',
+    sector: 'RH',
+    avatarSeed: 'lucas',
+    label: 'Lucas — Setor RH',
+    visibilityDescription:
+      'Acessa rotinas e checklists do Setor RH (marcação automática no perfil)',
   },
   {
     id: 'persona-colab-a',
@@ -21,8 +87,8 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     role: 'colaborador',
     sector: 'Marketing',
     avatarSeed: 'ana',
-    label: '1. Colaborador A — Setor Marketing',
-    visibilityDescription: 'Vê o próprio espaço + o do Colaborador B (mesmo setor Marketing)',
+    label: 'Ana Silva — Setor Marketing',
+    visibilityDescription: 'Vê o próprio espaço + o do Colaborador Bruno (mesmo setor Marketing)',
   },
   {
     id: 'persona-colab-b',
@@ -31,8 +97,8 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     role: 'colaborador',
     sector: 'Marketing',
     avatarSeed: 'bruno',
-    label: '2. Colaborador B — Setor Marketing',
-    visibilityDescription: 'Vê o próprio espaço + o da Colaborador A (mesmo setor Marketing)',
+    label: 'Bruno Costa — Setor Marketing',
+    visibilityDescription: 'Vê o próprio espaço + o da Colaboradora Ana (mesmo setor Marketing)',
   },
   {
     id: 'persona-colab-c',
@@ -41,8 +107,8 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     role: 'colaborador',
     sector: 'TI',
     avatarSeed: 'carla',
-    label: '3. Colaborador C — Setor TI',
-    visibilityDescription: 'Vê apenas o próprio espaço (única colaboradora de TI cadastrada)',
+    label: 'Carla Souza — Setor TI',
+    visibilityDescription: 'Vê o próprio espaço de TI',
   },
 ]
 

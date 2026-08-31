@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import {
   KanbanSquare,
   CalendarDays,
+  CheckSquare2,
   Shield,
   Layers,
   Building2,
@@ -19,8 +20,8 @@ import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
 
 interface LayoutProps {
   children: React.ReactNode
-  activeTab: 'tasks' | 'agenda'
-  setActiveTab: (tab: 'tasks' | 'agenda') => void
+  activeTab: 'tasks' | 'agenda' | 'checklists'
+  setActiveTab: (tab: 'tasks' | 'agenda' | 'checklists') => void
 }
 
 export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
@@ -99,6 +100,29 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </div>
               {activeTab === 'agenda' && <ChevronRight className="w-4 h-4 text-white" />}
             </button>
+
+            {/* Módulo 3: Checklists de Rotinas Mensais */}
+            <button
+              onClick={() => setActiveTab('checklists')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                activeTab === 'checklists'
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              }`}
+            >
+              <CheckSquare2
+                className={`w-4 h-4 ${activeTab === 'checklists' ? 'text-white' : 'text-emerald-400'}`}
+              />
+              <div className="flex-1">
+                <span className="block leading-tight font-semibold">Checklists Mensais</span>
+                <span
+                  className={`text-[11px] ${activeTab === 'checklists' ? 'text-indigo-100' : 'text-slate-400'}`}
+                >
+                  Rotinas Fiscal, Contábil e RH
+                </span>
+              </div>
+              {activeTab === 'checklists' && <ChevronRight className="w-4 h-4 text-white" />}
+            </button>
           </div>
 
           {/* Sector & Permissions Information Box */}
@@ -114,8 +138,8 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
               {activePersona.role === 'gestor'
-                ? 'Como Gestor, você visualiza os espaços de Marketing, TI e Gestão Geral.'
-                : `Como colaborador do setor ${activePersona.sector}, você visualiza seu próprio espaço e de colegas do mesmo setor.`}
+                ? 'Como Gestor, você visualiza todos os setores (Fiscal, Contábil, RH, Mkt, TI) e indicadores de produtividade.'
+                : `Como colaborador do setor ${activePersona.sector}, você visualiza seu próprio espaço e rotinas do seu setor.`}
             </p>
           </div>
         </div>
@@ -167,12 +191,18 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </div>
               <div className="hidden md:block">
                 <span className="text-xs text-indigo-300 font-semibold tracking-wider uppercase block">
-                  {activeTab === 'tasks' ? 'Módulo 1' : 'Módulo 2'}
+                  {activeTab === 'tasks'
+                    ? 'Módulo 1 • Produtividade'
+                    : activeTab === 'agenda'
+                      ? 'Módulo 2 • Prazos & Compromissos'
+                      : 'Módulo 3 • Gestão Operacional'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
                     ? 'Quadro de Tarefas (Kanban)'
-                    : 'Agenda de Compromissos (Urgência)'}
+                    : activeTab === 'agenda'
+                      ? 'Agenda de Compromissos (Urgência)'
+                      : 'Checklists de Rotinas Mensais (Fiscal, Contábil, RH)'}
                 </h1>
               </div>
             </div>
@@ -227,6 +257,16 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         >
           <CalendarDays className="w-5 h-5" />
           <span>Agenda</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('checklists')}
+          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
+            activeTab === 'checklists' ? 'text-emerald-400 font-bold' : 'text-slate-400'
+          }`}
+        >
+          <CheckSquare2 className="w-5 h-5" />
+          <span>Checklists</span>
         </button>
       </nav>
     </div>

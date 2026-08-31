@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-30T21:34:07.771Z",
+  "generatedAt": "2026-08-31T01:17:32.389Z",
   "collections": [
     {
       "name": "users",
@@ -221,6 +221,231 @@
         "CREATE INDEX idx_appointments_urgency ON appointments (urgency)",
         "CREATE INDEX idx_appointments_sector ON appointments (sector)",
         "CREATE INDEX idx_appointments_assignee ON appointments (assignee)"
+      ]
+    },
+    {
+      "name": "sector_routines",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "order",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "is_active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_sector_routines_sector ON sector_routines (sector)",
+        "CREATE INDEX idx_sector_routines_order ON sector_routines (order)"
+      ]
+    },
+    {
+      "name": "monthly_checklists",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "sector",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "year_month",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Em andamento", "Concluído"]
+        },
+        {
+          "name": "completed_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_items",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "completed_items",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_monthly_checklists_sector_month ON monthly_checklists (sector, year_month)",
+        "CREATE INDEX idx_monthly_checklists_status ON monthly_checklists (status)"
+      ]
+    },
+    {
+      "name": "checklist_items",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "checklist",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "monthly_checklists"
+        },
+        {
+          "name": "routine",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "sector_routines"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "year_month",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "completed",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "completed_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "completed_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "order",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_checklist_items_checklist ON checklist_items (checklist)",
+        "CREATE INDEX idx_checklist_items_sector_month ON checklist_items (sector, year_month)",
+        "CREATE INDEX idx_checklist_items_completed ON checklist_items (completed)",
+        "CREATE INDEX idx_checklist_items_completed_by ON checklist_items (completed_by)"
       ]
     }
   ]
