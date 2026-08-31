@@ -43,9 +43,6 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-xl font-black tracking-tight text-white">Inflow</span>
-              <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                PRO
-              </span>
             </div>
             <p className="text-[11px] text-slate-400">Sistema de Gestão & Produtividade</p>
           </div>
