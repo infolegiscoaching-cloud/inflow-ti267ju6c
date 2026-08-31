@@ -1,6 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import pb from '@/lib/pocketbase/client'
-import type { UserRecord, DemoPersona } from '@/types'
+import type { UserRecord, DemoPersona, ChatConversationRecord, ChatMessageRecord } from '@/types'
+import { chatService } from '@/services/dataService'
+import { useRealtime } from '@/hooks/use-realtime'
+import { soundNotifier } from '@/lib/soundNotifier'
+import { useToast } from '@/hooks/use-toast'
 
 export const DEMO_PERSONAS: DemoPersona[] = [
   {
@@ -121,6 +125,14 @@ interface AuthContextType {
   refreshUsers: () => Promise<void>
   canViewSector: (sector: string) => boolean
   canViewAssignee: (assigneeId?: string) => boolean
+  // Chat state & unread notifications
+  selectedConversationId: string | null
+  setSelectedConversationId: (id: string | null) => void
+  unreadCounts: Record<string, number>
+  markConversationAsRead: (conversationId: string) => void
+  totalUnreadCount: number
+  onlineUserIds: Set<string>
+  isUserOnline: (userId: string) => boolean
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -130,10 +142,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentUser, setCurrentUser] = useState<UserRecord | null>(null)
   const [allUsers, setAllUsers] = useState<UserRecord[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
+  const { toast } = useToast()
 
   const fetchUsersAndSyncAuth = async (persona: DemoPersona) => {
     try {
-      // Authenticate with PocketBase as this persona
       try {
         await pb.collection('users').authWithPassword(persona.email, 'Skip@Pass')
       } catch (authErr) {
@@ -177,6 +191,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const target = DEMO_PERSONAS.find((p) => p.email === personaEmail) || DEMO_PERSONAS[0]
     setIsLoading(true)
     setActivePersona(target)
+    setSelectedConversationId(null)
+    setUnreadCounts({})
     await fetchUsersAndSyncAuth(target)
   }
 
@@ -192,7 +208,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   // Visibility Rules:
-  // 1. Gestores see everything (all sectors and management space)
+  // 1. Gestores see everything
   // 2. Colaboradores see only items belonging to their OWN sector
   const canViewSector = (sector: string): boolean => {
     if (!currentUser) return true
@@ -209,6 +225,80 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return assigneeUser.sector === currentUser.sector
   }
 
+  // Simulated online presence: current active persona is always online + colleagues in company
+  // We compute an active online set for realism
+  const onlineUserIds = useMemo(() => {
+    const ids = new Set<string>()
+    if (currentUser?.id) {
+      ids.add(currentUser.id)
+    }
+    // A subset of users are active/online based on deterministic pattern
+    allUsers.forEach((u, index) => {
+      if (index % 4 !== 3) {
+        // ~75% online simulation
+        ids.add(u.id)
+      }
+    })
+    return ids
+  }, [currentUser, allUsers])
+
+  const isUserOnline = useCallback(
+    (userId: string) => {
+      if (!userId) return false
+      if (userId === currentUser?.id) return true
+      return onlineUserIds.has(userId)
+    },
+    [currentUser, onlineUserIds],
+  )
+
+  const markConversationAsRead = useCallback((conversationId: string) => {
+    setUnreadCounts((prev) => {
+      if (!prev[conversationId]) return prev
+      const next = { ...prev }
+      delete next[conversationId]
+      return next
+    })
+  }, [])
+
+  const totalUnreadCount = useMemo(() => {
+    return Object.values(unreadCounts).reduce((acc, curr) => acc + curr, 0)
+  }, [unreadCounts])
+
+  // Global realtime listener for chat messages
+  useRealtime<ChatMessageRecord>(
+    'chat_messages',
+    async (e) => {
+      if (e.action === 'create' && e.record) {
+        const newMsg = e.record
+        // If message was sent by someone else
+        if (currentUser && newMsg.sender !== currentUser.id) {
+          // If user is not currently viewing this conversation
+          if (selectedConversationId !== newMsg.conversation) {
+            setUnreadCounts((prev) => ({
+              ...prev,
+              [newMsg.conversation]: (prev[newMsg.conversation] || 0) + 1,
+            }))
+
+            soundNotifier.playChime()
+
+            // Fetch sender info for toast
+            try {
+              const sender = allUsers.find((u) => u.id === newMsg.sender)
+              const senderName = sender ? sender.name : 'Colega de equipe'
+              toast({
+                title: `Nova mensagem de ${senderName}`,
+                description: newMsg.text || 'Enviou um anexo.',
+              })
+            } catch {
+              /* intentionally ignored */
+            }
+          }
+        }
+      }
+    },
+    Boolean(currentUser),
+  )
+
   return (
     <AuthContext.Provider
       value={{
@@ -220,6 +310,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshUsers,
         canViewSector,
         canViewAssignee,
+        selectedConversationId,
+        setSelectedConversationId,
+        unreadCounts,
+        markConversationAsRead,
+        totalUnreadCount,
+        onlineUserIds,
+        isUserOnline,
       }}
     >
       {children}

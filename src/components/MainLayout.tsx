@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CheckSquare2,
   BarChart3,
+  MessageSquare,
   Shield,
   Layers,
   Building2,
@@ -19,7 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
 
-export type ActiveTabType = 'tasks' | 'agenda' | 'checklists' | 'productivity'
+export type ActiveTabType = 'tasks' | 'agenda' | 'checklists' | 'productivity' | 'chat'
 
 interface LayoutProps {
   children: React.ReactNode
@@ -28,7 +29,7 @@ interface LayoutProps {
 }
 
 export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
-  const { currentUser, activePersona } = useAuth()
+  const { currentUser, activePersona, totalUnreadCount } = useAuth()
   const [showVisibilityExplainer, setShowVisibilityExplainer] = useState<boolean>(true)
 
   return (
@@ -148,6 +149,41 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </div>
               {activeTab === 'productivity' && <ChevronRight className="w-4 h-4 text-white" />}
             </button>
+
+            {/* Módulo 5: Chat Interno */}
+            <button
+              onClick={() => setActiveTab('chat')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                activeTab === 'chat'
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              }`}
+            >
+              <div className="relative">
+                <MessageSquare
+                  className={`w-4 h-4 ${activeTab === 'chat' ? 'text-white' : 'text-violet-400'}`}
+                />
+                {totalUnreadCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-rose-500 rounded-full border-2 border-slate-950 animate-pulse" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="block leading-tight font-semibold">Chat Interno</span>
+                  {totalUnreadCount > 0 && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 bg-rose-500 text-white rounded-full">
+                      {totalUnreadCount}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[11px] ${activeTab === 'chat' ? 'text-indigo-100' : 'text-slate-400'}`}
+                >
+                  Canais & Mensagens Diretas
+                </span>
+              </div>
+              {activeTab === 'chat' && <ChevronRight className="w-4 h-4 text-white" />}
+            </button>
           </div>
 
           {/* Sector & Permissions Information Box */}
@@ -222,7 +258,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                       ? 'Módulo 2 • Prazos & Compromissos'
                       : activeTab === 'checklists'
                         ? 'Módulo 3 • Gestão Operacional'
-                        : 'Módulo 4 • Indicadores & Performance'}
+                        : activeTab === 'productivity'
+                          ? 'Módulo 4 • Indicadores & Performance'
+                          : 'Módulo 5 • Comunicação & Chat'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
@@ -231,7 +269,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                       ? 'Agenda de Compromissos (Urgência)'
                       : activeTab === 'checklists'
                         ? 'Checklists de Rotinas Mensais (Fiscal, Contábil, RH)'
-                        : 'Dashboard de Produtividade da Equipe'}
+                        : activeTab === 'productivity'
+                          ? 'Dashboard de Produtividade da Equipe'
+                          : 'Chat Interno & Comunicação da Equipe'}
                 </h1>
               </div>
             </div>
@@ -306,6 +346,21 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         >
           <BarChart3 className="w-5 h-5" />
           <span>Dashboard</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('chat')}
+          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors relative ${
+            activeTab === 'chat' ? 'text-violet-400 font-bold' : 'text-slate-400'
+          }`}
+        >
+          <div className="relative">
+            <MessageSquare className="w-5 h-5" />
+            {totalUnreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse" />
+            )}
+          </div>
+          <span>Chat</span>
         </button>
       </nav>
     </div>

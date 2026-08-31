@@ -4,6 +4,7 @@ import { TaskBoard } from '@/components/TaskBoard'
 import { AppointmentBoard } from '@/components/AppointmentBoard'
 import { MonthlyChecklistModule } from '@/components/MonthlyChecklistModule'
 import { ProductivityDashboard } from '@/components/ProductivityDashboard'
+import { ChatModule } from '@/components/chat/ChatModule'
 
 export default function Index() {
   const [activeTab, setActiveTab] = useState<ActiveTabType>('tasks')
@@ -17,8 +18,10 @@ export default function Index() {
           <AppointmentBoard />
         ) : activeTab === 'checklists' ? (
           <MonthlyChecklistModule />
-        ) : (
+        ) : activeTab === 'productivity' ? (
           <ProductivityDashboard />
+        ) : (
+          <ChatModule />
         )}
       </div>
     </MainLayout>

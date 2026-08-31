@@ -130,3 +130,42 @@ export interface CollaboratorStats {
   totalSectorItems: number
   completionRate: number
 }
+
+export type ChatConversationType = 'direct' | 'channel'
+
+export interface ChatConversationRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  type: ChatConversationType
+  title?: string
+  description?: string
+  sector?: string
+  participants?: string[]
+  last_message_text?: string
+  last_message_time?: string
+  last_message_sender?: string
+  expand?: {
+    participants?: UserRecord[]
+    last_message_sender?: UserRecord
+  }
+}
+
+export interface ChatMessageRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  conversation: string
+  sender: string
+  text?: string
+  attachments?: string[]
+  is_edited?: boolean
+  expand?: {
+    sender?: UserRecord
+    conversation?: ChatConversationRecord
+  }
+}

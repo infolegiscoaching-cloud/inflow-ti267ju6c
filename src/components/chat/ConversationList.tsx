@@ -1,0 +1,372 @@
+import React, { useState } from 'react'
+import {
+  Search,
+  Hash,
+  User,
+  Plus,
+  MessageSquare,
+  Sparkles,
+  Users,
+  Shield,
+  Building2,
+  Lock,
+  ArrowRight,
+} from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuth } from '@/context/AuthContext'
+import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import type { ChatConversationRecord, UserRecord } from '@/types'
+import { format, parseISO, isToday, isYesterday } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+
+interface ConversationListProps {
+  conversations: ChatConversationRecord[]
+  selectedConversationId: string | null
+  onSelectConversation: (conv: ChatConversationRecord) => void
+  onOpenNewDirect: () => void
+  onOpenCreateChannel: () => void
+  searchQuery: string
+  setSearchQuery: (query: string) => void
+  activeFilter: 'all' | 'channels' | 'direct'
+  setActiveFilter: (filter: 'all' | 'channels' | 'direct') => void
+}
+
+export const ConversationList: React.FC<ConversationListProps> = ({
+  conversations,
+  selectedConversationId,
+  onSelectConversation,
+  onOpenNewDirect,
+  onOpenCreateChannel,
+  searchQuery,
+  setSearchQuery,
+  activeFilter,
+  setActiveFilter,
+}) => {
+  const { currentUser, allUsers, unreadCounts, isUserOnline } = useAuth()
+
+  // Format relative timestamp
+  const formatTime = (timeStr?: string) => {
+    if (!timeStr) return ''
+    try {
+      const date = parseISO(timeStr.replace(' ', 'T'))
+      if (isToday(date)) {
+        return format(date, 'HH:mm', { locale: ptBR })
+      }
+      if (isYesterday(date)) {
+        return 'Ontem'
+      }
+      return format(date, 'dd/MM', { locale: ptBR })
+    } catch {
+      return ''
+    }
+  }
+
+  // Helper to get direct chat partner
+  const getDirectChatPartner = (conv: ChatConversationRecord): UserRecord | null => {
+    if (conv.type !== 'direct' || !conv.participants) return null
+    // If current user is in participants, find the other one
+    const otherId = conv.participants.find((p) => p !== currentUser?.id)
+    if (otherId) {
+      const user = allUsers.find((u) => u.id === otherId)
+      if (user) return user
+    }
+    // If manager is viewing a chat between other two users, return the first one or formatted
+    if (conv.expand?.participants && conv.expand.participants.length > 0) {
+      return (
+        conv.expand.participants.find((p) => p.id !== currentUser?.id) ||
+        conv.expand.participants[0]
+      )
+    }
+    return null
+  }
+
+  // Filter conversations
+  const filteredConversations = conversations.filter((conv) => {
+    if (activeFilter === 'channels' && conv.type !== 'channel') return false
+    if (activeFilter === 'direct' && conv.type !== 'direct') return false
+
+    if (!searchQuery.trim()) return true
+    const term = searchQuery.toLowerCase()
+
+    if (conv.type === 'channel') {
+      return (
+        conv.title?.toLowerCase().includes(term) ||
+        conv.sector?.toLowerCase().includes(term) ||
+        conv.description?.toLowerCase().includes(term) ||
+        conv.last_message_text?.toLowerCase().includes(term)
+      )
+    } else {
+      const partner = getDirectChatPartner(conv)
+      return (
+        partner?.name.toLowerCase().includes(term) ||
+        partner?.sector?.toLowerCase().includes(term) ||
+        conv.last_message_text?.toLowerCase().includes(term)
+      )
+    }
+  })
+
+  // Separate channels and directs for counts
+  const channelCount = conversations.filter((c) => c.type === 'channel').length
+  const directCount = conversations.filter((c) => c.type === 'direct').length
+
+  return (
+    <div className="flex flex-col h-full bg-white border-r border-slate-200">
+      {/* Header & Action Buttons */}
+      <div className="p-4 border-b border-slate-100 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-600/30">
+              <MessageSquare className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 leading-tight">Comunicação</h2>
+              <p className="text-[11px] text-slate-500">
+                {currentUser?.role === 'gestor'
+                  ? 'Visão do Gestor (Todos os canais & chats)'
+                  : `Setor: ${currentUser?.sector || 'Geral'}`}
+              </p>
+            </div>
+          </div>
+
+          {/* New Chat & Channel Buttons */}
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onOpenCreateChannel}
+              className="h-8 px-2.5 text-xs text-slate-700 hover:text-indigo-600 border-slate-200 hover:border-indigo-200 hover:bg-indigo-50/50 gap-1 rounded-lg"
+              title="Criar novo canal de setor"
+            >
+              <Hash className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="hidden sm:inline">Canal</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={onOpenNewDirect}
+              className="h-8 px-2.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white gap-1 rounded-lg shadow-sm"
+              title="Iniciar nova conversa direta"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Conversa</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Search Bar */}
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Input
+            placeholder="Buscar canal, colega ou assunto..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 text-xs bg-slate-50 border-slate-200 focus:bg-white rounded-xl h-9"
+          />
+        </div>
+
+        {/* Filter Tabs */}
+        <div className="flex bg-slate-100 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveFilter('all')}
+            className={`flex-1 py-1 px-2 text-xs font-semibold rounded-lg transition-all ${
+              activeFilter === 'all'
+                ? 'bg-white text-indigo-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Todos ({conversations.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilter('channels')}
+            className={`flex-1 py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+              activeFilter === 'channels'
+                ? 'bg-white text-indigo-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Hash className="w-3 h-3 text-indigo-500" />
+            Canais ({channelCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilter('direct')}
+            className={`flex-1 py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+              activeFilter === 'direct'
+                ? 'bg-white text-indigo-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <User className="w-3 h-3 text-indigo-500" />
+            Diretos ({directCount})
+          </button>
+        </div>
+      </div>
+
+      {/* Conversations List */}
+      <div className="flex-1 overflow-y-auto divide-y divide-slate-100/80">
+        {filteredConversations.length === 0 ? (
+          <div className="py-12 px-4 text-center space-y-2">
+            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <p className="text-xs font-medium text-slate-600">Nenhuma conversa encontrada</p>
+            <p className="text-[11px] text-slate-400">
+              Inicie uma conversa direta com um colega ou acesse um canal do seu setor.
+            </p>
+          </div>
+        ) : (
+          filteredConversations.map((conv) => {
+            const isSelected = selectedConversationId === conv.id
+            const unread = unreadCounts[conv.id] || 0
+            const isChannel = conv.type === 'channel'
+            const partner = !isChannel ? getDirectChatPartner(conv) : null
+            const isOnline = partner ? isUserOnline(partner.id) : false
+
+            // Manager observing chat between others:
+            const isObserver =
+              currentUser?.role === 'gestor' &&
+              !isChannel &&
+              conv.participants &&
+              !conv.participants.includes(currentUser.id)
+
+            return (
+              <button
+                key={conv.id}
+                type="button"
+                onClick={() => onSelectConversation(conv)}
+                className={`w-full p-3 flex items-start gap-3 text-left transition-all relative ${
+                  isSelected
+                    ? 'bg-indigo-50/70 border-l-4 border-indigo-600 pl-2.5'
+                    : 'hover:bg-slate-50 border-l-4 border-transparent'
+                }`}
+              >
+                {/* Avatar or Channel Icon */}
+                <div className="relative shrink-0 mt-0.5">
+                  {isChannel ? (
+                    <div className="w-10 h-10 rounded-xl bg-slate-900 text-indigo-300 flex items-center justify-center font-bold text-sm shadow-sm ring-1 ring-slate-800">
+                      <Hash className="w-5 h-5 text-indigo-400" />
+                    </div>
+                  ) : (
+                    <>
+                      <Avatar className="w-10 h-10 ring-1 ring-slate-200">
+                        <AvatarImage
+                          src={getAvatarUrl(partner?.name || 'User', partner?.name || 'User')}
+                        />
+                        <AvatarFallback className="text-xs font-bold bg-indigo-100 text-indigo-700">
+                          {getInitials(partner?.name || 'U')}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span
+                        className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white shadow-xs ${
+                          isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+                        }`}
+                        title={isOnline ? 'Online agora' : 'Offline'}
+                      />
+                    </>
+                  )}
+                </div>
+
+                {/* Conversation Details */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3
+                        className={`text-xs font-bold truncate ${
+                          isSelected ? 'text-indigo-950' : 'text-slate-900'
+                        } ${unread > 0 ? 'font-extrabold text-slate-950' : ''}`}
+                      >
+                        {isChannel
+                          ? conv.title || `Canal ${conv.sector || ''}`
+                          : partner
+                            ? partner.name
+                            : 'Conversa Direta'}
+                      </h3>
+
+                      {isChannel && conv.sector && (
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] px-1 py-0 h-4 rounded font-semibold ${getSectorColor(
+                            conv.sector,
+                          )}`}
+                        >
+                          {conv.sector}
+                        </Badge>
+                      )}
+
+                      {!isChannel && partner?.role && (
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] px-1 py-0 h-4 rounded uppercase font-semibold ${
+                            partner.role === 'gestor'
+                              ? 'bg-amber-500/15 text-amber-800 border-amber-300'
+                              : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          }`}
+                        >
+                          {partner.role}
+                        </Badge>
+                      )}
+
+                      {isObserver && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] px-1 py-0 h-4 bg-slate-100 text-slate-600 border-slate-300"
+                          title="Como gestor, você tem visibilidade deste chat"
+                        >
+                          Gestão
+                        </Badge>
+                      )}
+                    </div>
+
+                    <span className="text-[10px] text-slate-400 shrink-0 font-medium">
+                      {formatTime(conv.last_message_time || conv.updated || conv.created)}
+                    </span>
+                  </div>
+
+                  {/* Last message preview or channel topic */}
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <p
+                      className={`text-xs truncate ${
+                        unread > 0 ? 'text-slate-900 font-semibold' : 'text-slate-500 font-normal'
+                      }`}
+                    >
+                      {conv.last_message_text ||
+                        (isChannel
+                          ? conv.description || 'Canal de comunicação do setor'
+                          : 'Nenhuma mensagem ainda')}
+                    </p>
+
+                    {/* Unread badge */}
+                    {unread > 0 && (
+                      <span className="shrink-0 min-w-[18px] h-[18px] px-1.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                        {unread}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            )
+          })
+        )}
+      </div>
+
+      {/* Online Status Legend */}
+      <div className="p-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+          <span>Colegas online</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
+          <span>Offline</span>
+        </div>
+      </div>
+    </div>
+  )
+}

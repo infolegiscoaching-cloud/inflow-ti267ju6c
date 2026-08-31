@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-31T01:24:06.925Z",
+  "generatedAt": "2026-08-31T01:43:51.534Z",
   "collections": [
     {
       "name": "users",
@@ -446,6 +446,152 @@
         "CREATE INDEX idx_checklist_items_sector_month ON checklist_items (sector, year_month)",
         "CREATE INDEX idx_checklist_items_completed ON checklist_items (completed)",
         "CREATE INDEX idx_checklist_items_completed_by ON checklist_items (completed_by)"
+      ]
+    },
+    {
+      "name": "chat_conversations",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["direct", "channel"]
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "participants",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "last_message_text",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "last_message_time",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "last_message_sender",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_chat_conversations_type ON chat_conversations (type)",
+        "CREATE INDEX idx_chat_conversations_sector ON chat_conversations (sector)",
+        "CREATE INDEX idx_chat_conversations_last_msg_time ON chat_conversations (last_message_time)"
+      ]
+    },
+    {
+      "name": "chat_messages",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "conversation",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "chat_conversations"
+        },
+        {
+          "name": "sender",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "attachments",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "is_edited",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_chat_messages_conv ON chat_messages (conversation)",
+        "CREATE INDEX idx_chat_messages_sender ON chat_messages (sender)"
       ]
     }
   ]

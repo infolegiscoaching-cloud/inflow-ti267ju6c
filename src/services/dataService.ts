@@ -6,6 +6,8 @@ import type {
   SectorRoutineRecord,
   MonthlyChecklistRecord,
   ChecklistItemRecord,
+  ChatConversationRecord,
+  ChatMessageRecord,
 } from '@/types'
 
 export const taskService = {
@@ -296,5 +298,160 @@ export const checklistService = {
       }
     }
     return deleted
+  },
+}
+
+export const chatService = {
+  // Get all conversations
+  async getAllConversations(): Promise<ChatConversationRecord[]> {
+    return await pb.collection('chat_conversations').getFullList<ChatConversationRecord>({
+      sort: '-last_message_time,-updated',
+      expand: 'participants,last_message_sender',
+    })
+  },
+
+  // Get conversation by ID
+  async getConversationById(id: string): Promise<ChatConversationRecord> {
+    return await pb.collection('chat_conversations').getOne<ChatConversationRecord>(id, {
+      expand: 'participants,last_message_sender',
+    })
+  },
+
+  // Create direct conversation or find existing one
+  async getOrCreateDirectConversation(
+    currentUserId: string,
+    targetUserId: string,
+  ): Promise<ChatConversationRecord> {
+    const all = await this.getAllConversations()
+    const existing = all.find(
+      (c) =>
+        c.type === 'direct' &&
+        c.participants &&
+        c.participants.includes(currentUserId) &&
+        c.participants.includes(targetUserId),
+    )
+
+    if (existing) {
+      return existing
+    }
+
+    const created = await pb.collection('chat_conversations').create<ChatConversationRecord>(
+      {
+        type: 'direct',
+        participants: [currentUserId, targetUserId],
+        last_message_time: new Date().toISOString(),
+      },
+      {
+        expand: 'participants,last_message_sender',
+      },
+    )
+
+    return created
+  },
+
+  // Create channel (e.g. manager creating sector channel or general channel)
+  async createChannel(data: {
+    title: string
+    description?: string
+    sector?: string
+  }): Promise<ChatConversationRecord> {
+    return await pb.collection('chat_conversations').create<ChatConversationRecord>(
+      {
+        type: 'channel',
+        title: data.title,
+        description: data.description || '',
+        sector: data.sector || '',
+        last_message_time: new Date().toISOString(),
+      },
+      {
+        expand: 'participants,last_message_sender',
+      },
+    )
+  },
+
+  // Get messages for a conversation
+  async getMessages(conversationId: string): Promise<ChatMessageRecord[]> {
+    return await pb.collection('chat_messages').getFullList<ChatMessageRecord>({
+      filter: `conversation = "${conversationId}"`,
+      sort: 'created',
+      expand: 'sender',
+    })
+  },
+
+  // Search messages across conversations (with optional conversationId filter or search term)
+  async searchMessages(query: string, conversationId?: string): Promise<ChatMessageRecord[]> {
+    if (!query.trim()) return []
+    const cleanQuery = query.replace(/"/g, '\\"')
+    let filter = `text ~ "${cleanQuery}"`
+    if (conversationId) {
+      filter = `conversation = "${conversationId}" && text ~ "${cleanQuery}"`
+    }
+
+    return await pb.collection('chat_messages').getFullList<ChatMessageRecord>({
+      filter,
+      sort: '-created',
+      expand: 'sender,conversation',
+    })
+  },
+
+  // Send message (handles text and/or file attachments via FormData)
+  async sendMessage(params: {
+    conversationId: string
+    senderId: string
+    text?: string
+    files?: File[]
+  }): Promise<ChatMessageRecord> {
+    const nowIso = new Date().toISOString()
+
+    let record: ChatMessageRecord
+    if (params.files && params.files.length > 0) {
+      const formData = new FormData()
+      formData.append('conversation', params.conversationId)
+      formData.append('sender', params.senderId)
+      if (params.text) {
+        formData.append('text', params.text)
+      }
+      for (const file of params.files) {
+        formData.append('attachments', file)
+      }
+
+      record = await pb.collection('chat_messages').create<ChatMessageRecord>(formData, {
+        expand: 'sender',
+      })
+    } else {
+      record = await pb.collection('chat_messages').create<ChatMessageRecord>(
+        {
+          conversation: params.conversationId,
+          sender: params.senderId,
+          text: params.text || '',
+        },
+        {
+          expand: 'sender',
+        },
+      )
+    }
+
+    // Update conversation's last message info
+    try {
+      const previewText = params.text
+        ? params.text
+        : params.files && params.files.length > 0
+          ? `[${params.files.length} arquivo(s)]`
+          : ''
+      await pb.collection('chat_conversations').update(params.conversationId, {
+        last_message_text: previewText,
+        last_message_time: nowIso,
+        last_message_sender: params.senderId,
+      })
+    } catch (err) {
+      console.warn('Failed to update conversation last message:', err)
+    }
+
+    return record
+  },
+
+  // Get PocketBase file URL for attachments
+  getFileUrl(record: ChatMessageRecord, filename: string): string {
+    return pb.files.getURL(record, filename)
   },
 }

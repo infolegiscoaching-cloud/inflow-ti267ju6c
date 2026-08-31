@@ -1,0 +1,334 @@
+import React, { useState, useEffect, useCallback } from 'react'
+import {
+  MessageSquare,
+  Hash,
+  Users,
+  Search,
+  Plus,
+  Shield,
+  Building2,
+  Sparkles,
+  RefreshCw,
+  Send,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
+import { chatService } from '@/services/dataService'
+import { useRealtime } from '@/hooks/use-realtime'
+import { ConversationList } from './ConversationList'
+import { ChatWindow } from './ChatWindow'
+import { NewDirectChatModal } from './NewDirectChatModal'
+import { CreateChannelModal } from './CreateChannelModal'
+import { GlobalChatSearch } from './GlobalChatSearch'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import type { ChatConversationRecord, ChatMessageRecord } from '@/types'
+
+export const ChatModule: React.FC = () => {
+  const {
+    currentUser,
+    activePersona,
+    selectedConversationId,
+    setSelectedConversationId,
+    markConversationAsRead,
+  } = useAuth()
+
+  const [conversations, setConversations] = useState<ChatConversationRecord[]>([])
+  const [messages, setMessages] = useState<ChatMessageRecord[]>([])
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true)
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false)
+
+  // Search & Filters
+  const [searchQuery, setSearchQuery] = useState('')
+  const [activeFilter, setActiveFilter] = useState<'all' | 'channels' | 'direct'>('all')
+  const [showGlobalSearch, setShowGlobalSearch] = useState(false)
+  const [globalSearchTerm, setGlobalSearchTerm] = useState('')
+  const [globalSearchResults, setGlobalSearchResults] = useState<ChatMessageRecord[]>([])
+  const [isSearchingGlobal, setIsSearchingGlobal] = useState(false)
+
+  // Modals
+  const [isNewDirectOpen, setIsNewDirectOpen] = useState(false)
+  const [isCreateChannelOpen, setIsCreateChannelOpen] = useState(false)
+
+  // Load all accessible conversations
+  const loadConversations = useCallback(async () => {
+    try {
+      setIsLoadingConversations(true)
+      const all = await chatService.getAllConversations()
+
+      // Apply visibility rules:
+      // 1. Gestores see ALL conversations (all channels + all directs)
+      // 2. Colaboradores see:
+      //    - Channels where channel.sector === currentUser.sector OR channel.sector is 'Geral'
+      //    - Directs where currentUser.id is in participants
+      const visible = all.filter((conv) => {
+        if (!currentUser) return true
+        if (currentUser.role === 'gestor') return true
+
+        if (conv.type === 'channel') {
+          return !conv.sector || conv.sector === currentUser.sector || conv.sector === 'Geral'
+        } else {
+          return conv.participants && conv.participants.includes(currentUser.id)
+        }
+      })
+
+      setConversations(visible)
+
+      // Auto select first conversation if none selected
+      if (!selectedConversationId && visible.length > 0) {
+        setSelectedConversationId(visible[0].id)
+      }
+    } catch (err) {
+      console.error('Error loading conversations:', err)
+    } finally {
+      setIsLoadingConversations(false)
+    }
+  }, [currentUser, selectedConversationId, setSelectedConversationId])
+
+  useEffect(() => {
+    loadConversations()
+  }, [currentUser?.id, currentUser?.role, currentUser?.sector])
+
+  // Load messages for currently selected conversation
+  const loadMessages = useCallback(
+    async (convId: string) => {
+      try {
+        setIsLoadingMessages(true)
+        const msgs = await chatService.getMessages(convId)
+        setMessages(msgs)
+        markConversationAsRead(convId)
+      } catch (err) {
+        console.error('Error loading messages:', err)
+      } finally {
+        setIsLoadingMessages(false)
+      }
+    },
+    [markConversationAsRead],
+  )
+
+  useEffect(() => {
+    if (selectedConversationId) {
+      loadMessages(selectedConversationId)
+    } else {
+      setMessages([])
+    }
+  }, [selectedConversationId, loadMessages])
+
+  // Realtime updates for conversations
+  useRealtime<ChatConversationRecord>('chat_conversations', (e) => {
+    loadConversations()
+  })
+
+  // Realtime updates for messages
+  useRealtime<ChatMessageRecord>('chat_messages', (e) => {
+    if (e.action === 'create' && e.record) {
+      const newMsg = e.record
+      if (newMsg.conversation === selectedConversationId) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === newMsg.id)) return prev
+          return [...prev, newMsg]
+        })
+        markConversationAsRead(selectedConversationId)
+      }
+      // Update last message in local conversation list
+      loadConversations()
+    }
+  })
+
+  // Global search handler
+  useEffect(() => {
+    if (!globalSearchTerm.trim()) {
+      setGlobalSearchResults([])
+      return
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsSearchingGlobal(true)
+        const results = await chatService.searchMessages(globalSearchTerm)
+
+        // Filter results according to user permissions
+        const accessibleResults = results.filter((msg) => {
+          if (!currentUser) return true
+          if (currentUser.role === 'gestor') return true
+          // If message is in a conversation the user can access
+          const parentConv = conversations.find((c) => c.id === msg.conversation)
+          return Boolean(parentConv)
+        })
+
+        setGlobalSearchResults(accessibleResults)
+      } catch (err) {
+        console.error('Search error:', err)
+      } finally {
+        setIsSearchingGlobal(false)
+      }
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [globalSearchTerm, currentUser, conversations])
+
+  const handleSelectConversation = (conv: ChatConversationRecord) => {
+    setSelectedConversationId(conv.id)
+    setShowGlobalSearch(false)
+  }
+
+  const handleSendMessage = async (text?: string, files?: File[]) => {
+    if (!selectedConversationId || !currentUser) return
+    await chatService.sendMessage({
+      conversationId: selectedConversationId,
+      senderId: currentUser.id,
+      text,
+      files,
+    })
+  }
+
+  const handleSelectSearchResult = (msg: ChatMessageRecord) => {
+    setSelectedConversationId(msg.conversation)
+    setShowGlobalSearch(false)
+  }
+
+  const selectedConversation = conversations.find((c) => c.id === selectedConversationId)
+
+  return (
+    <div className="space-y-4">
+      {/* Top Banner explaining Chat Module */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/20">
+            <MessageSquare className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">Chat Interno da Equipe</h2>
+              <Badge
+                variant="outline"
+                className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-semibold uppercase"
+              >
+                Tempo Real
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-500">
+              {currentUser?.role === 'gestor'
+                ? 'Painel de Gestão: Você possui visibilidade de todas as conversas e canais da empresa.'
+                : `Painel do Colaborador: Visualizando canais do setor ${currentUser?.sector || 'Geral'} e conversas diretas autorizadas.`}
+            </p>
+          </div>
+        </div>
+
+        {/* Action button to open global search or refresh */}
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowGlobalSearch(!showGlobalSearch)}
+            className={`h-9 px-3 text-xs gap-1.5 rounded-xl border-slate-200 ${
+              showGlobalSearch ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'text-slate-700'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5 text-indigo-500" />
+            <span>Buscar Histórico</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => loadConversations()}
+            disabled={isLoadingConversations}
+            className="h-9 px-2.5 text-xs text-slate-600 rounded-xl"
+            title="Atualizar lista"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingConversations ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+      </div>
+
+      {/* Main Chat Interface Layout */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex h-[72vh] min-h-[550px]">
+        {/* Left Column: Conversation List or Global Search (responsive: hidden on mobile when viewing a conversation) */}
+        <div
+          className={`w-full md:w-80 lg:w-96 shrink-0 h-full ${
+            selectedConversationId ? 'hidden md:flex flex-col' : 'flex flex-col'
+          }`}
+        >
+          {showGlobalSearch ? (
+            <GlobalChatSearch
+              searchResults={globalSearchResults}
+              isSearching={isSearchingGlobal}
+              searchTerm={globalSearchTerm}
+              setSearchTerm={setGlobalSearchTerm}
+              onSelectResult={handleSelectSearchResult}
+              onClose={() => setShowGlobalSearch(false)}
+            />
+          ) : (
+            <ConversationList
+              conversations={conversations}
+              selectedConversationId={selectedConversationId}
+              onSelectConversation={handleSelectConversation}
+              onOpenNewDirect={() => setIsNewDirectOpen(true)}
+              onOpenCreateChannel={() => setIsCreateChannelOpen(true)}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              activeFilter={activeFilter}
+              setActiveFilter={setActiveFilter}
+            />
+          )}
+        </div>
+
+        {/* Right Column: Chat Window (responsive: flex when conversation selected) */}
+        <div
+          className={`flex-1 h-full min-w-0 ${!selectedConversationId ? 'hidden md:flex' : 'flex'}`}
+        >
+          {selectedConversation ? (
+            <ChatWindow
+              conversation={selectedConversation}
+              messages={messages}
+              isLoadingMessages={isLoadingMessages}
+              onSendMessage={handleSendMessage}
+              onBackMobile={() => setSelectedConversationId(null)}
+            />
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-50 text-slate-400 space-y-3">
+              <div className="w-16 h-16 rounded-3xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500 shadow-sm">
+                <MessageSquare className="w-8 h-8" />
+              </div>
+              <h3 className="text-base font-bold text-slate-700">Nenhuma conversa selecionada</h3>
+              <p className="text-xs max-w-sm text-slate-500">
+                Selecione um canal de setor ou conversa direta no menu lateral para iniciar a
+                interação da equipe em tempo real.
+              </p>
+              <Button
+                type="button"
+                onClick={() => setIsNewDirectOpen(true)}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+              >
+                <Plus className="w-4 h-4 mr-1.5" />
+                Iniciar Nova Conversa
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Modals */}
+      <NewDirectChatModal
+        isOpen={isNewDirectOpen}
+        onClose={() => setIsNewDirectOpen(false)}
+        onSelectConversation={(conv) => {
+          handleSelectConversation(conv)
+          loadConversations()
+        }}
+      />
+
+      <CreateChannelModal
+        isOpen={isCreateChannelOpen}
+        onClose={() => setIsCreateChannelOpen(false)}
+        onCreated={(channel) => {
+          handleSelectConversation(channel)
+          loadConversations()
+        }}
+      />
+    </div>
+  )
+}
