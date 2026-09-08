@@ -180,3 +180,31 @@ export interface ChatMessageRecord {
     conversation?: ChatConversationRecord
   }
 }
+
+export type LeadStage =
+  | 'Novo Lead'
+  | 'Contato Feito'
+  | 'Proposta'
+  | 'Negociação'
+  | 'Fechado/Ganho'
+  | 'Fechado/Perdido'
+
+export interface LeadRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  name: string
+  company?: string
+  contact?: string
+  stage: LeadStage
+  value?: number
+  deadline?: string
+  assignee?: string
+  sector?: string
+  notes?: string
+  expand?: {
+    assignee?: UserRecord
+  }
+}

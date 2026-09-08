@@ -5,6 +5,7 @@ import { AppointmentBoard } from '@/components/AppointmentBoard'
 import { MonthlyChecklistModule } from '@/components/MonthlyChecklistModule'
 import { ProductivityDashboard } from '@/components/ProductivityDashboard'
 import { ChatModule } from '@/components/chat/ChatModule'
+import { AgentChatModule } from '@/components/chat/AgentChatModule'
 import { SectorManagementView } from '@/components/SectorManagementView'
 
 export default function Index() {
@@ -23,6 +24,8 @@ export default function Index() {
           <ProductivityDashboard />
         ) : activeTab === 'sector_rules' ? (
           <SectorManagementView />
+        ) : activeTab === 'agent' ? (
+          <AgentChatModule />
         ) : (
           <ChatModule />
         )}

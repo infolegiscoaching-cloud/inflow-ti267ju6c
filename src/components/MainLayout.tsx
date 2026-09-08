@@ -20,6 +20,7 @@ import { ProfileSimulator } from '@/components/ProfileSimulator'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { FloatingAIAssistant } from '@/components/chat/FloatingAIAssistant'
 
 export type ActiveTabType =
   | 'tasks'
@@ -27,6 +28,7 @@ export type ActiveTabType =
   | 'checklists'
   | 'productivity'
   | 'chat'
+  | 'agent'
   | 'sector_rules'
 
 interface LayoutProps {
@@ -192,6 +194,36 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               {activeTab === 'chat' && <ChevronRight className="w-4 h-4 text-white" />}
             </button>
 
+            {/* Módulo Agente IA: Assistente Inteligente Nativo */}
+            <button
+              onClick={() => setActiveTab('agent')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                activeTab === 'agent'
+                  ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30'
+                  : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              }`}
+            >
+              <div className="relative">
+                <Sparkles
+                  className={`w-4 h-4 ${activeTab === 'agent' ? 'text-white' : 'text-purple-400 animate-pulse'}`}
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="block leading-tight font-semibold">Assistente IA</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.2 bg-purple-500/30 text-purple-200 rounded border border-purple-400/30 uppercase">
+                    Nativo
+                  </span>
+                </div>
+                <span
+                  className={`text-[11px] ${activeTab === 'agent' ? 'text-purple-100' : 'text-slate-400'}`}
+                >
+                  Tarefas, Agenda & Leads
+                </span>
+              </div>
+              {activeTab === 'agent' && <ChevronRight className="w-4 h-4 text-white" />}
+            </button>
+
             {/* Módulo 6: Regras de Setor (Gestão de Setores) - APENAS GESTOR */}
             {activePersona.role === 'gestor' && (
               <button
@@ -301,7 +333,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                           ? 'Módulo 4 • Indicadores & Performance'
                           : activeTab === 'sector_rules'
                             ? 'Módulo de Governança • Administração'
-                            : 'Módulo 5 • Comunicação & Chat'}
+                            : activeTab === 'agent'
+                              ? 'Inteligência Artificial • Assistente Oficial'
+                              : 'Módulo 5 • Comunicação & Chat'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
@@ -314,7 +348,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                           ? 'Dashboard de Produtividade da Equipe'
                           : activeTab === 'sector_rules'
                             ? 'Regras de Setor • Gestão de Departamentos & Membros'
-                            : 'Chat Interno & Comunicação da Equipe'}
+                            : activeTab === 'agent'
+                              ? 'Assistente IA Nativo • Consulta & Criação de Dados'
+                              : 'Chat Interno & Comunicação da Equipe'}
                 </h1>
               </div>
             </div>
@@ -347,6 +383,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full animate-fade-in">
           {children}
         </main>
+
+        {/* Floating AI Assistant (when not already on the agent tab) */}
+        {activeTab !== 'agent' && (
+          <FloatingAIAssistant onOpenFullModule={() => setActiveTab('agent')} />
+        )}
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
@@ -404,6 +445,16 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             )}
           </div>
           <span>Chat</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('agent')}
+          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
+            activeTab === 'agent' ? 'text-purple-400 font-bold' : 'text-slate-400'
+          }`}
+        >
+          <Sparkles className="w-5 h-5" />
+          <span>IA</span>
         </button>
 
         {activePersona.role === 'gestor' && (

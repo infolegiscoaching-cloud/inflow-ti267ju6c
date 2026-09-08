@@ -9,6 +9,7 @@ import type {
   ChecklistItemRecord,
   ChatConversationRecord,
   ChatMessageRecord,
+  LeadRecord,
 } from '@/types'
 
 export const taskService = {
@@ -623,5 +624,36 @@ export const chatService = {
   // Get PocketBase file URL for attachments
   getFileUrl(record: ChatMessageRecord, filename: string): string {
     return pb.files.getURL(record, filename)
+  },
+}
+
+export const leadService = {
+  async getAll(): Promise<LeadRecord[]> {
+    return await pb.collection('leads').getFullList<LeadRecord>({
+      sort: '-created',
+      expand: 'assignee',
+    })
+  },
+
+  async getById(id: string): Promise<LeadRecord> {
+    return await pb.collection('leads').getOne<LeadRecord>(id, {
+      expand: 'assignee',
+    })
+  },
+
+  async create(data: Partial<LeadRecord>): Promise<LeadRecord> {
+    return await pb.collection('leads').create<LeadRecord>(data, {
+      expand: 'assignee',
+    })
+  },
+
+  async update(id: string, data: Partial<LeadRecord>): Promise<LeadRecord> {
+    return await pb.collection('leads').update<LeadRecord>(id, data, {
+      expand: 'assignee',
+    })
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('leads').delete(id)
   },
 }

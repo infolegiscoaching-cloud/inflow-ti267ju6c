@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-31T01:57:31.857Z",
+  "generatedAt": "2026-09-08T06:12:01.089Z",
   "collections": [
     {
       "name": "users",
@@ -639,6 +639,101 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_sectors_name ON sectors (name)"]
+    },
+    {
+      "name": "leads",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "company",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contact",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "stage",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Novo Lead",
+            "Contato Feito",
+            "Proposta",
+            "Negociação",
+            "Fechado/Ganho",
+            "Fechado/Perdido"
+          ]
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "deadline",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assignee",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_leads_stage ON leads (stage)",
+        "CREATE INDEX idx_leads_sector ON leads (sector)",
+        "CREATE INDEX idx_leads_assignee ON leads (assignee)"
+      ]
     }
   ]
 }

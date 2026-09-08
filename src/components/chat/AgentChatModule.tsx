@@ -1,0 +1,516 @@
+import React, { useState, useEffect, useRef } from 'react'
+import {
+  Sparkles,
+  Send,
+  Plus,
+  Bot,
+  User,
+  Clock,
+  RotateCcw,
+  CheckCircle2,
+  Calendar,
+  Layers,
+  TrendingUp,
+  AlertCircle,
+  Loader2,
+  ChevronRight,
+  MessageSquare,
+  Zap,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { Badge } from '@/components/ui/badge'
+import { useAuth } from '@/context/AuthContext'
+import { agentChatService, type AgentConversationItem } from '@/services/agentChatService'
+import type { DisplayMessage, AgentCitation } from '@/lib/skipAi'
+import { useToast } from '@/hooks/use-toast'
+
+interface SuggestedPrompt {
+  label: string
+  prompt: string
+  icon: React.ReactNode
+}
+
+export const AgentChatModule: React.FC = () => {
+  const { activePersona } = useAuth()
+  const { toast } = useToast()
+
+  const [conversations, setConversations] = useState<AgentConversationItem[]>([])
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<DisplayMessage[]>([])
+  const [inputText, setInputText] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [activeToolName, setActiveToolName] = useState<string | null>(null)
+  const [streamingContent, setStreamingContent] = useState<string>('')
+  const [loadingHistory, setLoadingHistory] = useState(false)
+
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    scrollToBottom()
+  }, [messages, streamingContent, activeToolName])
+
+  // Load conversations list on mount
+  const loadConversations = async () => {
+    try {
+      const list = await agentChatService.listConversations(30)
+      setConversations(list)
+    } catch (err) {
+      console.warn('Erro ao listar conversas:', err)
+    }
+  }
+
+  useEffect(() => {
+    loadConversations()
+  }, [activePersona.id])
+
+  // When selected conversation changes, load messages
+  const handleSelectConversation = async (convId: string) => {
+    setSelectedConversationId(convId)
+    setLoadingHistory(true)
+    setStreamingContent('')
+    try {
+      const history = await agentChatService.loadConversationMessages(convId)
+      setMessages(history)
+    } catch (err: any) {
+      toast({
+        title: 'Aviso',
+        description: 'Não foi possível resgatar o histórico da conversa.',
+        variant: 'destructive',
+      })
+      setMessages([])
+    } finally {
+      setLoadingHistory(false)
+    }
+  }
+
+  const handleStartNewConversation = () => {
+    if (isLoading && abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+    setSelectedConversationId(null)
+    setMessages([])
+    setStreamingContent('')
+    setActiveToolName(null)
+    setIsLoading(false)
+  }
+
+  const handleSendMessage = async (customText?: string) => {
+    const textToSend = (customText !== undefined ? customText : inputText).trim()
+    if (!textToSend || isLoading) return
+
+    setInputText('')
+    setIsLoading(true)
+    setActiveToolName(null)
+    setStreamingContent('')
+
+    // Append optimistic user message
+    const tempUserMsg: DisplayMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: textToSend,
+      created: new Date().toISOString(),
+    }
+    setMessages((prev) => [...prev, tempUserMsg])
+
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
+    try {
+      let accumulatedAssistantText = ''
+      let capturedCitations: AgentCitation[] | undefined = undefined
+
+      const result = await agentChatService.sendMessage({
+        message: textToSend,
+        conversationId: selectedConversationId,
+        signal: controller.signal,
+        onChunk: (_delta, accumulated) => {
+          accumulatedAssistantText = accumulated
+          setStreamingContent(accumulated)
+        },
+        onToolCallStart: (info) => {
+          setActiveToolName(info.name)
+        },
+        onToolCallDone: () => {
+          setActiveToolName(null)
+        },
+        onCitations: (citations) => {
+          capturedCitations = citations
+        },
+      })
+
+      // Commit finalized message to messages list
+      const finalAssistantMsg: DisplayMessage = {
+        id: result.messageId || `asst-${Date.now()}`,
+        role: 'assistant',
+        content: result.content || accumulatedAssistantText,
+        citations: capturedCitations,
+        created: new Date().toISOString(),
+      }
+
+      setMessages((prev) => [...prev, finalAssistantMsg])
+      setStreamingContent('')
+      setActiveToolName(null)
+
+      if (result.conversationId && result.conversationId !== selectedConversationId) {
+        setSelectedConversationId(result.conversationId)
+        loadConversations()
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        return
+      }
+      toast({
+        title: 'Erro ao consultar agente',
+        description: err?.message || 'O assistente encontrou um problema ao responder.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsLoading(false)
+      setActiveToolName(null)
+      abortControllerRef.current = null
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSendMessage()
+    }
+  }
+
+  // Exemplos rápidos e sugeridos
+  const suggestedPrompts: SuggestedPrompt[] = [
+    {
+      label: 'Tarefas atrasadas no Fiscal',
+      prompt: 'Quais tarefas do setor Fiscal estão atrasadas?',
+      icon: <Layers className="w-3.5 h-3.5 text-amber-500" />,
+    },
+    {
+      label: 'Compromisso urgente amanhã',
+      prompt:
+        'Crie um compromisso extremamente urgente amanhã às 9h para o setor Fiscal com o título "Reunião de Fechamento Fiscal"',
+      icon: <Calendar className="w-3.5 h-3.5 text-rose-500" />,
+    },
+    {
+      label: 'Leads na etapa Proposta',
+      prompt: 'Quantos leads estão na etapa de Proposta e quais são suas empresas e valores?',
+      icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />,
+    },
+    {
+      label: 'Criar nova tarefa para o RH',
+      prompt:
+        'Crie uma nova tarefa "Homologação de Benefícios 2026" com status "A Fazer" para o setor RH',
+      icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500" />,
+    },
+  ]
+
+  return (
+    <div className="flex flex-col lg:flex-row h-[calc(100vh-140px)] min-h-[580px] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* Sidebar: Histórico de Conversas */}
+      <aside className="w-full lg:w-72 bg-slate-900 text-slate-100 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800 shrink-0">
+        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white leading-tight">Assistente Inflow</h3>
+              <p className="text-[10px] text-indigo-300 font-medium">Agente Nativo de IA</p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={handleStartNewConversation}
+            className="text-slate-300 hover:text-white hover:bg-slate-800 p-2 h-8 w-8 rounded-lg"
+            title="Nova conversa"
+          >
+            <Plus className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {/* Informações de Perfil e Capacidades */}
+        <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800/80 text-xs">
+          <div className="flex items-center justify-between text-slate-400 mb-1.5">
+            <span className="text-[11px] font-semibold text-indigo-300 uppercase tracking-wider">
+              Conexões Ativas
+            </span>
+            <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Online
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1 text-[11px] text-slate-300">
+            <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
+              Tarefas
+            </span>
+            <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
+              Agenda
+            </span>
+            <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
+              Leads
+            </span>
+          </div>
+        </div>
+
+        {/* Lista de Conversas Anteriores */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+          <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            Conversas Recentes
+          </div>
+
+          {conversations.length === 0 ? (
+            <div className="px-3 py-6 text-center text-xs text-slate-500">
+              Nenhuma conversa salva ainda. Inicie um diálogo abaixo!
+            </div>
+          ) : (
+            conversations.map((conv) => {
+              const isSelected = selectedConversationId === conv.id
+              return (
+                <button
+                  key={conv.id}
+                  onClick={() => handleSelectConversation(conv.id)}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left transition-all ${
+                    isSelected
+                      ? 'bg-indigo-600 text-white font-medium shadow-sm'
+                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                  }`}
+                >
+                  <MessageSquare
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isSelected ? 'text-white' : 'text-slate-400'
+                    }`}
+                  />
+                  <span className="truncate flex-1">{conv.title || 'Conversa sem título'}</span>
+                  {isSelected && <ChevronRight className="w-3.5 h-3.5 shrink-0 text-white" />}
+                </button>
+              )
+            })
+          )}
+        </div>
+
+        {/* Botão Novo Chat */}
+        <div className="p-3 border-t border-slate-800 bg-slate-950/70">
+          <Button
+            onClick={handleStartNewConversation}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2 h-9 rounded-xl flex items-center justify-center gap-2 shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            Nova Conversa com IA
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Chat Area */}
+      <section className="flex-1 flex flex-col bg-slate-50/50 overflow-hidden">
+        {/* Chat Header */}
+        <div className="px-6 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+              <Bot className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-900">Assistente do Inflow</h2>
+                <Badge
+                  variant="secondary"
+                  className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] py-0"
+                >
+                  Agente Nativo Ativo
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500">
+                Consulta e criação em tempo real de tarefas, compromissos e leads
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleStartNewConversation}
+              className="text-xs h-8 text-slate-600 border-slate-200 hover:bg-slate-50 gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reiniciar Conversa
+            </Button>
+          </div>
+        </div>
+
+        {/* Message Thread */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+          {loadingHistory ? (
+            <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-2">
+              <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+              <span className="text-xs">Carregando histórico da conversa...</span>
+            </div>
+          ) : messages.length === 0 && !streamingContent ? (
+            /* Empty State: Boas-vindas & Sugestões */
+            <div className="max-w-2xl mx-auto py-8 text-center space-y-6">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/20">
+                <Sparkles className="w-8 h-8" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+                  Olá, {activePersona.name}! Como posso te ajudar hoje?
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Sou o assistente de inteligência artificial oficial do Inflow. Estou diretamente
+                  conectado ao banco de dados para consultar e criar <strong>tarefas</strong>,{' '}
+                  <strong>compromissos</strong> e <strong>leads</strong> do seu pipeline.
+                </p>
+              </div>
+
+              {/* Exemplos em destaque */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left pt-2">
+                {suggestedPrompts.map((item, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleSendMessage(item.prompt)}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:shadow-md transition-all group flex items-start gap-3 text-left"
+                  >
+                    <div className="p-2 rounded-lg bg-slate-50 group-hover:bg-indigo-50 transition-colors">
+                      {item.icon}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="block text-xs font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">
+                        {item.label}
+                      </span>
+                      <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
+                        "{item.prompt}"
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            /* Histórico de Mensagens */
+            <>
+              {messages.map((msg, index) => {
+                const isUser = msg.role === 'user'
+                return (
+                  <div
+                    key={msg.id || index}
+                    className={`flex gap-3 max-w-3xl ${
+                      isUser ? 'ml-auto flex-row-reverse' : 'mr-auto'
+                    }`}
+                  >
+                    {/* Avatar */}
+                    <div
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white text-xs font-bold ${
+                        isUser
+                          ? 'bg-indigo-600'
+                          : 'bg-gradient-to-tr from-slate-900 to-indigo-900 border border-indigo-500/20 shadow-sm'
+                      }`}
+                    >
+                      {isUser ? (
+                        <User className="w-4 h-4" />
+                      ) : (
+                        <Bot className="w-4 h-4 text-indigo-300" />
+                      )}
+                    </div>
+
+                    {/* Mensagem */}
+                    <div
+                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                        isUser
+                          ? 'bg-indigo-600 text-white rounded-tr-sm'
+                          : 'bg-white text-slate-800 border border-slate-200/90 rounded-tl-sm'
+                      }`}
+                    >
+                      <div className="whitespace-pre-wrap font-sans text-[13px]">{msg.content}</div>
+
+                      {/* Exibição de Citações / Fontes se houver */}
+                      {msg.citations && msg.citations.length > 0 && (
+                        <div className="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                          <span className="font-semibold text-slate-600 block">
+                            Fontes consultadas:
+                          </span>
+                          {msg.citations.map((c, i) => (
+                            <div key={i} className="bg-slate-50 p-1.5 rounded text-[10px]">
+                              [{c.n}] {c.excerpt}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+
+              {/* Streaming Assistant Message */}
+              {(streamingContent || activeToolName) && (
+                <div className="flex gap-3 max-w-3xl mr-auto">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-900 border border-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
+                    <Bot className="w-4 h-4 animate-pulse" />
+                  </div>
+                  <div className="rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm bg-white text-slate-800 border border-slate-200 rounded-tl-sm space-y-2">
+                    {/* Indicador de ferramenta em execução */}
+                    {activeToolName && (
+                      <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-medium border border-indigo-100 animate-pulse">
+                        <Zap className="w-3 h-3 text-indigo-500" />
+                        <span>Consultando banco ({activeToolName})...</span>
+                      </div>
+                    )}
+                    {streamingContent ? (
+                      <div className="whitespace-pre-wrap font-sans text-[13px]">
+                        {streamingContent}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 text-xs text-slate-400 py-1">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                        <span>Processando sua solicitação...</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input Bar */}
+        <div className="p-4 bg-white border-t border-slate-200">
+          <div className="max-w-4xl mx-auto flex items-end gap-2 bg-slate-50 border border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 rounded-2xl p-2 transition-all shadow-inner">
+            <Textarea
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Pergunte sobre tarefas atrasadas, consulte leads ou peça para criar um compromisso..."
+              className="resize-none border-0 shadow-none focus-visible:ring-0 text-sm max-h-32 min-h-[44px] bg-transparent py-2.5 px-2"
+              rows={1}
+            />
+
+            <Button
+              onClick={() => handleSendMessage()}
+              disabled={isLoading || !inputText.trim()}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white h-10 w-10 p-0 rounded-xl shrink-0 shadow-md shadow-indigo-600/30 transition-all disabled:opacity-40"
+            >
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
+            </Button>
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-slate-400 max-w-4xl mx-auto mt-2 px-1">
+            <span>
+              Pressione <strong>Enter</strong> para enviar ou <strong>Shift + Enter</strong> para
+              nova linha
+            </span>
+            <span>Agente Inflow com permissão de leitura & criação</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
