@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import { Sparkles, MessageSquare, X, Send, Bot, Loader2, ArrowUpRight } from 'lucide-react'
+import { Headphones, X, Send, Loader2, ArrowUpRight, Mic, MicOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { agentChatService } from '@/services/agentChatService'
+import { useSpeechToText } from '@/hooks/use-speech-to-text'
 import type { DisplayMessage } from '@/lib/skipAi'
 import { useToast } from '@/hooks/use-toast'
 
@@ -19,9 +19,55 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
   const [conversationId, setConversationId] = useState<string | null>(null)
   const { toast } = useToast()
 
+  // Voice recognition via Web Speech API
+  const {
+    isListening,
+    isSupported: isSpeechSupported,
+    interimTranscript,
+    stopListening,
+    toggleListening,
+  } = useSpeechToText({
+    lang: 'pt-BR',
+    continuous: true,
+    interimResults: true,
+    onResult: (text, isFinal) => {
+      if (isFinal) {
+        setInput((prev) => {
+          if (!prev.trim()) return text
+          const separator = prev.endsWith(' ') ? '' : ' '
+          return `${prev}${separator}${text}`
+        })
+      }
+    },
+    onError: (err) => {
+      toast({
+        title: 'Reconhecimento de Voz',
+        description: err,
+        variant: 'destructive',
+      })
+    },
+  })
+
+  const handleVoiceToggle = () => {
+    if (!isSpeechSupported) {
+      toast({
+        title: 'Comando de Voz Não Suportado',
+        description:
+          'Seu navegador não oferece suporte à API de reconhecimento de voz. Experimente usar o Google Chrome ou Microsoft Edge.',
+        variant: 'destructive',
+      })
+      return
+    }
+    toggleListening()
+  }
+
   const handleSend = async () => {
     const text = input.trim()
     if (!text || isLoading) return
+
+    if (isListening) {
+      stopListening()
+    }
 
     setInput('')
     setIsLoading(true)
@@ -61,8 +107,8 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
       }
     } catch (err: any) {
       toast({
-        title: 'Assistente IA',
-        description: err?.message || 'Erro ao comunicar com o assistente.',
+        title: 'Secretária Infolegis',
+        description: err?.message || 'Erro ao comunicar com a secretária.',
         variant: 'destructive',
       })
     } finally {
@@ -76,11 +122,12 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
         <button
           onClick={() => setIsOpen(true)}
           className="group flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-purple-600 via-indigo-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white rounded-full shadow-xl shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:scale-105 active:scale-95 transition-all duration-300 font-semibold text-xs tracking-wide border border-white/20"
+          title="Abrir Secretária Infolegis"
         >
           <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-white animate-pulse" />
+            <Headphones className="w-3.5 h-3.5 text-white animate-pulse" />
           </div>
-          <span>Assistente IA</span>
+          <span>Secretária Infolegis</span>
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
         </button>
       ) : (
@@ -88,12 +135,12 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
           {/* Header */}
           <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-white">
-                <Sparkles className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-white shadow-sm">
+                <Headphones className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold leading-tight">Assistente Inflow</h4>
-                <p className="text-[10px] text-indigo-300">Agente Nativo de IA</p>
+                <h4 className="text-xs font-bold leading-tight">Secretária Infolegis</h4>
+                <p className="text-[10px] text-indigo-300">Assistente Executiva Nativa</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -128,12 +175,14 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
           {/* Messages Body */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50 text-xs">
             {messages.length === 0 && !streaming ? (
-              <div className="text-center py-8 text-slate-500 space-y-2">
-                <Bot className="w-8 h-8 text-indigo-500 mx-auto opacity-70" />
-                <p className="font-semibold text-slate-700">Como posso ajudar?</p>
-                <p className="text-[11px] px-4">
-                  "Quais tarefas estão atrasadas?", "Quantos leads temos?", ou "Agende um
-                  compromisso amanhã às 9h".
+              <div className="text-center py-6 text-slate-500 space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                  <Headphones className="w-5 h-5" />
+                </div>
+                <p className="font-semibold text-slate-700">Olá! Sou a Secretária Infolegis</p>
+                <p className="text-[11px] px-4 text-slate-500">
+                  Fale pelo microfone ou digite: "Quais tarefas estão atrasadas?", "Quantos leads
+                  temos?", ou "Agende um compromisso amanhã".
                 </p>
               </div>
             ) : (
@@ -168,7 +217,35 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
 
           {/* Input Footer */}
           <div className="p-2.5 bg-white border-t border-slate-200">
-            <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl px-2.5 py-1.5 border border-slate-200 focus-within:border-indigo-500">
+            {/* Live voice feedback in floating panel */}
+            {isListening && (
+              <div className="mb-2 px-2.5 py-1.5 bg-rose-50 border border-rose-200 rounded-lg flex items-center justify-between text-[11px] text-rose-800 animate-fade-in">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-600" />
+                  </span>
+                  <span className="italic truncate">
+                    {interimTranscript ? `"${interimTranscript}"` : 'Gravando voz...'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={stopListening}
+                  className="text-[10px] font-bold text-rose-700 hover:underline shrink-0 ml-1"
+                >
+                  Parar
+                </button>
+              </div>
+            )}
+
+            <div
+              className={`flex items-center gap-1 bg-slate-100 rounded-xl px-2 py-1.5 border transition-all ${
+                isListening
+                  ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20'
+                  : 'border-slate-200 focus-within:border-indigo-500'
+              }`}
+            >
               <input
                 type="text"
                 value={input}
@@ -179,14 +256,43 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                     handleSend()
                   }
                 }}
-                placeholder="Pergunte ao assistente..."
-                className="flex-1 bg-transparent border-0 outline-none text-xs text-slate-800 placeholder:text-slate-400"
+                placeholder={
+                  isListening
+                    ? 'Ouvindo... edite o texto antes de enviar'
+                    : 'Fale pelo microfone ou digite...'
+                }
+                className="flex-1 bg-transparent border-0 outline-none text-xs text-slate-800 placeholder:text-slate-400 px-1"
               />
+
+              {/* Voice button */}
+              <button
+                type="button"
+                onClick={handleVoiceToggle}
+                title={
+                  !isSpeechSupported
+                    ? 'Reconhecimento de voz não suportado neste navegador'
+                    : isListening
+                      ? 'Parar gravação de voz'
+                      : 'Falar comando por voz'
+                }
+                className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all shrink-0 ${
+                  isListening
+                    ? 'bg-rose-600 text-white animate-pulse shadow-sm'
+                    : isSpeechSupported
+                      ? 'text-slate-500 hover:text-indigo-600 hover:bg-white'
+                      : 'text-slate-300 cursor-not-allowed opacity-60'
+                }`}
+              >
+                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+              </button>
+
+              {/* Send button */}
               <Button
                 size="sm"
                 onClick={handleSend}
                 disabled={isLoading || !input.trim()}
-                className="h-7 w-7 p-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0"
+                title="Enviar mensagem"
+                className="h-7 w-7 p-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 shadow-sm"
               >
                 {isLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

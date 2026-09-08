@@ -12,6 +12,7 @@ import {
   Building2,
   Users,
   Sparkles,
+  Headphones,
   ChevronRight,
   Info,
 } from 'lucide-react'
@@ -194,7 +195,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               {activeTab === 'chat' && <ChevronRight className="w-4 h-4 text-white" />}
             </button>
 
-            {/* Módulo Agente IA: Assistente Inteligente Nativo */}
+            {/* Módulo Secretária Infolegis: Assistente Inteligente Nativo */}
             <button
               onClick={() => setActiveTab('agent')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
@@ -204,15 +205,15 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               }`}
             >
               <div className="relative">
-                <Sparkles
+                <Headphones
                   className={`w-4 h-4 ${activeTab === 'agent' ? 'text-white' : 'text-purple-400 animate-pulse'}`}
                 />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between">
-                  <span className="block leading-tight font-semibold">Assistente IA</span>
+                  <span className="block leading-tight font-semibold">Secretária Infolegis</span>
                   <span className="text-[9px] font-bold px-1.5 py-0.2 bg-purple-500/30 text-purple-200 rounded border border-purple-400/30 uppercase">
-                    Nativo
+                    Nativa
                   </span>
                 </div>
                 <span
@@ -334,7 +335,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                           : activeTab === 'sector_rules'
                             ? 'Módulo de Governança • Administração'
                             : activeTab === 'agent'
-                              ? 'Inteligência Artificial • Assistente Oficial'
+                              ? 'Assistente Executiva • Secretária Oficial'
                               : 'Módulo 5 • Comunicação & Chat'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
@@ -349,7 +350,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                           : activeTab === 'sector_rules'
                             ? 'Regras de Setor • Gestão de Departamentos & Membros'
                             : activeTab === 'agent'
-                              ? 'Assistente IA Nativo • Consulta & Criação de Dados'
+                              ? 'Secretária Infolegis • Consulta & Criação de Dados'
                               : 'Chat Interno & Comunicação da Equipe'}
                 </h1>
               </div>
@@ -452,9 +453,10 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
             activeTab === 'agent' ? 'text-purple-400 font-bold' : 'text-slate-400'
           }`}
+          title="Secretária Infolegis"
         >
-          <Sparkles className="w-5 h-5" />
-          <span>IA</span>
+          <Headphones className="w-5 h-5" />
+          <span>Secretária</span>
         </button>
 
         {activePersona.role === 'gestor' && (

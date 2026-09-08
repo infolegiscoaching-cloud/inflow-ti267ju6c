@@ -1,26 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
-  Sparkles,
+  Headphones,
   Send,
   Plus,
-  Bot,
   User,
-  Clock,
   RotateCcw,
   CheckCircle2,
   Calendar,
   Layers,
   TrendingUp,
-  AlertCircle,
   Loader2,
   ChevronRight,
   MessageSquare,
   Zap,
+  Mic,
+  MicOff,
+  Radio,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/context/AuthContext'
+import { useSpeechToText } from '@/hooks/use-speech-to-text'
 import { agentChatService, type AgentConversationItem } from '@/services/agentChatService'
 import type { DisplayMessage, AgentCitation } from '@/lib/skipAi'
 import { useToast } from '@/hooks/use-toast'
@@ -46,6 +47,49 @@ export const AgentChatModule: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+
+  // Speech to text integration
+  const {
+    isListening,
+    isSupported: isSpeechSupported,
+    interimTranscript,
+    startListening,
+    stopListening,
+    toggleListening,
+  } = useSpeechToText({
+    lang: 'pt-BR',
+    continuous: true,
+    interimResults: true,
+    onResult: (text, isFinal) => {
+      if (isFinal) {
+        setInputText((prev) => {
+          if (!prev.trim()) return text
+          const separator = prev.endsWith(' ') ? '' : ' '
+          return `${prev}${separator}${text}`
+        })
+      }
+    },
+    onError: (err) => {
+      toast({
+        title: 'Reconhecimento de Voz',
+        description: err,
+        variant: 'destructive',
+      })
+    },
+  })
+
+  const handleVoiceToggle = () => {
+    if (!isSpeechSupported) {
+      toast({
+        title: 'Comando de Voz Não Suportado',
+        description:
+          'Seu navegador não oferece suporte à API de reconhecimento de voz. Experimente usar o Google Chrome ou Microsoft Edge.',
+        variant: 'destructive',
+      })
+      return
+    }
+    toggleListening()
+  }
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -103,6 +147,10 @@ export const AgentChatModule: React.FC = () => {
   const handleSendMessage = async (customText?: string) => {
     const textToSend = (customText !== undefined ? customText : inputText).trim()
     if (!textToSend || isLoading) return
+
+    if (isListening) {
+      stopListening()
+    }
 
     setInputText('')
     setIsLoading(true)
@@ -166,8 +214,8 @@ export const AgentChatModule: React.FC = () => {
         return
       }
       toast({
-        title: 'Erro ao consultar agente',
-        description: err?.message || 'O assistente encontrou um problema ao responder.',
+        title: 'Erro na Secretária Infolegis',
+        description: err?.message || 'A secretária encontrou um problema ao responder.',
         variant: 'destructive',
       })
     } finally {
@@ -217,11 +265,11 @@ export const AgentChatModule: React.FC = () => {
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-              <Sparkles className="w-4 h-4" />
+              <Headphones className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white leading-tight">Assistente Inflow</h3>
-              <p className="text-[10px] text-indigo-300 font-medium">Agente Nativo de IA</p>
+              <h3 className="text-sm font-bold text-white leading-tight">Secretária Infolegis</h3>
+              <p className="text-[10px] text-indigo-300 font-medium">Assistente Executiva Nativa</p>
             </div>
           </div>
           <Button
@@ -302,7 +350,7 @@ export const AgentChatModule: React.FC = () => {
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2 h-9 rounded-xl flex items-center justify-center gap-2 shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            Nova Conversa com IA
+            Nova Conversa
           </Button>
         </div>
       </aside>
@@ -313,11 +361,11 @@ export const AgentChatModule: React.FC = () => {
         <div className="px-6 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-              <Bot className="w-5 h-5" />
+              <Headphones className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900">Assistente do Inflow</h2>
+                <h2 className="text-sm font-bold text-slate-900">Secretária Infolegis</h2>
                 <Badge
                   variant="secondary"
                   className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] py-0"
@@ -326,7 +374,8 @@ export const AgentChatModule: React.FC = () => {
                 </Badge>
               </div>
               <p className="text-xs text-slate-500">
-                Consulta e criação em tempo real de tarefas, compromissos e leads
+                Sua assistente executiva para consulta e criação em tempo real de tarefas,
+                compromissos e leads
               </p>
             </div>
           </div>
@@ -355,16 +404,18 @@ export const AgentChatModule: React.FC = () => {
             /* Empty State: Boas-vindas & Sugestões */
             <div className="max-w-2xl mx-auto py-8 text-center space-y-6">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/20">
-                <Sparkles className="w-8 h-8" />
+                <Headphones className="w-8 h-8" />
               </div>
               <div className="space-y-2">
                 <h3 className="text-xl font-bold text-slate-900 tracking-tight">
-                  Olá, {activePersona.name}! Como posso te ajudar hoje?
+                  Olá, {activePersona.name}! Como posso ajudar você hoje?
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Sou o assistente de inteligência artificial oficial do Inflow. Estou diretamente
-                  conectado ao banco de dados para consultar e criar <strong>tarefas</strong>,{' '}
-                  <strong>compromissos</strong> e <strong>leads</strong> do seu pipeline.
+                  Sou a <strong>Secretária Infolegis</strong>, sua assistente executiva inteligente
+                  do Inflow. Estou conectada em tempo real para consultar e criar{' '}
+                  <strong>tarefas</strong>, <strong>compromissos</strong>,{' '}
+                  <strong>lembretes</strong> e <strong>leads</strong>. Você também pode usar o{' '}
+                  <strong>comando de voz</strong> no microfone abaixo!
                 </p>
               </div>
 
@@ -414,7 +465,7 @@ export const AgentChatModule: React.FC = () => {
                       {isUser ? (
                         <User className="w-4 h-4" />
                       ) : (
-                        <Bot className="w-4 h-4 text-indigo-300" />
+                        <Headphones className="w-4 h-4 text-indigo-300" />
                       )}
                     </div>
 
@@ -450,7 +501,7 @@ export const AgentChatModule: React.FC = () => {
               {(streamingContent || activeToolName) && (
                 <div className="flex gap-3 max-w-3xl mr-auto">
                   <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-900 border border-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4 animate-pulse" />
+                    <Headphones className="w-4 h-4 animate-pulse" />
                   </div>
                   <div className="rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm bg-white text-slate-800 border border-slate-200 rounded-tl-sm space-y-2">
                     {/* Indicador de ferramenta em execução */}
@@ -480,19 +531,78 @@ export const AgentChatModule: React.FC = () => {
 
         {/* Input Bar */}
         <div className="p-4 bg-white border-t border-slate-200">
-          <div className="max-w-4xl mx-auto flex items-end gap-2 bg-slate-50 border border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 rounded-2xl p-2 transition-all shadow-inner">
+          {/* Live Voice Indicator when listening */}
+          {isListening && (
+            <div className="max-w-4xl mx-auto mb-2 px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between text-xs text-rose-800 animate-fade-in">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600" />
+                </span>
+                <span className="font-semibold shrink-0">Ouvindo sua fala:</span>
+                <span className="italic truncate text-rose-950">
+                  {interimTranscript ? `"${interimTranscript}"` : 'Fale claramente...'}
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={stopListening}
+                className="h-6 px-2 text-rose-700 hover:bg-rose-100 text-xs shrink-0 font-medium"
+              >
+                Concluir fala
+              </Button>
+            </div>
+          )}
+
+          <div
+            className={`max-w-4xl mx-auto flex items-end gap-2 bg-slate-50 border rounded-2xl p-2 transition-all shadow-inner ${
+              isListening
+                ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20'
+                : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'
+            }`}
+          >
             <Textarea
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Pergunte sobre tarefas atrasadas, consulte leads ou peça para criar um compromisso..."
+              placeholder={
+                isListening
+                  ? 'Ouvindo... sua fala será transcrita aqui e ficará editável antes de enviar.'
+                  : 'Fale pelo microfone ou digite: tarefas atrasadas, agendar compromisso, consultar leads...'
+              }
               className="resize-none border-0 shadow-none focus-visible:ring-0 text-sm max-h-32 min-h-[44px] bg-transparent py-2.5 px-2"
               rows={1}
             />
 
+            {/* Voice Input Button */}
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleVoiceToggle}
+              title={
+                !isSpeechSupported
+                  ? 'Reconhecimento de voz não suportado neste navegador'
+                  : isListening
+                    ? 'Parar gravação de voz'
+                    : 'Falar comando por voz'
+              }
+              className={`h-10 w-10 p-0 rounded-xl shrink-0 transition-all ${
+                isListening
+                  ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse shadow-md shadow-rose-600/40'
+                  : isSpeechSupported
+                    ? 'text-slate-500 hover:text-indigo-600 hover:bg-indigo-50'
+                    : 'text-slate-300 hover:text-slate-400 cursor-not-allowed opacity-60'
+              }`}
+            >
+              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            </Button>
+
+            {/* Send Button */}
             <Button
               onClick={() => handleSendMessage()}
               disabled={isLoading || !inputText.trim()}
+              title="Enviar mensagem para a Secretária Infolegis"
               className="bg-indigo-600 hover:bg-indigo-700 text-white h-10 w-10 p-0 rounded-xl shrink-0 shadow-md shadow-indigo-600/30 transition-all disabled:opacity-40"
             >
               {isLoading ? (
@@ -504,10 +614,10 @@ export const AgentChatModule: React.FC = () => {
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400 max-w-4xl mx-auto mt-2 px-1">
             <span>
-              Pressione <strong>Enter</strong> para enviar ou <strong>Shift + Enter</strong> para
-              nova linha
+              Pressione <strong>Enter</strong> para enviar ou use o <strong>microfone</strong> para
+              ditar
             </span>
-            <span>Agente Inflow com permissão de leitura & criação</span>
+            <span>Secretária Infolegis conectada com permissão de leitura & criação</span>
           </div>
         </div>
       </section>
