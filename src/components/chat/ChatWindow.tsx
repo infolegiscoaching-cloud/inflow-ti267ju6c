@@ -524,7 +524,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   : `Enviar mensagem para ${partner?.name || 'colega'}...`
               }
               disabled={isSending}
-              className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 resize-none max-h-32 outline-none transition-all placeholder:text-slate-400"
+              className="w-full text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 resize-none max-h-32 outline-none transition-all placeholder:text-slate-400"
             />
           </div>
 

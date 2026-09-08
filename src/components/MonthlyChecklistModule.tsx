@@ -457,33 +457,35 @@ export const MonthlyChecklistModule: React.FC = () => {
       {/* Main Tabs Navigation */}
       <Tabs value={activeView} onValueChange={(v) => setActiveView(v as any)} className="w-full">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <TabsList className="bg-slate-100 p-1 rounded-xl">
-            <TabsTrigger
-              value="checklist"
-              className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs gap-1.5"
-            >
-              <CheckSquare2 className="w-4 h-4" />
-              Checklist do Mês
-            </TabsTrigger>
-
-            {isGestor && (
+          <div className="overflow-x-auto no-scrollbar pb-1 max-w-full">
+            <TabsList className="bg-slate-100 p-1 rounded-xl inline-flex w-auto min-w-full sm:min-w-0">
               <TabsTrigger
-                value="manager"
-                className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs gap-1.5"
+                value="checklist"
+                className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs gap-1.5 shrink-0"
               >
-                <TrendingUp className="w-4 h-4 text-amber-600" />
-                Painel do Gestor (Todos os Setores)
+                <CheckSquare2 className="w-4 h-4" />
+                Checklist do Mês
               </TabsTrigger>
-            )}
 
-            <TabsTrigger
-              value="routines"
-              className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs gap-1.5"
-            >
-              <Settings2 className="w-4 h-4" />
-              Rotinas Recorrentes (Template)
-            </TabsTrigger>
-          </TabsList>
+              {isGestor && (
+                <TabsTrigger
+                  value="manager"
+                  className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs gap-1.5 shrink-0"
+                >
+                  <TrendingUp className="w-4 h-4 text-amber-600" />
+                  Painel do Gestor
+                </TabsTrigger>
+              )}
+
+              <TabsTrigger
+                value="routines"
+                className="rounded-lg text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-xs gap-1.5 shrink-0"
+              >
+                <Settings2 className="w-4 h-4" />
+                Rotinas (Template)
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Action buttons on the right */}
           <div className="flex items-center gap-2">

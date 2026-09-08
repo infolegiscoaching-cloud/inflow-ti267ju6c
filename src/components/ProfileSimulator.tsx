@@ -16,10 +16,10 @@ export const ProfileSimulator: React.FC = () => {
   const { activePersona, switchPersona, isLoading } = useAuth()
 
   return (
-    <div className="flex items-center gap-3 bg-slate-900/90 border border-indigo-500/30 text-white px-3.5 py-1.5 rounded-xl shadow-md backdrop-blur-sm">
-      <div className="flex items-center gap-2">
-        <div className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300">
-          <ArrowRightLeft className="w-4 h-4 text-indigo-400" />
+    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 bg-slate-900/95 border border-indigo-500/30 text-white px-2.5 sm:px-3.5 py-1.5 rounded-xl shadow-md backdrop-blur-sm min-h-[44px]">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="p-1 sm:p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 shrink-0">
+          <ArrowRightLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-400" />
         </div>
         <div className="hidden lg:block text-left">
           <span className="text-[11px] font-semibold text-indigo-200 uppercase tracking-wider block">
@@ -27,6 +27,7 @@ export const ProfileSimulator: React.FC = () => {
           </span>
           <span className="text-xs text-slate-300">Alternar perfil em tempo real:</span>
         </div>
+        <span className="text-[11px] font-medium text-slate-300 lg:hidden shrink-0">Perfil:</span>
       </div>
 
       <Select
@@ -34,10 +35,11 @@ export const ProfileSimulator: React.FC = () => {
         onValueChange={(val) => switchPersona(val)}
         disabled={isLoading}
       >
-        <SelectTrigger className="w-[260px] sm:w-[310px] bg-slate-800/90 border-slate-700 text-white text-xs font-medium focus:ring-indigo-500 hover:bg-slate-800 transition-colors">
+        <SelectTrigger className="flex-1 sm:flex-initial sm:w-[300px] h-9 bg-slate-800/90 border-slate-700 text-white text-xs font-medium focus:ring-indigo-500 hover:bg-slate-800 transition-colors">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent className="bg-slate-900 border-slate-700 text-white w-[340px]">
+        <SelectContent className="bg-slate-900 border-slate-700 text-white w-[min(340px,calc(100vw-24px))] max-h-[70vh] z-50">
+          {' '}
           {DEMO_PERSONAS.map((persona) => (
             <SelectItem
               key={persona.id}

@@ -170,11 +170,11 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex bg-slate-100 p-1 rounded-xl">
+        <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setActiveFilter('all')}
-            className={`flex-1 py-1 px-2 text-xs font-semibold rounded-lg transition-all ${
+            className={`flex-1 min-w-[70px] py-1 px-2 text-xs font-semibold rounded-lg transition-all shrink-0 ${
               activeFilter === 'all'
                 ? 'bg-white text-indigo-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
@@ -185,7 +185,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           <button
             type="button"
             onClick={() => setActiveFilter('channels')}
-            className={`flex-1 py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+            className={`flex-1 min-w-[80px] py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 shrink-0 ${
               activeFilter === 'channels'
                 ? 'bg-white text-indigo-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
@@ -197,7 +197,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           <button
             type="button"
             onClick={() => setActiveFilter('direct')}
-            className={`flex-1 py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+            className={`flex-1 min-w-[80px] py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 shrink-0 ${
               activeFilter === 'direct'
                 ? 'bg-white text-indigo-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'

@@ -310,17 +310,22 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
         {/* Global Header with Profile Simulator */}
-        <header className="sticky top-0 z-10 bg-slate-900 text-white border-b border-slate-800 shadow-md">
-          <div className="px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+          <div className="px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3">
             {/* Left title info */}
             <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
               <div className="md:hidden flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-600/30">
                   <Layers className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-white text-base">Inflow</span>
+                <div>
+                  <span className="font-bold text-white text-base leading-tight block">Inflow</span>
+                  <span className="text-[10px] text-slate-400 leading-tight block">
+                    Gestão Integrada
+                  </span>
+                </div>
               </div>
               <div className="hidden md:block">
                 <span className="text-xs text-indigo-300 font-semibold tracking-wider uppercase block">
@@ -356,32 +361,32 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </div>
             </div>
 
-            {/* Profile Simulator Dropdown */}
-            <div className="w-full sm:w-auto flex justify-end">
+            {/* Profile Simulator Dropdown - Full width on mobile without clipping */}
+            <div className="w-full sm:w-auto flex justify-stretch sm:justify-end">
               <ProfileSimulator />
             </div>
           </div>
 
           {/* Persona Visibility Banner */}
-          <div className="bg-indigo-950/80 border-t border-indigo-900/60 px-4 sm:px-6 lg:px-8 py-2 text-xs text-indigo-200 flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span>
+          <div className="bg-indigo-950/80 border-t border-indigo-900/60 px-3.5 sm:px-6 lg:px-8 py-2 text-xs text-indigo-200 flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 font-medium flex-wrap min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+              <span className="truncate">
                 <strong>Perfil Conectado:</strong> {activePersona.label}
               </span>
               <span className="hidden sm:inline text-indigo-400">|</span>
-              <span className="text-slate-300 text-[11px]">
+              <span className="hidden md:inline text-slate-300 text-[11px] truncate">
                 {activePersona.visibilityDescription}
               </span>
             </div>
-            <div className="text-[11px] text-indigo-300 font-semibold">
+            <div className="text-[11px] text-indigo-300 font-semibold shrink-0 ml-auto sm:ml-0">
               Setor Ativo: <span className="text-white underline">{activePersona.sector}</span>
             </div>
           </div>
         </header>
 
         {/* Content View with smooth fade animation */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full animate-fade-in">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full animate-fade-in">
           {children}
         </main>
 
@@ -391,85 +396,113 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         )}
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-950 border-t border-slate-800 px-4 py-2 flex items-center justify-around z-30 shadow-2xl">
-        <button
-          onClick={() => setActiveTab('tasks')}
-          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
-            activeTab === 'tasks' ? 'text-indigo-400 font-bold' : 'text-slate-400'
-          }`}
-        >
-          <KanbanSquare className="w-5 h-5" />
-          <span>Tarefas</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('agenda')}
-          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
-            activeTab === 'agenda' ? 'text-sky-400 font-bold' : 'text-slate-400'
-          }`}
-        >
-          <CalendarDays className="w-5 h-5" />
-          <span>Agenda</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('checklists')}
-          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
-            activeTab === 'checklists' ? 'text-emerald-400 font-bold' : 'text-slate-400'
-          }`}
-        >
-          <CheckSquare2 className="w-5 h-5" />
-          <span>Checklists</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('productivity')}
-          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
-            activeTab === 'productivity' ? 'text-amber-400 font-bold' : 'text-slate-400'
-          }`}
-        >
-          <BarChart3 className="w-5 h-5" />
-          <span>Dashboard</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('chat')}
-          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors relative ${
-            activeTab === 'chat' ? 'text-violet-400 font-bold' : 'text-slate-400'
-          }`}
-        >
-          <div className="relative">
-            <MessageSquare className="w-5 h-5" />
-            {totalUnreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse" />
-            )}
-          </div>
-          <span>Chat</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('agent')}
-          className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
-            activeTab === 'agent' ? 'text-purple-400 font-bold' : 'text-slate-400'
-          }`}
-          title="Secretária Infolegis"
-        >
-          <Headphones className="w-5 h-5" />
-          <span>Secretária</span>
-        </button>
-
-        {activePersona.role === 'gestor' && (
+      {/* Mobile Bottom Navigation Bar with Smooth Horizontal Scrolling */}
+      <nav
+        aria-label="Menu principal móvel"
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-30 shadow-2xl safe-area-pb"
+      >
+        <div className="flex items-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar scroll-smooth">
           <button
-            onClick={() => setActiveTab('sector_rules')}
-            className={`flex flex-col items-center gap-1 p-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === 'sector_rules' ? 'text-amber-400 font-bold' : 'text-slate-400'
+            type="button"
+            onClick={() => setActiveTab('tasks')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+              activeTab === 'tasks'
+                ? 'bg-indigo-600/20 text-indigo-400 font-bold border border-indigo-500/30'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <ShieldCheck className="w-5 h-5" />
-            <span>Setores</span>
+            <KanbanSquare className="w-5 h-5 shrink-0" />
+            <span className="truncate">Tarefas</span>
           </button>
-        )}
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('agenda')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+              activeTab === 'agenda'
+                ? 'bg-sky-600/20 text-sky-400 font-bold border border-sky-500/30'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <CalendarDays className="w-5 h-5 shrink-0" />
+            <span className="truncate">Agenda</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('checklists')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+              activeTab === 'checklists'
+                ? 'bg-emerald-600/20 text-emerald-400 font-bold border border-emerald-500/30'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <CheckSquare2 className="w-5 h-5 shrink-0" />
+            <span className="truncate">Checklists</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('productivity')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[72px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+              activeTab === 'productivity'
+                ? 'bg-amber-600/20 text-amber-400 font-bold border border-amber-500/30'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <BarChart3 className="w-5 h-5 shrink-0" />
+            <span className="truncate">Dashboard</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('chat')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 relative ${
+              activeTab === 'chat'
+                ? 'bg-violet-600/20 text-violet-400 font-bold border border-violet-500/30'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <div className="relative">
+              <MessageSquare className="w-5 h-5 shrink-0" />
+              {totalUnreadCount > 0 && (
+                <span className="absolute -top-1 -right-1.5 w-3 h-3 bg-rose-500 rounded-full text-[9px] font-bold text-white flex items-center justify-center animate-pulse">
+                  {totalUnreadCount > 9 ? '9+' : totalUnreadCount}
+                </span>
+              )}
+            </div>
+            <span className="truncate">Chat</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('agent')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[76px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+              activeTab === 'agent'
+                ? 'bg-gradient-to-r from-purple-600/30 to-indigo-600/30 text-purple-300 font-bold border border-purple-500/40 shadow-xs'
+                : 'text-purple-300/80 hover:text-purple-200'
+            }`}
+            title="Secretária Infolegis"
+          >
+            <Headphones className="w-5 h-5 shrink-0 text-purple-400" />
+            <span className="truncate">Secretária</span>
+          </button>
+
+          {activePersona.role === 'gestor' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('sector_rules')}
+              className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+                activeTab === 'sector_rules'
+                  ? 'bg-amber-600/20 text-amber-400 font-bold border border-amber-500/30'
+                  : 'text-amber-300/80 hover:text-amber-200'
+              }`}
+            >
+              <ShieldCheck className="w-5 h-5 shrink-0 text-amber-400" />
+              <span className="truncate">Setores</span>
+            </button>
+          )}
+        </div>
       </nav>
     </div>
   )

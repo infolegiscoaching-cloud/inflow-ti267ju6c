@@ -258,10 +258,16 @@ export const AgentChatModule: React.FC = () => {
     },
   ]
 
+  const [showHistoryMobile, setShowHistoryMobile] = useState(false)
+
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-140px)] min-h-[580px] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      {/* Sidebar: Histórico de Conversas */}
-      <aside className="w-full lg:w-72 bg-slate-900 text-slate-100 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800 shrink-0">
+    <div className="flex flex-col lg:flex-row h-[calc(100dvh-170px)] sm:h-[calc(100vh-140px)] min-h-[460px] sm:min-h-[580px] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* Sidebar: Histórico de Conversas (escondida no mobile se não solicitada) */}
+      <aside
+        className={`w-full lg:w-72 bg-slate-900 text-slate-100 flex-col border-b lg:border-b-0 lg:border-r border-slate-800 shrink-0 ${
+          showHistoryMobile ? 'flex max-h-[260px] lg:max-h-none' : 'hidden lg:flex'
+        }`}
+      >
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
@@ -272,15 +278,27 @@ export const AgentChatModule: React.FC = () => {
               <p className="text-[10px] text-indigo-300 font-medium">Assistente Executiva Nativa</p>
             </div>
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={handleStartNewConversation}
-            className="text-slate-300 hover:text-white hover:bg-slate-800 p-2 h-8 w-8 rounded-lg"
-            title="Nova conversa"
-          >
-            <Plus className="w-4 h-4" />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={handleStartNewConversation}
+              className="text-slate-300 hover:text-white hover:bg-slate-800 p-2 h-8 w-8 rounded-lg"
+              title="Nova conversa"
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
+            {/* Close history on mobile */}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setShowHistoryMobile(false)}
+              className="lg:hidden text-slate-400 hover:text-white p-2 h-8 w-8"
+              title="Fechar histórico"
+            >
+              ✕
+            </Button>
+          </div>
         </div>
 
         {/* Informações de Perfil e Capacidades */}
@@ -323,7 +341,10 @@ export const AgentChatModule: React.FC = () => {
               return (
                 <button
                   key={conv.id}
-                  onClick={() => handleSelectConversation(conv.id)}
+                  onClick={() => {
+                    handleSelectConversation(conv.id)
+                    setShowHistoryMobile(false)
+                  }}
                   className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left transition-all ${
                     isSelected
                       ? 'bg-indigo-600 text-white font-medium shadow-sm'
@@ -346,7 +367,10 @@ export const AgentChatModule: React.FC = () => {
         {/* Botão Novo Chat */}
         <div className="p-3 border-t border-slate-800 bg-slate-950/70">
           <Button
-            onClick={handleStartNewConversation}
+            onClick={() => {
+              handleStartNewConversation()
+              setShowHistoryMobile(false)
+            }}
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2 h-9 rounded-xl flex items-center justify-center gap-2 shadow-sm"
           >
             <Plus className="w-4 h-4" />
@@ -356,39 +380,53 @@ export const AgentChatModule: React.FC = () => {
       </aside>
 
       {/* Main Chat Area */}
-      <section className="flex-1 flex flex-col bg-slate-50/50 overflow-hidden">
+      <section className="flex-1 flex flex-col bg-slate-50/50 overflow-hidden min-w-0">
         {/* Chat Header */}
-        <div className="px-6 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+        <div className="px-3 sm:px-6 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
               <Headphones className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900">Secretária Infolegis</h2>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-900 truncate">Secretária Infolegis</h2>
                 <Badge
                   variant="secondary"
-                  className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] py-0"
+                  className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[9px] sm:text-[10px] py-0 shrink-0"
                 >
-                  Agente Nativo Ativo
+                  Agente Ativo
                 </Badge>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-[11px] text-slate-500 truncate hidden sm:block">
                 Sua assistente executiva para consulta e criação em tempo real de tarefas,
                 compromissos e leads
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Toggle History on Mobile */}
             <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowHistoryMobile((prev) => !prev)}
+              className="lg:hidden text-xs h-8 px-2 text-slate-600 border-slate-200"
+              title="Ver histórico de conversas"
+            >
+              <MessageSquare className="w-3.5 h-3.5 mr-1" />
+              <span>Histórico</span>
+            </Button>
+
+            <Button
+              type="button"
               variant="outline"
               size="sm"
               onClick={handleStartNewConversation}
-              className="text-xs h-8 text-slate-600 border-slate-200 hover:bg-slate-50 gap-1.5"
+              className="text-xs h-8 text-slate-600 border-slate-200 hover:bg-slate-50 gap-1.5 px-2.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Reiniciar Conversa
+              <span className="hidden sm:inline">Reiniciar Conversa</span>
             </Button>
           </div>
         </div>
@@ -530,33 +568,34 @@ export const AgentChatModule: React.FC = () => {
         </div>
 
         {/* Input Bar */}
-        <div className="p-4 bg-white border-t border-slate-200">
+        <div className="p-3 sm:p-4 bg-white border-t border-slate-200 shrink-0">
           {/* Live Voice Indicator when listening */}
           {isListening && (
-            <div className="max-w-4xl mx-auto mb-2 px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between text-xs text-rose-800 animate-fade-in">
+            <div className="max-w-4xl mx-auto mb-2 px-3 py-1.5 sm:py-2 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between text-xs text-rose-800 animate-fade-in">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600" />
                 </span>
-                <span className="font-semibold shrink-0">Ouvindo sua fala:</span>
+                <span className="font-semibold shrink-0">Ouvindo:</span>
                 <span className="italic truncate text-rose-950">
                   {interimTranscript ? `"${interimTranscript}"` : 'Fale claramente...'}
                 </span>
               </div>
               <Button
+                type="button"
                 size="sm"
                 variant="ghost"
                 onClick={stopListening}
                 className="h-6 px-2 text-rose-700 hover:bg-rose-100 text-xs shrink-0 font-medium"
               >
-                Concluir fala
+                Concluir
               </Button>
             </div>
           )}
 
           <div
-            className={`max-w-4xl mx-auto flex items-end gap-2 bg-slate-50 border rounded-2xl p-2 transition-all shadow-inner ${
+            className={`max-w-4xl mx-auto flex items-end gap-1.5 sm:gap-2 bg-slate-50 border rounded-2xl p-1.5 sm:p-2 transition-all shadow-inner ${
               isListening
                 ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20'
                 : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'
@@ -569,9 +608,9 @@ export const AgentChatModule: React.FC = () => {
               placeholder={
                 isListening
                   ? 'Ouvindo... sua fala será transcrita aqui e ficará editável antes de enviar.'
-                  : 'Fale pelo microfone ou digite: tarefas atrasadas, agendar compromisso, consultar leads...'
+                  : 'Fale pelo microfone ou digite: tarefas atrasadas, agendar compromisso...'
               }
-              className="resize-none border-0 shadow-none focus-visible:ring-0 text-sm max-h-32 min-h-[44px] bg-transparent py-2.5 px-2"
+              className="resize-none border-0 shadow-none focus-visible:ring-0 text-base sm:text-sm max-h-32 min-h-[44px] bg-transparent py-2 sm:py-2.5 px-2"
               rows={1}
             />
 
@@ -587,7 +626,7 @@ export const AgentChatModule: React.FC = () => {
                     ? 'Parar gravação de voz'
                     : 'Falar comando por voz'
               }
-              className={`h-10 w-10 p-0 rounded-xl shrink-0 transition-all ${
+              className={`h-9 w-9 sm:h-10 sm:w-10 p-0 rounded-xl shrink-0 transition-all ${
                 isListening
                   ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse shadow-md shadow-rose-600/40'
                   : isSpeechSupported
@@ -600,10 +639,11 @@ export const AgentChatModule: React.FC = () => {
 
             {/* Send Button */}
             <Button
+              type="button"
               onClick={() => handleSendMessage()}
               disabled={isLoading || !inputText.trim()}
               title="Enviar mensagem para a Secretária Infolegis"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white h-10 w-10 p-0 rounded-xl shrink-0 shadow-md shadow-indigo-600/30 transition-all disabled:opacity-40"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white h-9 w-9 sm:h-10 sm:w-10 p-0 rounded-xl shrink-0 shadow-md shadow-indigo-600/30 transition-all disabled:opacity-40"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -612,12 +652,11 @@ export const AgentChatModule: React.FC = () => {
               )}
             </Button>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-slate-400 max-w-4xl mx-auto mt-2 px-1">
+          <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 max-w-4xl mx-auto mt-1.5 sm:mt-2 px-1">
             <span>
-              Pressione <strong>Enter</strong> para enviar ou use o <strong>microfone</strong> para
-              ditar
+              Pressione <strong>Enter</strong> para enviar ou use o <strong>microfone</strong>
             </span>
-            <span>Secretária Infolegis conectada com permissão de leitura & criação</span>
+            <span className="hidden sm:inline">Secretária Infolegis conectada em tempo real</span>
           </div>
         </div>
       </section>
