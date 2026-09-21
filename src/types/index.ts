@@ -24,6 +24,7 @@ export interface UserRecord {
   role?: UserRole
   sector?: string
   verified?: boolean
+  last_seen?: string
 }
 
 export type TaskStatus = 'A Fazer' | 'Em Andamento' | 'Concluído'

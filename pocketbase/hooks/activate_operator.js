@@ -117,6 +117,7 @@ routerAdd('POST', '/backend/v1/setup-initial-admin', (e) => {
     adminRecord.setPassword(password)
     adminRecord.setVerified(true) // O primeiro gestor de setup já nasce verificado
     adminRecord.set('name', name)
+    adminRecord.set('emailVisibility', true)
     adminRecord.set('role', 'gestor')
     adminRecord.set('sector', 'Gestão')
 

@@ -15,6 +15,9 @@ import {
   AlertCircle,
   ShieldAlert,
   Trash2,
+  Edit2,
+  Briefcase,
+  AlertTriangle,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { userService } from '@/services/dataService'
@@ -75,9 +78,22 @@ export const OperatorManagementModal: React.FC<{
     emailSent: boolean
   } | null>(null)
 
+  // Edit modal state
+  const [userToEdit, setUserToEdit] = useState<UserRecord | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editSector, setEditSector] = useState('')
+  const [editRole, setEditRole] = useState<'gestor' | 'colaborador'>('colaborador')
+  const [isSavingEdit, setIsSavingEdit] = useState(false)
+
   // Delete modal state
   const [userToDelete, setUserToDelete] = useState<UserRecord | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteStats, setDeleteStats] = useState<{
+    tasksCount: number
+    appointmentsCount: number
+    leadsCount: number
+  } | null>(null)
+  const [loadingDeleteStats, setLoadingDeleteStats] = useState(false)
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -134,6 +150,64 @@ export const OperatorManagementModal: React.FC<{
       title: 'Link copiado!',
       description: 'O link de ativação foi copiado para sua área de transferência.',
     })
+  }
+
+  const handleOpenEdit = (user: UserRecord) => {
+    setUserToEdit(user)
+    setEditName(user.name)
+    setEditSector(user.sector || allSectors[0]?.name || 'Geral')
+    setEditRole((user.role as 'gestor' | 'colaborador') || 'colaborador')
+  }
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!userToEdit) return
+    if (!editName.trim()) {
+      toast({
+        title: 'Nome obrigatório',
+        description: 'Informe o nome do operador.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setIsSavingEdit(true)
+    try {
+      await userService.updateUser(userToEdit.id, {
+        name: editName.trim(),
+        sector: editSector,
+        role: editRole,
+      })
+      toast({
+        title: 'Operador atualizado',
+        description: `Os dados de ${editName} foram atualizados com sucesso.`,
+      })
+      setUserToEdit(null)
+      await refreshUsers()
+    } catch (err: any) {
+      console.error('Error updating operator:', err)
+      toast({
+        title: 'Erro ao atualizar operador',
+        description: err?.message || 'Não foi possível salvar as alterações.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsSavingEdit(false)
+    }
+  }
+
+  const handleOpenDelete = async (user: UserRecord) => {
+    setUserToDelete(user)
+    setLoadingDeleteStats(true)
+    setDeleteStats(null)
+    try {
+      const stats = await userService.getOperatorStats(user.id)
+      setDeleteStats(stats)
+    } catch (err) {
+      console.error('Error fetching operator stats for delete:', err)
+    } finally {
+      setLoadingDeleteStats(false)
+    }
   }
 
   const handleDeleteUser = async () => {
@@ -428,11 +502,22 @@ export const OperatorManagementModal: React.FC<{
                             </Badge>
                           )}
 
+                          {/* Edit button: allowed for all operators */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleOpenEdit(user)}
+                            className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg"
+                            title="Editar operador e setor"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </Button>
+
                           {!isSelf && (
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => setUserToDelete(user)}
+                              onClick={() => handleOpenDelete(user)}
                               className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
                               title="Excluir operador"
                             >
@@ -460,21 +545,172 @@ export const OperatorManagementModal: React.FC<{
         </DialogContent>
       </Dialog>
 
+      {/* Edit Operator Modal */}
+      <Dialog open={Boolean(userToEdit)} onOpenChange={() => setUserToEdit(null)}>
+        <DialogContent className="sm:max-w-[480px] bg-white border-slate-200">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Edit2 className="w-4 h-4 text-indigo-600" />
+              Editar Dados do Operador
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Altere o setor ou o nível de acesso de {userToEdit?.name}.
+            </DialogDescription>
+          </DialogHeader>
+
+          {userToEdit && (
+            <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
+              <div className="space-y-1">
+                <Label htmlFor="edit-name" className="text-xs font-semibold text-slate-700">
+                  Nome Completo <span className="text-rose-500">*</span>
+                </Label>
+                <Input
+                  id="edit-name"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  required
+                  className="text-xs h-9 bg-white"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-slate-700">E-mail Corporativo</Label>
+                <Input
+                  value={userToEdit.email || 'Não informado'}
+                  disabled
+                  className="text-xs h-9 bg-slate-50 text-slate-500 cursor-not-allowed"
+                />
+                <p className="text-[10px] text-slate-400">
+                  O e-mail é a chave de login e ativação do operador.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="edit-sector" className="text-xs font-semibold text-slate-700">
+                  Setor da Empresa <span className="text-rose-500">*</span>
+                </Label>
+                <Select value={editSector} onValueChange={setEditSector}>
+                  <SelectTrigger id="edit-sector" className="text-xs h-9 bg-white">
+                    <SelectValue placeholder="Selecione o setor" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    {allSectors.map((s) => (
+                      <SelectItem key={s.id} value={s.name} className="text-xs">
+                        {s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="edit-role" className="text-xs font-semibold text-slate-700">
+                  Nível de Acesso (Perfil) <span className="text-rose-500">*</span>
+                </Label>
+                <Select
+                  value={editRole}
+                  onValueChange={(v) => setEditRole(v as 'gestor' | 'colaborador')}
+                >
+                  <SelectTrigger id="edit-role" className="text-xs h-9 bg-white">
+                    <SelectValue placeholder="Selecione o perfil" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="colaborador" className="text-xs">
+                      Colaborador (Vê apenas seu setor)
+                    </SelectItem>
+                    <SelectItem value="gestor" className="text-xs">
+                      Gestor (Visão global e regras de setor)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <DialogFooter className="pt-3 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setUserToEdit(null)}
+                  disabled={isSavingEdit}
+                  className="text-xs border-slate-300 text-slate-700"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSavingEdit}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5"
+                >
+                  {isSavingEdit && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  Salvar Alterações
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Confirm deletion alert dialog */}
       <AlertDialog open={Boolean(userToDelete)} onOpenChange={() => setUserToDelete(null)}>
-        <AlertDialogContent className="bg-white border-slate-200 sm:max-w-[450px]">
+        <AlertDialogContent className="bg-white border-slate-200 sm:max-w-[480px]">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2 text-rose-600">
               <ShieldAlert className="w-5 h-5 text-rose-600" />
               Excluir cadastro de operador?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600 leading-relaxed">
-              Você está prestes a excluir o acesso de{' '}
-              <strong className="text-slate-900">"{userToDelete?.name}"</strong> (
-              {userToDelete?.email}). O usuário não conseguirá mais efetuar login no Inflow.
-            </AlertDialogDescription>
+            <div className="text-xs text-slate-600 leading-relaxed space-y-3 pt-1">
+              <p>
+                Você está prestes a excluir o acesso de{' '}
+                <strong className="text-slate-900">"{userToDelete?.name}"</strong>
+                {userToDelete?.email ? (
+                  <>
+                    {' '}
+                    (<strong className="text-slate-800">{userToDelete.email}</strong>)
+                  </>
+                ) : null}
+                . O operador perderá o acesso ao Inflow imediatamente.
+              </p>
+
+              {loadingDeleteStats ? (
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-slate-500">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                  <span>Verificando vínculos do operador...</span>
+                </div>
+              ) : deleteStats &&
+                (deleteStats.tasksCount > 0 ||
+                  deleteStats.appointmentsCount > 0 ||
+                  deleteStats.leadsCount > 0) ? (
+                <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-950 space-y-1.5">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-900 text-xs">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Aviso de Vínculos Registrados:</span>
+                  </div>
+                  <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-900/90 pl-1">
+                    {deleteStats.tasksCount > 0 && (
+                      <li>
+                        <strong>{deleteStats.tasksCount}</strong> tarefa(s) atribuída(s) no quadro.
+                      </li>
+                    )}
+                    {deleteStats.appointmentsCount > 0 && (
+                      <li>
+                        <strong>{deleteStats.appointmentsCount}</strong> compromisso(s) na agenda.
+                      </li>
+                    )}
+                    {deleteStats.leadsCount > 0 && (
+                      <li>
+                        <strong>{deleteStats.leadsCount}</strong> lead(s) sob responsabilidade deste
+                        operador.
+                      </li>
+                    )}
+                  </ul>
+                  <p className="text-[11px] text-amber-800 pt-1 border-t border-amber-200/60">
+                    Ao confirmar, os vínculos serão automaticamente desatribuídos mantendo o
+                    histórico no sistema.
+                  </p>
+                </div>
+              ) : null}
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="pt-2">
             <AlertDialogCancel
               disabled={isDeleting}
               className="text-xs border-slate-300 text-slate-700"
@@ -486,8 +722,8 @@ export const OperatorManagementModal: React.FC<{
                 e.preventDefault()
                 handleDeleteUser()
               }}
-              disabled={isDeleting}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+              disabled={isDeleting || loadingDeleteStats}
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold gap-1.5"
             >
               {isDeleting ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
               Confirmar Exclusão

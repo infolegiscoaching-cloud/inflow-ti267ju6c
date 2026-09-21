@@ -47,6 +47,7 @@ routerAdd('POST', '/backend/v1/invite-operator', (e) => {
     newRecord.setPassword(tempPassword)
     newRecord.setVerified(false) // Conta NÃO validada inicialmente
     newRecord.set('name', name)
+    newRecord.set('emailVisibility', true) // Permite que a equipe e o gestor vejam o e-mail
     newRecord.set('role', totalUsers === 0 ? 'gestor' : role) // Primeiro usuário sempre vira gestor
     newRecord.set('sector', sector)
     newRecord.set('invite_token', rawToken)

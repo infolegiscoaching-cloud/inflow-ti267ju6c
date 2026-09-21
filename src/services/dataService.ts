@@ -95,8 +95,53 @@ export const userService = {
     return await pb.collection('users').update<UserRecord>(userId, { role })
   },
 
+  async updateUser(
+    userId: string,
+    data: Partial<Pick<UserRecord, 'name' | 'sector' | 'role'>>,
+  ): Promise<UserRecord> {
+    return await pb.collection('users').update<UserRecord>(userId, data)
+  },
+
   async delete(userId: string): Promise<boolean> {
     return await pb.collection('users').delete(userId)
+  },
+
+  async sendHeartbeat(): Promise<void> {
+    try {
+      await pb.send('/backend/v1/heartbeat', {
+        method: 'POST',
+      })
+    } catch {
+      // heartbeats can fail silently in case of network fluctuations
+    }
+  },
+
+  // Check operator dependencies before deletion (assigned tasks, appointments, leads)
+  async getOperatorStats(userId: string): Promise<{
+    tasksCount: number
+    appointmentsCount: number
+    leadsCount: number
+  }> {
+    try {
+      const [tasks, appointments, leads] = await Promise.all([
+        pb.collection('tasks').getFullList({ filter: `assignee = "${userId}"` }),
+        pb.collection('appointments').getFullList({ filter: `assignee = "${userId}"` }),
+        pb.collection('leads').getFullList({ filter: `assignee = "${userId}"` }),
+      ])
+
+      return {
+        tasksCount: tasks.length,
+        appointmentsCount: appointments.length,
+        leadsCount: leads.length,
+      }
+    } catch (err) {
+      console.error('Error fetching operator stats:', err)
+      return {
+        tasksCount: 0,
+        appointmentsCount: 0,
+        leadsCount: 0,
+      }
+    }
   },
 
   async inviteOperator(data: {

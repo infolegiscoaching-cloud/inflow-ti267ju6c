@@ -222,15 +222,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return assigneeUser.sector === currentUser.sector
   }
 
-  // Active online presence
+  // Heartbeat loop for the currently logged in user
+  useEffect(() => {
+    if (!currentUser?.id) return
+
+    // Send initial heartbeat immediately
+    userService.sendHeartbeat()
+
+    // Send heartbeat every 45 seconds while session is active
+    const interval = setInterval(() => {
+      if (pb.authStore.isValid && currentUser?.id) {
+        userService.sendHeartbeat()
+      }
+    }, 45000)
+
+    return () => clearInterval(interval)
+  }, [currentUser?.id])
+
+  // Active online presence: based on actual last_seen heartbeat within past 2.5 minutes
   const onlineUserIds = useMemo(() => {
     const ids = new Set<string>()
     if (currentUser?.id) {
       ids.add(currentUser.id)
     }
-    allUsers.forEach((u, index) => {
-      if (index % 3 !== 2) {
+    const nowMs = Date.now()
+    const thresholdMs = 2.5 * 60 * 1000 // 2.5 minutes threshold
+
+    allUsers.forEach((u) => {
+      if (u.id === currentUser?.id) {
         ids.add(u.id)
+        return
+      }
+      if (u.last_seen) {
+        // PocketBase autodate or custom date format
+        const seenDate = new Date(u.last_seen.replace(' ', 'T')).getTime()
+        if (!isNaN(seenDate) && nowMs - seenDate <= thresholdMs) {
+          ids.add(u.id)
+        }
       }
     })
     return ids
@@ -258,14 +286,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return Object.values(unreadCounts).reduce((acc, curr) => acc + curr, 0)
   }, [unreadCounts])
 
-  // Global realtime listener for chat messages
+  // Global realtime listener for chat messages:
+  // Individual notification ONLY if the message's conversation involves the logged-in user:
+  // - Direct conversation where currentUser is in participants
+  // - Channel conversation belonging to currentUser's sector or 'Geral'
+  // - Gestor receives for all conversations
   useRealtime<ChatMessageRecord>(
     'chat_messages',
     async (e) => {
       if (e.action === 'create' && e.record) {
         const newMsg = e.record
         if (currentUser && newMsg.sender !== currentUser.id) {
-          if (selectedConversationId !== newMsg.conversation) {
+          if (selectedConversationId === newMsg.conversation) {
+            // Already viewing this conversation, no need for unread count increment
+            return
+          }
+
+          try {
+            // Fetch conversation details to verify if currentUser is actually involved
+            const conv = await pb.collection('chat_conversations').getOne(newMsg.conversation)
+            let userIsInvolved = false
+
+            if (currentUser.role === 'gestor') {
+              // Gestores receive notifications of all chats
+              userIsInvolved = true
+            } else if (conv.type === 'direct') {
+              // Direct messages: must be one of the participants
+              const participants = (conv.participants || []) as string[]
+              userIsInvolved = participants.includes(currentUser.id)
+            } else if (conv.type === 'channel') {
+              // Channel: must be of user's sector or 'Geral' or empty sector
+              const channelSector = (conv.sector || '').trim()
+              userIsInvolved =
+                !channelSector ||
+                channelSector === 'Geral' ||
+                channelSector.toLowerCase() === (currentUser.sector || '').toLowerCase()
+            }
+
+            if (!userIsInvolved) {
+              return
+            }
+
+            // User is involved: increment unread, play sound and show toast
             setUnreadCounts((prev) => ({
               ...prev,
               [newMsg.conversation]: (prev[newMsg.conversation] || 0) + 1,
@@ -273,16 +335,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             soundNotifier.playChime()
 
-            try {
-              const sender = allUsers.find((u) => u.id === newMsg.sender)
-              const senderName = sender ? sender.name : 'Colega de equipe'
-              toast({
-                title: `Nova mensagem de ${senderName}`,
-                description: newMsg.text || 'Enviou um anexo.',
-              })
-            } catch {
-              /* intentionally ignored */
-            }
+            const sender = allUsers.find((u) => u.id === newMsg.sender)
+            const senderName = sender ? sender.name : 'Colega de equipe'
+            const channelTag = conv.type === 'channel' ? ` #${conv.title || conv.sector}` : ''
+            toast({
+              title: `Nova mensagem de ${senderName}${channelTag}`,
+              description: newMsg.text || 'Enviou um anexo.',
+            })
+          } catch (fetchErr) {
+            console.warn('Erro ao processar notificação de mensagem:', fetchErr)
           }
         }
       }
