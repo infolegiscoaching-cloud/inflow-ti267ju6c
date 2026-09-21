@@ -587,13 +587,28 @@ export const MonthlyChecklistModule: React.FC = () => {
                   <p className="text-xs font-medium">Carregando checklist...</p>
                 </div>
               ) : displayItems.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 space-y-3">
-                  <CheckCircle2 className="w-10 h-10 mx-auto text-slate-300" />
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-700">Nenhuma tarefa encontrada</h4>
-                    <p className="text-xs text-slate-400">
-                      Não há itens correspondentes ao filtro selecionado.
+                <div className="py-14 text-center text-slate-500 space-y-3 px-4">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto text-indigo-600">
+                    <CheckSquare2 className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-bold text-slate-800">
+                      Nenhuma rotina ou tarefa no checklist
+                    </h4>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      Cadastre uma nova rotina recorrente para este setor ou adicione uma tarefa
+                      avulsa para iniciar a conferência.
                     </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      onClick={() => setIsCustomItemModalOpen(true)}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Adicionar Tarefa Avulsa
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -927,9 +942,30 @@ export const MonthlyChecklistModule: React.FC = () => {
             {/* List of active template routines */}
             <div className="divide-y divide-slate-100">
               {routines.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 space-y-2">
-                  <Settings2 className="w-8 h-8 mx-auto text-slate-300" />
-                  <p className="text-xs font-medium">Nenhuma rotina cadastrada para este setor.</p>
+                <div className="py-14 text-center text-slate-500 space-y-3 px-4">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+                    <Settings2 className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-800">
+                      Nenhuma rotina cadastrada para {selectedSector}
+                    </h4>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto mt-0.5">
+                      Crie as tarefas padrão deste setor para que os checklists mensais sejam
+                      gerados automaticamente.
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setRoutineToEdit(null)
+                      setIsRoutineModalOpen(true)
+                    }}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Cadastrar Primeira Rotina
+                  </Button>
                 </div>
               ) : (
                 routines.map((r, index) => (

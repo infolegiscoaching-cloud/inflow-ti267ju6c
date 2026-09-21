@@ -15,6 +15,7 @@ import {
   Headphones,
   ChevronRight,
   Info,
+  LogOut,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { OperatorManagementModal } from '@/components/OperatorManagementModal'
@@ -31,6 +32,9 @@ export type ActiveTabType =
   | 'chat'
   | 'agent'
   | 'sector_rules'
+  | 'kanban'
+  | 'dashboard'
+  | 'setores'
 
 interface LayoutProps {
   children: React.ReactNode
@@ -71,23 +75,25 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             <button
               onClick={() => setActiveTab('tasks')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
-                activeTab === 'tasks'
+                activeTab === 'tasks' || activeTab === 'kanban'
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
                   : 'text-slate-300 hover:bg-slate-900 hover:text-white'
               }`}
             >
               <KanbanSquare
-                className={`w-4 h-4 ${activeTab === 'tasks' ? 'text-white' : 'text-indigo-400'}`}
+                className={`w-4 h-4 ${activeTab === 'tasks' || activeTab === 'kanban' ? 'text-white' : 'text-indigo-400'}`}
               />
               <div className="flex-1">
                 <span className="block leading-tight font-semibold">Quadro de Tarefas</span>
                 <span
-                  className={`text-[11px] ${activeTab === 'tasks' ? 'text-indigo-100' : 'text-slate-400'}`}
+                  className={`text-[11px] ${activeTab === 'tasks' || activeTab === 'kanban' ? 'text-indigo-100' : 'text-slate-400'}`}
                 >
                   Kanban A Fazer / Em And. / Conc.
                 </span>
               </div>
-              {activeTab === 'tasks' && <ChevronRight className="w-4 h-4 text-white" />}
+              {(activeTab === 'tasks' || activeTab === 'kanban') && (
+                <ChevronRight className="w-4 h-4 text-white" />
+              )}
             </button>
 
             {/* Módulo 2: Agenda de Compromissos */}
@@ -140,25 +146,27 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             <button
               onClick={() => setActiveTab('productivity')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
-                activeTab === 'productivity'
+                activeTab === 'productivity' || activeTab === 'dashboard'
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
                   : 'text-slate-300 hover:bg-slate-900 hover:text-white'
               }`}
             >
               <BarChart3
-                className={`w-4 h-4 ${activeTab === 'productivity' ? 'text-white' : 'text-amber-400'}`}
+                className={`w-4 h-4 ${activeTab === 'productivity' || activeTab === 'dashboard' ? 'text-white' : 'text-amber-400'}`}
               />
               <div className="flex-1">
                 <span className="block leading-tight font-semibold">
                   Dashboard de Produtividade
                 </span>
                 <span
-                  className={`text-[11px] ${activeTab === 'productivity' ? 'text-indigo-100' : 'text-slate-400'}`}
+                  className={`text-[11px] ${activeTab === 'productivity' || activeTab === 'dashboard' ? 'text-indigo-100' : 'text-slate-400'}`}
                 >
                   Métricas & Gráficos da Equipe
                 </span>
               </div>
-              {activeTab === 'productivity' && <ChevronRight className="w-4 h-4 text-white" />}
+              {(activeTab === 'productivity' || activeTab === 'dashboard') && (
+                <ChevronRight className="w-4 h-4 text-white" />
+              )}
             </button>
 
             {/* Módulo 5: Chat Interno */}
@@ -231,13 +239,13 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               <button
                 onClick={() => setActiveTab('sector_rules')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
-                  activeTab === 'sector_rules'
+                  activeTab === 'sector_rules' || activeTab === 'setores'
                     ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-600/30 ring-1 ring-white/20'
                     : 'text-amber-300/90 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20'
                 }`}
               >
                 <ShieldCheck
-                  className={`w-4 h-4 ${activeTab === 'sector_rules' ? 'text-white' : 'text-amber-400'}`}
+                  className={`w-4 h-4 ${activeTab === 'sector_rules' || activeTab === 'setores' ? 'text-white' : 'text-amber-400'}`}
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
@@ -248,13 +256,17 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                   </div>
                   <span
                     className={`text-[11px] ${
-                      activeTab === 'sector_rules' ? 'text-indigo-100' : 'text-slate-400'
+                      activeTab === 'sector_rules' || activeTab === 'setores'
+                        ? 'text-indigo-100'
+                        : 'text-slate-400'
                     }`}
                   >
                     Gestão de Setores & Membros
                   </span>
                 </div>
-                {activeTab === 'sector_rules' && <ChevronRight className="w-4 h-4 text-white" />}
+                {(activeTab === 'sector_rules' || activeTab === 'setores') && (
+                  <ChevronRight className="w-4 h-4 text-white" />
+                )}
               </button>
             )}
           </div>
@@ -306,6 +318,14 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 <span className="truncate">Setor: {activePersona.sector}</span>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={logout}
+              title="Sair do sistema"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </aside>
@@ -362,9 +382,15 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </div>
             </div>
 
-            {/* Profile Simulator Dropdown - Full width on mobile without clipping */}
-            <div className="w-full sm:w-auto flex justify-stretch sm:justify-end">
-              <ProfileSimulator />
+            {/* Header Right Actions */}
+            <div className="w-full sm:w-auto flex items-center justify-end gap-2">
+              {currentUser && (
+                <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="font-semibold text-white">{currentUser.name}</span>
+                  <span className="text-slate-400">({currentUser.sector || 'Geral'})</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -385,20 +411,22 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               <span className="text-white underline">{activePersona.sector}</span>
               {activePersona.role === 'gestor' && (
                 <button
+                  type="button"
                   onClick={() => setOperatorsModalOpen(true)}
                   className="ml-2 flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
                 >
                   <Users className="w-3.5 h-3.5" />
-                  <span>Operadores</span>
+                  <span>Cadastrar Operadores</span>
                 </button>
               )}
               <button
+                type="button"
                 onClick={logout}
                 title="Sair do sistema"
-                className="ml-1 flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-rose-950/80 hover:text-rose-300 text-slate-300 text-xs font-medium border border-slate-700 transition-colors"
+                className="ml-1 flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-950/80 hover:text-rose-300 text-slate-300 text-xs font-medium border border-slate-700 transition-colors"
               >
-                <LogOut className="w-3 h-3" />
-                <span className="hidden sm:inline">Sair</span>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sair</span>
               </button>
             </div>
           </div>

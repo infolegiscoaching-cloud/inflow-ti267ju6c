@@ -212,14 +212,35 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       {/* Conversations List */}
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100/80">
         {filteredConversations.length === 0 ? (
-          <div className="py-12 px-4 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
-              <MessageSquare className="w-5 h-5" />
+          <div className="py-12 px-4 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto text-indigo-600">
+              <MessageSquare className="w-6 h-6" />
             </div>
-            <p className="text-xs font-medium text-slate-600">Nenhuma conversa encontrada</p>
-            <p className="text-[11px] text-slate-400">
-              Inicie uma conversa direta com um colega ou acesse um canal do seu setor.
-            </p>
+            <div>
+              <p className="text-xs font-bold text-slate-800">Nenhuma conversa iniciada</p>
+              <p className="text-[11px] text-slate-500 max-w-xs mx-auto mt-0.5">
+                Crie um canal de comunicação para seu setor ou inicie uma mensagem direta com outro
+                operador.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5 pt-1 px-4">
+              <button
+                type="button"
+                onClick={onOpenNewDirect}
+                className="w-full py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
+              >
+                Nova Mensagem Direta
+              </button>
+              {currentUser?.role === 'gestor' && (
+                <button
+                  type="button"
+                  onClick={onOpenCreateChannel}
+                  className="w-full py-1.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors"
+                >
+                  Criar Canal de Setor
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           filteredConversations.map((conv) => {

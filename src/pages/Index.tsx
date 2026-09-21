@@ -32,13 +32,13 @@ export function Index() {
 
   return (
     <MainLayout activeTab={activeTab} setActiveTab={setActiveTab}>
-      {activeTab === 'kanban' && <TaskBoard />}
+      {(activeTab === 'tasks' || activeTab === 'kanban') && <TaskBoard />}
       {activeTab === 'agenda' && <AppointmentBoard />}
       {activeTab === 'checklists' && <MonthlyChecklistModule />}
-      {activeTab === 'dashboard' && <ProductivityDashboard />}
+      {(activeTab === 'productivity' || activeTab === 'dashboard') && <ProductivityDashboard />}
       {activeTab === 'chat' && <ChatModule />}
       {activeTab === 'agent' && <AgentChatModule />}
-      {activeTab === 'setores' && <SectorManagementView />}
+      {(activeTab === 'sector_rules' || activeTab === 'setores') && <SectorManagementView />}
     </MainLayout>
   )
 }

@@ -1043,77 +1043,90 @@ export const ProductivityDashboard: React.FC = () => {
         </CardHeader>
 
         <CardContent className="p-4 sm:p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {collaboratorBarData.map((collab) => {
-              const userObj = visibleUsers.find((u) => u.id === collab.id)
-              const userRate =
-                collab.total > 0 ? Math.round((collab.concluidas / collab.total) * 100) : 0
+          {collaboratorBarData.length === 0 ? (
+            <div className="py-12 text-center text-slate-500 space-y-2">
+              <Users className="w-8 h-8 mx-auto text-slate-300" />
+              <p className="text-sm font-semibold text-slate-700">
+                Nenhum operador com tarefas ou rotinas no período.
+              </p>
+              <p className="text-xs text-slate-400">
+                Cadastre operadores e atribua tarefas no Kanban ou no Checklist para acompanhar a
+                produtividade individual.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {collaboratorBarData.map((collab) => {
+                const userObj = visibleUsers.find((u) => u.id === collab.id)
+                const userRate =
+                  collab.total > 0 ? Math.round((collab.concluidas / collab.total) * 100) : 0
 
-              return (
-                <div
-                  key={collab.id}
-                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-indigo-200 transition-all space-y-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar className="w-10 h-10 ring-2 ring-white shadow-xs">
-                      <AvatarImage src={getAvatarUrl(collab.fullName, collab.fullName)} />
-                      <AvatarFallback className="bg-indigo-100 text-indigo-700 font-bold text-xs">
-                        {getInitials(collab.fullName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <h5 className="text-xs font-bold text-slate-900 truncate">
-                        {collab.fullName}
-                      </h5>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span
-                          className={`text-[10px] font-medium px-1.5 py-0.2 rounded border ${getSectorColor(
-                            collab.sector || '',
-                          )}`}
-                        >
-                          {collab.sector}
-                        </span>
-                        <span className="text-[10px] text-slate-400 capitalize">
-                          {userObj?.role || 'Colaborador'}
-                        </span>
+                return (
+                  <div
+                    key={collab.id}
+                    className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-indigo-200 transition-all space-y-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar className="w-10 h-10 ring-2 ring-white shadow-xs">
+                        <AvatarImage src={getAvatarUrl(collab.fullName, collab.fullName)} />
+                        <AvatarFallback className="bg-indigo-100 text-indigo-700 font-bold text-xs">
+                          {getInitials(collab.fullName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <h5 className="text-xs font-bold text-slate-900 truncate">
+                          {collab.fullName}
+                        </h5>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span
+                            className={`text-[10px] font-medium px-1.5 py-0.2 rounded border ${getSectorColor(
+                              collab.sector || '',
+                            )}`}
+                          >
+                            {collab.sector}
+                          </span>
+                          <span className="text-[10px] text-slate-400 capitalize">
+                            {userObj?.role || 'Colaborador'}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Indicadores do colaborador */}
-                  <div className="space-y-2 pt-2 border-t border-slate-200/60 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Concluídas no mês:</span>
-                      <span className="font-bold text-emerald-700 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {collab.concluidas} tarefas
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Em andamento:</span>
-                      <span className="font-semibold text-indigo-700">{collab.emAndamento}</span>
-                    </div>
-
-                    {collab.atrasadas > 0 && (
+                    {/* Indicadores do colaborador */}
+                    <div className="space-y-2 pt-2 border-t border-slate-200/60 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-rose-600 font-medium">Tarefas em atraso:</span>
-                        <span className="font-bold text-rose-700">{collab.atrasadas}</span>
+                        <span className="text-slate-500">Concluídas no mês:</span>
+                        <span className="font-bold text-emerald-700 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {collab.concluidas} tarefas
+                        </span>
                       </div>
-                    )}
 
-                    <div className="pt-1">
-                      <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="text-slate-500">Taxa de Conclusão:</span>
-                        <span className="font-bold text-slate-800">{userRate}%</span>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500">Em andamento:</span>
+                        <span className="font-semibold text-indigo-700">{collab.emAndamento}</span>
                       </div>
-                      <Progress value={userRate} className="h-2 bg-slate-200" />
+
+                      {collab.atrasadas > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-rose-600 font-medium">Tarefas em atraso:</span>
+                          <span className="font-bold text-rose-700">{collab.atrasadas}</span>
+                        </div>
+                      )}
+
+                      <div className="pt-1">
+                        <div className="flex items-center justify-between text-[11px] mb-1">
+                          <span className="text-slate-500">Taxa de Conclusão:</span>
+                          <span className="font-bold text-slate-800">{userRate}%</span>
+                        </div>
+                        <Progress value={userRate} className="h-2 bg-slate-200" />
+                      </div>
                     </div>
                   </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
