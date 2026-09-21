@@ -17,7 +17,7 @@ import {
   Info,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
-import { ProfileSimulator } from '@/components/ProfileSimulator'
+import { OperatorManagementModal } from '@/components/OperatorManagementModal'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
@@ -39,8 +39,9 @@ interface LayoutProps {
 }
 
 export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
-  const { currentUser, activePersona, totalUnreadCount } = useAuth()
-  const [showVisibilityExplainer, setShowVisibilityExplainer] = useState<boolean>(true)
+  const { currentUser, activePersona, totalUnreadCount, logout } = useAuth()
+  const [showVisibilityExplainer, setShowVisibilityExplainer] = useState<boolean>(false)
+  const [operatorsModalOpen, setOperatorsModalOpen] = useState<boolean>(false)
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 font-sans">
@@ -379,8 +380,26 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 {activePersona.visibilityDescription}
               </span>
             </div>
-            <div className="text-[11px] text-indigo-300 font-semibold shrink-0 ml-auto sm:ml-0">
-              Setor Ativo: <span className="text-white underline">{activePersona.sector}</span>
+            <div className="flex items-center gap-2 text-[11px] text-indigo-300 font-semibold shrink-0 ml-auto sm:ml-0">
+              <span className="hidden sm:inline">Setor Ativo:</span>{' '}
+              <span className="text-white underline">{activePersona.sector}</span>
+              {activePersona.role === 'gestor' && (
+                <button
+                  onClick={() => setOperatorsModalOpen(true)}
+                  className="ml-2 flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Operadores</span>
+                </button>
+              )}
+              <button
+                onClick={logout}
+                title="Sair do sistema"
+                className="ml-1 flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-rose-950/80 hover:text-rose-300 text-slate-300 text-xs font-medium border border-slate-700 transition-colors"
+              >
+                <LogOut className="w-3 h-3" />
+                <span className="hidden sm:inline">Sair</span>
+              </button>
             </div>
           </div>
         </header>
@@ -394,6 +413,12 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         {activeTab !== 'agent' && (
           <FloatingAIAssistant onOpenFullModule={() => setActiveTab('agent')} />
         )}
+
+        {/* Modal de Gestão e Cadastro de Operadores */}
+        <OperatorManagementModal
+          isOpen={operatorsModalOpen}
+          onClose={() => setOperatorsModalOpen(false)}
+        />
       </div>
 
       {/* Mobile Bottom Navigation Bar with Smooth Horizontal Scrolling */}

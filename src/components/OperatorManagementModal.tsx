@@ -1,0 +1,500 @@
+import React, { useState } from 'react'
+import {
+  Users,
+  UserPlus,
+  Mail,
+  Shield,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Send,
+  RefreshCw,
+  Search,
+  ExternalLink,
+  Copy,
+  AlertCircle,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
+import { userService } from '@/services/dataService'
+import { toast } from '@/hooks/use-toast'
+import type { UserRecord } from '@/types'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+
+export const OperatorManagementModal: React.FC<{
+  isOpen: boolean
+  onClose: () => void
+}> = ({ isOpen, onClose }) => {
+  const { allUsers, allSectors, currentUser, refreshUsers } = useAuth()
+
+  // Form states for new operator
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState<'gestor' | 'colaborador'>('colaborador')
+  const [sector, setSector] = useState(allSectors[0]?.name || 'Gestão')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
+
+  // Result of invite modal
+  const [lastInviteResult, setLastInviteResult] = useState<{
+    name: string
+    email: string
+    activationUrl: string
+    emailSent: boolean
+  } | null>(null)
+
+  // Delete modal state
+  const [userToDelete, setUserToDelete] = useState<UserRecord | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const handleInvite = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim() || !email.trim()) {
+      toast({
+        title: 'Campos obrigatórios',
+        description: 'Informe o nome e o e-mail do operador.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const res = await userService.inviteOperator({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        role,
+        sector,
+      })
+
+      setLastInviteResult({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        activationUrl: res.activation_url,
+        emailSent: res.email_sent,
+      })
+
+      toast({
+        title: 'Operador cadastrado com sucesso!',
+        description: res.email_sent
+          ? `Link de ativação enviado para ${res.email}.`
+          : `Cadastro realizado. O link de validação foi gerado.`,
+      })
+
+      setName('')
+      setEmail('')
+      await refreshUsers()
+    } catch (err: any) {
+      console.error('Error inviting operator:', err)
+      toast({
+        title: 'Erro ao cadastrar operador',
+        description: err?.message || 'Falha ao cadastrar e enviar convite.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleCopyLink = (url: string) => {
+    navigator.clipboard.writeText(url)
+    toast({
+      title: 'Link copiado!',
+      description: 'O link de ativação foi copiado para sua área de transferência.',
+    })
+  }
+
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return
+    setIsDeleting(true)
+    try {
+      await userService.delete(userToDelete.id)
+      toast({
+        title: 'Operador removido',
+        description: `O cadastro de ${userToDelete.name} foi excluído do sistema.`,
+      })
+      setUserToDelete(null)
+      await refreshUsers()
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao excluir operador',
+        description: err?.message || 'Não foi possível excluir o operador.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  const filteredUsers = allUsers.filter(
+    (u) =>
+      u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (u.sector && u.sector.toLowerCase().includes(searchTerm.toLowerCase())),
+  )
+
+  return (
+    <>
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="sm:max-w-[760px] max-h-[90vh] overflow-y-auto bg-white border-slate-200 p-0">
+          <DialogHeader className="p-6 pb-4 border-b border-slate-100 bg-slate-50/60">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/20">
+                <Users className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-bold text-slate-900">
+                  Cadastro & Gestão de Operadores
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Cadastre novos operadores com envio de e-mail com link de validação e ativação de
+                  acesso.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="p-6 space-y-6">
+            {/* New Operator Form */}
+            <Card className="border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-white shadow-xs">
+              <CardHeader className="p-4 pb-2 border-b border-indigo-100/60">
+                <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-indigo-600" />
+                  Cadastrar Novo Operador
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500">
+                  O operador receberá um e-mail transacional com link para validar o cadastro e
+                  criar a própria senha.
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="p-4">
+                <form onSubmit={handleInvite} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="op-name" className="text-xs font-semibold text-slate-700">
+                        Nome Completo <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        id="op-name"
+                        placeholder="Ex: Ana Paula Souza"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                        className="text-xs h-9 bg-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="op-email" className="text-xs font-semibold text-slate-700">
+                        E-mail Corporativo <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        id="op-email"
+                        type="email"
+                        placeholder="operador@empresa.com.br"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        className="text-xs h-9 bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="op-sector" className="text-xs font-semibold text-slate-700">
+                        Setor da Empresa <span className="text-rose-500">*</span>
+                      </Label>
+                      <Select value={sector} onValueChange={setSector}>
+                        <SelectTrigger id="op-sector" className="text-xs h-9 bg-white">
+                          <SelectValue placeholder="Selecione o setor" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white">
+                          {allSectors.map((s) => (
+                            <SelectItem key={s.id} value={s.name} className="text-xs">
+                              {s.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="op-role" className="text-xs font-semibold text-slate-700">
+                        Nível de Acesso (Perfil) <span className="text-rose-500">*</span>
+                      </Label>
+                      <Select
+                        value={role}
+                        onValueChange={(v) => setRole(v as 'gestor' | 'colaborador')}
+                      >
+                        <SelectTrigger id="op-role" className="text-xs h-9 bg-white">
+                          <SelectValue placeholder="Selecione o perfil" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white">
+                          <SelectItem value="colaborador" className="text-xs">
+                            Colaborador (Vê apenas seu setor)
+                          </SelectItem>
+                          <SelectItem value="gestor" className="text-xs">
+                            Gestor (Visão global e regras de setor)
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      O acesso só é liberado após a validação e definição de senha pelo link.
+                    </p>
+
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting || !name.trim() || !email.trim()}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs h-9 gap-1.5 shadow-sm"
+                    >
+                      {isSubmitting ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      Enviar Convite de Acesso
+                    </Button>
+                  </div>
+                </form>
+
+                {/* Banner with last invite generated */}
+                {lastInviteResult && (
+                  <div className="mt-4 p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2 animate-fade-in text-xs text-emerald-950">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold flex items-center gap-1.5 text-emerald-800">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        Convite gerado para {lastInviteResult.name} ({lastInviteResult.email})
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px]"
+                      >
+                        {lastInviteResult.emailSent ? 'E-mail Enviado' : 'Link Pronto'}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-emerald-800/90 leading-relaxed">
+                      Link de ativação gerado. O operador pode clicar no link do e-mail ou você pode
+                      copiar diretamente:
+                    </p>
+                    <div className="flex items-center gap-2 bg-white p-2 rounded-lg border border-emerald-200">
+                      <code className="text-[11px] text-slate-700 font-mono truncate flex-1">
+                        {lastInviteResult.activationUrl}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleCopyLink(lastInviteResult.activationUrl)}
+                        className="h-7 px-2 text-xs font-semibold gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                      >
+                        <Copy className="w-3 h-3" />
+                        Copiar Link
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Existing Operators List */}
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Users className="w-4 h-4 text-indigo-600" />
+                    Operadores Registrados ({allUsers.length})
+                  </h4>
+                  <p className="text-xs text-slate-500">
+                    Lista de todos os operadores e seus respectivos status de acesso
+                  </p>
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    placeholder="Buscar operador..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-8 text-xs h-8 bg-slate-50 border-slate-200"
+                  />
+                </div>
+              </div>
+
+              <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                {filteredUsers.length === 0 ? (
+                  <div className="py-8 text-center text-slate-400 text-xs">
+                    Nenhum operador encontrado.
+                  </div>
+                ) : (
+                  filteredUsers.map((user) => {
+                    const isSelf = user.id === currentUser?.id
+                    return (
+                      <div
+                        key={user.id}
+                        className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Avatar className="w-8 h-8 ring-1 ring-slate-200">
+                            <AvatarImage src={getAvatarUrl(user.name, user.name)} />
+                            <AvatarFallback className="text-xs bg-indigo-100 text-indigo-700 font-bold">
+                              {getInitials(user.name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-slate-900 truncate">
+                                {user.name}
+                              </span>
+                              {isSelf && (
+                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 font-semibold">
+                                  Você
+                                </span>
+                              )}
+                              <Badge
+                                variant="outline"
+                                className={`text-[9px] px-1.5 py-0 h-4 ${
+                                  user.role === 'gestor'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-300'
+                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                }`}
+                              >
+                                {user.role === 'gestor' ? 'Gestor' : 'Colaborador'}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                              <span className="truncate">{user.email}</span>
+                              <span>•</span>
+                              <span className="font-medium text-slate-700">
+                                Setor: {user.sector || 'Geral'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {user.verified ? (
+                            <Badge
+                              variant="outline"
+                              className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-semibold gap-1"
+                            >
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              Ativo
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-semibold gap-1"
+                            >
+                              <Clock className="w-3 h-3 text-amber-600" />
+                              Aguardando Ativação
+                            </Badge>
+                          )}
+
+                          {!isSelf && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setUserToDelete(user)}
+                              className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                              title="Excluir operador"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="p-4 bg-slate-50 border-t border-slate-100">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="text-xs border-slate-300 text-slate-700"
+            >
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm deletion alert dialog */}
+      <AlertDialog open={Boolean(userToDelete)} onOpenChange={() => setUserToDelete(null)}>
+        <AlertDialogContent className="bg-white border-slate-200 sm:max-w-[450px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2 text-rose-600">
+              <ShieldAlert className="w-5 h-5 text-rose-600" />
+              Excluir cadastro de operador?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-slate-600 leading-relaxed">
+              Você está prestes a excluir o acesso de{' '}
+              <strong className="text-slate-900">"{userToDelete?.name}"</strong> (
+              {userToDelete?.email}). O usuário não conseguirá mais efetuar login no Inflow.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isDeleting}
+              className="text-xs border-slate-300 text-slate-700"
+            >
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault()
+                handleDeleteUser()
+              }}
+              disabled={isDeleting}
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+            >
+              {isDeleting ? <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
+              Confirmar Exclusão
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}

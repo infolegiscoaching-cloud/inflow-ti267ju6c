@@ -90,6 +90,77 @@ export const userService = {
   async updateSector(userId: string, sector: string): Promise<UserRecord> {
     return await pb.collection('users').update<UserRecord>(userId, { sector })
   },
+
+  async updateRole(userId: string, role: 'gestor' | 'colaborador'): Promise<UserRecord> {
+    return await pb.collection('users').update<UserRecord>(userId, { role })
+  },
+
+  async delete(userId: string): Promise<boolean> {
+    return await pb.collection('users').delete(userId)
+  },
+
+  async inviteOperator(data: {
+    name: string
+    email: string
+    role: 'gestor' | 'colaborador'
+    sector: string
+  }): Promise<{
+    success: boolean
+    user_id: string
+    email: string
+    email_sent: boolean
+    activation_url: string
+    activation_token: string
+  }> {
+    return await pb.send('/backend/v1/invite-operator', {
+      method: 'POST',
+      body: data,
+    })
+  },
+
+  async validateInviteToken(token: string): Promise<{
+    valid: boolean
+    name?: string
+    email?: string
+    sector?: string
+    role?: string
+    error?: string
+  }> {
+    return await pb.send(`/backend/v1/validate-invite-token?token=${encodeURIComponent(token)}`, {
+      method: 'GET',
+    })
+  },
+
+  async activateOperator(data: { token: string; password: string }): Promise<{
+    success: boolean
+    message: string
+    email: string
+  }> {
+    return await pb.send('/backend/v1/activate-operator', {
+      method: 'POST',
+      body: data,
+    })
+  },
+
+  async checkSystemSetupStatus(): Promise<{
+    has_users: boolean
+    total_users: number
+  }> {
+    return await pb.send('/backend/v1/system-setup-status', {
+      method: 'GET',
+    })
+  },
+
+  async setupInitialAdmin(data: { name: string; email: string; password: string }): Promise<{
+    success: boolean
+    message: string
+    email: string
+  }> {
+    return await pb.send('/backend/v1/setup-initial-admin', {
+      method: 'POST',
+      body: data,
+    })
+  },
 }
 
 export const sectorService = {

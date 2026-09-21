@@ -8,6 +8,7 @@ import { GlobalUrgentAlertListener } from '@/components/GlobalUrgentAlertListene
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
+import { ActivateAccountPage } from './pages/ActivateAccountPage'
 
 // ONLY IMPORT AND RENDER WORKING PAGES, NEVER ADD PLACEHOLDER COMPONENTS OR PAGES IN THIS FILE
 // AVOID REMOVING ANY CONTEXT PROVIDERS FROM THIS FILE (e.g. TooltipProvider, Toaster, Sonner)
@@ -20,6 +21,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <Routes>
+          <Route path="/ativar" element={<ActivateAccountPage />} />
           <Route element={<Layout />}>
             <Route path="/" element={<Index />} />
           </Route>

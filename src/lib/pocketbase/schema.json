@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-08T18:10:50.989Z",
+  "generatedAt": "2026-09-21T17:58:03.981Z",
   "collections": [
     {
       "name": "users",
@@ -47,6 +47,12 @@
         },
         {
           "name": "sector",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "invite_token",
           "type": "text",
           "required": false,
           "system": false

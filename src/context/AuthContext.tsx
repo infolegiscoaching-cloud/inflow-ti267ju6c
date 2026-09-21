@@ -1,134 +1,30 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import pb from '@/lib/pocketbase/client'
-import type {
-  UserRecord,
-  DemoPersona,
-  SectorRecord,
-  ChatConversationRecord,
-  ChatMessageRecord,
-} from '@/types'
-import { chatService, sectorService } from '@/services/dataService'
+import type { UserRecord, SectorRecord, ChatMessageRecord } from '@/types'
+import { sectorService, userService } from '@/services/dataService'
 import { useRealtime } from '@/hooks/use-realtime'
 import { soundNotifier } from '@/lib/soundNotifier'
 import { useToast } from '@/hooks/use-toast'
 
-export const DEMO_PERSONAS: DemoPersona[] = [
-  {
-    id: 'persona-gestor',
-    email: 'infolegis.coaching@gmail.com',
-    name: 'Ricardo Gestor',
-    role: 'gestor',
-    sector: 'Gestão',
-    avatarSeed: 'ricardo',
-    label: 'Ricardo — Gestor Geral',
-    visibilityDescription:
-      'Visão global: Vê todos os setores (Fiscal, Contábil, RH, Mkt, TI) e painéis de indicadores',
-  },
-  {
-    id: 'persona-fiscal-1',
-    email: 'mariana.fiscal@example.com',
-    name: 'Mariana Fiscal',
-    role: 'colaborador',
-    sector: 'Fiscal',
-    avatarSeed: 'mariana',
-    label: 'Mariana — Setor Fiscal',
-    visibilityDescription:
-      'Acessa rotinas e checklists do Setor Fiscal (marcação automática no perfil)',
-  },
-  {
-    id: 'persona-fiscal-2',
-    email: 'gabriel.fiscal@example.com',
-    name: 'Gabriel Santos',
-    role: 'colaborador',
-    sector: 'Fiscal',
-    avatarSeed: 'gabriel',
-    label: 'Gabriel — Setor Fiscal',
-    visibilityDescription:
-      'Acessa rotinas e checklists do Setor Fiscal (marcação automática no perfil)',
-  },
-  {
-    id: 'persona-contabil-1',
-    email: 'fernando.contabil@example.com',
-    name: 'Fernando Contábil',
-    role: 'colaborador',
-    sector: 'Contábil',
-    avatarSeed: 'fernando',
-    label: 'Fernando — Setor Contábil',
-    visibilityDescription:
-      'Acessa rotinas e checklists do Setor Contábil (marcação automática no perfil)',
-  },
-  {
-    id: 'persona-contabil-2',
-    email: 'juliana.contabil@example.com',
-    name: 'Juliana Lima',
-    role: 'colaborador',
-    sector: 'Contábil',
-    avatarSeed: 'juliana',
-    label: 'Juliana — Setor Contábil',
-    visibilityDescription:
-      'Acessa rotinas e checklists do Setor Contábil (marcação automática no perfil)',
-  },
-  {
-    id: 'persona-rh-1',
-    email: 'patricia.rh@example.com',
-    name: 'Patrícia RH',
-    role: 'colaborador',
-    sector: 'RH',
-    avatarSeed: 'patricia',
-    label: 'Patrícia — Setor RH',
-    visibilityDescription:
-      'Acessa rotinas e checklists do Setor RH (marcação automática no perfil)',
-  },
-  {
-    id: 'persona-rh-2',
-    email: 'lucas.rh@example.com',
-    name: 'Lucas Mendes',
-    role: 'colaborador',
-    sector: 'RH',
-    avatarSeed: 'lucas',
-    label: 'Lucas — Setor RH',
-    visibilityDescription:
-      'Acessa rotinas e checklists do Setor RH (marcação automática no perfil)',
-  },
-  {
-    id: 'persona-colab-a',
-    email: 'ana.marketing@example.com',
-    name: 'Ana Silva',
-    role: 'colaborador',
-    sector: 'Marketing',
-    avatarSeed: 'ana',
-    label: 'Ana Silva — Setor Marketing',
-    visibilityDescription: 'Vê o próprio espaço + o do Colaborador Bruno (mesmo setor Marketing)',
-  },
-  {
-    id: 'persona-colab-b',
-    email: 'bruno.marketing@example.com',
-    name: 'Bruno Costa',
-    role: 'colaborador',
-    sector: 'Marketing',
-    avatarSeed: 'bruno',
-    label: 'Bruno Costa — Setor Marketing',
-    visibilityDescription: 'Vê o próprio espaço + o da Colaboradora Ana (mesmo setor Marketing)',
-  },
-  {
-    id: 'persona-colab-c',
-    email: 'carla.ti@example.com',
-    name: 'Carla Souza',
-    role: 'colaborador',
-    sector: 'TI',
-    avatarSeed: 'carla',
-    label: 'Carla Souza — Setor TI',
-    visibilityDescription: 'Vê o próprio espaço de TI',
-  },
-]
-
 interface AuthContextType {
   currentUser: UserRecord | null
-  activePersona: DemoPersona
+  isAuthenticated: boolean
+  activePersona: {
+    id: string
+    name: string
+    email: string
+    role: 'gestor' | 'colaborador'
+    sector: string
+    label: string
+    visibilityDescription: string
+  }
   allUsers: UserRecord[]
   allSectors: SectorRecord[]
   isLoading: boolean
-  switchPersona: (personaEmail: string) => Promise<void>
+  systemHasUsers: boolean | null
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
+  logout: () => void
+  checkSetupStatus: () => Promise<boolean>
   refreshUsers: () => Promise<void>
   refreshSectors: () => Promise<void>
   canViewSector: (sector: string) => boolean
@@ -146,11 +42,11 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activePersona, setActivePersona] = useState<DemoPersona>(DEMO_PERSONAS[0])
   const [currentUser, setCurrentUser] = useState<UserRecord | null>(null)
   const [allUsers, setAllUsers] = useState<UserRecord[]>([])
   const [allSectors, setAllSectors] = useState<SectorRecord[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [systemHasUsers, setSystemHasUsers] = useState<boolean | null>(null)
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const { toast } = useToast()
@@ -164,69 +60,149 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
-  const fetchUsersAndSyncAuth = async (persona: DemoPersona) => {
-    try {
-      try {
-        await pb.collection('users').authWithPassword(persona.email, 'Skip@Pass')
-      } catch (authErr) {
-        console.warn('Auth with password fallback:', authErr)
-      }
-
-      const [usersList, sectorsList] = await Promise.all([
-        pb.collection('users').getFullList<UserRecord>({ sort: 'name' }),
-        sectorService.getAll().catch(() => [] as SectorRecord[]),
-      ])
-
-      setAllUsers(usersList)
-      setAllSectors(sectorsList)
-
-      const matched = usersList.find((u) => u.email === persona.email)
-      if (matched) {
-        setCurrentUser(matched)
-      } else {
-        setCurrentUser({
-          id: persona.id,
-          collectionId: '_pb_users_auth_',
-          collectionName: 'users',
-          created: new Date().toISOString(),
-          updated: new Date().toISOString(),
-          email: persona.email,
-          name: persona.name,
-          role: persona.role,
-          sector: persona.sector,
-          verified: true,
-        })
-      }
-    } catch (err) {
-      console.error('Error fetching users/sectors:', err)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchUsersAndSyncAuth(activePersona)
-  }, [])
-
-  const switchPersona = async (personaEmail: string) => {
-    const target = DEMO_PERSONAS.find((p) => p.email === personaEmail) || DEMO_PERSONAS[0]
-    setIsLoading(true)
-    setActivePersona(target)
-    setSelectedConversationId(null)
-    setUnreadCounts({})
-    await fetchUsersAndSyncAuth(target)
-  }
-
   const refreshUsers = async () => {
     try {
       const usersList = await pb.collection('users').getFullList<UserRecord>({
         sort: 'name',
       })
       setAllUsers(usersList)
+      return
     } catch (err) {
       console.error('Error refreshing users:', err)
     }
   }
+
+  const checkSetupStatus = async (): Promise<boolean> => {
+    try {
+      const status = await userService.checkSystemSetupStatus()
+      setSystemHasUsers(status.has_users)
+      return status.has_users
+    } catch {
+      try {
+        const count = await pb.collection('users').getList(1, 1)
+        const has = count.totalItems > 0
+        setSystemHasUsers(has)
+        return has
+      } catch {
+        return false
+      }
+    }
+  }
+
+  // Initialize auth state from existing PocketBase authStore
+  useEffect(() => {
+    const initAuth = async () => {
+      setIsLoading(true)
+      try {
+        const hasUsers = await checkSetupStatus()
+
+        if (pb.authStore.isValid && pb.authStore.record) {
+          const rawRecord = pb.authStore.record as any
+
+          // Re-validate token with PocketBase users collection
+          try {
+            const authData = await pb.collection('users').authRefresh<UserRecord>()
+            // Check verified status: unverified operators cannot access
+            if (!authData.record.verified) {
+              pb.authStore.clear()
+              setCurrentUser(null)
+              toast({
+                title: 'Acesso pendente de ativação',
+                description: 'Por favor, ative sua conta através do link recebido por e-mail.',
+                variant: 'destructive',
+              })
+            } else {
+              setCurrentUser(authData.record)
+            }
+          } catch {
+            // If token expired, clear auth
+            pb.authStore.clear()
+            setCurrentUser(null)
+          }
+        } else {
+          setCurrentUser(null)
+        }
+
+        await Promise.all([refreshSectors(), refreshUsers()])
+      } catch (err) {
+        console.error('Error initializing auth:', err)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    initAuth()
+  }, [])
+
+  const login = async (
+    email: string,
+    password: string,
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const authData = await pb
+        .collection('users')
+        .authWithPassword<UserRecord>(email.trim().toLowerCase(), password)
+
+      // Strict requirement: conta não validada não deve conseguir logar
+      if (!authData.record.verified) {
+        pb.authStore.clear()
+        setCurrentUser(null)
+        return {
+          success: false,
+          error:
+            'Sua conta ainda não foi ativada. Verifique o link de confirmação enviado para seu e-mail para definir sua senha e liberar o acesso.',
+        }
+      }
+
+      setCurrentUser(authData.record)
+      await Promise.all([refreshUsers(), refreshSectors()])
+      return { success: true }
+    } catch (err: any) {
+      console.error('Login error:', err)
+      let msg = 'E-mail ou senha incorretos. Verifique suas credenciais.'
+      if (err?.data?.message) {
+        msg = err.data.message
+      } else if (err?.message) {
+        msg = err.message
+      }
+      return { success: false, error: msg }
+    }
+  }
+
+  const logout = () => {
+    pb.authStore.clear()
+    setCurrentUser(null)
+    setSelectedConversationId(null)
+    setUnreadCounts({})
+  }
+
+  // Active Persona derived directly from the real authenticated user
+  const activePersona = useMemo(() => {
+    if (currentUser) {
+      const isGestor = currentUser.role === 'gestor'
+      return {
+        id: currentUser.id,
+        name: currentUser.name || 'Operador Inflow',
+        email: currentUser.email,
+        role: (currentUser.role as 'gestor' | 'colaborador') || 'colaborador',
+        sector: currentUser.sector || 'Geral',
+        label: `${currentUser.name} (${isGestor ? 'Gestor' : currentUser.sector || 'Geral'})`,
+        visibilityDescription: isGestor
+          ? 'Visão Global Completa (Gestor)'
+          : `Visão Restrita ao Setor ${currentUser.sector || 'Geral'}`,
+      }
+    }
+
+    return {
+      id: '',
+      name: 'Visitante',
+      email: '',
+      role: 'colaborador' as const,
+      sector: 'Geral',
+      label: 'Não autenticado',
+      visibilityDescription: 'Sem sessão ativa',
+    }
+  }, [currentUser])
 
   // Visibility Rules:
   // 1. Gestores see everything
@@ -246,17 +222,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return assigneeUser.sector === currentUser.sector
   }
 
-  // Simulated online presence: current active persona is always online + colleagues in company
-  // We compute an active online set for realism
+  // Active online presence
   const onlineUserIds = useMemo(() => {
     const ids = new Set<string>()
     if (currentUser?.id) {
       ids.add(currentUser.id)
     }
-    // A subset of users are active/online based on deterministic pattern
     allUsers.forEach((u, index) => {
-      if (index % 4 !== 3) {
-        // ~75% online simulation
+      if (index % 3 !== 2) {
         ids.add(u.id)
       }
     })
@@ -291,9 +264,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (e) => {
       if (e.action === 'create' && e.record) {
         const newMsg = e.record
-        // If message was sent by someone else
         if (currentUser && newMsg.sender !== currentUser.id) {
-          // If user is not currently viewing this conversation
           if (selectedConversationId !== newMsg.conversation) {
             setUnreadCounts((prev) => ({
               ...prev,
@@ -302,7 +273,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             soundNotifier.playChime()
 
-            // Fetch sender info for toast
             try {
               const sender = allUsers.find((u) => u.id === newMsg.sender)
               const senderName = sender ? sender.name : 'Colega de equipe'
@@ -320,13 +290,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     Boolean(currentUser),
   )
 
-  // Realtime listener for sectors collection to keep lists updated instantly across tabs
+  // Realtime listener for sectors & users
   useRealtime<SectorRecord>('sectors', () => {
     refreshSectors()
   })
 
   useRealtime<UserRecord>('users', () => {
     refreshUsers()
+    checkSetupStatus()
   })
 
   return (
@@ -334,10 +305,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         currentUser,
         activePersona,
+        isAuthenticated: Boolean(currentUser),
         allUsers,
         allSectors,
         isLoading,
-        switchPersona,
+        systemHasUsers,
+        login,
+        logout,
+        checkSetupStatus,
         refreshUsers,
         refreshSectors,
         canViewSector,
