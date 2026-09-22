@@ -73,7 +73,7 @@ const URGENCY_COLUMNS: {
 ]
 
 export const AppointmentBoard: React.FC = () => {
-  const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, canViewSector, canViewItem } = useAuth()
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
@@ -147,6 +147,8 @@ export const AppointmentBoard: React.FC = () => {
         title: quickTitle.trim(),
         description: '',
         assignee: currentUser?.id || undefined,
+        created_by: currentUser?.id || undefined,
+        item_type: 'compromisso',
         date: dateIso,
         time: quickTime || '10:00',
         urgency: quickUrgency,
@@ -203,11 +205,22 @@ export const AppointmentBoard: React.FC = () => {
     }
   })
 
-  // Visibility Filter (Role + Sector)
+  // Visibility Filter:
+  // Gestor: vê tudo (respeitando o filtro de setor caso selecionado)
+  // Colaborador: SEMPRE vê:
+  //   (a) itens criados pelo próprio usuário (created_by === currentUser.id)
+  //   (b) itens atribuídos a ele como responsável (assignee === currentUser.id)
+  //   (c) itens de colegas do mesmo setor (canViewSector(a.sector))
   const visibleAppointments = appointments.filter((a) => {
-    if (!canViewSector(a.sector)) return false
-    if (sectorFilter !== 'all' && a.sector !== sectorFilter) return false
-    return true
+    if (!currentUser) return true
+
+    if (currentUser.role === 'gestor') {
+      if (sectorFilter !== 'all' && a.sector !== sectorFilter) return false
+      return true
+    }
+
+    // Regra do colaborador: criado por ele, atribuído a ele, ou do seu setor
+    return canViewItem(a)
   })
 
   const openNewAppointmentModal = (

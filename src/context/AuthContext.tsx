@@ -20,6 +20,7 @@ interface AuthContextType {
   refreshSectors: () => Promise<void>
   canViewSector: (sector: string) => boolean
   canViewAssignee: (assigneeId?: string) => boolean
+  canViewItem: (item: { sector?: string; created_by?: string; assignee?: string }) => boolean
   // Chat state & unread notifications
   selectedConversationId: string | null
   setSelectedConversationId: (id: string | null) => void
@@ -169,7 +170,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Visibility Rules:
   // 1. Gestores see everything
-  // 2. Colaboradores see only items belonging to their OWN sector
+  // 2. Colaboradores see items belonging to their OWN sector, items created by them or assigned to them
   const canViewSector = (sector: string): boolean => {
     if (!currentUser) return true
     if (currentUser.role === 'gestor') return true
@@ -180,9 +181,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!currentUser) return true
     if (currentUser.role === 'gestor') return true
     if (!assigneeId) return true
+    if (assigneeId === currentUser.id) return true
     const assigneeUser = allUsers.find((u) => u.id === assigneeId)
     if (!assigneeUser) return true
     return assigneeUser.sector === currentUser.sector
+  }
+
+  // Helper universal para verificar visibilidade de itens (compromissos, tarefas, etc)
+  const canViewItem = (item: {
+    sector?: string
+    created_by?: string
+    assignee?: string
+  }): boolean => {
+    if (!currentUser) return true
+    if (currentUser.role === 'gestor') return true
+    if (item.created_by && item.created_by === currentUser.id) return true
+    if (item.assignee && item.assignee === currentUser.id) return true
+    if (item.sector && canViewSector(item.sector)) return true
+    return false
   }
 
   // Heartbeat loop for the currently logged in user
@@ -340,6 +356,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshSectors,
         canViewSector,
         canViewAssignee,
+        canViewItem,
         selectedConversationId,
         setSelectedConversationId,
         unreadCounts,

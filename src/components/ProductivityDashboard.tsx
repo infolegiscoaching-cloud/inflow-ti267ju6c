@@ -171,23 +171,35 @@ export const ProductivityDashboard: React.FC = () => {
     })
   }, [allUsers, isGestor, sectorFilter, currentUser])
 
-  // Tarefas filtradas pelas regras de visibilidade
+  // Tarefas filtradas pelas regras de visibilidade (Gestor vê tudo com filtro; Colaborador vê criadas por ele, atribuídas a ele ou do seu setor)
   const visibleTasks = useMemo(() => {
     return tasks.filter((t) => {
-      if (!canViewSector(t.sector)) return false
-      if (isGestor && sectorFilter !== 'all' && t.sector !== sectorFilter) return false
-      return true
+      if (!currentUser) return true
+      if (isGestor) {
+        if (sectorFilter !== 'all' && t.sector !== sectorFilter) return false
+        return true
+      }
+      const isCreator = Boolean(t.created_by && t.created_by === currentUser.id)
+      const isAssignee = Boolean(t.assignee && t.assignee === currentUser.id)
+      const isInSameSector = canViewSector(t.sector)
+      return isCreator || isAssignee || isInSameSector
     })
-  }, [tasks, canViewSector, isGestor, sectorFilter])
+  }, [tasks, canViewSector, isGestor, sectorFilter, currentUser])
 
-  // Compromissos filtrados pelas regras de visibilidade
+  // Compromissos filtrados pelas regras de visibilidade (Gestor vê tudo com filtro de setor opcional; Colaborador vê criados por ele, atribuídos a ele ou do seu setor)
   const visibleAppointments = useMemo(() => {
     return appointments.filter((a) => {
-      if (!canViewSector(a.sector)) return false
-      if (isGestor && sectorFilter !== 'all' && a.sector !== sectorFilter) return false
-      return true
+      if (!currentUser) return true
+      if (isGestor) {
+        if (sectorFilter !== 'all' && a.sector !== sectorFilter) return false
+        return true
+      }
+      const isCreator = Boolean(a.created_by && a.created_by === currentUser.id)
+      const isAssignee = Boolean(a.assignee && a.assignee === currentUser.id)
+      const isInSameSector = canViewSector(a.sector)
+      return isCreator || isAssignee || isInSameSector
     })
-  }, [appointments, canViewSector, isGestor, sectorFilter])
+  }, [appointments, canViewSector, isGestor, sectorFilter, currentUser])
 
   // Checklist items filtrados pelas regras de visibilidade
   const visibleChecklistItems = useMemo(() => {

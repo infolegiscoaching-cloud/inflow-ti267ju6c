@@ -36,7 +36,7 @@ const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bg
   ]
 
 export const TaskBoard: React.FC = () => {
-  const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, canViewSector, canViewItem } = useAuth()
   const [tasks, setTasks] = useState<TaskRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
@@ -77,13 +77,16 @@ export const TaskBoard: React.FC = () => {
     }
   })
 
-  // Visibility Filter (Role + Sector)
+  // Visibility Filter (Role + Sector + Creator + Assignee)
   const visibleTasks = tasks.filter((t) => {
-    // 1. Check if user is allowed to see this task's sector
-    if (!canViewSector(t.sector)) return false
-    // 2. Local interactive sector tab filter (for managers who see multiple sectors)
-    if (sectorFilter !== 'all' && t.sector !== sectorFilter) return false
-    return true
+    if (!currentUser) return true
+
+    if (currentUser.role === 'gestor') {
+      if (sectorFilter !== 'all' && t.sector !== sectorFilter) return false
+      return true
+    }
+
+    return canViewItem(t)
   })
 
   // Drag and Drop handlers
