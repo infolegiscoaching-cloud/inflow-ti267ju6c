@@ -66,9 +66,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   useEffect(() => {
     const el = textareaRef.current
     if (!el) return
-    // Reset to min height to accurately measure scrollHeight when text is deleted
+    // Reset to auto to accurately measure scrollHeight when text is deleted
     el.style.height = 'auto'
-    const newHeight = Math.min(Math.max(el.scrollHeight, 46), 160)
+    const newHeight = Math.min(Math.max(el.scrollHeight, 52), 180)
     el.style.height = `${newHeight}px`
   }, [inputText])
 
@@ -490,8 +490,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       )}
 
       {/* Message Input Form */}
-      <div className="p-3 bg-white border-t border-slate-200">
-        <form onSubmit={handleSend} className="flex items-end gap-2 w-full">
+      <div className="p-2.5 sm:p-3.5 bg-white border-t border-slate-200 shrink-0">
+        <form onSubmit={handleSend} className="flex items-end gap-1.5 sm:gap-2.5 w-full">
           {/* Hidden File Input */}
           <input
             ref={fileInputRef}
@@ -503,17 +503,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           />
 
           {/* Left Action Buttons: Attachment & Emoji Picker */}
-          <div className="flex items-center gap-1 shrink-0 pb-0.5">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 pb-1">
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={() => fileInputRef.current?.click()}
               disabled={isSending}
-              className="h-10 w-10 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl"
+              className="h-9 w-9 sm:h-10 sm:w-10 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl"
               title="Anexar arquivo ou imagem"
             >
-              <Paperclip className="w-5 h-5" />
+              <Paperclip className="w-4 h-4 sm:w-5 sm:h-5" />
             </Button>
 
             <EmojiPicker onSelectEmoji={handleSelectEmoji} disabled={isSending} />
@@ -533,7 +533,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   : `Enviar mensagem para ${partner?.name || 'colega'}...`
               }
               disabled={isSending}
-              className="block w-full min-h-[46px] max-h-40 leading-relaxed text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-2.5 resize-none outline-none transition-all placeholder:text-slate-400 placeholder:truncate overflow-y-auto"
+              className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-slate-400 overflow-y-auto"
             />
           </div>
 
@@ -541,10 +541,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           <Button
             type="submit"
             disabled={isSending || (!inputText.trim() && selectedFiles.length === 0)}
-            className="h-11 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 pb-0.5"
+            className="h-[50px] sm:h-[52px] px-3.5 sm:px-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
-            <Send className="w-4 h-4 mr-1 sm:mr-1.5" />
-            <span className="hidden sm:inline">{isSending ? 'Enviando...' : 'Enviar'}</span>
+            <Send className="w-4 h-4" />
+            <span className="hidden md:inline text-xs sm:text-sm font-semibold">
+              {isSending ? 'Enviando...' : 'Enviar'}
+            </span>
           </Button>
         </form>
       </div>

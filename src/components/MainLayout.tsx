@@ -410,7 +410,13 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           </div>
         </header>
         {/* Content View with smooth fade animation */}
-        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full animate-fade-in">
+        <main
+          className={`flex-1 w-full animate-fade-in ${
+            activeTab === 'chat' || activeTab === 'agent'
+              ? 'p-2 sm:p-4 lg:p-6 max-w-none'
+              : 'p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto'
+          }`}
+        >
           {children}
         </main>
 

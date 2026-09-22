@@ -240,10 +240,10 @@ export const ChatModule: React.FC = () => {
       </div>
 
       {/* Main Chat Interface Layout */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex h-[72vh] min-h-[550px]">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex h-[calc(100dvh-200px)] md:h-[calc(100vh-175px)] min-h-[500px]">
         {/* Left Column: Conversation List or Global Search (responsive: hidden on mobile when viewing a conversation) */}
         <div
-          className={`w-full md:w-80 lg:w-96 shrink-0 h-full ${
+          className={`w-full md:w-72 lg:w-80 xl:w-84 shrink-0 h-full ${
             selectedConversationId ? 'hidden md:flex flex-col' : 'flex flex-col'
           }`}
         >

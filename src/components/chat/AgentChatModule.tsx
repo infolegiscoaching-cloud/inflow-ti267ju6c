@@ -54,7 +54,7 @@ export const AgentChatModule: React.FC = () => {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
-    const newHeight = Math.min(Math.max(el.scrollHeight, 46), 160)
+    const newHeight = Math.min(Math.max(el.scrollHeight, 52), 180)
     el.style.height = `${newHeight}px`
   }, [inputText])
 
@@ -605,7 +605,7 @@ export const AgentChatModule: React.FC = () => {
           )}
 
           <div
-            className={`max-w-4xl mx-auto flex items-end gap-1.5 sm:gap-2 bg-slate-50 border rounded-2xl p-1.5 sm:p-2 transition-all shadow-inner ${
+            className={`w-full flex items-end gap-1.5 sm:gap-2.5 bg-slate-50 border rounded-2xl p-2 sm:p-2.5 transition-all shadow-inner ${
               isListening
                 ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20'
                 : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'
@@ -622,7 +622,7 @@ export const AgentChatModule: React.FC = () => {
                     ? 'Ouvindo... sua fala será transcrita aqui e ficará editável antes de enviar.'
                     : 'Fale pelo microfone ou digite: tarefas atrasadas, agendar compromisso...'
                 }
-                className="block w-full resize-none border-0 outline-none focus:outline-none focus:ring-0 shadow-none text-base sm:text-sm max-h-40 min-h-[46px] bg-transparent py-2.5 px-2 text-slate-800 placeholder:text-slate-400 overflow-y-auto leading-relaxed"
+                className="block w-full resize-none border-0 outline-none focus:outline-none focus:ring-0 shadow-none text-sm max-h-44 min-h-[50px] sm:min-h-[52px] bg-transparent py-2.5 px-3 text-slate-800 placeholder:text-slate-400 overflow-y-auto leading-relaxed"
                 rows={1}
               />
             </div>
@@ -639,7 +639,7 @@ export const AgentChatModule: React.FC = () => {
                     ? 'Parar gravação de voz'
                     : 'Falar comando por voz'
               }
-              className={`h-9 w-9 sm:h-10 sm:w-10 p-0 rounded-xl shrink-0 transition-all ${
+              className={`h-[50px] w-10 sm:h-[52px] sm:w-11 p-0 rounded-xl shrink-0 transition-all pb-0.5 ${
                 isListening
                   ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse shadow-md shadow-rose-600/40'
                   : isSpeechSupported
@@ -647,7 +647,11 @@ export const AgentChatModule: React.FC = () => {
                     : 'text-slate-300 hover:text-slate-400 cursor-not-allowed opacity-60'
               }`}
             >
-              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {isListening ? (
+                <MicOff className="w-4 h-4 sm:w-5 sm:h-5" />
+              ) : (
+                <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
+              )}
             </Button>
 
             {/* Send Button */}
@@ -656,12 +660,15 @@ export const AgentChatModule: React.FC = () => {
               onClick={() => handleSendMessage()}
               disabled={isLoading || !inputText.trim()}
               title="Enviar mensagem para a Secretária Infolegis"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white h-9 w-9 sm:h-10 sm:w-10 p-0 rounded-xl shrink-0 shadow-md shadow-indigo-600/30 transition-all disabled:opacity-40"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white h-[50px] px-3.5 sm:h-[52px] sm:px-5 rounded-xl shrink-0 font-semibold shadow-md shadow-indigo-600/30 transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Send className="w-4 h-4" />
+                <>
+                  <Send className="w-4 h-4" />
+                  <span className="hidden md:inline text-xs sm:text-sm font-semibold">Enviar</span>
+                </>
               )}
             </Button>
           </div>

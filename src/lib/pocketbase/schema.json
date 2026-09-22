@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-22T14:05:10.281Z",
+  "generatedAt": "2026-09-22T15:02:43.132Z",
   "collections": [
     {
       "name": "users",
@@ -73,8 +73,8 @@
       "name": "tasks",
       "type": "base",
       "apiRules": {
-        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector",
-        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector",
+        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id",
+        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id",
         "create": "",
         "update": "",
         "delete": ""
@@ -149,8 +149,8 @@
       "name": "appointments",
       "type": "base",
       "apiRules": {
-        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector",
-        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector",
+        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || created_by = @request.auth.id",
+        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || created_by = @request.auth.id",
         "create": "",
         "update": "",
         "delete": ""
