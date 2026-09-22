@@ -89,7 +89,7 @@ export const GlobalChatSearch: React.FC<GlobalChatSearchProps> = ({
       </div>
 
       {/* Results */}
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+      <div className="flex-1 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
         {isSearching ? (
           <div className="py-12 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping" />

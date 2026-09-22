@@ -210,7 +210,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       </div>
 
       {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-100/80">
+      <div className="flex-1 overflow-y-auto divide-y divide-slate-100/80 custom-scrollbar">
         {filteredConversations.length === 0 ? (
           <div className="py-12 px-4 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto text-indigo-600">

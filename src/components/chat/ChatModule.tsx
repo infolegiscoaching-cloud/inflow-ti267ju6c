@@ -185,9 +185,9 @@ export const ChatModule: React.FC = () => {
   const selectedConversation = conversations.find((c) => c.id === selectedConversationId)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4 w-full">
       {/* Top Banner explaining Chat Module */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/20">
             <MessageSquare className="w-5 h-5 text-white" />
@@ -240,10 +240,10 @@ export const ChatModule: React.FC = () => {
       </div>
 
       {/* Main Chat Interface Layout */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex h-[calc(100dvh-200px)] md:h-[calc(100vh-175px)] min-h-[500px]">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex w-full h-[calc(100dvh-190px)] md:h-[calc(100vh-160px)] min-h-[500px]">
         {/* Left Column: Conversation List or Global Search (responsive: hidden on mobile when viewing a conversation) */}
         <div
-          className={`w-full md:w-72 lg:w-80 xl:w-84 shrink-0 h-full ${
+          className={`w-full md:w-72 lg:w-80 shrink-0 h-full ${
             selectedConversationId ? 'hidden md:flex flex-col' : 'flex flex-col'
           }`}
         >
@@ -273,7 +273,7 @@ export const ChatModule: React.FC = () => {
 
         {/* Right Column: Chat Window (responsive: flex when conversation selected) */}
         <div
-          className={`flex-1 h-full min-w-0 ${!selectedConversationId ? 'hidden md:flex' : 'flex'}`}
+          className={`flex-1 h-full min-w-0 w-full ${!selectedConversationId ? 'hidden md:flex' : 'flex'}`}
         >
           {selectedConversation ? (
             <ChatWindow
@@ -284,7 +284,7 @@ export const ChatModule: React.FC = () => {
               onBackMobile={() => setSelectedConversationId(null)}
             />
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-50 text-slate-400 space-y-3">
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-50 text-slate-400 space-y-3 w-full">
               <div className="w-16 h-16 rounded-3xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500 shadow-sm">
                 <MessageSquare className="w-8 h-8" />
               </div>

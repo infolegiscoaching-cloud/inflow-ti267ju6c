@@ -62,14 +62,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Auto-resize textarea to fit content comfortably up to max height
+  // Auto-resize textarea to fit content comfortably up to max height without premature scrollbar
   useEffect(() => {
     const el = textareaRef.current
     if (!el) return
     // Reset to auto to accurately measure scrollHeight when text is deleted
     el.style.height = 'auto'
-    const newHeight = Math.min(Math.max(el.scrollHeight, 52), 180)
+    const scrollH = el.scrollHeight
+    const newHeight = Math.min(Math.max(scrollH, 52), 180)
     el.style.height = `${newHeight}px`
+    // Only show scrollbar if content exceeds max-height
+    el.style.overflowY = scrollH > 180 ? 'auto' : 'hidden'
   }, [inputText])
 
   const isChannel = conversation.type === 'channel'
@@ -185,9 +188,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 relative">
+    <div className="flex flex-col h-full w-full bg-slate-50 relative min-w-0">
       {/* Header */}
-      <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs shrink-0">
+      <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs shrink-0 w-full">
         <div className="flex items-center gap-3 min-w-0">
           {onBackMobile && (
             <Button
@@ -309,7 +312,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       )}
 
       {/* Messages List Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 lg:p-6 space-y-4 custom-scrollbar w-full">
         {isLoadingMessages ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-xs text-slate-400 flex items-center gap-2">
@@ -327,7 +330,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             ) : (
               <>
                 <p className="text-xs font-semibold text-slate-700">Início da conversa</p>
-                <p className="text-[11px] max-w-xs text-slate-400">
+                <p className="text-[11px] max-w-sm text-slate-400">
                   {isChannel
                     ? `Este é o início do canal #${conversation.title || conversation.sector}. Envie uma mensagem para alinhar com o setor!`
                     : `Este é o início da sua conversa privada com ${partner?.name || 'o colega'}.`}
@@ -346,7 +349,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             return (
               <div
                 key={msg.id}
-                className={`flex gap-3 items-end ${isMe ? 'justify-end' : 'justify-start'}`}
+                className={`flex gap-3 items-end w-full ${isMe ? 'justify-end' : 'justify-start'}`}
               >
                 {!isMe && (
                   <Avatar className="w-8 h-8 mb-0.5 shrink-0 ring-1 ring-slate-200">
@@ -358,7 +361,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 )}
 
                 <div
-                  className={`max-w-[78%] sm:max-w-[65%] space-y-1 ${
+                  className={`max-w-[88%] sm:max-w-[80%] md:max-w-[75%] lg:max-w-[70%] space-y-1 ${
                     isMe ? 'items-end' : 'items-start'
                   }`}
                 >
@@ -382,7 +385,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
                   {/* Message Bubble */}
                   <div
-                    className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs break-words relative ${
+                    className={`rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] shadow-xs break-words relative leading-relaxed ${
                       isMe
                         ? 'bg-indigo-600 text-white rounded-br-xs shadow-indigo-600/10'
                         : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-xs shadow-slate-200/50'
@@ -490,7 +493,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       )}
 
       {/* Message Input Form */}
-      <div className="p-2.5 sm:p-3.5 bg-white border-t border-slate-200 shrink-0">
+      <div className="p-2.5 sm:p-3.5 lg:p-4 bg-white border-t border-slate-200 shrink-0 w-full">
         <form onSubmit={handleSend} className="flex items-end gap-1.5 sm:gap-2.5 w-full">
           {/* Hidden File Input */}
           <input
@@ -533,7 +536,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   : `Enviar mensagem para ${partner?.name || 'colega'}...`
               }
               disabled={isSending}
-              className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-slate-400 overflow-y-auto"
+              style={{ overflowY: 'hidden' }}
+              className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-slate-400 custom-scrollbar"
             />
           </div>
 
