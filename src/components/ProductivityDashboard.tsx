@@ -86,7 +86,7 @@ const URGENCY_CONFIG = {
 }
 
 export const ProductivityDashboard: React.FC = () => {
-  const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, canViewSector, canViewItem } = useAuth()
 
   const isGestor = currentUser?.role === 'gestor'
 
@@ -179,12 +179,9 @@ export const ProductivityDashboard: React.FC = () => {
         if (sectorFilter !== 'all' && t.sector !== sectorFilter) return false
         return true
       }
-      const isCreator = Boolean(t.created_by && t.created_by === currentUser.id)
-      const isAssignee = Boolean(t.assignee && t.assignee === currentUser.id)
-      const isInSameSector = canViewSector(t.sector)
-      return isCreator || isAssignee || isInSameSector
+      return canViewItem(t)
     })
-  }, [tasks, canViewSector, isGestor, sectorFilter, currentUser])
+  }, [tasks, canViewItem, isGestor, sectorFilter, currentUser])
 
   // Compromissos filtrados pelas regras de visibilidade (Gestor vê tudo com filtro de setor opcional; Colaborador vê criados por ele, atribuídos a ele ou do seu setor)
   const visibleAppointments = useMemo(() => {
@@ -194,12 +191,9 @@ export const ProductivityDashboard: React.FC = () => {
         if (sectorFilter !== 'all' && a.sector !== sectorFilter) return false
         return true
       }
-      const isCreator = Boolean(a.created_by && a.created_by === currentUser.id)
-      const isAssignee = Boolean(a.assignee && a.assignee === currentUser.id)
-      const isInSameSector = canViewSector(a.sector)
-      return isCreator || isAssignee || isInSameSector
+      return canViewItem(a)
     })
-  }, [appointments, canViewSector, isGestor, sectorFilter, currentUser])
+  }, [appointments, canViewItem, isGestor, sectorFilter, currentUser])
 
   // Checklist items filtrados pelas regras de visibilidade
   const visibleChecklistItems = useMemo(() => {
