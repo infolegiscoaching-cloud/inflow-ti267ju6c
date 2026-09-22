@@ -56,7 +56,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
 
 export const OperatorManagementModal: React.FC<{
   isOpen: boolean

@@ -2,10 +2,10 @@ import React, { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Search, MessageSquare, UserPlus, Building2, CheckCircle2 } from 'lucide-react'
+import { Search, MessageSquare, UserPlus, Building2 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
+import { getSectorColor } from '@/lib/formatters'
 import type { UserRecord, ChatConversationRecord } from '@/types'
 import { chatService } from '@/services/dataService'
 import { useToast } from '@/hooks/use-toast'
@@ -111,12 +111,12 @@ export const NewDirectChatModal: React.FC<NewDirectChatModalProps> = ({
                   className="w-full pt-2 first:pt-0 flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 text-left transition-colors group"
                 >
                   <div className="relative shrink-0">
-                    <Avatar className="w-10 h-10 ring-1 ring-slate-200 group-hover:ring-indigo-300">
-                      <AvatarImage src={getAvatarUrl(user.name, user.name)} />
-                      <AvatarFallback className="text-xs font-bold bg-indigo-100 text-indigo-700">
-                        {getInitials(user.name)}
-                      </AvatarFallback>
-                    </Avatar>
+                    <UserAvatar
+                      user={user}
+                      name={user.name}
+                      className="w-10 h-10 ring-1 ring-slate-200 group-hover:ring-indigo-300"
+                      fallbackClassName="text-xs font-bold"
+                    />
                     <span
                       className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
                         online ? 'bg-emerald-500' : 'bg-slate-300'
