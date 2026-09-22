@@ -6,15 +6,61 @@ import { Badge } from '@/components/ui/badge'
 import { Calendar, User, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import type { TaskRecord, AppointmentRecord, UserRecord } from '@/types'
 
-// Generate avatar url with Curling CDN as per instructions
-export function getAvatarUrl(name?: string, seed?: string) {
-  const safeSeed = seed || name || 'default'
-  return `https://img.usecurling.com/ppl/128?seed=${encodeURIComponent(safeSeed)}`
+import pb from '@/lib/pocketbase/client'
+
+/**
+ * Obtém a URL pública do avatar armazenado no PocketBase para o registro de usuário.
+ * Retorna null se o usuário não possuir arquivo de foto cadastrado.
+ */
+export function getUserAvatarUrl(user?: { id?: string; avatar?: string } | null): string | null {
+  if (!user || !user.avatar || !user.id) return null
+  try {
+    return pb.files.getURL(user, user.avatar)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Paleta harmônica de cores consistentes para avatares com iniciais
+ */
+export const AVATAR_COLOR_PALETTES = [
+  { bg: 'bg-indigo-600', text: 'text-white' },
+  { bg: 'bg-violet-600', text: 'text-white' },
+  { bg: 'bg-sky-600', text: 'text-white' },
+  { bg: 'bg-emerald-600', text: 'text-white' },
+  { bg: 'bg-amber-600', text: 'text-white' },
+  { bg: 'bg-rose-600', text: 'text-white' },
+  { bg: 'bg-teal-600', text: 'text-white' },
+  { bg: 'bg-blue-600', text: 'text-white' },
+  { bg: 'bg-cyan-600', text: 'text-white' },
+  { bg: 'bg-fuchsia-600', text: 'text-white' },
+]
+
+/**
+ * Retorna uma classe de cor de fundo e texto determinística baseada no nome/id do usuário
+ */
+export function getAvatarColor(identifier?: string): {
+  bg: string
+  text: string
+  combined: string
+} {
+  const safe = (identifier || 'U').trim().toLowerCase()
+  let hash = 0
+  for (let i = 0; i < safe.length; i++) {
+    hash = safe.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  const index = Math.abs(hash) % AVATAR_COLOR_PALETTES.length
+  const palette = AVATAR_COLOR_PALETTES[index]
+  return {
+    ...palette,
+    combined: `${palette.bg} ${palette.text}`,
+  }
 }
 
 export function getInitials(name?: string) {
-  if (!name) return 'U'
-  const parts = name.trim().split(' ')
+  if (!name || !name.trim()) return 'U'
+  const parts = name.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase()
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }

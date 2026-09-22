@@ -28,7 +28,9 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/UserAvatar'
+import { resizeAndCompressImage } from '@/lib/imageCompressor'
+import { Camera, Upload } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -83,7 +85,11 @@ export const OperatorManagementModal: React.FC<{
   const [editName, setEditName] = useState('')
   const [editSector, setEditSector] = useState('')
   const [editRole, setEditRole] = useState<'gestor' | 'colaborador'>('colaborador')
+  const [editAvatarFile, setEditAvatarFile] = useState<File | null>(null)
+  const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null)
+  const [removeEditAvatar, setRemoveEditAvatar] = useState(false)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
+  const editFileInputRef = React.useRef<HTMLInputElement>(null)
 
   // Delete modal state
   const [userToDelete, setUserToDelete] = useState<UserRecord | null>(null)
@@ -157,6 +163,36 @@ export const OperatorManagementModal: React.FC<{
     setEditName(user.name)
     setEditSector(user.sector || allSectors[0]?.name || 'Geral')
     setEditRole((user.role as 'gestor' | 'colaborador') || 'colaborador')
+    setEditAvatarFile(null)
+    setEditAvatarPreview(null)
+    setRemoveEditAvatar(false)
+  }
+
+  const handleEditAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: 'Arquivo inválido',
+        description: 'Selecione uma imagem válida (JPG, PNG, WEBP).',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    try {
+      const compressed = await resizeAndCompressImage(file, 512, 0.85)
+      setEditAvatarFile(compressed)
+      setEditAvatarPreview(URL.createObjectURL(compressed))
+      setRemoveEditAvatar(false)
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao processar foto',
+        description: err?.message || 'Falha ao processar a imagem.',
+        variant: 'destructive',
+      })
+    }
   }
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -173,11 +209,29 @@ export const OperatorManagementModal: React.FC<{
 
     setIsSavingEdit(true)
     try {
-      await userService.updateUser(userToEdit.id, {
-        name: editName.trim(),
-        sector: editSector,
-        role: editRole,
-      })
+      // 1. Atualizar campos cadastrais (e opcionalmente avatar via FormData se houver novo arquivo)
+      if (editAvatarFile) {
+        const formData = new FormData()
+        formData.append('name', editName.trim())
+        formData.append('sector', editSector)
+        formData.append('role', editRole)
+        formData.append('avatar', editAvatarFile)
+        await userService.updateUser(userToEdit.id, formData)
+      } else if (removeEditAvatar) {
+        await userService.updateUser(userToEdit.id, {
+          name: editName.trim(),
+          sector: editSector,
+          role: editRole,
+          avatar: null as any,
+        })
+      } else {
+        await userService.updateUser(userToEdit.id, {
+          name: editName.trim(),
+          sector: editSector,
+          role: editRole,
+        })
+      }
+
       toast({
         title: 'Operador atualizado',
         description: `Os dados de ${editName} foram atualizados com sucesso.`,
@@ -446,12 +500,11 @@ export const OperatorManagementModal: React.FC<{
                         className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <Avatar className="w-8 h-8 ring-1 ring-slate-200">
-                            <AvatarImage src={getAvatarUrl(user.name, user.name)} />
-                            <AvatarFallback className="text-xs bg-indigo-100 text-indigo-700 font-bold">
-                              {getInitials(user.name)}
-                            </AvatarFallback>
-                          </Avatar>
+                          <UserAvatar
+                            user={user}
+                            className="w-8 h-8 ring-1 ring-slate-200"
+                            fallbackClassName="text-xs font-bold"
+                          />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-bold text-slate-900 truncate">
@@ -560,6 +613,77 @@ export const OperatorManagementModal: React.FC<{
 
           {userToEdit && (
             <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
+              {/* Operator Avatar preview and upload */}
+              <div className="flex items-center gap-4 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                <div className="relative shrink-0">
+                  <UserAvatar
+                    user={removeEditAvatar ? { ...userToEdit, avatar: undefined } : userToEdit}
+                    avatarUrl={editAvatarPreview || (removeEditAvatar ? null : undefined)}
+                    className="w-14 h-14 ring-2 ring-white shadow-xs text-base"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => editFileInputRef.current?.click()}
+                    title="Alterar foto do operador"
+                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-xs border border-white"
+                  >
+                    <Camera className="w-3 h-3" />
+                  </button>
+                </div>
+
+                <div className="flex-1 min-w-0 space-y-1">
+                  <span className="text-xs font-semibold text-slate-800 block">
+                    Foto de Perfil do Operador
+                  </span>
+                  <p className="text-[11px] text-slate-500">
+                    Defina uma foto ou remova para utilizar as iniciais com cor determinística.
+                  </p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => editFileInputRef.current?.click()}
+                      className="h-7 text-xs px-2 border-slate-200 text-slate-700 hover:bg-white gap-1"
+                    >
+                      <Upload className="w-3 h-3 text-indigo-600" />
+                      Alterar Foto
+                    </Button>
+
+                    {(userToEdit.avatar || editAvatarPreview) && !removeEditAvatar && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setEditAvatarFile(null)
+                          setEditAvatarPreview(null)
+                          setRemoveEditAvatar(true)
+                        }}
+                        className="h-7 text-xs px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700 gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Remover Foto
+                      </Button>
+                    )}
+
+                    {removeEditAvatar && (
+                      <span className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                        Foto será removida ao salvar
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <input
+                  ref={editFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleEditAvatarChange}
+                />
+              </div>
+
               <div className="space-y-1">
                 <Label htmlFor="edit-name" className="text-xs font-semibold text-slate-700">
                   Nome Completo <span className="text-rose-500">*</span>

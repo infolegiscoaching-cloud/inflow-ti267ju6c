@@ -1,6 +1,5 @@
 import React from 'react'
 import { Card, CardContent } from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import {
   Calendar,
@@ -11,7 +10,8 @@ import {
   Clock,
 } from 'lucide-react'
 import type { TaskRecord, UserRecord } from '@/types'
-import { formatDeadline, getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { formatDeadline, getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 
 interface TaskCardProps {
   task: TaskRecord
@@ -75,15 +75,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, allUsers, onDragStart,
         <div className="flex items-center gap-2 min-w-0 pr-2">
           {assigneeUser ? (
             <>
-              <Avatar className="w-6 h-6 ring-1 ring-slate-200 shrink-0">
-                <AvatarImage
-                  src={getAvatarUrl(assigneeUser.name, assigneeUser.name)}
-                  alt={assigneeUser.name}
-                />
-                <AvatarFallback className="text-[10px] bg-indigo-50 text-indigo-700 font-bold">
-                  {getInitials(assigneeUser.name)}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatar
+                user={assigneeUser}
+                name={assigneeUser.name}
+                className="w-6 h-6 ring-1 ring-slate-200 shrink-0"
+                fallbackClassName="text-[10px] font-bold"
+              />
               <span
                 className="text-xs text-slate-600 font-medium truncate max-w-[110px]"
                 title={assigneeUser.name}

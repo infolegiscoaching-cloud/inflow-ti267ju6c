@@ -17,6 +17,7 @@ interface AuthContextType {
   logout: () => void
   checkSetupStatus: () => Promise<boolean>
   refreshUsers: () => Promise<void>
+  updateCurrentUserAvatar: (file: File | null) => Promise<UserRecord>
   refreshSectors: () => Promise<void>
   canViewSector: (sector: string) => boolean
   canViewAssignee: (assigneeId?: string) => boolean
@@ -166,6 +167,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(null)
     setSelectedConversationId(null)
     setUnreadCounts({})
+  }
+
+  const updateCurrentUserAvatar = async (file: File | null): Promise<UserRecord> => {
+    if (!currentUser) throw new Error('Usuário não autenticado.')
+    let updated: UserRecord
+    if (file) {
+      updated = await userService.uploadAvatar(currentUser.id, file)
+    } else {
+      updated = await userService.removeAvatar(currentUser.id)
+    }
+    setCurrentUser(updated)
+    await refreshUsers()
+    return updated
   }
 
   // Visibility Rules:
@@ -354,6 +368,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         checkSetupStatus,
         refreshUsers,
         refreshSectors,
+        updateCurrentUserAvatar,
         canViewSector,
         canViewAssignee,
         canViewItem,

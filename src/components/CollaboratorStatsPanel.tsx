@@ -1,9 +1,9 @@
 import React from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 import type { CollaboratorStats, UserRecord, ChecklistItemRecord } from '@/types'
 import { Users, CheckCircle2, Clock, TrendingUp, Award, BarChart3, Sparkles } from 'lucide-react'
 
@@ -107,12 +107,11 @@ export const CollaboratorStatsPanel: React.FC<CollaboratorStatsPanelProps> = ({
                     className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/40 hover:bg-slate-50 hover:border-indigo-200 transition-all space-y-3"
                   >
                     <div className="flex items-center gap-3">
-                      <Avatar className="w-10 h-10 ring-2 ring-white shadow-xs">
-                        <AvatarImage src={getAvatarUrl(user.name, user.name)} />
-                        <AvatarFallback className="bg-indigo-100 text-indigo-700 font-bold text-xs">
-                          {getInitials(user.name)}
-                        </AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        user={user}
+                        className="w-10 h-10 ring-2 ring-white shadow-xs"
+                        fallbackClassName="text-xs font-bold"
+                      />
                       <div className="min-w-0 flex-1">
                         <h5 className="text-xs font-bold text-slate-900 truncate">{user.name}</h5>
                         <div className="flex items-center gap-1.5 mt-0.5">

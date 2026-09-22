@@ -24,10 +24,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useAuth } from '@/context/AuthContext'
 import { chatService } from '@/services/dataService'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 import { EmojiPicker } from './EmojiPicker'
 import { useToast } from '@/hooks/use-toast'
 import type { ChatConversationRecord, ChatMessageRecord, UserRecord } from '@/types'
@@ -210,12 +210,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             </div>
           ) : (
             <div className="relative">
-              <Avatar className="w-10 h-10 ring-2 ring-indigo-500/20">
-                <AvatarImage src={getAvatarUrl(partner?.name || 'U', partner?.name || 'U')} />
-                <AvatarFallback className="text-xs font-bold bg-indigo-100 text-indigo-700">
-                  {getInitials(partner?.name || 'U')}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatar
+                user={partner}
+                name={partner?.name}
+                className="w-10 h-10 ring-2 ring-indigo-500/20"
+                fallbackClassName="text-xs font-bold"
+              />
               <span
                 className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
                   isOnline ? 'bg-emerald-500' : 'bg-slate-300'
@@ -352,12 +352,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 className={`flex gap-3 items-end w-full ${isMe ? 'justify-end' : 'justify-start'}`}
               >
                 {!isMe && (
-                  <Avatar className="w-8 h-8 mb-0.5 shrink-0 ring-1 ring-slate-200">
-                    <AvatarImage src={getAvatarUrl(senderName, senderName)} />
-                    <AvatarFallback className="text-[10px] bg-slate-200 text-slate-700 font-bold">
-                      {getInitials(senderName)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    user={senderUser}
+                    name={senderName}
+                    className="w-8 h-8 mb-0.5 shrink-0 ring-1 ring-slate-200"
+                    fallbackClassName="text-[10px] font-bold"
+                  />
                 )}
 
                 <div

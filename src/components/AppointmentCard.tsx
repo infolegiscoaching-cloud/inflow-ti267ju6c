@@ -1,6 +1,5 @@
 import React from 'react'
 import { Card, CardContent } from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import {
   Calendar,
@@ -12,13 +11,8 @@ import {
   CalendarDays,
 } from 'lucide-react'
 import type { AppointmentRecord, UserRecord } from '@/types'
-import {
-  formatAppointmentDate,
-  getAvatarUrl,
-  getInitials,
-  getSectorColor,
-  getUrgencyStyle,
-} from '@/lib/formatters'
+import { formatAppointmentDate, getSectorColor, getUrgencyStyle } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 
 interface AppointmentCardProps {
   appointment: AppointmentRecord
@@ -112,15 +106,12 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
         <div className="flex items-center gap-2 min-w-0 pr-2">
           {displayUser ? (
             <>
-              <Avatar className="w-6 h-6 ring-1 ring-slate-200 shrink-0">
-                <AvatarImage
-                  src={getAvatarUrl(displayUser.name, displayUser.name)}
-                  alt={displayUser.name}
-                />
-                <AvatarFallback className="text-[10px] bg-slate-100 text-slate-700 font-bold">
-                  {getInitials(displayUser.name)}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatar
+                user={displayUser}
+                name={displayUser.name}
+                className="w-6 h-6 ring-1 ring-slate-200 shrink-0"
+                fallbackClassName="text-[10px] font-bold"
+              />
               <div className="flex flex-col min-w-0">
                 <span
                   className="text-xs text-slate-700 font-medium truncate max-w-[110px]"

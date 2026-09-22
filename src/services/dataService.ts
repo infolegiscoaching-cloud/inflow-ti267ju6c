@@ -97,9 +97,21 @@ export const userService = {
 
   async updateUser(
     userId: string,
-    data: Partial<Pick<UserRecord, 'name' | 'sector' | 'role'>>,
+    data: Partial<Pick<UserRecord, 'name' | 'sector' | 'role' | 'avatar'>> | FormData,
   ): Promise<UserRecord> {
     return await pb.collection('users').update<UserRecord>(userId, data)
+  },
+
+  async uploadAvatar(userId: string, file: File): Promise<UserRecord> {
+    const formData = new FormData()
+    formData.append('avatar', file)
+    return await pb.collection('users').update<UserRecord>(userId, formData)
+  },
+
+  async removeAvatar(userId: string): Promise<UserRecord> {
+    return await pb.collection('users').update<UserRecord>(userId, {
+      avatar: null,
+    })
   },
 
   async delete(userId: string): Promise<boolean> {

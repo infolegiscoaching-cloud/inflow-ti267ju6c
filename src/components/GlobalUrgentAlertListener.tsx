@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
 import { soundNotifier } from '@/lib/soundNotifier'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -132,12 +132,11 @@ export const GlobalUrgentAlertListener: React.FC = () => {
               {/* Creator Info */}
               <div className="flex items-center justify-between text-xs pt-2 border-t border-rose-800/60">
                 <div className="flex items-center gap-1.5 text-rose-200">
-                  <Avatar className="w-5 h-5 ring-1 ring-rose-400">
-                    <AvatarImage src={getAvatarUrl(alert.authorName, alert.authorName)} />
-                    <AvatarFallback className="text-[9px] bg-rose-900 text-white font-bold">
-                      {getInitials(alert.authorName)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    name={alert.authorName}
+                    className="w-5 h-5 ring-1 ring-rose-400"
+                    fallbackClassName="text-[9px] font-bold"
+                  />
                   <span className="font-semibold text-white truncate max-w-[140px]">
                     {alert.authorName}
                   </span>

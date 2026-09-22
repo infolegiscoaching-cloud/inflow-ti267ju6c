@@ -19,9 +19,11 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { OperatorManagementModal } from '@/components/OperatorManagementModal'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
+import { UserProfileModal } from '@/components/UserProfileModal'
+import { Camera } from 'lucide-react'
 import { FloatingAIAssistant } from '@/components/chat/FloatingAIAssistant'
 
 export type ActiveTabType =
@@ -41,6 +43,7 @@ interface LayoutProps {
 export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
   const { currentUser, totalUnreadCount, logout } = useAuth()
   const [operatorsModalOpen, setOperatorsModalOpen] = useState<boolean>(false)
+  const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false)
 
   const isGestor = currentUser?.role === 'gestor'
   const userName = currentUser?.name || 'Operador Inflow'
@@ -288,15 +291,30 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         {/* User Profile Footer */}
         <div className="p-4 border-t border-slate-800/80 bg-slate-950/90">
           <div className="flex items-center gap-3">
-            <Avatar className="w-9 h-9 ring-2 ring-indigo-500/30">
-              <AvatarImage src={getAvatarUrl(userName, userName)} />
-              <AvatarFallback className="text-xs bg-indigo-900 text-indigo-200 font-bold">
-                {getInitials(userName)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              className="relative group focus:outline-hidden"
+              title="Clique para gerenciar sua foto de perfil"
+            >
+              <UserAvatar
+                user={currentUser}
+                name={userName}
+                className="w-9 h-9 ring-2 ring-indigo-500/30 group-hover:ring-indigo-400 transition-all cursor-pointer"
+                fallbackClassName="text-xs font-bold"
+              />
+              <span className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
+                <Camera className="w-3.5 h-3.5" />
+              </span>
+            </button>
+            <div
+              className="flex-1 min-w-0 cursor-pointer"
+              onClick={() => setProfileModalOpen(true)}
+            >
               <div className="flex items-center gap-1.5">
-                <h5 className="text-xs font-bold text-white truncate">{userName}</h5>
+                <h5 className="text-xs font-bold text-white truncate hover:text-indigo-200 transition-colors">
+                  {userName}
+                </h5>
                 <Badge
                   variant="outline"
                   className={`text-[9px] px-1.5 py-0 h-4 rounded uppercase font-semibold ${
@@ -384,14 +402,28 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             {/* Header Right Actions */}
             <div className="w-full sm:w-auto flex items-center justify-end gap-2 flex-wrap">
               {currentUser && (
-                <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                <button
+                  type="button"
+                  onClick={() => setProfileModalOpen(true)}
+                  title="Clique para ver perfil ou alterar sua foto"
+                  className="flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 hover:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700/60 hover:border-indigo-500/50 transition-colors text-left group"
+                >
+                  <UserAvatar
+                    user={currentUser}
+                    name={currentUser.name}
+                    className="w-6 h-6 ring-1 ring-slate-600 group-hover:ring-indigo-400"
+                    fallbackClassName="text-[10px] font-bold"
+                  />
                   <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="font-semibold text-white">{currentUser.name}</span>
-                  <span className="text-slate-400">({userSector})</span>
+                  <span className="font-semibold text-white group-hover:text-indigo-200 transition-colors truncate max-w-[120px] sm:max-w-none">
+                    {currentUser.name}
+                  </span>
+                  <span className="text-slate-400 hidden sm:inline">({userSector})</span>
                   <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-700 text-indigo-300">
                     {userRole}
                   </span>
-                </div>
+                  <Camera className="w-3 h-3 text-slate-400 group-hover:text-indigo-300 opacity-60 group-hover:opacity-100 ml-0.5" />
+                </button>
               )}
 
               {isGestor && (
@@ -440,6 +472,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           isOpen={operatorsModalOpen}
           onClose={() => setOperatorsModalOpen(false)}
         />
+
+        {/* Modal de Foto e Perfil do Usuário Logado */}
+        <UserProfileModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
       </div>
 
       {/* Mobile Bottom Navigation Bar with Smooth Horizontal Scrolling */}

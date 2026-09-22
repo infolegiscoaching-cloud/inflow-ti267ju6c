@@ -15,10 +15,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/context/AuthContext'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 import type { ChatConversationRecord, UserRecord } from '@/types'
 import { format, parseISO, isToday, isYesterday } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -276,14 +276,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     </div>
                   ) : (
                     <>
-                      <Avatar className="w-10 h-10 ring-1 ring-slate-200">
-                        <AvatarImage
-                          src={getAvatarUrl(partner?.name || 'User', partner?.name || 'User')}
-                        />
-                        <AvatarFallback className="text-xs font-bold bg-indigo-100 text-indigo-700">
-                          {getInitials(partner?.name || 'U')}
-                        </AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        user={partner}
+                        name={partner?.name}
+                        className="w-10 h-10 ring-1 ring-slate-200"
+                        fallbackClassName="text-xs font-bold"
+                      />
                       <span
                         className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white shadow-xs ${
                           isOnline ? 'bg-emerald-500' : 'bg-slate-300'

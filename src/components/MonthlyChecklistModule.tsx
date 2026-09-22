@@ -37,7 +37,6 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Select,
@@ -46,7 +45,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { RoutineModal } from '@/components/RoutineModal'
@@ -686,14 +686,12 @@ export const MonthlyChecklistModule: React.FC = () => {
                       <div className="flex items-center gap-3 sm:gap-4 shrink-0 justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
                         {item.completed ? (
                           <div className="flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 shadow-2xs">
-                            <Avatar className="w-7 h-7 ring-1 ring-emerald-300">
-                              <AvatarImage
-                                src={getAvatarUrl(completedByUser?.name, completedByUser?.name)}
-                              />
-                              <AvatarFallback className="bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                                {getInitials(completedByUser?.name)}
-                              </AvatarFallback>
-                            </Avatar>
+                            <UserAvatar
+                              user={completedByUser}
+                              name={completedByUser?.name}
+                              className="w-7 h-7 ring-1 ring-emerald-300"
+                              fallbackClassName="text-[10px] font-bold"
+                            />
                             <div className="text-left text-xs">
                               <div className="font-bold text-emerald-950 flex items-center gap-1">
                                 <span>{completedByUser?.name || 'Colaborador'}</span>
@@ -867,12 +865,12 @@ export const MonthlyChecklistModule: React.FC = () => {
                             <td className="p-3.5">
                               {item.completed && user ? (
                                 <div className="flex items-center gap-2">
-                                  <Avatar className="w-6 h-6">
-                                    <AvatarImage src={getAvatarUrl(user.name, user.name)} />
-                                    <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-700">
-                                      {getInitials(user.name)}
-                                    </AvatarFallback>
-                                  </Avatar>
+                                  <UserAvatar
+                                    user={user}
+                                    name={user.name}
+                                    className="w-6 h-6"
+                                    fallbackClassName="text-[9px] font-bold"
+                                  />
                                   <span className="font-bold text-slate-900">{user.name}</span>
                                 </div>
                               ) : (

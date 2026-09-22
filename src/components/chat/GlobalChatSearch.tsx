@@ -13,10 +13,10 @@ import {
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 import type { ChatMessageRecord, ChatConversationRecord } from '@/types'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -124,12 +124,12 @@ export const GlobalChatSearch: React.FC<GlobalChatSearchProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Avatar className="w-6 h-6 ring-1 ring-slate-200">
-                      <AvatarImage src={getAvatarUrl(senderName, senderName)} />
-                      <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-700">
-                        {getInitials(senderName)}
-                      </AvatarFallback>
-                    </Avatar>
+                    <UserAvatar
+                      user={senderUser}
+                      name={senderName}
+                      className="w-6 h-6 ring-1 ring-slate-200"
+                      fallbackClassName="text-[9px] font-bold"
+                    />
                     <span className="text-xs font-bold text-slate-900 truncate">{senderName}</span>
                     {senderUser?.role === 'gestor' && (
                       <Badge

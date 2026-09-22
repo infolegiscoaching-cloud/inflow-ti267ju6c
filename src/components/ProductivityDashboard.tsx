@@ -40,7 +40,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Select,
   SelectContent,
@@ -48,7 +47,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 import type { TaskRecord, AppointmentRecord, ChecklistItemRecord, UserRecord } from '@/types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -999,12 +999,12 @@ export const ProductivityDashboard: React.FC = () => {
 
                       {assigneeUser && (
                         <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200">
-                          <Avatar className="w-5 h-5">
-                            <AvatarImage src={getAvatarUrl(assigneeUser.name, assigneeUser.name)} />
-                            <AvatarFallback className="text-[8px] bg-indigo-100 text-indigo-700 font-bold">
-                              {getInitials(assigneeUser.name)}
-                            </AvatarFallback>
-                          </Avatar>
+                          <UserAvatar
+                            user={assigneeUser}
+                            name={assigneeUser.name}
+                            className="w-5 h-5"
+                            fallbackClassName="text-[8px] font-bold"
+                          />
                           <span className="text-[11px] font-semibold text-slate-700">
                             {assigneeUser.name.split(' ')[0]}
                           </span>
@@ -1073,12 +1073,12 @@ export const ProductivityDashboard: React.FC = () => {
                     className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-indigo-200 transition-all space-y-3"
                   >
                     <div className="flex items-center gap-3">
-                      <Avatar className="w-10 h-10 ring-2 ring-white shadow-xs">
-                        <AvatarImage src={getAvatarUrl(collab.fullName, collab.fullName)} />
-                        <AvatarFallback className="bg-indigo-100 text-indigo-700 font-bold text-xs">
-                          {getInitials(collab.fullName)}
-                        </AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        user={userObj}
+                        name={collab.fullName}
+                        className="w-10 h-10 ring-2 ring-white shadow-xs"
+                        fallbackClassName="text-xs font-bold"
+                      />
                       <div className="min-w-0 flex-1">
                         <h5 className="text-xs font-bold text-slate-900 truncate">
                           {collab.fullName}

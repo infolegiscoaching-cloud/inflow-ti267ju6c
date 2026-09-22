@@ -36,7 +36,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Dialog,
   DialogContent,
@@ -62,7 +61,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { getAvatarUrl, getInitials, getSectorColor } from '@/lib/formatters'
+import { getSectorColor } from '@/lib/formatters'
+import { UserAvatar } from '@/components/UserAvatar'
 
 export const SectorManagementView: React.FC = () => {
   const { currentUser, allUsers, allSectors, refreshUsers, refreshSectors } = useAuth()
@@ -707,12 +707,12 @@ export const SectorManagementView: React.FC = () => {
                         className="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <Avatar className="w-9 h-9 ring-1 ring-slate-200 shadow-2xs">
-                            <AvatarImage src={getAvatarUrl(user.name, user.name)} />
-                            <AvatarFallback className="text-xs bg-indigo-100 text-indigo-700 font-bold">
-                              {getInitials(user.name)}
-                            </AvatarFallback>
-                          </Avatar>
+                          <UserAvatar
+                            user={user}
+                            name={user.name}
+                            className="w-9 h-9 ring-1 ring-slate-200 shadow-2xs"
+                            fallbackClassName="text-xs font-bold"
+                          />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <h5 className="text-xs font-bold text-slate-900 truncate">
@@ -867,12 +867,12 @@ export const SectorManagementView: React.FC = () => {
                     availableUsersToAdd.map((u) => (
                       <SelectItem key={u.id} value={u.id} className="text-xs py-2">
                         <div className="flex items-center gap-2">
-                          <Avatar className="w-5 h-5">
-                            <AvatarImage src={getAvatarUrl(u.name, u.name)} />
-                            <AvatarFallback className="text-[8px] bg-indigo-100 text-indigo-700">
-                              {getInitials(u.name)}
-                            </AvatarFallback>
-                          </Avatar>
+                          <UserAvatar
+                            user={u}
+                            name={u.name}
+                            className="w-5 h-5"
+                            fallbackClassName="text-[8px] font-bold"
+                          />
                           <span className="font-semibold">{u.name}</span>
                           <span className="text-slate-400 text-[10px]">
                             (Setor atual: {u.sector || 'Sem setor'})
