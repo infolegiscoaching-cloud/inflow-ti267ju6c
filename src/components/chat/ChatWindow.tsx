@@ -188,7 +188,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-50 relative min-w-0">
+    <div className="flex flex-col h-full min-h-0 w-full bg-slate-50 relative min-w-0 overflow-hidden">
       {/* Header */}
       <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs shrink-0 w-full">
         <div className="flex items-center gap-3 min-w-0">
@@ -288,7 +288,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
       {/* In-Chat Search Bar */}
       {showSearch && (
-        <div className="px-4 py-2 bg-indigo-50/70 border-b border-indigo-100 flex items-center gap-2 animate-in slide-in-from-top-2">
+        <div className="px-4 py-2 bg-indigo-50/70 border-b border-indigo-100 flex items-center gap-2 animate-in slide-in-from-top-2 shrink-0">
           <Search className="w-4 h-4 text-indigo-500" />
           <Input
             placeholder="Filtrar mensagens nesta conversa..."
@@ -312,7 +312,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       )}
 
       {/* Messages List Area */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 lg:p-6 space-y-4 custom-scrollbar w-full">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 lg:p-6 space-y-4 custom-scrollbar w-full">
         {isLoadingMessages ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-xs text-slate-400 flex items-center gap-2">
@@ -465,7 +465,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
       {/* Selected Files Preview Bar */}
       {selectedFiles.length > 0 && (
-        <div className="px-4 py-2 bg-indigo-50 border-t border-indigo-100 flex items-center gap-2 overflow-x-auto">
+        <div className="px-4 py-2 bg-indigo-50 border-t border-indigo-100 flex items-center gap-2 overflow-x-auto shrink-0">
           <span className="text-[11px] font-bold text-indigo-900 shrink-0">
             Anexos ({selectedFiles.length}):
           </span>

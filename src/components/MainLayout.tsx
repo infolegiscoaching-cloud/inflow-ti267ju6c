@@ -48,7 +48,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
   const userRole = (currentUser?.role as 'gestor' | 'colaborador') || 'colaborador'
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 font-sans">
+    <div
+      className={`flex bg-slate-50 text-slate-900 font-sans ${
+        activeTab === 'chat' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       {/* Dark Sidebar (Desktop & Tablet) */}
       <aside className="hidden md:flex flex-col w-64 lg:w-72 bg-slate-950 text-slate-100 border-r border-slate-800 shrink-0 sticky top-0 h-screen z-20">
         {/* Brand Header */}
@@ -322,9 +326,13 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+      <div
+        className={`flex-1 flex flex-col min-w-0 ${
+          activeTab === 'chat' ? 'h-full max-h-full overflow-hidden pb-16 md:pb-0' : 'pb-20 md:pb-0'
+        }`}
+      >
         {/* Global Header */}
-        <header className="sticky top-0 z-20 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+        <header className="sticky top-0 z-20 bg-slate-900 text-white border-b border-slate-800 shadow-md shrink-0">
           <div className="px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3">
             {/* Left title info */}
             <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
@@ -412,9 +420,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         {/* Content View with smooth fade animation */}
         <main
           className={`flex-1 w-full animate-fade-in ${
-            activeTab === 'chat' || activeTab === 'agent'
-              ? 'p-2 sm:p-4 lg:p-6 max-w-none'
-              : 'p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto'
+            activeTab === 'chat'
+              ? 'p-2 sm:p-3 lg:p-4 max-w-none h-full overflow-hidden flex flex-col'
+              : activeTab === 'agent'
+                ? 'p-2 sm:p-4 lg:p-6 max-w-none'
+                : 'p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto'
           }`}
         >
           {children}

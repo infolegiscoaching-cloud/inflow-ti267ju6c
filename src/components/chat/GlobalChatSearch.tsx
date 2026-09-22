@@ -50,9 +50,9 @@ export const GlobalChatSearch: React.FC<GlobalChatSearchProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200">
+    <div className="flex flex-col h-full min-h-0 bg-white border-r border-slate-200 overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-100 space-y-3">
+      <div className="p-4 border-b border-slate-100 space-y-3 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
@@ -89,7 +89,7 @@ export const GlobalChatSearch: React.FC<GlobalChatSearchProps> = ({
       </div>
 
       {/* Results */}
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+      <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
         {isSearching ? (
           <div className="py-12 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping" />

@@ -114,9 +114,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const directCount = conversations.filter((c) => c.type === 'direct').length
 
   return (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200">
+    <div className="flex flex-col h-full min-h-0 bg-white border-r border-slate-200 overflow-hidden">
       {/* Header & Action Buttons */}
-      <div className="p-4 border-b border-slate-100 space-y-3">
+      <div className="p-4 border-b border-slate-100 space-y-3 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-600/30">
@@ -210,7 +210,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       </div>
 
       {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-100/80 custom-scrollbar">
+      <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100/80 custom-scrollbar">
         {filteredConversations.length === 0 ? (
           <div className="py-12 px-4 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto text-indigo-600">
@@ -378,7 +378,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       </div>
 
       {/* Online Status Legend */}
-      <div className="p-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
+      <div className="p-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
           <span>Colegas online</span>

@@ -185,39 +185,45 @@ export const ChatModule: React.FC = () => {
   const selectedConversation = conversations.find((c) => c.id === selectedConversationId)
 
   return (
-    <div className="space-y-3 sm:space-y-4 w-full">
-      {/* Top Banner explaining Chat Module */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full">
+    <div className="flex flex-col flex-1 h-full min-h-0 w-full gap-2 sm:gap-3 overflow-hidden">
+      {/* Top Banner explaining Chat Module (hidden on mobile when viewing conversation to maximize space) */}
+      <div
+        className={`bg-white px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 w-full shrink-0 ${
+          selectedConversationId ? 'hidden md:flex' : 'flex'
+        }`}
+      >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/20">
-            <MessageSquare className="w-5 h-5 text-white" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/20 shrink-0">
+            <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900">Chat Interno da Equipe</h2>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                Chat Interno da Equipe
+              </h2>
               <Badge
                 variant="outline"
-                className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-semibold uppercase"
+                className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-semibold uppercase shrink-0"
               >
                 Tempo Real
               </Badge>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 truncate sm:whitespace-normal">
               {currentUser?.role === 'gestor'
-                ? 'Painel de Gestão: Você possui visibilidade de todas as conversas e canais da empresa.'
-                : `Painel do Colaborador: Visualizando canais do setor ${currentUser?.sector || 'Geral'} e conversas diretas autorizadas.`}
+                ? 'Painel de Gestão: Visibilidade de todas as conversas e canais da empresa.'
+                : `Painel do Colaborador: Visualizando setor ${currentUser?.sector || 'Geral'} e chats diretos.`}
             </p>
           </div>
         </div>
 
         {/* Action button to open global search or refresh */}
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setShowGlobalSearch(!showGlobalSearch)}
-            className={`h-9 px-3 text-xs gap-1.5 rounded-xl border-slate-200 ${
+            className={`h-8 sm:h-9 px-3 text-xs gap-1.5 rounded-xl border-slate-200 ${
               showGlobalSearch ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'text-slate-700'
             }`}
           >
@@ -231,7 +237,7 @@ export const ChatModule: React.FC = () => {
             size="sm"
             onClick={() => loadConversations()}
             disabled={isLoadingConversations}
-            className="h-9 px-2.5 text-xs text-slate-600 rounded-xl"
+            className="h-8 sm:h-9 px-2.5 text-xs text-slate-600 rounded-xl"
             title="Atualizar lista"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoadingConversations ? 'animate-spin' : ''}`} />
@@ -240,10 +246,10 @@ export const ChatModule: React.FC = () => {
       </div>
 
       {/* Main Chat Interface Layout */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex w-full h-[calc(100dvh-190px)] md:h-[calc(100vh-160px)] min-h-[500px]">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex w-full flex-1 min-h-0">
         {/* Left Column: Conversation List or Global Search (responsive: hidden on mobile when viewing a conversation) */}
         <div
-          className={`w-full md:w-72 lg:w-80 shrink-0 h-full ${
+          className={`w-full md:w-72 lg:w-80 shrink-0 h-full min-h-0 ${
             selectedConversationId ? 'hidden md:flex flex-col' : 'flex flex-col'
           }`}
         >
@@ -273,7 +279,7 @@ export const ChatModule: React.FC = () => {
 
         {/* Right Column: Chat Window (responsive: flex when conversation selected) */}
         <div
-          className={`flex-1 h-full min-w-0 w-full ${!selectedConversationId ? 'hidden md:flex' : 'flex'}`}
+          className={`flex-1 h-full min-h-0 min-w-0 w-full flex-col ${!selectedConversationId ? 'hidden md:flex' : 'flex'}`}
         >
           {selectedConversation ? (
             <ChatWindow
