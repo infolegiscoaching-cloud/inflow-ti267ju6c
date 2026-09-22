@@ -62,6 +62,16 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
+  // Auto-resize textarea to fit content comfortably up to max height
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    // Reset to min height to accurately measure scrollHeight when text is deleted
+    el.style.height = 'auto'
+    const newHeight = Math.min(Math.max(el.scrollHeight, 46), 160)
+    el.style.height = `${newHeight}px`
+  }, [inputText])
+
   const isChannel = conversation.type === 'channel'
 
   // Identify direct chat partner
@@ -481,7 +491,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
       {/* Message Input Form */}
       <div className="p-3 bg-white border-t border-slate-200">
-        <form onSubmit={handleSend} className="flex items-end gap-2">
+        <form onSubmit={handleSend} className="flex items-end gap-2 w-full">
           {/* Hidden File Input */}
           <input
             ref={fileInputRef}
@@ -492,26 +502,25 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             className="hidden"
           />
 
-          {/* Attachment Button */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isSending}
-            className="h-10 w-10 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl shrink-0"
-            title="Anexar arquivo ou imagem"
-          >
-            <Paperclip className="w-5 h-5" />
-          </Button>
+          {/* Left Action Buttons: Attachment & Emoji Picker */}
+          <div className="flex items-center gap-1 shrink-0 pb-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isSending}
+              className="h-10 w-10 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl"
+              title="Anexar arquivo ou imagem"
+            >
+              <Paperclip className="w-5 h-5" />
+            </Button>
 
-          {/* Emoji Picker */}
-          <div className="shrink-0">
             <EmojiPicker onSelectEmoji={handleSelectEmoji} disabled={isSending} />
           </div>
 
-          {/* Text Input */}
-          <div className="flex-1 min-w-0 relative">
+          {/* Text Input Area - Full flex-grow between attachments and send button */}
+          <div className="flex-1 min-w-0">
             <textarea
               ref={textareaRef}
               rows={1}
@@ -524,7 +533,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   : `Enviar mensagem para ${partner?.name || 'colega'}...`
               }
               disabled={isSending}
-              className="w-full text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 resize-none max-h-32 outline-none transition-all placeholder:text-slate-400"
+              className="block w-full min-h-[46px] max-h-40 leading-relaxed text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-2.5 resize-none outline-none transition-all placeholder:text-slate-400 placeholder:truncate overflow-y-auto"
             />
           </div>
 
@@ -532,7 +541,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           <Button
             type="submit"
             disabled={isSending || (!inputText.trim() && selectedFiles.length === 0)}
-            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-indigo-600/20"
+            className="h-11 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 pb-0.5"
           >
             <Send className="w-4 h-4 mr-1 sm:mr-1.5" />
             <span className="hidden sm:inline">{isSending ? 'Enviando...' : 'Enviar'}</span>

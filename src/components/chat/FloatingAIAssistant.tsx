@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { Headphones, X, Send, Loader2, ArrowUpRight, Mic, MicOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -18,7 +18,17 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
   const [isLoading, setIsLoading] = useState(false)
   const [streaming, setStreaming] = useState('')
   const [conversationId, setConversationId] = useState<string | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const { toast } = useToast()
+
+  // Auto-resize textarea to fit content comfortably up to max height
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    const newHeight = Math.min(Math.max(el.scrollHeight, 40), 120)
+    el.style.height = `${newHeight}px`
+  }, [input])
 
   // Voice recognition via Web Speech API
   const {
@@ -255,29 +265,32 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
             )}
 
             <div
-              className={`flex items-center gap-1.5 bg-slate-100 rounded-xl px-2.5 py-1.5 border transition-all ${
+              className={`flex items-end gap-1.5 bg-slate-50 rounded-xl px-2.5 py-1.5 border transition-all ${
                 isListening
                   ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20'
-                  : 'border-slate-200 focus-within:border-indigo-500 focus-within:bg-white'
+                  : 'border-slate-200 focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20'
               }`}
             >
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    handleSend()
+              <div className="flex-1 min-w-0">
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      handleSend()
+                    }
+                  }}
+                  placeholder={
+                    isListening
+                      ? 'Ouvindo... edite o texto antes de enviar'
+                      : 'Fale pelo microfone ou digite...'
                   }
-                }}
-                placeholder={
-                  isListening
-                    ? 'Ouvindo... edite o texto antes de enviar'
-                    : 'Fale pelo microfone ou digite...'
-                }
-                className="flex-1 bg-transparent border-0 outline-none text-base sm:text-xs text-slate-800 placeholder:text-slate-400 px-1 py-1"
-              />
+                  className="block w-full bg-transparent border-0 outline-none text-base sm:text-xs text-slate-800 placeholder:text-slate-400 px-1 py-1 resize-none min-h-[40px] max-h-28 overflow-y-auto leading-relaxed"
+                />
+              </div>
 
               {/* Voice button */}
               <button
@@ -290,7 +303,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                       ? 'Parar gravação de voz'
                       : 'Falar comando por voz'
                 }
-                className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all shrink-0 ${
+                className={`h-9 w-9 rounded-lg flex items-center justify-center transition-all shrink-0 mb-0.5 ${
                   isListening
                     ? 'bg-rose-600 text-white animate-pulse shadow-sm'
                     : isSpeechSupported
@@ -298,7 +311,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                       : 'text-slate-300 cursor-not-allowed opacity-60'
                 }`}
               >
-                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
 
               {/* Send button */}
@@ -307,12 +320,12 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                 onClick={handleSend}
                 disabled={isLoading || !input.trim()}
                 title="Enviar mensagem"
-                className="h-7 w-7 p-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 shadow-sm"
+                className="h-9 w-9 p-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 shadow-sm mb-0.5 transition-all disabled:opacity-50"
               >
                 {isLoading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Send className="w-3 h-3" />
+                  <Send className="w-4 h-4" />
                 )}
               </Button>
             </div>

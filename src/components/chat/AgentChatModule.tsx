@@ -47,6 +47,16 @@ export const AgentChatModule: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  // Auto-resize textarea to fit content comfortably up to max height
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    const newHeight = Math.min(Math.max(el.scrollHeight, 46), 160)
+    el.style.height = `${newHeight}px`
+  }, [inputText])
 
   // Speech to text integration
   const {
@@ -601,18 +611,21 @@ export const AgentChatModule: React.FC = () => {
                 : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'
             }`}
           >
-            <Textarea
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={
-                isListening
-                  ? 'Ouvindo... sua fala será transcrita aqui e ficará editável antes de enviar.'
-                  : 'Fale pelo microfone ou digite: tarefas atrasadas, agendar compromisso...'
-              }
-              className="resize-none border-0 shadow-none focus-visible:ring-0 text-base sm:text-sm max-h-32 min-h-[44px] bg-transparent py-2 sm:py-2.5 px-2"
-              rows={1}
-            />
+            <div className="flex-1 min-w-0">
+              <textarea
+                ref={textareaRef}
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  isListening
+                    ? 'Ouvindo... sua fala será transcrita aqui e ficará editável antes de enviar.'
+                    : 'Fale pelo microfone ou digite: tarefas atrasadas, agendar compromisso...'
+                }
+                className="block w-full resize-none border-0 outline-none focus:outline-none focus:ring-0 shadow-none text-base sm:text-sm max-h-40 min-h-[46px] bg-transparent py-2.5 px-2 text-slate-800 placeholder:text-slate-400 overflow-y-auto leading-relaxed"
+                rows={1}
+              />
+            </div>
 
             {/* Voice Input Button */}
             <Button
