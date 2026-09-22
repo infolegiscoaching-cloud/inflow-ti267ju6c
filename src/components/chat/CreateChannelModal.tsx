@@ -34,7 +34,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
   onClose,
   onCreated,
 }) => {
-  const { currentUser, activePersona, allSectors } = useAuth()
+  const { currentUser, allSectors } = useAuth()
   const { toast } = useToast()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')

@@ -54,7 +54,7 @@ import { CustomChecklistItemModal } from '@/components/CustomChecklistItemModal'
 import { CollaboratorStatsPanel } from '@/components/CollaboratorStatsPanel'
 
 export const MonthlyChecklistModule: React.FC = () => {
-  const { currentUser, allUsers, allSectors, activePersona, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
 
   // Dynamic sectors list from backend; fallback to default accounting sectors if empty
   const allowedSectors = useMemo(() => {
@@ -97,7 +97,7 @@ export const MonthlyChecklistModule: React.FC = () => {
 
   const isGestor = currentUser?.role === 'gestor'
 
-  // Update selected sector if activePersona changes and is a collaborator
+  // Update selected sector if currentUser changes and is a collaborator
   useEffect(() => {
     if (!isGestor && currentUser?.sector) {
       setSelectedSector(currentUser.sector)

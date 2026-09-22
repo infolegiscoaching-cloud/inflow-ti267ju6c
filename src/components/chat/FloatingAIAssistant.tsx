@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Headphones, X, Send, Loader2, ArrowUpRight, Mic, MicOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { agentChatService } from '@/services/agentChatService'
 import { useSpeechToText } from '@/hooks/use-speech-to-text'
 import type { DisplayMessage } from '@/lib/skipAi'
@@ -119,18 +120,29 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
   return (
     <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-6 z-40">
       {!isOpen ? (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="group flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-gradient-to-r from-purple-600 via-indigo-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white rounded-full shadow-xl shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:scale-105 active:scale-95 transition-all duration-300 font-semibold text-xs tracking-wide border border-white/20"
-          title="Abrir Secretária Infolegis"
-        >
-          <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
-            <Headphones className="w-3.5 h-3.5 text-white animate-pulse" />
-          </div>
-          <span className="hidden xs:inline sm:inline">Secretária Infolegis</span>
-          <span className="xs:hidden sm:hidden">Secretária</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Secretária Infolegis"
+              className="group relative flex items-center justify-center w-13 h-13 sm:w-14 sm:h-14 bg-gradient-to-tr from-purple-600 via-indigo-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white rounded-full shadow-xl shadow-indigo-600/35 hover:shadow-indigo-600/55 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            >
+              <Headphones className="w-6 h-6 text-white group-hover:scale-110 transition-transform" />
+              <span className="absolute top-1 right-1 flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-indigo-700" />
+              </span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent
+            side="left"
+            sideOffset={10}
+            className="bg-slate-900 text-white border-slate-700 text-xs font-semibold px-3 py-1.5 shadow-lg"
+          >
+            Secretária Infolegis
+          </TooltipContent>
+        </Tooltip>
       ) : (
         <div className="fixed inset-x-2 bottom-18 top-16 sm:static sm:inset-auto w-auto sm:w-[420px] max-w-[calc(100vw-16px)] h-auto sm:h-[540px] max-h-[calc(100dvh-90px)] bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-fade-in z-50">
           {/* Header */}

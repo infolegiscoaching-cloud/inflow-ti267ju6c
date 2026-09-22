@@ -72,17 +72,6 @@ export interface AppointmentRecord {
   sector: string
 }
 
-export interface DemoPersona {
-  id: string
-  name: string
-  email: string
-  role: UserRole
-  sector: string
-  avatarSeed: string
-  label: string
-  visibilityDescription: string
-}
-
 export interface SectorRoutineRecord {
   id: string
   collectionId: string

@@ -25,13 +25,8 @@ import { Button } from '@/components/ui/button'
 import type { ChatConversationRecord, ChatMessageRecord } from '@/types'
 
 export const ChatModule: React.FC = () => {
-  const {
-    currentUser,
-    activePersona,
-    selectedConversationId,
-    setSelectedConversationId,
-    markConversationAsRead,
-  } = useAuth()
+  const { currentUser, selectedConversationId, setSelectedConversationId, markConversationAsRead } =
+    useAuth()
 
   const [conversations, setConversations] = useState<ChatConversationRecord[]>([])
   const [messages, setMessages] = useState<ChatMessageRecord[]>([])

@@ -33,7 +33,7 @@ interface SuggestedPrompt {
 }
 
 export const AgentChatModule: React.FC = () => {
-  const { activePersona } = useAuth()
+  const { currentUser } = useAuth()
   const { toast } = useToast()
 
   const [conversations, setConversations] = useState<AgentConversationItem[]>([])
@@ -111,7 +111,7 @@ export const AgentChatModule: React.FC = () => {
 
   useEffect(() => {
     loadConversations()
-  }, [activePersona.id])
+  }, [currentUser?.id])
 
   // When selected conversation changes, load messages
   const handleSelectConversation = async (convId: string) => {
@@ -446,7 +446,7 @@ export const AgentChatModule: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <h3 className="text-xl font-bold text-slate-900 tracking-tight">
-                  Olá, {activePersona.name}! Como posso ajudar você hoje?
+                  Olá, {currentUser?.name || 'Operador'}! Como posso ajudar você hoje?
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   Sou a <strong>Secretária Infolegis</strong>, sua assistente executiva inteligente

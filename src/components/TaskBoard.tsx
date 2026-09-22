@@ -36,7 +36,7 @@ const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bg
   ]
 
 export const TaskBoard: React.FC = () => {
-  const { currentUser, activePersona, allUsers, allSectors, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
   const [tasks, setTasks] = useState<TaskRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
@@ -59,7 +59,7 @@ export const TaskBoard: React.FC = () => {
 
   useEffect(() => {
     fetchTasks()
-  }, [fetchTasks, activePersona])
+  }, [fetchTasks, currentUser?.id, currentUser?.sector, currentUser?.role])
 
   // Real-time synchronization
   useRealtime<TaskRecord>('tasks', (event) => {
@@ -165,7 +165,12 @@ export const TaskBoard: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Eye className="w-3.5 h-3.5 text-slate-400" />
-            <span>Regra ativa: {activePersona.visibilityDescription}</span>
+            <span>
+              Regra ativa:{' '}
+              {currentUser?.role === 'gestor'
+                ? 'Visão Global Completa (Gestor)'
+                : `Visão Restrita ao Setor ${currentUser?.sector || 'Geral'}`}
+            </span>
           </div>
         </div>
 

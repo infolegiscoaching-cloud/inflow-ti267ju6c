@@ -86,7 +86,7 @@ const URGENCY_CONFIG = {
 }
 
 export const ProductivityDashboard: React.FC = () => {
-  const { currentUser, activePersona, allUsers, allSectors, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
 
   const isGestor = currentUser?.role === 'gestor'
 
@@ -151,7 +151,7 @@ export const ProductivityDashboard: React.FC = () => {
 
   useEffect(() => {
     loadDashboardData()
-  }, [loadDashboardData, activePersona])
+  }, [loadDashboardData, currentUser?.id, currentUser?.sector, currentUser?.role])
 
   // Realtime updates
   useRealtime<TaskRecord>('tasks', () => loadDashboardData())

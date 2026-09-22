@@ -9,15 +9,6 @@ import { useToast } from '@/hooks/use-toast'
 interface AuthContextType {
   currentUser: UserRecord | null
   isAuthenticated: boolean
-  activePersona: {
-    id: string
-    name: string
-    email: string
-    role: 'gestor' | 'colaborador'
-    sector: string
-    label: string
-    visibilityDescription: string
-  }
   allUsers: UserRecord[]
   allSectors: SectorRecord[]
   isLoading: boolean
@@ -175,34 +166,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSelectedConversationId(null)
     setUnreadCounts({})
   }
-
-  // Active Persona derived directly from the real authenticated user
-  const activePersona = useMemo(() => {
-    if (currentUser) {
-      const isGestor = currentUser.role === 'gestor'
-      return {
-        id: currentUser.id,
-        name: currentUser.name || 'Operador Inflow',
-        email: currentUser.email,
-        role: (currentUser.role as 'gestor' | 'colaborador') || 'colaborador',
-        sector: currentUser.sector || 'Geral',
-        label: `${currentUser.name} (${isGestor ? 'Gestor' : currentUser.sector || 'Geral'})`,
-        visibilityDescription: isGestor
-          ? 'Visão Global Completa (Gestor)'
-          : `Visão Restrita ao Setor ${currentUser.sector || 'Geral'}`,
-      }
-    }
-
-    return {
-      id: '',
-      name: 'Visitante',
-      email: '',
-      role: 'colaborador' as const,
-      sector: 'Geral',
-      label: 'Não autenticado',
-      visibilityDescription: 'Sem sessão ativa',
-    }
-  }, [currentUser])
 
   // Visibility Rules:
   // 1. Gestores see everything
@@ -365,7 +328,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <AuthContext.Provider
       value={{
         currentUser,
-        activePersona,
         isAuthenticated: Boolean(currentUser),
         allUsers,
         allSectors,

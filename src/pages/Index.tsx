@@ -12,7 +12,7 @@ import { useAuth } from '@/context/AuthContext'
 import { Loader2 } from 'lucide-react'
 
 export function Index() {
-  const [activeTab, setActiveTab] = useState<ActiveTabType>('kanban')
+  const [activeTab, setActiveTab] = useState<ActiveTabType>('tasks')
   const { isAuthenticated, isLoading } = useAuth()
 
   if (isLoading) {
@@ -32,13 +32,13 @@ export function Index() {
 
   return (
     <MainLayout activeTab={activeTab} setActiveTab={setActiveTab}>
-      {(activeTab === 'tasks' || activeTab === 'kanban') && <TaskBoard />}
+      {activeTab === 'tasks' && <TaskBoard />}
       {activeTab === 'agenda' && <AppointmentBoard />}
       {activeTab === 'checklists' && <MonthlyChecklistModule />}
-      {(activeTab === 'productivity' || activeTab === 'dashboard') && <ProductivityDashboard />}
+      {activeTab === 'productivity' && <ProductivityDashboard />}
       {activeTab === 'chat' && <ChatModule />}
       {activeTab === 'agent' && <AgentChatModule />}
-      {(activeTab === 'sector_rules' || activeTab === 'setores') && <SectorManagementView />}
+      {activeTab === 'sector_rules' && <SectorManagementView />}
     </MainLayout>
   )
 }

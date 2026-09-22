@@ -1,7 +1,6 @@
 /* Main App Component - Handles routing (using react-router-dom), query client and other providers - use this file to add all routes */
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
-import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/context/AuthContext'
 import { GlobalUrgentAlertListener } from '@/components/GlobalUrgentAlertListener'
@@ -20,7 +19,6 @@ const App = () => (
       <TooltipProvider>
         <GlobalUrgentAlertListener />
         <Toaster />
-        <Sonner />
         <Routes>
           <Route path="/ativar" element={<ActivateAccountPage />} />
           <Route path="/login" element={<Index />} />
