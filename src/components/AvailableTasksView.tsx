@@ -238,17 +238,22 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-600 font-medium flex items-center gap-1.5">
                             <ListChecks className="w-3.5 h-3.5 text-indigo-600" />
-                            Passos do Checklist:
+                            Pontos a fazer:
                           </span>
                           <span className="font-bold text-slate-800">
-                            {totalChk} {totalChk === 1 ? 'passo' : 'passos'}
+                            {doneChk}/{totalChk} ({pct}%)
                           </span>
                         </div>
-                        <Progress value={pct} className="h-1.5 bg-slate-200" />
+                        <Progress
+                          value={pct}
+                          className={`h-2 bg-slate-200 ${
+                            pct === 100 ? '[&>div]:bg-emerald-600' : '[&>div]:bg-indigo-600'
+                          }`}
+                        />
                       </div>
                     ) : (
                       <div className="text-[11px] text-slate-400 italic">
-                        Sem checklist anexado pelo gestor.
+                        Sem pontos de checklist cadastrados.
                       </div>
                     )}
 

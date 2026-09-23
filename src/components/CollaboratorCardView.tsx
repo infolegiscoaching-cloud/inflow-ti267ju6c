@@ -231,15 +231,26 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                               <div className="space-y-1 pt-0.5">
                                 <div className="flex items-center justify-between text-[10px] text-slate-500">
                                   <span>
-                                    Checklist: {doneChk} de {taskChk.length}
+                                    Pontos: {doneChk} de {taskChk.length}
                                   </span>
-                                  <span className="font-bold text-indigo-700">{pct}%</span>
+                                  <span
+                                    className={`font-bold ${
+                                      pct === 100 ? 'text-emerald-700' : 'text-indigo-700'
+                                    }`}
+                                  >
+                                    {pct}%
+                                  </span>
                                 </div>
-                                <Progress value={pct} className="h-1 bg-slate-100" />
+                                <Progress
+                                  value={pct}
+                                  className={`h-1.5 bg-slate-100 ${
+                                    pct === 100 ? '[&>div]:bg-emerald-600' : '[&>div]:bg-indigo-600'
+                                  }`}
+                                />
                               </div>
                             ) : (
                               <span className="text-[10px] text-slate-400 italic block">
-                                Sem checklist anexado
+                                Sem pontos anexados
                               </span>
                             )}
                           </div>

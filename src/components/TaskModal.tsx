@@ -24,12 +24,12 @@ import { useAuth } from '@/context/AuthContext'
 import { taskService } from '@/services/dataService'
 import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus, TaskChecklistItem } from '@/types'
+import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 import {
   Loader2,
   Trash2,
   Plus,
   CheckCircle2,
-  Circle,
   AlertTriangle,
   RotateCcw,
   CheckCheck,
@@ -84,7 +84,6 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
   // Checklist items
   const [checklist, setChecklist] = useState<TaskChecklistItem[]>([])
-  const [newChecklistItemText, setNewChecklistItemText] = useState('')
 
   // Action note state (e.g. solicitação de devolução pelo colaborador)
   const [requestNote, setRequestNote] = useState('')
@@ -148,28 +147,20 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         d.setDate(d.getDate() + 3)
         setDeadline(d.toISOString().substring(0, 10))
       }
-      setNewChecklistItemText('')
       setShowRequestActionInput(false)
       setRequestNote('')
     }
   }, [isOpen, initialStatus, initialAssigneeId, taskToEdit, currentUser])
 
-  // Checklist calculations
-  const totalChecklist = checklist.length
-  const completedChecklist = checklist.filter((i) => i.completed).length
-  const checklistPercent =
-    totalChecklist > 0 ? Math.round((completedChecklist / totalChecklist) * 100) : 0
-
   // Gestor adds item to checklist
-  const handleAddChecklistItem = () => {
-    if (!newChecklistItemText.trim()) return
+  const handleAddChecklistItem = (text: string) => {
+    if (!text.trim()) return
     const newItem: TaskChecklistItem = {
       id: 'chk_' + Math.random().toString(36).substring(2, 9),
-      text: newChecklistItemText.trim(),
+      text: text.trim(),
       completed: false,
     }
     setChecklist((prev) => [...prev, newItem])
-    setNewChecklistItemText('')
   }
 
   // Gestor removes item from checklist
@@ -177,22 +168,25 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     setChecklist((prev) => prev.filter((i) => i.id !== id))
   }
 
-  // Colaborador or gestor marks/unmarks checklist item
-  const handleToggleChecklistItem = async (item: TaskChecklistItem) => {
+  // Colaborador or gestor marks/unmarks checklist item with immediate strike-through and persistence
+  const handleToggleChecklistItem = async (item: UnifiedChecklistItem) => {
+    const nowIso = new Date().toISOString()
+    const willBeCompleted = !item.completed
+
     const updated = checklist.map((i) =>
       i.id === item.id
         ? {
             ...i,
-            completed: !i.completed,
-            completed_at: !i.completed ? new Date().toISOString() : undefined,
-            completed_by: !i.completed ? currentUser?.id : undefined,
-            completed_by_name: !i.completed ? currentUser?.name : undefined,
+            completed: willBeCompleted,
+            completed_at: willBeCompleted ? nowIso : undefined,
+            completed_by: willBeCompleted ? currentUser?.id : undefined,
+            completed_by_name: willBeCompleted ? currentUser?.name : undefined,
           }
         : i,
     )
     setChecklist(updated)
 
-    // If editing existing task, sync directly
+    // If editing existing task, sync directly to backend
     if (taskToEdit) {
       try {
         await taskService.update(taskToEdit.id, {
@@ -200,6 +194,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         })
       } catch (err: any) {
         console.error('Error saving checklist toggle:', err)
+        toast({
+          title: 'Erro ao salvar ponto do checklist',
+          description: err?.message || 'Não foi possível salvar a alteração.',
+          variant: 'destructive',
+        })
       }
     }
   }
@@ -594,122 +593,28 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
             </div>
 
-            {/* CHECKLIST DA TAREFA COM PERCENTUAL E BARRA DE PROGRESSO */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                    Checklist da Tarefa ({completedChecklist}/{totalChecklist})
-                  </h4>
-                  <span className="text-[11px] text-slate-500">
-                    {isGestor
-                      ? 'Gestor pode adicionar e remover itens. Colaboradores marcam progresso.'
-                      : 'Marque os itens conforme concluir as etapas.'}
-                  </span>
-                </div>
-                <Badge
-                  variant="outline"
-                  className={`text-xs font-bold ${
-                    checklistPercent === 100
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                      : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                  }`}
-                >
-                  {checklistPercent}% Concluído
-                </Badge>
-              </div>
-
-              {/* Progress bar */}
-              <Progress value={checklistPercent} className="h-2 bg-slate-200" />
-
-              {/* Checklist items list */}
-              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                {checklist.length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-3 italic">
-                    Nenhum item adicionado ao checklist desta tarefa.
-                  </p>
-                ) : (
-                  checklist.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`flex items-center justify-between gap-2 p-2 rounded-lg border text-xs transition-colors ${
-                        item.completed
-                          ? 'bg-emerald-50/40 border-emerald-200'
-                          : 'bg-white border-slate-200'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleToggleChecklistItem(item)}
-                        className="flex items-center gap-2.5 flex-1 min-w-0 text-left select-none"
-                      >
-                        {item.completed ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 fill-emerald-100 shrink-0" />
-                        ) : (
-                          <Circle className="w-4 h-4 text-slate-300 hover:text-indigo-600 shrink-0" />
-                        )}
-                        <span
-                          className={`text-xs leading-tight truncate ${
-                            item.completed ? 'line-through text-slate-400' : 'text-slate-800'
-                          }`}
-                        >
-                          {item.text}
-                        </span>
-                      </button>
-
-                      {item.completed && item.completed_by_name && (
-                        <span className="text-[10px] text-slate-400 shrink-0">
-                          por {item.completed_by_name}
-                        </span>
-                      )}
-
-                      {/* Delete item: APENAS GESTOR */}
-                      {isGestor && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleRemoveChecklistItem(item.id)}
-                          className="h-6 w-6 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
-                          title="Remover item (Gestor)"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {/* Add item input: APENAS GESTOR */}
-              {isGestor && (
-                <div className="flex items-center gap-1.5 pt-1">
-                  <Input
-                    placeholder="Adicionar novo passo ao checklist..."
-                    value={newChecklistItemText}
-                    onChange={(e) => setNewChecklistItemText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        handleAddChecklistItem()
-                      }
-                    }}
-                    className="h-8 text-xs bg-white border-slate-300"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleAddChecklistItem}
-                    className="h-8 text-xs font-semibold shrink-0 bg-white border-slate-300 hover:bg-slate-100 gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Adicionar
-                  </Button>
-                </div>
-              )}
-            </div>
+            {/* CHECKLIST DA TAREFA: UNIFICADO COM TÍTULO, BARRA E RISCO IMEDIATO */}
+            <UnifiedChecklistView
+              title="Pontos a Serem Feitos"
+              subtitle={
+                isGestor
+                  ? 'Gestor: cadastre os pontos que o responsável deverá executar e salvar.'
+                  : 'Colaborador: marque cada ponto à medida que concluir para registrar seu progresso.'
+              }
+              items={checklist.map((c) => ({
+                id: c.id,
+                text: c.text,
+                completed: c.completed,
+                completed_at: c.completed_at,
+                completed_by: c.completed_by,
+                completed_by_name: c.completed_by_name,
+              }))}
+              isGestor={isGestor}
+              onToggleItem={handleToggleChecklistItem}
+              onAddItem={isGestor ? handleAddChecklistItem : undefined}
+              onRemoveItem={isGestor ? handleRemoveChecklistItem : undefined}
+              emptyMessage="Nenhum ponto adicionado ao checklist desta tarefa."
+            />
 
             {/* COLABORADOR ACTIONS: ENVIAR PARA REVISÃO OU PEDIR DEVOLUÇÃO AO GESTOR */}
             {!isGestor && isEditing && taskToEdit?.assignee === currentUser?.id && (

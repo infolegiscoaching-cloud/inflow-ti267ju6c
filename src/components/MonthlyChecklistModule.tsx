@@ -54,6 +54,7 @@ import { ptBR } from 'date-fns/locale'
 import { RoutineModal } from '@/components/RoutineModal'
 import { CustomChecklistItemModal } from '@/components/CustomChecklistItemModal'
 import { CollaboratorStatsPanel } from '@/components/CollaboratorStatsPanel'
+import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 
 export const MonthlyChecklistModule: React.FC = () => {
   const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
@@ -251,14 +252,42 @@ export const MonthlyChecklistModule: React.FC = () => {
     try {
       await checklistService.deleteItem(itemId, currentChecklist.id)
       toast({
-        title: 'Item removido',
-        description: 'A tarefa foi excluída do checklist deste mês.',
+        title: 'Ponto removido',
+        description: 'O ponto foi excluído do checklist deste mês.',
       })
       loadData()
     } catch (err: any) {
       toast({
-        title: 'Erro ao excluir item',
-        description: err?.message || 'Não foi possível excluir o item.',
+        title: 'Erro ao excluir ponto',
+        description: err?.message || 'Não foi possível excluir o ponto.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Quick add item to checklist (exclusivo para gestor)
+  const handleQuickAddItem = async (text: string) => {
+    if (!currentChecklist || !isGestor || !text.trim()) return
+    try {
+      await checklistService.createCustomItem({
+        checklist: currentChecklist.id,
+        title: text.trim(),
+        description: '',
+        sector: selectedSector,
+        year_month: selectedYearMonth,
+        completed: false,
+        order: Date.now(),
+      })
+      toast({
+        title: 'Ponto adicionado!',
+        description: `"${text.trim()}" foi incluído no checklist de ${selectedSector}.`,
+      })
+      loadData()
+    } catch (err: any) {
+      console.error('Error adding quick checklist item:', err)
+      toast({
+        title: 'Erro ao adicionar ponto',
+        description: err?.message || 'Não foi possível salvar o novo ponto.',
         variant: 'destructive',
       })
     }
@@ -569,8 +598,8 @@ export const MonthlyChecklistModule: React.FC = () => {
             <div className="flex items-center gap-2 text-xs text-indigo-950 font-medium">
               <Info className="w-4 h-4 text-indigo-600 shrink-0" />
               <span>
-                Ao marcar uma tarefa, o sistema registra automaticamente{' '}
-                <strong>{currentUser?.name}</strong> como responsável e a data/hora do momento.
+                Abra o checklist, veja os pontos, vá marcando os concluídos e acompanhe a barra de
+                progresso avançar automaticamente.
               </span>
             </div>
 
@@ -611,202 +640,43 @@ export const MonthlyChecklistModule: React.FC = () => {
             </div>
           </div>
 
-          {/* Checklist Tasks List */}
-          <Card className="border-slate-200 shadow-xs bg-white overflow-hidden">
-            <CardHeader className="bg-slate-50/70 border-b border-slate-200 py-3.5 px-4 sm:px-6">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-                  <ListTodo className="w-4 h-4 text-indigo-600" />
-                  Lista de Tarefas de {selectedSector} — Competência {currentMonthLabel}
-                </CardTitle>
-                <Badge variant="outline" className="text-xs font-semibold bg-white text-slate-700">
-                  {displayItems.length} {displayItems.length === 1 ? 'tarefa' : 'tarefas'}
-                </Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="p-0 divide-y divide-slate-100">
-              {loading ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-600" />
-                  <p className="text-xs font-medium">Carregando checklist...</p>
-                </div>
-              ) : displayItems.length === 0 ? (
-                <div className="py-14 text-center text-slate-500 space-y-3 px-4">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto text-indigo-600">
-                    <CheckSquare2 className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="text-sm font-bold text-slate-800">
-                      Nenhuma rotina ou tarefa no checklist
-                    </h4>
-                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                      Cadastre uma nova rotina recorrente para este setor ou adicione uma tarefa
-                      avulsa para iniciar a conferência.
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-center gap-2 pt-1">
-                    <Button
-                      size="sm"
-                      onClick={() => setIsCustomItemModalOpen(true)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1.5"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Adicionar Tarefa Avulsa
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                displayItems.map((item, idx) => {
-                  const isItemToggling = togglingItemId === item.id
-                  const completedByUser =
-                    item.expand?.completed_by || allUsers.find((u) => u.id === item.completed_by)
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={`p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
-                        item.completed
-                          ? 'bg-emerald-50/30 hover:bg-emerald-50/50'
-                          : 'hover:bg-slate-50/80'
-                      }`}
-                    >
-                      {/* Left side: checkbox and task details */}
-                      <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleItem(item)}
-                          disabled={isItemToggling}
-                          className={`mt-0.5 shrink-0 rounded-lg p-1 transition-transform active:scale-90 ${
-                            item.completed
-                              ? 'text-emerald-600 hover:text-emerald-700'
-                              : 'text-slate-300 hover:text-indigo-600'
-                          }`}
-                          title={
-                            item.completed
-                              ? 'Clique para desmarcar'
-                              : 'Clique para marcar como concluído pelo seu usuário'
-                          }
-                        >
-                          {item.completed ? (
-                            <CheckCircle2 className="w-6 h-6 fill-emerald-100 text-emerald-600" />
-                          ) : (
-                            <Circle className="w-6 h-6 stroke-[1.75]" />
-                          )}
-                        </button>
-
-                        <div className="space-y-1 min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-mono font-bold text-slate-400">
-                              #{idx + 1}
-                            </span>
-                            <h4
-                              className={`text-sm font-semibold leading-snug ${
-                                item.completed
-                                  ? 'line-through text-slate-500 font-normal'
-                                  : 'text-slate-900'
-                              }`}
-                            >
-                              {item.title}
-                            </h4>
-                            {!item.routine && (
-                              <Badge
-                                variant="outline"
-                                className="text-[10px] px-1.5 py-0 bg-indigo-50 text-indigo-700 border-indigo-200"
-                              >
-                                Avulsa do Mês
-                              </Badge>
-                            )}
-                          </div>
-
-                          {item.description && (
-                            <p className="text-xs text-slate-500 leading-relaxed max-w-2xl">
-                              {item.description}
-                            </p>
-                          )}
-
-                          {/* Subpassos predefinidos do checklist desta rotina */}
-                          {item.steps && Array.isArray(item.steps) && item.steps.length > 0 && (
-                            <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5 bg-slate-50/80 p-2.5 rounded-lg">
-                              <span className="text-[11px] font-bold text-slate-600 block">
-                                Passos predefinidos ({item.steps.length}):
-                              </span>
-                              <div className="space-y-1">
-                                {item.steps.map((st: any, sIdx: number) => {
-                                  const isDone = typeof st === 'object' && st.completed
-                                  const text = typeof st === 'object' ? st.title : String(st)
-                                  return (
-                                    <div
-                                      key={sIdx}
-                                      onClick={() => handleToggleSubstep(item, sIdx)}
-                                      className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer hover:text-indigo-600 select-none py-0.5"
-                                    >
-                                      <span
-                                        className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
-                                          isDone
-                                            ? 'bg-emerald-500 border-emerald-600 text-white'
-                                            : 'border-slate-300 bg-white'
-                                        }`}
-                                      >
-                                        {isDone ? '✓' : ''}
-                                      </span>
-                                      <span className={isDone ? 'line-through text-slate-400' : ''}>
-                                        {text}
-                                      </span>
-                                    </div>
-                                  )
-                                })}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right side: Execution status & Who completed it */}
-                      <div className="flex items-center gap-3 sm:gap-4 shrink-0 justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
-                        {item.completed ? (
-                          <div className="flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 shadow-2xs">
-                            <UserAvatar
-                              user={completedByUser}
-                              name={completedByUser?.name}
-                              className="w-7 h-7 ring-1 ring-emerald-300"
-                              fallbackClassName="text-[10px] font-bold"
-                            />
-                            <div className="text-left text-xs">
-                              <div className="font-bold text-emerald-950 flex items-center gap-1">
-                                <span>{completedByUser?.name || 'Colaborador'}</span>
-                              </div>
-                              <div className="text-[11px] text-slate-500">
-                                {formatCompletedAt(item.completed_at) || 'Concluído'}
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200 text-amber-800 text-xs font-medium">
-                            <Clock className="w-3.5 h-3.5 text-amber-600" />
-                            <span>Pendente</span>
-                          </div>
-                        )}
-
-                        {/* Custom item deletion (somente gestor) */}
-                        {!item.routine && isGestor && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteItem(item.id)}
-                            className="h-8 w-8 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                            title="Remover tarefa avulsa (Apenas Gestor)"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </CardContent>
-          </Card>
+          {/* VISÃO SIMPLIFICADA E UNIFICADA DO CHECKLIST COM RISCO IMEDIATO E BARRA */}
+          <UnifiedChecklistView
+            title={`Checklist do Setor ${selectedSector} — ${currentMonthLabel}`}
+            subtitle={
+              isGestor
+                ? 'Gestor: cadastre ou edite os pontos necessários. Colaboradores vão marcando.'
+                : 'Colaborador: marque cada ponto à medida que concluir. O item fica riscado e a barra avança automaticamente.'
+            }
+            items={displayItems.map((item) => {
+              const completedByUser =
+                item.expand?.completed_by || allUsers.find((u) => u.id === item.completed_by)
+              const formattedTime = formatCompletedAt(item.completed_at)
+              return {
+                id: item.id,
+                text: item.title + (item.description ? ` — ${item.description}` : ''),
+                completed: item.completed,
+                completed_at: item.completed_at,
+                completed_by: item.completed_by,
+                completed_by_name: completedByUser
+                  ? `${completedByUser.name}${formattedTime ? ` em ${formattedTime}` : ''}`
+                  : formattedTime
+                    ? `em ${formattedTime}`
+                    : undefined,
+              }
+            })}
+            isGestor={isGestor}
+            onToggleItem={(unifiedItem) => {
+              const originalItem = checklistItems.find((i) => i.id === unifiedItem.id)
+              if (originalItem) {
+                handleToggleItem(originalItem)
+              }
+            }}
+            onAddItem={isGestor ? handleQuickAddItem : undefined}
+            onRemoveItem={isGestor ? handleDeleteItem : undefined}
+            loading={loading || !!togglingItemId}
+            emptyMessage={`Nenhum ponto a fazer cadastrado para ${selectedSector} em ${currentMonthLabel}.`}
+          />
 
           {/* Collaborator Productivity Breakdown for this sector */}
           <CollaboratorStatsPanel

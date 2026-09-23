@@ -103,15 +103,26 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, allUsers, onDragStart,
 
       {/* Checklist Progress Bar with Percentage (Regra 1: percentual e barra de progresso) */}
       {totalChecklist > 0 && (
-        <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 space-y-1">
+        <div className="bg-slate-50/90 p-2 sm:p-2.5 rounded-xl border border-slate-200/80 space-y-1.5">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-600 font-medium flex items-center gap-1">
-              <ListChecks className="w-3 h-3 text-indigo-600" />
-              Checklist ({completedChecklist}/{totalChecklist})
+            <span className="text-slate-700 font-medium flex items-center gap-1.5">
+              <ListChecks className="w-3.5 h-3.5 text-indigo-600" />
+              Pontos ({completedChecklist}/{totalChecklist})
             </span>
-            <span className="font-bold text-indigo-700">{checklistPercent}%</span>
+            <span
+              className={`font-bold ${
+                checklistPercent === 100 ? 'text-emerald-700' : 'text-indigo-700'
+              }`}
+            >
+              {checklistPercent}%
+            </span>
           </div>
-          <Progress value={checklistPercent} className="h-1.5 bg-slate-200" />
+          <Progress
+            value={checklistPercent}
+            className={`h-2 rounded-full bg-slate-200/80 ${
+              checklistPercent === 100 ? '[&>div]:bg-emerald-600' : '[&>div]:bg-indigo-600'
+            }`}
+          />
         </div>
       )}
 
