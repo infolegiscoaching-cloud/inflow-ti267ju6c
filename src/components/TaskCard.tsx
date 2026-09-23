@@ -1,6 +1,7 @@
 import React from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
 import {
   Calendar,
   AlertCircle,
@@ -8,6 +9,8 @@ import {
   User as UserIcon,
   CheckCircle2,
   Clock,
+  ListChecks,
+  AlertTriangle,
 } from 'lucide-react'
 import type { TaskRecord, UserRecord } from '@/types'
 import { formatDeadline, getSectorColor } from '@/lib/formatters'
@@ -24,36 +27,67 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, allUsers, onDragStart,
   const assigneeUser = task.expand?.assignee || allUsers.find((u) => u.id === task.assignee)
   const deadlineInfo = formatDeadline(task.deadline)
 
+  // Checklist stats
+  const checklist = Array.isArray(task.checklist) ? task.checklist : []
+  const totalChecklist = checklist.length
+  const completedChecklist = checklist.filter((i) => i.completed).length
+  const checklistPercent =
+    totalChecklist > 0 ? Math.round((completedChecklist / totalChecklist) * 100) : 0
+
   return (
     <div
       draggable
       onDragStart={(e) => onDragStart(e, task.id)}
-      onClick={(e) => {
-        // Only trigger edit modal if not currently starting a drag
+      onClick={() => {
         if (onClick) onClick()
       }}
-      className="group relative bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all duration-200 cursor-pointer select-none"
+      className="group relative bg-white rounded-xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-indigo-300 transition-all duration-200 cursor-pointer select-none space-y-2.5"
     >
-      {/* Top row: Sector badge and Drag Handle */}
-      <div className="flex items-center justify-between gap-2 mb-2.5">
+      {/* Top row: Sector badge, Status badge & Drag Handle */}
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           <Badge
             variant="outline"
-            className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getSectorColor(
+            className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${getSectorColor(
               task.sector,
             )}`}
           >
             {task.sector}
           </Badge>
+
+          {task.status === 'Em Revisão' && (
+            <span className="flex items-center gap-1 text-[10px] text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded font-semibold border border-purple-200">
+              <Clock className="w-3 h-3" />
+              Em Revisão
+            </span>
+          )}
+
+          {task.status === 'Disponível' && (
+            <span className="flex items-center gap-1 text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded font-semibold border border-sky-200">
+              Disponível
+            </span>
+          )}
+
           {task.status === 'Concluído' && (
-            <span className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
+            <span className="flex items-center gap-1 text-[10px] text-emerald-600 font-medium">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Finalizado
             </span>
           )}
+
+          {task.requested_action && (
+            <span
+              className="flex items-center gap-1 text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-semibold border border-amber-200"
+              title="Solicitação ao gestor pendente"
+            >
+              <AlertTriangle className="w-3 h-3 text-amber-600" />
+              Solicitou devolução
+            </span>
+          )}
         </div>
+
         <div className="text-slate-300 group-hover:text-slate-400 p-0.5 transition-colors">
-          <GripVertical className="w-4 h-4" />
+          <GripVertical className="w-3.5 h-3.5" />
         </div>
       </div>
 
@@ -64,9 +98,21 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, allUsers, onDragStart,
 
       {/* Task Description (if any) */}
       {task.description && (
-        <p className="text-xs text-slate-500 line-clamp-2 mb-3 leading-relaxed">
-          {task.description}
-        </p>
+        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{task.description}</p>
+      )}
+
+      {/* Checklist Progress Bar with Percentage (Regra 1: percentual e barra de progresso) */}
+      {totalChecklist > 0 && (
+        <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 space-y-1">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-slate-600 font-medium flex items-center gap-1">
+              <ListChecks className="w-3 h-3 text-indigo-600" />
+              Checklist ({completedChecklist}/{totalChecklist})
+            </span>
+            <span className="font-bold text-indigo-700">{checklistPercent}%</span>
+          </div>
+          <Progress value={checklistPercent} className="h-1.5 bg-slate-200" />
+        </div>
       )}
 
       {/* Card Footer: Assignee & Deadline */}

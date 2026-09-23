@@ -6,9 +6,24 @@ import { TaskCard } from '@/components/TaskCard'
 import { TaskModal } from '@/components/TaskModal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Plus, CheckCircle, Clock, CircleDot, Filter, ShieldCheck, Eye, Layers } from 'lucide-react'
+import {
+  Plus,
+  CheckCircle,
+  Clock,
+  CircleDot,
+  Filter,
+  ShieldCheck,
+  Eye,
+  Layers,
+  Inbox,
+  Users,
+  KanbanSquare,
+  CheckCheck,
+} from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus } from '@/types'
+import { CollaboratorCardView } from '@/components/CollaboratorCardView'
+import { AvailableTasksView } from '@/components/AvailableTasksView'
 
 const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bgHeader: string }[] =
   [
@@ -27,6 +42,13 @@ const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bg
       bgHeader: 'bg-indigo-50/90 text-indigo-800 border-indigo-200',
     },
     {
+      status: 'Em Revisão',
+      label: 'Em Revisão (Gestor)',
+      icon: CheckCheck,
+      color: 'text-purple-600',
+      bgHeader: 'bg-purple-50/90 text-purple-800 border-purple-200',
+    },
+    {
       status: 'Concluído',
       label: 'Concluído',
       icon: CheckCircle,
@@ -41,10 +63,18 @@ export const TaskBoard: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
   const [selectedColumnForNew, setSelectedColumnForNew] = useState<TaskStatus>('A Fazer')
+  const [initialAssigneeForNew, setInitialAssigneeForNew] = useState<string | undefined>(undefined)
   const [taskToEdit, setTaskToEdit] = useState<TaskRecord | null>(null)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
+
+  // Sub-tabs in Task Board: "kanban" | "collaborators" | "available"
+  const [activeSubTab, setActiveSubTab] = useState<'kanban' | 'collaborators' | 'available'>(
+    'kanban',
+  )
+
+  const isGestor = currentUser?.role === 'gestor'
 
   const fetchTasks = useCallback(async () => {
     try {
@@ -77,18 +107,23 @@ export const TaskBoard: React.FC = () => {
     }
   })
 
-  // Visibility Filter (Role + Sector + Creator + Assignee)
-  const visibleTasks = tasks.filter((t) => {
+  // Count available tasks
+  const availableTasksCount = tasks.filter(
+    (t) => t.status === 'Disponível' || (!t.assignee && t.status !== 'Concluído'),
+  ).length
+
+  // Filter for kanban columns (exclude unassigned 'Disponível' from regular Kanban to keep it dedicated)
+  const kanbanTasks = tasks.filter((t) => {
+    if (t.status === 'Disponível') return false
     if (!currentUser) return true
 
-    if (currentUser.role === 'gestor') {
+    if (isGestor) {
       if (sectorFilter !== 'all' && t.sector !== sectorFilter) return false
       return true
     }
 
     return canViewItem(t)
   })
-
   // Drag and Drop handlers
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     setDraggedTaskId(taskId)
@@ -140,14 +175,16 @@ export const TaskBoard: React.FC = () => {
     }
   }
 
-  const openNewTaskModal = (status: TaskStatus = 'A Fazer') => {
+  const openNewTaskModal = (status: TaskStatus = 'A Fazer', assigneeId?: string) => {
     setTaskToEdit(null)
     setSelectedColumnForNew(status)
+    setInitialAssigneeForNew(assigneeId)
     setIsModalOpen(true)
   }
 
   const handleEditTask = (task: TaskRecord) => {
     setTaskToEdit(task)
+    setInitialAssigneeForNew(undefined)
     setSelectedColumnForNew(task.status)
     setIsModalOpen(true)
   }
@@ -158,57 +195,75 @@ export const TaskBoard: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Quadro de Tarefas</h2>
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+              Gestão de Tarefas & Checklists
+            </h2>
             <Badge
               variant="outline"
               className="bg-indigo-50 text-indigo-700 border-indigo-200 font-medium"
             >
-              Kanban
+              Inflow Fluxo
             </Badge>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Eye className="w-3.5 h-3.5 text-slate-400" />
             <span>
               Regra ativa:{' '}
-              {currentUser?.role === 'gestor'
+              {isGestor
                 ? 'Visão Global Completa (Gestor)'
                 : `Visão Restrita ao Setor ${currentUser?.sector || 'Geral'}`}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
-          {currentUser?.role === 'gestor' && (
-            <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 flex-wrap gap-1">
-              <button
-                onClick={() => setSectorFilter('all')}
-                className={`px-2.5 py-1 rounded-md transition-all ${
-                  sectorFilter === 'all'
-                    ? 'bg-white text-indigo-700 shadow-xs font-semibold'
-                    : 'hover:text-slate-900'
-                }`}
-              >
-                Todos Setores
-              </button>
-              {allSectors.map((sec) => (
-                <button
-                  key={sec.id}
-                  onClick={() => setSectorFilter(sec.name)}
-                  className={`px-2.5 py-1 rounded-md transition-all ${
-                    sectorFilter === sec.name
-                      ? 'bg-white text-indigo-700 shadow-xs font-semibold'
-                      : 'hover:text-slate-900'
-                  }`}
-                >
-                  {sec.name}
-                </button>
-              ))}
-            </div>
-          )}
+        {/* View Switcher Tabs: Kanban | Cartões Colaboradores | Tarefas Disponíveis */}
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-medium text-slate-700 gap-1">
+            <button
+              onClick={() => setActiveSubTab('kanban')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+                activeSubTab === 'kanban'
+                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                  : 'hover:text-slate-900'
+              }`}
+            >
+              <KanbanSquare className="w-3.5 h-3.5" />
+              <span>Quadro Kanban</span>
+            </button>
+
+            <button
+              onClick={() => setActiveSubTab('collaborators')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+                activeSubTab === 'collaborators'
+                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                  : 'hover:text-slate-900'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Cartões dos Colaboradores</span>
+            </button>
+
+            <button
+              onClick={() => setActiveSubTab('available')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
+                activeSubTab === 'available'
+                  ? 'bg-white text-sky-700 shadow-xs font-bold'
+                  : 'hover:text-slate-900'
+              }`}
+            >
+              <Inbox className="w-3.5 h-3.5" />
+              <span>Tarefas Disponíveis</span>
+              {availableTasksCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-sky-500 text-white text-[9px] font-bold flex items-center justify-center">
+                  {availableTasksCount}
+                </span>
+              )}
+            </button>
+          </div>
 
           <Button
             onClick={() => openNewTaskModal('A Fazer')}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm gap-2 font-semibold text-sm transition-all hover:shadow"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs gap-2 font-semibold text-xs transition-all hover:shadow h-9"
           >
             <Plus className="w-4 h-4" />
             Nova Tarefa
@@ -216,79 +271,143 @@ export const TaskBoard: React.FC = () => {
         </div>
       </div>
 
-      {/* 3 Columns Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-        {COLUMNS.map((col) => {
-          const colTasks = visibleTasks.filter((t) => t.status === col.status)
-          const isOver = dragOverColumn === col.status
-          const Icon = col.icon
-
-          return (
-            <div
-              key={col.status}
-              onDragOver={(e) => handleDragOver(e, col.status)}
-              onDragLeave={handleDragLeave}
-              onDrop={(e) => handleDrop(e, col.status)}
-              className={`flex flex-col rounded-2xl bg-slate-100/70 border transition-all duration-200 min-h-[550px] p-3.5 ${
-                isOver
-                  ? 'border-indigo-400 bg-indigo-50/50 ring-2 ring-indigo-200'
-                  : 'border-slate-200/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]'
-              }`}
-            >
-              {/* Column Header */}
-              <div
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border mb-3 shadow-sm ${col.bgHeader}`}
-              >
-                <div className="flex items-center gap-2 font-bold text-sm">
-                  <Icon className={`w-4 h-4 ${col.color}`} />
-                  <span>{col.label}</span>
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-white/80 text-xs font-semibold text-slate-700 shadow-xs">
-                    {colTasks.length}
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => openNewTaskModal(col.status)}
-                  className="h-7 w-7 text-slate-500 hover:text-indigo-600 hover:bg-white/80 rounded-lg transition-colors"
-                  title={`Adicionar tarefa em ${col.label}`}
+      {/* VIEW 1: KANBAN BOARD */}
+      {activeSubTab === 'kanban' && (
+        <div className="space-y-4">
+          {isGestor && (
+            <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-xl border border-slate-200 text-xs">
+              <span className="font-semibold text-slate-600 flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                Filtrar Kanban por Setor:
+              </span>
+              <div className="flex items-center gap-1 flex-wrap">
+                <button
+                  onClick={() => setSectorFilter('all')}
+                  className={`px-2.5 py-1 rounded-md transition-all text-xs ${
+                    sectorFilter === 'all'
+                      ? 'bg-indigo-600 text-white font-semibold'
+                      : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-
-              {/* Column Cards Container */}
-              <div className="flex-1 space-y-3 overflow-y-auto max-h-[calc(100vh-280px)] pr-0.5">
-                {loading ? (
-                  <div className="space-y-3 py-4">
-                    <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
-                    <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
-                  </div>
-                ) : colTasks.length > 0 ? (
-                  colTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      allUsers={allUsers}
-                      onDragStart={handleDragStart}
-                      onClick={() => handleEditTask(task)}
-                    />
-                  ))
-                ) : (
-                  <div
-                    onClick={() => openNewTaskModal(col.status)}
-                    className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-xl text-center text-slate-400 hover:border-indigo-300 hover:text-indigo-600 hover:bg-white/40 cursor-pointer transition-all"
+                  Todos
+                </button>
+                {allSectors.map((sec) => (
+                  <button
+                    key={sec.id}
+                    onClick={() => setSectorFilter(sec.name)}
+                    className={`px-2.5 py-1 rounded-md transition-all text-xs ${
+                      sectorFilter === sec.name
+                        ? 'bg-indigo-600 text-white font-semibold'
+                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                    }`}
                   >
-                    <Plus className="w-6 h-6 mb-1 opacity-50" />
-                    <p className="text-xs font-medium">Nenhuma tarefa aqui</p>
-                    <span className="text-[11px] text-slate-400">Clique para adicionar</span>
-                  </div>
-                )}
+                    {sec.name}
+                  </button>
+                ))}
               </div>
             </div>
-          )
-        })}
-      </div>
+          )}
+
+          {/* 4 Columns Kanban Board: A Fazer, Em Andamento, Em Revisão, Concluído */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+            {COLUMNS.map((col) => {
+              const colTasks = kanbanTasks.filter((t) => t.status === col.status)
+              const isOver = dragOverColumn === col.status
+              const Icon = col.icon
+
+              return (
+                <div
+                  key={col.status}
+                  onDragOver={(e) => handleDragOver(e, col.status)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={(e) => handleDrop(e, col.status)}
+                  className={`flex flex-col rounded-2xl bg-slate-100/70 border transition-all duration-200 min-h-[550px] p-3.5 ${
+                    isOver
+                      ? 'border-indigo-400 bg-indigo-50/50 ring-2 ring-indigo-200'
+                      : 'border-slate-200/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]'
+                  }`}
+                >
+                  {/* Column Header */}
+                  <div
+                    className={`flex items-center justify-between px-3 py-2 rounded-xl border mb-3 shadow-xs ${col.bgHeader}`}
+                  >
+                    <div className="flex items-center gap-2 font-bold text-xs truncate">
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${col.color}`} />
+                      <span className="truncate">{col.label}</span>
+                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-white/80 text-[11px] font-semibold text-slate-700 shadow-2xs shrink-0">
+                        {colTasks.length}
+                      </span>
+                    </div>
+                    {isGestor && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => openNewTaskModal(col.status)}
+                        className="h-6 w-6 text-slate-500 hover:text-indigo-600 hover:bg-white/80 rounded-lg transition-colors shrink-0"
+                        title={`Adicionar tarefa em ${col.label}`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Column Cards Container */}
+                  <div className="flex-1 space-y-3 overflow-y-auto max-h-[calc(100vh-280px)] pr-0.5">
+                    {loading ? (
+                      <div className="space-y-3 py-4">
+                        <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
+                        <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
+                      </div>
+                    ) : colTasks.length > 0 ? (
+                      colTasks.map((task) => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          allUsers={allUsers}
+                          onDragStart={handleDragStart}
+                          onClick={() => handleEditTask(task)}
+                        />
+                      ))
+                    ) : (
+                      <div
+                        onClick={() => openNewTaskModal(col.status)}
+                        className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-xl text-center text-slate-400 hover:border-indigo-300 hover:text-indigo-600 hover:bg-white/40 cursor-pointer transition-all"
+                      >
+                        <Plus className="w-5 h-5 mb-1 opacity-50" />
+                        <p className="text-xs font-medium">Nenhuma tarefa aqui</p>
+                        <span className="text-[11px] text-slate-400">Clique para adicionar</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* VIEW 2: CARTÕES DE COLABORADORES & LANÇAMENTO DIRETO */}
+      {activeSubTab === 'collaborators' && (
+        <CollaboratorCardView
+          collaborators={allUsers.filter((u) => u.role === 'colaborador' || isGestor)}
+          tasks={tasks}
+          onOpenNewTaskForCollaborator={(userId) => {
+            openNewTaskModal('A Fazer', userId)
+          }}
+          onSelectTask={handleEditTask}
+          isGestor={isGestor}
+        />
+      )}
+
+      {/* VIEW 3: ÁREA DE TAREFAS DISPONÍVEIS */}
+      {activeSubTab === 'available' && (
+        <AvailableTasksView
+          tasks={tasks}
+          onTaskClaimed={fetchTasks}
+          onSelectTask={handleEditTask}
+          onOpenNewTaskModal={() => openNewTaskModal('Disponível', '__none__')}
+        />
+      )}
 
       {/* Task Creation & Edit Modal */}
       <TaskModal
@@ -299,6 +418,7 @@ export const TaskBoard: React.FC = () => {
         }}
         onSuccess={fetchTasks}
         initialStatus={selectedColumnForNew}
+        initialAssigneeId={initialAssigneeForNew}
         taskToEdit={taskToEdit}
       />
     </div>

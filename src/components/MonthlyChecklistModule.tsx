@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import pb from '@/lib/pocketbase/client'
 import {
   CalendarDays,
   CheckCircle2,
@@ -22,6 +23,7 @@ import {
   ListTodo,
   Info,
   Trash2,
+  CheckCircle,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { checklistService, routineService } from '@/services/dataService'
@@ -271,6 +273,49 @@ export const MonthlyChecklistModule: React.FC = () => {
     })
   }, [checklistItems, filterStatus])
 
+  // Substep toggling for items that have steps
+  const handleToggleSubstep = async (item: ChecklistItemRecord, substepIndex: number) => {
+    if (!item.steps || !Array.isArray(item.steps)) return
+    const currentSteps = [...item.steps]
+    const stepObj = currentSteps[substepIndex]
+    const isCompleted = typeof stepObj === 'object' && (stepObj as any).completed
+    const title = typeof stepObj === 'object' ? (stepObj as any).title : String(stepObj)
+
+    currentSteps[substepIndex] = {
+      ...(typeof stepObj === 'object' ? stepObj : {}),
+      id: `step_${substepIndex + 1}`,
+      title,
+      completed: !isCompleted,
+    } as any
+
+    // Check if all sub-steps are now completed
+    const allDone = currentSteps.every((s: any) => typeof s === 'object' && s.completed)
+
+    try {
+      await checklistService.toggleItemCompletion(
+        item.id,
+        allDone,
+        allDone ? currentUser?.id : undefined,
+      )
+      // Save updated steps in checklist item
+      await pb.collection('checklist_items').update(item.id, {
+        steps: currentSteps,
+      })
+
+      // Update state
+      setChecklistItems((prev) =>
+        prev.map((it) =>
+          it.id === item.id
+            ? ({ ...it, steps: currentSteps, completed: allDone } as ChecklistItemRecord)
+            : it,
+        ),
+      )
+      loadData()
+    } catch (err: any) {
+      console.error('Error toggling substep:', err)
+    }
+  }
+
   // Collaborator Productivity stats for the selected sector
   const collaboratorStats: CollaboratorStats[] = useMemo(() => {
     const sectorUsers = allUsers.filter(
@@ -489,7 +534,7 @@ export const MonthlyChecklistModule: React.FC = () => {
 
           {/* Action buttons on the right */}
           <div className="flex items-center gap-2">
-            {activeView === 'checklist' && (
+            {activeView === 'checklist' && isGestor && (
               <Button
                 size="sm"
                 variant="outline"
@@ -497,11 +542,11 @@ export const MonthlyChecklistModule: React.FC = () => {
                 className="h-9 text-xs font-semibold border-indigo-200 text-indigo-700 hover:bg-indigo-50 gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Adicionar Tarefa Avulsa
+                Adicionar Tarefa Avulsa (Gestor)
               </Button>
             )}
 
-            {activeView === 'routines' && (
+            {activeView === 'routines' && isGestor && (
               <Button
                 size="sm"
                 onClick={() => {
@@ -511,7 +556,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                 className="h-9 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Nova Rotina Recorrente
+                Nova Rotina Recorrente (Gestor)
               </Button>
             )}
           </div>
@@ -679,6 +724,41 @@ export const MonthlyChecklistModule: React.FC = () => {
                               {item.description}
                             </p>
                           )}
+
+                          {/* Subpassos predefinidos do checklist desta rotina */}
+                          {item.steps && Array.isArray(item.steps) && item.steps.length > 0 && (
+                            <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5 bg-slate-50/80 p-2.5 rounded-lg">
+                              <span className="text-[11px] font-bold text-slate-600 block">
+                                Passos predefinidos ({item.steps.length}):
+                              </span>
+                              <div className="space-y-1">
+                                {item.steps.map((st: any, sIdx: number) => {
+                                  const isDone = typeof st === 'object' && st.completed
+                                  const text = typeof st === 'object' ? st.title : String(st)
+                                  return (
+                                    <div
+                                      key={sIdx}
+                                      onClick={() => handleToggleSubstep(item, sIdx)}
+                                      className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer hover:text-indigo-600 select-none py-0.5"
+                                    >
+                                      <span
+                                        className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
+                                          isDone
+                                            ? 'bg-emerald-500 border-emerald-600 text-white'
+                                            : 'border-slate-300 bg-white'
+                                        }`}
+                                      >
+                                        {isDone ? '✓' : ''}
+                                      </span>
+                                      <span className={isDone ? 'line-through text-slate-400' : ''}>
+                                        {text}
+                                      </span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -708,14 +788,14 @@ export const MonthlyChecklistModule: React.FC = () => {
                           </div>
                         )}
 
-                        {/* Custom item deletion */}
-                        {!item.routine && (
+                        {/* Custom item deletion (somente gestor) */}
+                        {!item.routine && isGestor && (
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDeleteItem(item.id)}
                             className="h-8 w-8 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                            title="Remover tarefa avulsa"
+                            title="Remover tarefa avulsa (Apenas Gestor)"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>

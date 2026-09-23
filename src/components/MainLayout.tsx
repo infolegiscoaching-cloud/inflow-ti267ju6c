@@ -91,11 +91,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 className={`w-4 h-4 ${activeTab === 'tasks' ? 'text-white' : 'text-indigo-400'}`}
               />
               <div className="flex-1">
-                <span className="block leading-tight font-semibold">Quadro de Tarefas</span>
+                <span className="block leading-tight font-semibold">Tarefas & Checklists</span>
                 <span
                   className={`text-[11px] ${activeTab === 'tasks' ? 'text-indigo-100' : 'text-slate-400'}`}
                 >
-                  Kanban A Fazer / Em And. / Conc.
+                  Kanban, Cartões & Disponíveis
                 </span>
               </div>
               {activeTab === 'tasks' && <ChevronRight className="w-4 h-4 text-white" />}
@@ -383,7 +383,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
-                    ? 'Quadro de Tarefas (Kanban)'
+                    ? 'Tarefas, Cartões & Checklists'
                     : activeTab === 'agenda'
                       ? 'Agenda de Compromissos (Urgência)'
                       : activeTab === 'checklists'

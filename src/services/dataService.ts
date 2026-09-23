@@ -42,6 +42,115 @@ export const taskService = {
   async delete(id: string): Promise<boolean> {
     return await pb.collection('tasks').delete(id)
   },
+
+  // Colaborador assume tarefa disponível
+  async claimTask(taskId: string, userId: string, userSector?: string): Promise<TaskRecord> {
+    const task = await this.getById(taskId)
+    if (task.status !== 'Disponível' && task.assignee) {
+      throw new Error('Esta tarefa já foi assumida por outro colaborador.')
+    }
+    return await this.update(taskId, {
+      assignee: userId,
+      status: 'A Fazer',
+      sector: userSector || task.sector,
+    })
+  },
+
+  // Atualizar item do checklist de uma tarefa (marcar/desmarcar item pelo colaborador)
+  async toggleTaskChecklistItem(
+    taskId: string,
+    itemId: string,
+    completed: boolean,
+    userId: string,
+    userName: string,
+  ): Promise<TaskRecord> {
+    const task = await this.getById(taskId)
+    const currentList = Array.isArray(task.checklist) ? [...task.checklist] : []
+    const updatedList = currentList.map((item) => {
+      if (item.id === itemId) {
+        return {
+          ...item,
+          completed,
+          completed_at: completed ? new Date().toISOString() : undefined,
+          completed_by: completed ? userId : undefined,
+          completed_by_name: completed ? userName : undefined,
+        }
+      }
+      return item
+    })
+
+    return await this.update(taskId, {
+      checklist: updatedList,
+    })
+  },
+
+  // Adicionar item ao checklist da tarefa (somente gestor)
+  async addTaskChecklistItem(taskId: string, itemText: string): Promise<TaskRecord> {
+    const task = await this.getById(taskId)
+    const currentList = Array.isArray(task.checklist) ? [...task.checklist] : []
+    const newItem = {
+      id: 'chk_' + Math.random().toString(36).substring(2, 9),
+      text: itemText.trim(),
+      completed: false,
+    }
+    return await this.update(taskId, {
+      checklist: [...currentList, newItem],
+    })
+  },
+
+  // Remover item do checklist da tarefa (somente gestor)
+  async removeTaskChecklistItem(taskId: string, itemId: string): Promise<TaskRecord> {
+    const task = await this.getById(taskId)
+    const currentList = Array.isArray(task.checklist) ? [...task.checklist] : []
+    const updatedList = currentList.filter((item) => item.id !== itemId)
+    return await this.update(taskId, {
+      checklist: updatedList,
+    })
+  },
+
+  // Colaborador envia tarefa concluída para revisão do gestor
+  async submitForReview(taskId: string): Promise<TaskRecord> {
+    return await this.update(taskId, {
+      status: 'Em Revisão',
+      requested_action: '',
+    })
+  },
+
+  // Gestor aprova e conclui definitivamente a tarefa
+  async approveAndComplete(taskId: string): Promise<TaskRecord> {
+    return await this.update(taskId, {
+      status: 'Concluído',
+      requested_action: '',
+    })
+  },
+
+  // Colaborador solicita devolução ou cancelamento ao gestor
+  async requestAction(taskId: string, actionNote: string): Promise<TaskRecord> {
+    return await this.update(taskId, {
+      requested_action: actionNote,
+    })
+  },
+
+  // Gestor devolve tarefa para disponível ou cancela / transfere
+  async managerReassignOrRelease(
+    taskId: string,
+    action: 'release_to_available' | 'reassign',
+    newAssigneeId?: string,
+  ): Promise<TaskRecord> {
+    if (action === 'release_to_available') {
+      return await this.update(taskId, {
+        assignee: null,
+        status: 'Disponível',
+        requested_action: '',
+      })
+    } else {
+      return await this.update(taskId, {
+        assignee: newAssigneeId,
+        status: 'A Fazer',
+        requested_action: '',
+      })
+    }
+  },
 }
 
 export const appointmentService = {
@@ -470,6 +579,7 @@ export const checklistService = {
           year_month: yearMonth,
           completed: false,
           order: r.order || i + 1,
+          steps: r.steps || [],
         })
       }
     }

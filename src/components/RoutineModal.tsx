@@ -58,6 +58,8 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
   const [description, setDescription] = useState('')
   const [sector, setSector] = useState<string>(defaultSector)
   const [order, setOrder] = useState<number>(1)
+  const [steps, setSteps] = useState<string[]>([])
+  const [newStepText, setNewStepText] = useState('')
 
   React.useEffect(() => {
     if (isOpen) {
@@ -66,14 +68,33 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
         setDescription(routineToEdit.description || '')
         setSector(routineToEdit.sector || defaultSector)
         setOrder(routineToEdit.order || 1)
+
+        // Parse steps
+        if (Array.isArray(routineToEdit.steps)) {
+          setSteps(routineToEdit.steps.map((s: any) => (typeof s === 'string' ? s : s.title || '')))
+        } else {
+          setSteps([])
+        }
       } else {
         setTitle('')
         setDescription('')
         setSector(defaultSector)
         setOrder(1)
+        setSteps([])
       }
+      setNewStepText('')
     }
   }, [isOpen, defaultSector, routineToEdit])
+
+  const handleAddStep = () => {
+    if (!newStepText.trim()) return
+    setSteps((prev) => [...prev, newStepText.trim()])
+    setNewStepText('')
+  }
+
+  const handleRemoveStep = (index: number) => {
+    setSteps((prev) => prev.filter((_, i) => i !== index))
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -88,16 +109,22 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
 
     setLoading(true)
     try {
+      const structuredSteps = steps.map((s, idx) => ({
+        id: `step_${idx + 1}`,
+        title: s,
+      }))
+
       if (isEditing && routineToEdit) {
         await routineService.update(routineToEdit.id, {
           title: title.trim(),
           description: description.trim(),
           sector,
           order: Number(order) || 1,
+          steps: structuredSteps,
         })
         toast({
           title: 'Rotina atualizada!',
-          description: `A rotina "${title}" foi atualizada com sucesso.`,
+          description: `A rotina "${title}" com ${steps.length} passos foi atualizada com sucesso.`,
         })
       } else {
         await routineService.create({
@@ -106,10 +133,11 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
           sector,
           order: Number(order) || 1,
           is_active: true,
+          steps: structuredSteps,
         })
         toast({
           title: 'Rotina cadastrada!',
-          description: `A rotina "${title}" foi adicionada ao template do setor ${sector}.`,
+          description: `A rotina "${title}" com ${steps.length} passos foi adicionada ao template do setor ${sector}.`,
         })
       }
 
@@ -187,12 +215,74 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
               </Label>
               <Textarea
                 id="routine-desc"
-                placeholder="Descreva o passo a passo, prazos legais ou links de sistemas para orientação do colaborador..."
-                rows={3}
+                placeholder="Descreva orientações gerais, prazos legais ou links de sistemas..."
+                rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="border-slate-300 focus-visible:ring-indigo-500"
               />
+            </div>
+
+            {/* Passos predefinidos do checklist desta rotina */}
+            <div className="space-y-2 rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-bold text-slate-800">
+                  Passos Predefinidos do Checklist ({steps.length})
+                </Label>
+                <span className="text-[11px] text-slate-500">Definidos pelo gestor</span>
+              </div>
+              <p className="text-[11px] text-slate-500 leading-tight">
+                Estes passos compõem o checklist padrão que o colaborador executará todo mês.
+              </p>
+
+              {/* Steps list */}
+              {steps.length > 0 && (
+                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                  {steps.map((st, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                    >
+                      <span className="font-semibold text-indigo-700 w-5">{idx + 1}.</span>
+                      <span className="flex-1 text-slate-800">{st}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleRemoveStep(idx)}
+                        className="h-6 w-6 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add step input */}
+              <div className="flex items-center gap-1.5 pt-1">
+                <Input
+                  placeholder="Ex: Baixar extratos bancários em OFX..."
+                  value={newStepText}
+                  onChange={(e) => setNewStepText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleAddStep()
+                    }
+                  }}
+                  className="h-8 text-xs bg-white border-slate-300"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleAddStep}
+                  className="h-8 text-xs font-semibold shrink-0 bg-white border-slate-300 hover:bg-slate-100"
+                >
+                  Adicionar Passo
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
