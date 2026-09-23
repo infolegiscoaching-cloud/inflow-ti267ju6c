@@ -152,6 +152,17 @@ export const TaskBoard: React.FC = () => {
     const taskToMove = tasks.find((t) => t.id === taskId)
     if (!taskToMove || taskToMove.status === targetStatus) return
 
+    // Se não for gestor nem o assignee da tarefa, não pode arrastar/mover
+    if (!isGestor && taskToMove.assignee !== currentUser?.id) {
+      toast({
+        title: 'Ação não permitida',
+        description: 'Você só pode movimentar suas próprias tarefas.',
+        variant: 'destructive',
+      })
+      setDraggedTaskId(null)
+      return
+    }
+
     // Optimistic UI update
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: targetStatus } : t)))
 
@@ -161,13 +172,13 @@ export const TaskBoard: React.FC = () => {
         title: 'Tarefa movida',
         description: `"${taskToMove.title}" agora está em "${targetStatus}".`,
       })
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to update task status:', err)
       // Revert if error
       fetchTasks()
       toast({
         title: 'Erro ao mover tarefa',
-        description: 'Não foi possível persistir a nova coluna.',
+        description: err?.message || 'Não foi possível persistir a nova coluna.',
         variant: 'destructive',
       })
     } finally {

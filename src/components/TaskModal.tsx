@@ -72,6 +72,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [actionLoading, setActionLoading] = useState(false)
 
   const isEditing = !!taskToEdit
+  const isAssignee = !!(taskToEdit && currentUser?.id && taskToEdit.assignee === currentUser.id)
+  const canEditTaskFields = isGestor || !isEditing || isAssignee
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -319,17 +321,29 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       const finalStatus = !finalAssignee && status === 'Disponível' ? 'Disponível' : status
 
       if (isEditing && taskToEdit) {
-        // If collaborator is editing, they cannot change assignee or delete
+        // Se colaborador estiver editando a própria tarefa, pode alterar título, descrição, prazo.
+        // Não pode reatribuir para outro (apenas gestor pode mudar assignee/sector).
+        // Se colaborador não for gestor nem responsável, não deve conseguir salvar alterações.
+        if (!isGestor && !isAssignee) {
+          toast({
+            title: 'Permissão negada',
+            description: 'Você só pode editar tarefas que estejam atribuídas a você.',
+            variant: 'destructive',
+          })
+          return
+        }
+
         const updatePayload: Partial<TaskRecord> = {
           title: title.trim(),
           description: description.trim(),
           deadline: deadlineIso || undefined,
-          status: finalStatus,
           checklist,
         }
 
-        // Only manager can change assignee or sector
+        // Gestor pode mudar status, responsável e setor
+        // Colaborador mantém o status atual na edição direta de campos (fluxos de revisão/devolução têm botões dedicados)
         if (isGestor) {
+          updatePayload.status = finalStatus
           updatePayload.assignee = finalAssignee || (null as any)
           updatePayload.sector = sector || currentUser?.sector || 'Fiscal'
         }
@@ -424,7 +438,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </div>
             <DialogDescription className="text-xs text-slate-500">
               {isEditing
-                ? 'Visualize ou edite a tarefa, gerencie seu checklist e acompanhe o fluxo de aprovação.'
+                ? isGestor
+                  ? 'Controle total da tarefa: editar campos, reatribuir, alterar status e excluir.'
+                  : isAssignee
+                    ? 'Você é o responsável por esta tarefa: edite título, descrição, prazo e marque pontos do checklist.'
+                    : 'Modo somente leitura: tarefa atribuída a outro membro da equipe.'
                 : 'Preencha os dados e anexe os passos do checklist predefinidos pelo gestor.'}
             </DialogDescription>
           </DialogHeader>
@@ -464,8 +482,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 placeholder="Ex: Conciliação Bancária ou Fechamento da Folha..."
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                disabled={!isGestor && isEditing}
-                className="border-slate-300 focus-visible:ring-indigo-500 text-sm"
+                disabled={!canEditTaskFields}
+                className={`border-slate-300 focus-visible:ring-indigo-500 text-sm ${
+                  !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                }`}
                 required
               />
             </div>
@@ -480,8 +500,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                disabled={!isGestor && isEditing}
-                className="border-slate-300 focus-visible:ring-indigo-500 text-xs"
+                disabled={!canEditTaskFields}
+                className={`border-slate-300 focus-visible:ring-indigo-500 text-xs ${
+                  !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                }`}
               />
             </div>
 
@@ -559,8 +581,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   type="date"
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
-                  disabled={!isGestor && isEditing}
-                  className="border-slate-300 focus-visible:ring-indigo-500 text-xs"
+                  disabled={!canEditTaskFields}
+                  className={`border-slate-300 focus-visible:ring-indigo-500 text-xs ${
+                    !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                  }`}
                 />
               </div>
 
@@ -733,14 +757,16 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 >
                   Fechar
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={loading || deleting}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 text-xs font-semibold"
-                >
-                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {isEditing ? 'Salvar Alterações' : 'Criar Tarefa'}
-                </Button>
+                {canEditTaskFields && (
+                  <Button
+                    type="submit"
+                    disabled={loading || deleting}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 text-xs font-semibold"
+                  >
+                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {isEditing ? 'Salvar Alterações' : 'Criar Tarefa'}
+                  </Button>
+                )}
               </div>
             </DialogFooter>
           </form>
