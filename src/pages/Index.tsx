@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { MainLayout, type ActiveTabType } from '@/components/MainLayout'
 import { TaskBoard } from '@/components/TaskBoard'
 import { AppointmentBoard } from '@/components/AppointmentBoard'
@@ -13,7 +13,20 @@ import { Loader2 } from 'lucide-react'
 
 export function Index() {
   const [activeTab, setActiveTab] = useState<ActiveTabType>('tasks')
-  const { isAuthenticated, isLoading } = useAuth()
+  const { isAuthenticated, isLoading, setIsChatTabActive, setChatNavigationHandler } = useAuth()
+
+  // Keep AuthContext in sync with active tab so chat notifications know if user is currently inside chat
+  useEffect(() => {
+    setIsChatTabActive(activeTab === 'chat')
+  }, [activeTab, setIsChatTabActive])
+
+  // Register navigation handler so clicking a notification switches to chat tab
+  useEffect(() => {
+    setChatNavigationHandler((_convId: string) => {
+      setActiveTab('chat')
+    })
+    return () => setChatNavigationHandler(null)
+  }, [setChatNavigationHandler])
 
   if (isLoading) {
     return (

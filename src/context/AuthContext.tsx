@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import pb from '@/lib/pocketbase/client'
-import type { UserRecord, SectorRecord, ChatMessageRecord } from '@/types'
+import type { UserRecord, SectorRecord, ChatMessageRecord, ChatNotificationItem } from '@/types'
 import { sectorService, userService } from '@/services/dataService'
 import { useRealtime } from '@/hooks/use-realtime'
 import { soundNotifier } from '@/lib/soundNotifier'
 import { useToast } from '@/hooks/use-toast'
+import { getUserAvatarUrl } from '@/lib/formatters'
 
 interface AuthContextType {
   currentUser: UserRecord | null
@@ -30,6 +31,13 @@ interface AuthContextType {
   totalUnreadCount: number
   onlineUserIds: Set<string>
   isUserOnline: (userId: string) => boolean
+  // WhatsApp-style chat notifications
+  chatNotifications: ChatNotificationItem[]
+  dismissChatNotification: (id: string) => void
+  openChatConversation: (conversationId: string) => void
+  setChatNavigationHandler: (handler: ((conversationId: string) => void) | null) => void
+  isChatTabActive: boolean
+  setIsChatTabActive: (active: boolean) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -42,6 +50,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [systemHasUsers, setSystemHasUsers] = useState<boolean | null>(null)
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
+  const [chatNotifications, setChatNotifications] = useState<ChatNotificationItem[]>([])
+  const [isChatTabActive, setIsChatTabActive] = useState<boolean>(false)
+  const chatNavHandlerRef = React.useRef<((convId: string) => void) | null>(null)
   const { toast } = useToast()
 
   const refreshSectors = async () => {
@@ -167,7 +178,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(null)
     setSelectedConversationId(null)
     setUnreadCounts({})
+    setChatNotifications([])
   }
+
+  const setChatNavigationHandler = useCallback((handler: ((convId: string) => void) | null) => {
+    chatNavHandlerRef.current = handler
+  }, [])
+
+  const dismissChatNotification = useCallback((id: string) => {
+    setChatNotifications((prev) => prev.filter((item) => item.id !== id))
+  }, [])
+
+  const openChatConversation = useCallback(
+    (conversationId: string) => {
+      // Dismiss any popups for this conversation
+      setChatNotifications((prev) => prev.filter((item) => item.conversationId !== conversationId))
+      setSelectedConversationId(conversationId)
+      // Call navigation handler if registered
+      if (chatNavHandlerRef.current) {
+        chatNavHandlerRef.current(conversationId)
+      }
+    },
+    [setSelectedConversationId],
+  )
 
   const updateCurrentUserAvatar = async (file: File | null): Promise<UserRecord> => {
     if (!currentUser) throw new Error('Usuário não autenticado.')
@@ -284,14 +317,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // - Direct conversation where currentUser is in participants
   // - Channel conversation belonging to currentUser's sector or 'Geral'
   // - Gestor receives for all conversations
+  // Condition to suppress popup:
+  // - Message is from the logged-in user themselves
+  // - User is currently in the chat module AND has this exact conversation open and document has focus
   useRealtime<ChatMessageRecord>(
     'chat_messages',
     async (e) => {
       if (e.action === 'create' && e.record) {
         const newMsg = e.record
         if (currentUser && newMsg.sender !== currentUser.id) {
-          if (selectedConversationId === newMsg.conversation) {
-            // Already viewing this conversation, no need for unread count increment
+          const isDocFocused = typeof document !== 'undefined' ? document.hasFocus() : true
+          const isCurrentlyViewingThisChat =
+            isChatTabActive && selectedConversationId === newMsg.conversation && isDocFocused
+
+          if (isCurrentlyViewingThisChat) {
+            // Conversation is currently open and visible on screen: suppress sound and popup
             return
           }
 
@@ -320,21 +360,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               return
             }
 
-            // User is involved: increment unread, play sound and show toast
+            // User is involved: increment unread count
             setUnreadCounts((prev) => ({
               ...prev,
               [newMsg.conversation]: (prev[newMsg.conversation] || 0) + 1,
             }))
 
+            // Play single sound notification
             soundNotifier.playChime()
 
+            // Resolve sender details
             const sender = allUsers.find((u) => u.id === newMsg.sender)
             const senderName = sender ? sender.name : 'Colega de equipe'
-            const channelTag = conv.type === 'channel' ? ` #${conv.title || conv.sector}` : ''
-            toast({
-              title: `Nova mensagem de ${senderName}${channelTag}`,
-              description: newMsg.text || 'Enviou um anexo.',
-            })
+            const senderAvatar = sender ? getUserAvatarUrl(sender) : null
+
+            // Determine channel/conversation title
+            let conversationTitle = ''
+            if (conv.type === 'channel') {
+              conversationTitle = conv.title || conv.sector || 'Canal Geral'
+            } else {
+              // For direct chat, show either sender's sector or 'Mensagem Direta'
+              conversationTitle = sender?.sector ? `Direto • ${sender.sector}` : 'Mensagem Direta'
+            }
+
+            const previewText = newMsg.text?.trim()
+              ? newMsg.text
+              : newMsg.attachments && newMsg.attachments.length > 0
+                ? '📎 Enviou um anexo'
+                : 'Nova mensagem'
+
+            const notificationId = `chat-notif-${newMsg.id || Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+
+            const notificationItem: ChatNotificationItem = {
+              id: notificationId,
+              conversationId: newMsg.conversation,
+              conversationType: conv.type === 'channel' ? 'channel' : 'direct',
+              conversationTitle,
+              senderId: newMsg.sender,
+              senderName,
+              senderAvatarUrl: senderAvatar,
+              sender,
+              messageText: previewText,
+              timestamp: new Date().toLocaleTimeString('pt-BR', {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            }
+
+            // Push to WhatsApp-style popup stack (max 3 visible, latest first)
+            setChatNotifications((prev) => [notificationItem, ...prev.slice(0, 4)])
+
+            // Auto-dismiss popup after ~5.5 seconds
+            setTimeout(() => {
+              setChatNotifications((prev) => prev.filter((item) => item.id !== notificationId))
+            }, 5500)
           } catch (fetchErr) {
             console.warn('Erro ao processar notificação de mensagem:', fetchErr)
           }
@@ -379,6 +458,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         totalUnreadCount,
         onlineUserIds,
         isUserOnline,
+        chatNotifications,
+        dismissChatNotification,
+        openChatConversation,
+        setChatNavigationHandler,
+        isChatTabActive,
+        setIsChatTabActive,
       }}
     >
       {children}

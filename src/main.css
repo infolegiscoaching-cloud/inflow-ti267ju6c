@@ -289,6 +289,19 @@
     animation: spotlight 2s ease forwards;
   }
 
+  @keyframes progress-countdown {
+    from {
+      width: 100%;
+    }
+    to {
+      width: 0%;
+    }
+  }
+
+  .animate-progress {
+    animation: progress-countdown 5.5s linear forwards;
+  }
+
   /* Utilitários para rolagem suave sem barra visível no mobile */
   .no-scrollbar::-webkit-scrollbar {
     display: none;

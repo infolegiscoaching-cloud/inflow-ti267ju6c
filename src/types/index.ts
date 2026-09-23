@@ -198,6 +198,19 @@ export type LeadStage =
   | 'Fechado/Ganho'
   | 'Fechado/Perdido'
 
+export interface ChatNotificationItem {
+  id: string
+  conversationId: string
+  conversationType: 'direct' | 'channel'
+  conversationTitle?: string
+  senderId: string
+  senderName: string
+  senderAvatarUrl?: string | null
+  sender?: Partial<UserRecord> | null
+  messageText: string
+  timestamp: string
+}
+
 export interface LeadRecord {
   id: string
   collectionId: string

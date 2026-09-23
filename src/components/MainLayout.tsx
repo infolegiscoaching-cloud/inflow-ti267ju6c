@@ -25,6 +25,7 @@ import { UserAvatar } from '@/components/UserAvatar'
 import { UserProfileModal } from '@/components/UserProfileModal'
 import { Camera } from 'lucide-react'
 import { FloatingAIAssistant } from '@/components/chat/FloatingAIAssistant'
+import { ChatNotificationStack } from '@/components/chat/ChatNotificationPopup'
 
 export type ActiveTabType =
   | 'tasks'
@@ -41,7 +42,14 @@ interface LayoutProps {
 }
 
 export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
-  const { currentUser, totalUnreadCount, logout } = useAuth()
+  const {
+    currentUser,
+    totalUnreadCount,
+    logout,
+    chatNotifications,
+    dismissChatNotification,
+    openChatConversation,
+  } = useAuth()
   const [operatorsModalOpen, setOperatorsModalOpen] = useState<boolean>(false)
   const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false)
 
@@ -466,6 +474,13 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         {activeTab !== 'agent' && (
           <FloatingAIAssistant onOpenFullModule={() => setActiveTab('agent')} />
         )}
+
+        {/* Popup de Mensagens de Chat no canto inferior direito estilo WhatsApp */}
+        <ChatNotificationStack
+          notifications={chatNotifications}
+          onDismiss={dismissChatNotification}
+          onOpen={openChatConversation}
+        />
 
         {/* Modal de Gestão e Cadastro de Operadores */}
         <OperatorManagementModal
