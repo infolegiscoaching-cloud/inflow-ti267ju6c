@@ -32,7 +32,8 @@ import {
 } from '@/components/ui/select'
 import { useSpeechToText } from '@/hooks/use-speech-to-text'
 import { toast } from '@/hooks/use-toast'
-import type { AppointmentRecord, AppointmentUrgency } from '@/types'
+import type { AppointmentRecord, AppointmentStatus, AppointmentUrgency } from '@/types'
+import { CheckCircle2, Clock3 } from 'lucide-react'
 
 const URGENCY_COLUMNS: {
   urgency: AppointmentUrgency
@@ -84,6 +85,7 @@ export const AppointmentBoard: React.FC = () => {
     useState<AppointmentUrgency>('Pouco Urgente')
   const [appointmentToEdit, setAppointmentToEdit] = useState<AppointmentRecord | null>(null)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | AppointmentStatus>('all')
 
   // Quick capture states
   const [quickTitle, setQuickTitle] = useState('')
@@ -211,17 +213,73 @@ export const AppointmentBoard: React.FC = () => {
   //   (a) itens criados pelo próprio usuário (created_by === currentUser.id)
   //   (b) itens atribuídos a ele como responsável (assignee === currentUser.id)
   //   (c) itens de colegas do mesmo setor (canViewSector(a.sector))
-  const visibleAppointments = appointments.filter((a) => {
-    if (!currentUser) return true
+  const visibleAppointments = appointments
+    .filter((a) => {
+      if (!currentUser) return true
 
-    if (currentUser.role === 'gestor') {
-      if (sectorFilter !== 'all' && a.sector !== sectorFilter) return false
-      return true
+      if (currentUser.role === 'gestor') {
+        if (sectorFilter !== 'all' && a.sector !== sectorFilter) return false
+        return true
+      }
+
+      // Regra do colaborador: criado por ele, atribuído a ele, ou do seu setor
+      return canViewItem(a)
+    })
+    .filter((a) => {
+      if (statusFilter === 'all') return true
+      const currentStatus = a.status || 'Pendente'
+      return currentStatus === statusFilter
+    })
+
+  // Permission helper: collaborator can only alter their own appointments (assigned to them or created by them), gestor can alter any
+  const canUserEditAppointment = (appointment: AppointmentRecord): boolean => {
+    if (!currentUser) return false
+    if (currentUser.role === 'gestor') return true
+    return appointment.assignee === currentUser.id || appointment.created_by === currentUser.id
+  }
+
+  // Handle direct status change from card buttons
+  const handleStatusChange = async (appointmentId: string, newStatus: AppointmentStatus) => {
+    const targetAppointment = appointments.find((a) => a.id === appointmentId)
+    if (!targetAppointment) return
+
+    if (!canUserEditAppointment(targetAppointment)) {
+      toast({
+        title: 'Permissão negada',
+        description:
+          'Você só pode alterar o status de compromissos atribuídos a você ou criados por você.',
+        variant: 'destructive',
+      })
+      return
     }
 
-    // Regra do colaborador: criado por ele, atribuído a ele, ou do seu setor
-    return canViewItem(a)
-  })
+    // Optimistic UI update
+    setAppointments((prev) =>
+      prev.map((a) => (a.id === appointmentId ? { ...a, status: newStatus } : a)),
+    )
+
+    try {
+      await appointmentService.updateStatus(appointmentId, newStatus)
+      toast({
+        title:
+          newStatus === 'Finalizado'
+            ? 'Compromisso Finalizado'
+            : newStatus === 'Adiado'
+              ? 'Compromisso Adiado'
+              : 'Status redefinido para Pendente',
+        description: `"${targetAppointment.title}" foi marcado como ${newStatus}.`,
+      })
+    } catch (err: any) {
+      console.error('Error updating status:', err)
+      // Rollback on error
+      fetchAppointments()
+      toast({
+        title: 'Erro ao atualizar status',
+        description: err?.message || 'Não foi possível atualizar o status do compromisso.',
+        variant: 'destructive',
+      })
+    }
+  }
 
   const openNewAppointmentModal = (
     urgency: AppointmentUrgency = 'Pouco Urgente',
@@ -400,6 +458,52 @@ export const AppointmentBoard: React.FC = () => {
             </div>
           )}
 
+          {/* Quick Status Filter Pill Selector */}
+          <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 flex-wrap gap-1">
+            <button
+              onClick={() => setStatusFilter('all')}
+              className={`px-2.5 py-1 rounded-md transition-all ${
+                statusFilter === 'all'
+                  ? 'bg-white text-indigo-700 shadow-xs font-semibold'
+                  : 'hover:text-slate-900'
+              }`}
+            >
+              Todos Status
+            </button>
+            <button
+              onClick={() => setStatusFilter('Pendente')}
+              className={`px-2.5 py-1 rounded-md transition-all ${
+                statusFilter === 'Pendente'
+                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                  : 'hover:text-slate-900'
+              }`}
+            >
+              Pendentes
+            </button>
+            <button
+              onClick={() => setStatusFilter('Finalizado')}
+              className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
+                statusFilter === 'Finalizado'
+                  ? 'bg-white text-emerald-700 shadow-xs font-semibold'
+                  : 'hover:text-emerald-700'
+              }`}
+            >
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              Finalizados
+            </button>
+            <button
+              onClick={() => setStatusFilter('Adiado')}
+              className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
+                statusFilter === 'Adiado'
+                  ? 'bg-white text-amber-700 shadow-xs font-semibold'
+                  : 'hover:text-amber-700'
+              }`}
+            >
+              <Clock3 className="w-3 h-3 text-amber-600" />
+              Adiados
+            </button>
+          </div>
+
           {/* Novo Lembrete Button (Fast, minimal capture) */}
           <Button
             onClick={() => openNewReminderModal('Pouco Urgente')}
@@ -481,6 +585,8 @@ export const AppointmentBoard: React.FC = () => {
                       key={app.id}
                       appointment={app}
                       allUsers={allUsers}
+                      canEdit={canUserEditAppointment(app)}
+                      onStatusChange={handleStatusChange}
                       onClick={() => handleEditAppointment(app)}
                     />
                   ))

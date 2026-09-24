@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-24T17:41:38.210Z",
+  "generatedAt": "2026-09-24T20:24:53.859Z",
   "collections": [
     {
       "name": "users",
@@ -164,7 +164,7 @@
         "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || created_by = @request.auth.id",
         "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || created_by = @request.auth.id",
         "create": "",
-        "update": "",
+        "update": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || assignee = @request.auth.id || created_by = @request.auth.id)",
         "delete": ""
       },
       "fields": [
@@ -239,12 +239,20 @@
           "required": false,
           "system": false,
           "collectionRef": "users"
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Pendente", "Finalizado", "Adiado"]
         }
       ],
       "indexes": [
         "CREATE INDEX idx_appointments_urgency ON appointments (urgency)",
         "CREATE INDEX idx_appointments_sector ON appointments (sector)",
-        "CREATE INDEX idx_appointments_assignee ON appointments (assignee)"
+        "CREATE INDEX idx_appointments_assignee ON appointments (assignee)",
+        "CREATE INDEX `idx_appointments_status` ON `appointments` (status)"
       ]
     },
     {

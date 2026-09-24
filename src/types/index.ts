@@ -62,6 +62,8 @@ export type AppointmentUrgency = 'Pouco Urgente' | 'Urgente' | 'Extremamente Urg
 
 export type AppointmentItemType = 'compromisso' | 'lembrete'
 
+export type AppointmentStatus = 'Pendente' | 'Finalizado' | 'Adiado'
+
 export interface AppointmentRecord {
   id: string
   collectionId: string
@@ -72,6 +74,7 @@ export interface AppointmentRecord {
   description?: string
   assignee?: string
   item_type?: AppointmentItemType
+  status?: AppointmentStatus
   created_by?: string
   expand?: {
     assignee?: UserRecord

@@ -180,6 +180,19 @@ export const appointmentService = {
     })
   },
 
+  async updateStatus(
+    id: string,
+    status: 'Pendente' | 'Finalizado' | 'Adiado',
+  ): Promise<AppointmentRecord> {
+    return await pb.collection('appointments').update<AppointmentRecord>(
+      id,
+      { status },
+      {
+        expand: 'assignee,created_by',
+      },
+    )
+  },
+
   async delete(id: string): Promise<boolean> {
     return await pb.collection('appointments').delete(id)
   },

@@ -21,8 +21,19 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { appointmentService } from '@/services/dataService'
 import { toast } from '@/hooks/use-toast'
-import type { AppointmentRecord, AppointmentUrgency } from '@/types'
-import { Loader2, Mic, MicOff, Volume2, AlertTriangle, Sparkles, Trash2 } from 'lucide-react'
+import type { AppointmentRecord, AppointmentStatus, AppointmentUrgency } from '@/types'
+import {
+  Loader2,
+  Mic,
+  MicOff,
+  Volume2,
+  AlertTriangle,
+  Sparkles,
+  Trash2,
+  CheckCircle2,
+  Clock3,
+  RotateCcw,
+} from 'lucide-react'
 
 import {
   AlertDialog,
@@ -68,9 +79,17 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   const [date, setDate] = useState('')
   const [time, setTime] = useState('09:00')
   const [urgency, setUrgency] = useState<AppointmentUrgency>(initialUrgency)
+  const [status, setStatus] = useState<AppointmentStatus>('Pendente')
   const [sector, setSector] = useState<string>(
     currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
   )
+
+  const isGestor = currentUser?.role === 'gestor'
+  const isOwner =
+    Boolean(appointmentToEdit) &&
+    (appointmentToEdit?.assignee === currentUser?.id ||
+      appointmentToEdit?.created_by === currentUser?.id)
+  const canEditAppointment = !isEditing || isGestor || isOwner
 
   // Speech to text hook for description capture
   const {
@@ -127,6 +146,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
         setAssigneeId(appointmentToEdit.assignee || '')
         setTime(appointmentToEdit.time || '09:00')
         setUrgency(appointmentToEdit.urgency || initialUrgency)
+        setStatus(appointmentToEdit.status || 'Pendente')
         setSector(
           appointmentToEdit.sector || currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
         )
@@ -141,6 +161,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
         setTitle(initialTitle || '')
         setDescription(initialDescription || '')
         setUrgency(initialUrgency)
+        setStatus('Pendente')
         const defaultAssignee = currentUser?.id || (eligibleAssignees[0]?.id ?? '')
         setAssigneeId(defaultAssignee)
         setSector(currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'))
@@ -190,6 +211,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           date: dateIso,
           time: time || '09:00',
           urgency,
+          status,
           sector: sector || currentUser?.sector || 'Marketing',
         })
 
@@ -204,6 +226,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           assignee: assigneeId || undefined,
           created_by: currentUser?.id || undefined,
           item_type: 'compromisso',
+          status,
           date: dateIso,
           time: time || '09:00',
           urgency,
@@ -424,8 +447,8 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5 sm:col-span-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
                 <Label htmlFor="app-date" className="text-slate-700 font-medium">
                   Data <span className="text-rose-500">*</span>
                 </Label>
@@ -439,7 +462,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                 />
               </div>
 
-              <div className="space-y-1.5 sm:col-span-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="app-time" className="text-slate-700 font-medium">
                   Horário <span className="text-rose-500">*</span>
                 </Label>
@@ -452,8 +475,10 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                   required
                 />
               </div>
+            </div>
 
-              <div className="space-y-1.5 sm:col-span-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
                 <Label htmlFor="app-urgency" className="text-slate-700 font-medium">
                   Nível de Urgência
                 </Label>
@@ -471,7 +496,45 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="app-status" className="text-slate-700 font-medium">
+                  Status do Compromisso
+                </Label>
+                <Select value={status} onValueChange={(val) => setStatus(val as AppointmentStatus)}>
+                  <SelectTrigger id="app-status" className="border-slate-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Pendente" className="flex items-center gap-2">
+                      Pendente
+                    </SelectItem>
+                    <SelectItem
+                      value="Finalizado"
+                      className="flex items-center gap-2 text-emerald-700 font-medium"
+                    >
+                      Finalizado
+                    </SelectItem>
+                    <SelectItem
+                      value="Adiado"
+                      className="flex items-center gap-2 text-amber-700 font-medium"
+                    >
+                      Adiado (Para depois)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
+
+            {!canEditAppointment && isEditing && (
+              <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
+                <span>
+                  Você só pode visualizar este compromisso. Apenas o responsável atribuído, o
+                  criador ou o gestor podem alterá-lo.
+                </span>
+              </div>
+            )}
 
             <DialogFooter className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
@@ -501,7 +564,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                 </Button>
                 <Button
                   type="submit"
-                  disabled={loading || deleting}
+                  disabled={loading || deleting || !canEditAppointment}
                   className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
