@@ -6,6 +6,9 @@ import { agentChatService } from '@/services/agentChatService'
 import { useSpeechToText } from '@/hooks/use-speech-to-text'
 import type { DisplayMessage } from '@/lib/skipAi'
 import { useToast } from '@/hooks/use-toast'
+import { getMessageDayKey, formatChatDateDivider } from '@/lib/formatters'
+import { format, parseISO } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
 
 interface FloatingAIAssistantProps {
   onOpenFullModule?: () => void
@@ -212,22 +215,57 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
               </div>
             ) : (
               <>
-                {messages.map((m, idx) => (
-                  <div
-                    key={m.id || idx}
-                    className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
-                        m.role === 'user'
-                          ? 'bg-indigo-600 text-white rounded-tr-xs'
-                          : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'
-                      }`}
-                    >
-                      <div className="whitespace-pre-wrap">{m.content}</div>
-                    </div>
-                  </div>
-                ))}
+                {messages.map((m, idx) => {
+                  const isUser = m.role === 'user'
+                  const currentDayKey = getMessageDayKey(m.created)
+                  const prevMsg = idx > 0 ? messages[idx - 1] : null
+                  const prevDayKey = prevMsg ? getMessageDayKey(prevMsg.created) : null
+                  const isNewDay = idx === 0 || currentDayKey !== prevDayKey
+                  const dateDividerLabel = isNewDay ? formatChatDateDivider(m.created) : null
+
+                  let timeStr = ''
+                  if (m.created) {
+                    try {
+                      timeStr = format(parseISO(m.created.replace(' ', 'T')), 'HH:mm', {
+                        locale: ptBR,
+                      })
+                    } catch {
+                      timeStr = ''
+                    }
+                  }
+
+                  return (
+                    <React.Fragment key={m.id || idx}>
+                      {isNewDay && dateDividerLabel && (
+                        <div className="flex items-center justify-center my-2 select-none">
+                          <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 text-[10px] font-semibold text-slate-600">
+                            {dateDividerLabel}
+                          </span>
+                        </div>
+                      )}
+                      <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                        <div
+                          className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                            isUser
+                              ? 'bg-indigo-600 text-white rounded-tr-xs'
+                              : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'
+                          }`}
+                        >
+                          <div className="whitespace-pre-wrap">{m.content}</div>
+                          {timeStr && (
+                            <div
+                              className={`flex items-center justify-end text-[9px] mt-0.5 ${
+                                isUser ? 'text-indigo-200' : 'text-slate-400'
+                              }`}
+                            >
+                              <span>{timeStr}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </React.Fragment>
+                  )
+                })}
 
                 {streaming && (
                   <div className="flex justify-start">

@@ -1,5 +1,5 @@
 import React from 'react'
-import { format, isPast, isToday, isTomorrow, parseISO } from 'date-fns'
+import { format, isPast, isToday, isTomorrow, isYesterday, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -104,6 +104,52 @@ export function formatAppointmentDate(dateStr?: string, timeStr?: string) {
     }
   } catch (e) {
     return { dateText: dateStr, fullDate: dateStr, timeText: timeStr || '' }
+  }
+}
+
+/**
+ * Retorna uma chave única YYYY-MM-DD para agrupamento por dia
+ */
+export function getMessageDayKey(dateStr?: string): string {
+  if (!dateStr) return 'unknown'
+  try {
+    const cleanStr = dateStr.replace(' ', 'T')
+    const date = parseISO(cleanStr)
+    return format(date, 'yyyy-MM-dd')
+  } catch {
+    return dateStr.slice(0, 10)
+  }
+}
+
+/**
+ * Retorna o rótulo amigável para o divisor central de data no chat:
+ * - "Hoje" para o dia atual
+ * - "Ontem" para o dia anterior
+ * - "Segunda-feira, 24 de março de 2025" (dia da semana com a data completa) para dias mais antigos
+ */
+export function formatChatDateDivider(dateStr?: string): string {
+  if (!dateStr) return ''
+  try {
+    const cleanStr = dateStr.replace(' ', 'T')
+    const date = parseISO(cleanStr)
+
+    if (isToday(date)) {
+      return 'Hoje'
+    }
+
+    if (isYesterday(date)) {
+      return 'Ontem'
+    }
+
+    // Dia da semana com data completa para dias mais antigos
+    // Ex: "Segunda-feira, 24 de março de 2025"
+    const weekday = format(date, 'EEEE', { locale: ptBR })
+    const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1)
+    const fullDate = format(date, "d 'de' MMMM 'de' yyyy", { locale: ptBR })
+
+    return `${capitalizedWeekday}, ${fullDate}`
+  } catch {
+    return dateStr
   }
 }
 

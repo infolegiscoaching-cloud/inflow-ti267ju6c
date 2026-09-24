@@ -26,12 +26,12 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/context/AuthContext'
 import { chatService } from '@/services/dataService'
-import { getSectorColor } from '@/lib/formatters'
+import { getSectorColor, getMessageDayKey, formatChatDateDivider } from '@/lib/formatters'
 import { UserAvatar } from '@/components/UserAvatar'
 import { EmojiPicker } from './EmojiPicker'
 import { useToast } from '@/hooks/use-toast'
 import type { ChatConversationRecord, ChatMessageRecord, UserRecord } from '@/types'
-import { format, parseISO, isToday, isYesterday } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 interface ChatWindowProps {
@@ -346,117 +346,140 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             const senderRole = senderUser?.role
             const timeFormatted = formatMessageTimestamp(msg.created)
 
+            // Date separator check: show header when this message starts a new day
+            const currentDayKey = getMessageDayKey(msg.created)
+            const prevMsg = index > 0 ? displayedMessages[index - 1] : null
+            const prevDayKey = prevMsg ? getMessageDayKey(prevMsg.created) : null
+            const isNewDay = index === 0 || currentDayKey !== prevDayKey
+            const dateDividerLabel = isNewDay ? formatChatDateDivider(msg.created) : null
+
             return (
-              <div
-                key={msg.id}
-                className={`flex gap-3 items-end w-full ${isMe ? 'justify-end' : 'justify-start'}`}
-              >
-                {!isMe && (
-                  <UserAvatar
-                    user={senderUser}
-                    name={senderName}
-                    className="w-8 h-8 mb-0.5 shrink-0 ring-1 ring-slate-200"
-                    fallbackClassName="text-[10px] font-bold"
-                  />
+              <React.Fragment key={msg.id}>
+                {isNewDay && dateDividerLabel && (
+                  <div className="flex items-center justify-center my-3 sm:my-4 select-none">
+                    <div className="flex items-center gap-2 max-w-full px-2">
+                      <div className="h-px w-8 sm:w-16 bg-gradient-to-r from-transparent to-slate-300" />
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-xs border border-slate-200/90 shadow-2xs text-[11px] sm:text-xs font-semibold text-slate-600 tracking-wide ring-1 ring-slate-900/5">
+                        <Clock className="w-3 h-3 text-indigo-500 shrink-0" />
+                        <span className="truncate">{dateDividerLabel}</span>
+                      </div>
+                      <div className="h-px w-8 sm:w-16 bg-gradient-to-l from-transparent to-slate-300" />
+                    </div>
+                  </div>
                 )}
 
                 <div
-                  className={`max-w-[88%] sm:max-w-[80%] md:max-w-[75%] lg:max-w-[70%] space-y-1 ${
-                    isMe ? 'items-end' : 'items-start'
-                  }`}
+                  className={`flex gap-3 items-end w-full ${isMe ? 'justify-end' : 'justify-start'}`}
                 >
-                  {/* Sender Name & Role (Shown for others or in channels) */}
                   {!isMe && (
-                    <div className="flex items-center gap-1.5 px-1">
-                      <span className="text-[11px] font-bold text-slate-700">{senderName}</span>
-                      {senderRole === 'gestor' && (
-                        <Badge
-                          variant="outline"
-                          className="text-[8px] px-1 py-0 h-3.5 bg-amber-500/10 text-amber-700 border-amber-300 font-semibold uppercase"
-                        >
-                          Gestor
-                        </Badge>
-                      )}
-                      {senderUser?.sector && isChannel && (
-                        <span className="text-[10px] text-slate-400">({senderUser.sector})</span>
-                      )}
-                    </div>
+                    <UserAvatar
+                      user={senderUser}
+                      name={senderName}
+                      className="w-8 h-8 mb-0.5 shrink-0 ring-1 ring-slate-200"
+                      fallbackClassName="text-[10px] font-bold"
+                    />
                   )}
 
-                  {/* Message Bubble */}
                   <div
-                    className={`rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] shadow-xs break-words relative leading-relaxed ${
-                      isMe
-                        ? 'bg-indigo-600 text-white rounded-br-xs shadow-indigo-600/10'
-                        : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-xs shadow-slate-200/50'
+                    className={`max-w-[88%] sm:max-w-[80%] md:max-w-[75%] lg:max-w-[70%] space-y-1 ${
+                      isMe ? 'items-end' : 'items-start'
                     }`}
                   >
-                    {/* Text content */}
-                    {msg.text && (
-                      <p className="whitespace-pre-wrap leading-relaxed select-text">{msg.text}</p>
-                    )}
-
-                    {/* Attachments */}
-                    {msg.attachments && msg.attachments.length > 0 && (
-                      <div className="mt-2 space-y-2">
-                        {msg.attachments.map((file, fIdx) => {
-                          const fileUrl = chatService.getFileUrl(msg, file)
-                          const isImg = isImageFile(file)
-
-                          return isImg ? (
-                            <div
-                              key={fIdx}
-                              className="overflow-hidden rounded-xl border border-black/10 max-w-sm group cursor-pointer relative"
-                              onClick={() => setSelectedImagePreview(fileUrl)}
-                            >
-                              <img
-                                src={fileUrl}
-                                alt="Anexo de imagem"
-                                className="max-h-60 w-full object-cover group-hover:scale-105 transition-transform duration-200"
-                                loading="lazy"
-                              />
-                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                                <span className="opacity-0 group-hover:opacity-100 bg-black/70 text-white text-[10px] font-semibold px-2 py-1 rounded-md transition-opacity">
-                                  Clique para ampliar
-                                </span>
-                              </div>
-                            </div>
-                          ) : (
-                            <a
-                              key={fIdx}
-                              href={fileUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              download
-                              className={`flex items-center gap-2.5 p-2 rounded-xl transition-colors ${
-                                isMe
-                                  ? 'bg-indigo-700/80 hover:bg-indigo-700 text-white'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
-                              }`}
-                            >
-                              <FileIcon className="w-4 h-4 shrink-0 text-indigo-400" />
-                              <span className="text-[11px] font-medium truncate flex-1">
-                                {file}
-                              </span>
-                              <Download className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                            </a>
-                          )
-                        })}
+                    {/* Sender Name & Role (Shown for others or in channels) */}
+                    {!isMe && (
+                      <div className="flex items-center gap-1.5 px-1">
+                        <span className="text-[11px] font-bold text-slate-700">{senderName}</span>
+                        {senderRole === 'gestor' && (
+                          <Badge
+                            variant="outline"
+                            className="text-[8px] px-1 py-0 h-3.5 bg-amber-500/10 text-amber-700 border-amber-300 font-semibold uppercase"
+                          >
+                            Gestor
+                          </Badge>
+                        )}
+                        {senderUser?.sector && isChannel && (
+                          <span className="text-[10px] text-slate-400">({senderUser.sector})</span>
+                        )}
                       </div>
                     )}
 
-                    {/* Timestamp & checkmarks */}
+                    {/* Message Bubble */}
                     <div
-                      className={`flex items-center justify-end gap-1 mt-1 text-[9px] ${
-                        isMe ? 'text-indigo-200' : 'text-slate-400'
+                      className={`rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] shadow-xs break-words relative leading-relaxed ${
+                        isMe
+                          ? 'bg-indigo-600 text-white rounded-br-xs shadow-indigo-600/10'
+                          : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-xs shadow-slate-200/50'
                       }`}
                     >
-                      <span>{timeFormatted}</span>
-                      {isMe && <CheckCheck className="w-3 h-3 text-indigo-200" />}
+                      {/* Text content */}
+                      {msg.text && (
+                        <p className="whitespace-pre-wrap leading-relaxed select-text">
+                          {msg.text}
+                        </p>
+                      )}
+
+                      {/* Attachments */}
+                      {msg.attachments && msg.attachments.length > 0 && (
+                        <div className="mt-2 space-y-2">
+                          {msg.attachments.map((file, fIdx) => {
+                            const fileUrl = chatService.getFileUrl(msg, file)
+                            const isImg = isImageFile(file)
+
+                            return isImg ? (
+                              <div
+                                key={fIdx}
+                                className="overflow-hidden rounded-xl border border-black/10 max-w-sm group cursor-pointer relative"
+                                onClick={() => setSelectedImagePreview(fileUrl)}
+                              >
+                                <img
+                                  src={fileUrl}
+                                  alt="Anexo de imagem"
+                                  className="max-h-60 w-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                  loading="lazy"
+                                />
+                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                                  <span className="opacity-0 group-hover:opacity-100 bg-black/70 text-white text-[10px] font-semibold px-2 py-1 rounded-md transition-opacity">
+                                    Clique para ampliar
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <a
+                                key={fIdx}
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                download
+                                className={`flex items-center gap-2.5 p-2 rounded-xl transition-colors ${
+                                  isMe
+                                    ? 'bg-indigo-700/80 hover:bg-indigo-700 text-white'
+                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                }`}
+                              >
+                                <FileIcon className="w-4 h-4 shrink-0 text-indigo-400" />
+                                <span className="text-[11px] font-medium truncate flex-1">
+                                  {file}
+                                </span>
+                                <Download className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                              </a>
+                            )
+                          })}
+                        </div>
+                      )}
+
+                      {/* Timestamp & checkmarks */}
+                      <div
+                        className={`flex items-center justify-end gap-1 mt-1 text-[9px] ${
+                          isMe ? 'text-indigo-200' : 'text-slate-400'
+                        }`}
+                      >
+                        <span>{timeFormatted}</span>
+                        {isMe && <CheckCheck className="w-3 h-3 text-indigo-200" />}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              </React.Fragment>
             )
           })
         )}

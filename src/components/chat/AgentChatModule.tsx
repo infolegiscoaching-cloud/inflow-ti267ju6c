@@ -25,6 +25,9 @@ import { useSpeechToText } from '@/hooks/use-speech-to-text'
 import { agentChatService, type AgentConversationItem } from '@/services/agentChatService'
 import type { DisplayMessage, AgentCitation } from '@/lib/skipAi'
 import { useToast } from '@/hooks/use-toast'
+import { getMessageDayKey, formatChatDateDivider } from '@/lib/formatters'
+import { format, parseISO } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
 
 interface SuggestedPrompt {
   label: string
@@ -495,53 +498,99 @@ export const AgentChatModule: React.FC = () => {
             <>
               {messages.map((msg, index) => {
                 const isUser = msg.role === 'user'
+
+                // Date separator check
+                const currentDayKey = getMessageDayKey(msg.created)
+                const prevMsg = index > 0 ? messages[index - 1] : null
+                const prevDayKey = prevMsg ? getMessageDayKey(prevMsg.created) : null
+                const isNewDay = index === 0 || currentDayKey !== prevDayKey
+                const dateDividerLabel = isNewDay ? formatChatDateDivider(msg.created) : null
+
+                // Format timestamp
+                let formattedTime = ''
+                if (msg.created) {
+                  try {
+                    const parsedDate = parseISO(msg.created.replace(' ', 'T'))
+                    formattedTime = format(parsedDate, 'HH:mm', { locale: ptBR })
+                  } catch {
+                    formattedTime = ''
+                  }
+                }
+
                 return (
-                  <div
-                    key={msg.id || index}
-                    className={`flex gap-3 max-w-3xl ${
-                      isUser ? 'ml-auto flex-row-reverse' : 'mr-auto'
-                    }`}
-                  >
-                    {/* Avatar */}
-                    <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white text-xs font-bold ${
-                        isUser
-                          ? 'bg-indigo-600'
-                          : 'bg-gradient-to-tr from-slate-900 to-indigo-900 border border-indigo-500/20 shadow-sm'
-                      }`}
-                    >
-                      {isUser ? (
-                        <User className="w-4 h-4" />
-                      ) : (
-                        <Headphones className="w-4 h-4 text-indigo-300" />
-                      )}
-                    </div>
-
-                    {/* Mensagem */}
-                    <div
-                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
-                        isUser
-                          ? 'bg-indigo-600 text-white rounded-tr-sm'
-                          : 'bg-white text-slate-800 border border-slate-200/90 rounded-tl-sm'
-                      }`}
-                    >
-                      <div className="whitespace-pre-wrap font-sans text-[13px]">{msg.content}</div>
-
-                      {/* Exibição de Citações / Fontes se houver */}
-                      {msg.citations && msg.citations.length > 0 && (
-                        <div className="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-                          <span className="font-semibold text-slate-600 block">
-                            Fontes consultadas:
-                          </span>
-                          {msg.citations.map((c, i) => (
-                            <div key={i} className="bg-slate-50 p-1.5 rounded text-[10px]">
-                              [{c.n}] {c.excerpt}
-                            </div>
-                          ))}
+                  <React.Fragment key={msg.id || index}>
+                    {isNewDay && dateDividerLabel && (
+                      <div className="flex items-center justify-center my-3 select-none">
+                        <div className="flex items-center gap-2 max-w-full px-2">
+                          <div className="h-px w-8 sm:w-16 bg-gradient-to-r from-transparent to-slate-300" />
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-slate-200/90 shadow-2xs text-[11px] font-semibold text-slate-600 tracking-wide ring-1 ring-slate-900/5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+                            <span className="truncate">{dateDividerLabel}</span>
+                          </div>
+                          <div className="h-px w-8 sm:w-16 bg-gradient-to-l from-transparent to-slate-300" />
                         </div>
-                      )}
+                      </div>
+                    )}
+
+                    <div
+                      className={`flex gap-3 max-w-3xl ${
+                        isUser ? 'ml-auto flex-row-reverse' : 'mr-auto'
+                      }`}
+                    >
+                      {/* Avatar */}
+                      <div
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white text-xs font-bold ${
+                          isUser
+                            ? 'bg-indigo-600'
+                            : 'bg-gradient-to-tr from-slate-900 to-indigo-900 border border-indigo-500/20 shadow-sm'
+                        }`}
+                      >
+                        {isUser ? (
+                          <User className="w-4 h-4" />
+                        ) : (
+                          <Headphones className="w-4 h-4 text-indigo-300" />
+                        )}
+                      </div>
+
+                      {/* Mensagem */}
+                      <div
+                        className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                          isUser
+                            ? 'bg-indigo-600 text-white rounded-tr-sm'
+                            : 'bg-white text-slate-800 border border-slate-200/90 rounded-tl-sm'
+                        }`}
+                      >
+                        <div className="whitespace-pre-wrap font-sans text-[13px]">
+                          {msg.content}
+                        </div>
+
+                        {/* Exibição de Citações / Fontes se houver */}
+                        {msg.citations && msg.citations.length > 0 && (
+                          <div className="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                            <span className="font-semibold text-slate-600 block">
+                              Fontes consultadas:
+                            </span>
+                            {msg.citations.map((c, i) => (
+                              <div key={i} className="bg-slate-50 p-1.5 rounded text-[10px]">
+                                [{c.n}] {c.excerpt}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Timestamp below message content */}
+                        {formattedTime && (
+                          <div
+                            className={`flex items-center justify-end text-[9px] mt-1 ${
+                              isUser ? 'text-indigo-200' : 'text-slate-400'
+                            }`}
+                          >
+                            <span>{formattedTime}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </React.Fragment>
                 )
               })}
 

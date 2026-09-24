@@ -325,13 +325,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (e) => {
       if (e.action === 'create' && e.record) {
         const newMsg = e.record
+        // Nunca notificar o próprio remetente
         if (currentUser && newMsg.sender !== currentUser.id) {
-          const isDocFocused = typeof document !== 'undefined' ? document.hasFocus() : true
-          const isCurrentlyViewingThisChat =
+          const isDocFocused =
+            typeof document !== 'undefined' && typeof document.hasFocus === 'function'
+              ? document.hasFocus()
+              : true
+
+          // Regra precisa de supressão:
+          // Apenas suprimir o popup e som se o usuário estiver EXATAMENTE na aba/módulo do Chat ('chat'),
+          // com ESTA mesma conversa selecionada/aberta, e com o navegador/documento em foco.
+          // Em qualquer outra aba ou módulo (Tarefas, Agenda, Checklists, Produtividade, Secretária, Regras de Setor),
+          // o popup de alerta DEVE ser exibido, conforme requisito.
+          const isViewingThisExactChatInFocus =
             isChatTabActive && selectedConversationId === newMsg.conversation && isDocFocused
 
-          if (isCurrentlyViewingThisChat) {
-            // Conversation is currently open and visible on screen: suppress sound and popup
+          if (isViewingThisExactChatInFocus) {
+            // Conversa já está aberta diante dos olhos do usuário no chat
             return
           }
 
