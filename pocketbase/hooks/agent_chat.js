@@ -44,7 +44,7 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       const uRole = authUser.getString('role') || 'colaborador'
       const uSector = authUser.getString('sector') || 'Geral'
       const uEmail = authUser.getString('email') || ''
-      userContextPrompt = `[Contexto do usuário autenticado: Nome: "${uName}", ID: "${userId}", Cargo: "${uRole}", Setor: "${uSector}", E-mail: "${uEmail}". IMPORTANTE: Responda SEMPRE em texto fluido e natural em português, sem utilizar asteriscos (nada de ** ou *), organizando em parágrafos e listas limpas quando necessário. Ao ser perguntada sobre tarefas duplicadas ou equivalentes, consulte a coleção "tasks", identifique atividades com o mesmo objetivo ou contexto mesmo com redações diferentes e apresente-as justificando a equivalência.]\n\n`
+      userContextPrompt = `[Contexto do usuário autenticado: Nome: "${uName}", ID: "${userId}", Cargo: "${uRole}", Setor: "${uSector}", E-mail: "${uEmail}". IMPORTANTE: Responda SEMPRE em texto fluido e natural em português, sem utilizar asteriscos (nada de ** ou *), organizando em parágrafos e listas limpas quando necessário. Ao analisar tarefas, histórico do sistema, duplicatas ou clientes específicos, consulte a coleção "tasks" utilizando ordenação por data descendente ("-created"), aumente o limite por consulta (ex: perPage=100 ou 200) e pagine até cobrir toda a base antes de responder. Não responda que não encontrou sem antes buscar exaustivamente em todo o histórico.]\n\n`
     }
 
     const fullMessage = userContextPrompt ? `${userContextPrompt}${message}` : message
