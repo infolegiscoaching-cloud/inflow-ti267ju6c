@@ -325,3 +325,81 @@ export interface LeadRecord {
     assignee?: UserRecord
   }
 }
+
+export type WhatsAppNumberStatus = 'aguardando_credenciais' | 'conectado' | 'inativo'
+
+export interface WhatsAppNumberRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  sector: string
+  display_name: string
+  phone_number?: string
+  phone_number_id?: string
+  access_token?: string
+  waba_id?: string
+  webhook_verify_token?: string
+  status: WhatsAppNumberStatus
+  notes?: string
+}
+
+export interface WhatsAppAssignmentRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  whatsapp_number: string
+  user: string
+  operator_name: string
+  sector: string
+  is_active: boolean
+  started_at?: string
+  ended_at?: string
+  assigned_by?: string
+  notes?: string
+  expand?: {
+    user?: UserRecord
+    assigned_by?: UserRecord
+    whatsapp_number?: WhatsAppNumberRecord
+  }
+}
+
+export type WhatsAppMessageDirection = 'inbound' | 'outbound'
+export type WhatsAppDeliveryStatus = 'sent' | 'delivered' | 'read' | 'failed' | 'received'
+
+export interface WhatsAppMessageRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  whatsapp_number: string
+  sector: string
+  direction: WhatsAppMessageDirection
+  contact_number: string
+  contact_name?: string
+  text: string
+  operator_user?: string
+  operator_name?: string
+  wam_id?: string
+  delivery_status?: WhatsAppDeliveryStatus
+  error_message?: string
+  expand?: {
+    operator_user?: UserRecord
+    whatsapp_number?: WhatsAppNumberRecord
+  }
+}
+
+export interface WhatsAppNotificationItem {
+  id: string
+  messageId: string
+  whatsappNumberId: string
+  sector: string
+  contactNumber: string
+  contactName?: string
+  text: string
+  timestamp: string
+}

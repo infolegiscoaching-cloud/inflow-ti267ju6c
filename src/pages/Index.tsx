@@ -6,6 +6,7 @@ import { MonthlyChecklistModule } from '@/components/MonthlyChecklistModule'
 import { ProductivityDashboard } from '@/components/ProductivityDashboard'
 import { ChatModule } from '@/components/chat/ChatModule'
 import { AgentChatModule } from '@/components/chat/AgentChatModule'
+import { WhatsAppModule } from '@/components/whatsapp/WhatsAppModule'
 import { SectorManagementView } from '@/components/SectorManagementView'
 import { LoginPage } from '@/pages/LoginPage'
 import { useAuth } from '@/context/AuthContext'
@@ -13,20 +14,32 @@ import { Loader2 } from 'lucide-react'
 
 export function Index() {
   const [activeTab, setActiveTab] = useState<ActiveTabType>('tasks')
-  const { isAuthenticated, isLoading, setIsChatTabActive, setChatNavigationHandler } = useAuth()
+  const {
+    isAuthenticated,
+    isLoading,
+    setIsChatTabActive,
+    setChatNavigationHandler,
+    setWhatsAppNavigationHandler,
+  } = useAuth()
 
   // Keep AuthContext in sync with active tab so chat notifications know if user is currently inside chat
   useEffect(() => {
     setIsChatTabActive(activeTab === 'chat')
   }, [activeTab, setIsChatTabActive])
 
-  // Register navigation handler so clicking a notification switches to chat tab
+  // Register navigation handlers so clicking notifications navigates to right tab
   useEffect(() => {
     setChatNavigationHandler((_convId: string) => {
       setActiveTab('chat')
     })
-    return () => setChatNavigationHandler(null)
-  }, [setChatNavigationHandler])
+    setWhatsAppNavigationHandler((_numId: string) => {
+      setActiveTab('whatsapp')
+    })
+    return () => {
+      setChatNavigationHandler(null)
+      setWhatsAppNavigationHandler(null)
+    }
+  }, [setChatNavigationHandler, setWhatsAppNavigationHandler])
 
   if (isLoading) {
     return (
@@ -49,6 +62,7 @@ export function Index() {
       {activeTab === 'agenda' && <AppointmentBoard />}
       {activeTab === 'checklists' && <MonthlyChecklistModule />}
       {activeTab === 'productivity' && <ProductivityDashboard />}
+      {activeTab === 'whatsapp' && <WhatsAppModule />}
       {activeTab === 'chat' && <ChatModule />}
       {activeTab === 'agent' && <AgentChatModule />}
       {activeTab === 'sector_rules' && <SectorManagementView />}

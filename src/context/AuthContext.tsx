@@ -1,7 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import pb from '@/lib/pocketbase/client'
-import type { UserRecord, SectorRecord, ChatMessageRecord, ChatNotificationItem } from '@/types'
-import { sectorService, userService } from '@/services/dataService'
+import type {
+  UserRecord,
+  SectorRecord,
+  ChatMessageRecord,
+  ChatNotificationItem,
+  WhatsAppMessageRecord,
+} from '@/types'
+import { sectorService, userService, whatsappService } from '@/services/dataService'
 import { useRealtime } from '@/hooks/use-realtime'
 import { soundNotifier } from '@/lib/soundNotifier'
 import { useToast } from '@/hooks/use-toast'
@@ -38,8 +44,9 @@ interface AuthContextType {
   setChatNavigationHandler: (handler: ((conversationId: string) => void) | null) => void
   isChatTabActive: boolean
   setIsChatTabActive: (active: boolean) => void
+  // WhatsApp Sector Navigation
+  setWhatsAppNavigationHandler: (handler: ((numberId: string) => void) | null) => void
 }
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -53,6 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [chatNotifications, setChatNotifications] = useState<ChatNotificationItem[]>([])
   const [isChatTabActive, setIsChatTabActive] = useState<boolean>(false)
   const chatNavHandlerRef = React.useRef<((convId: string) => void) | null>(null)
+  const waNavHandlerRef = React.useRef<((numberId: string) => void) | null>(null)
   const { toast } = useToast()
 
   const refreshSectors = async () => {
@@ -185,6 +193,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     chatNavHandlerRef.current = handler
   }, [])
 
+  const setWhatsAppNavigationHandler = useCallback((handler: ((numId: string) => void) | null) => {
+    waNavHandlerRef.current = handler
+  }, [])
+
   const dismissChatNotification = useCallback((id: string) => {
     setChatNotifications((prev) => prev.filter((item) => item.id !== id))
   }, [])
@@ -193,6 +205,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (conversationId: string) => {
       // Dismiss any popups for this conversation
       setChatNotifications((prev) => prev.filter((item) => item.conversationId !== conversationId))
+      if (conversationId.startsWith('wa-num-')) {
+        const numId = conversationId.replace('wa-num-', '')
+        if (waNavHandlerRef.current) {
+          waNavHandlerRef.current(numId)
+        }
+        return
+      }
+
       setSelectedConversationId(conversationId)
       // Call navigation handler if registered
       if (chatNavHandlerRef.current) {
@@ -433,6 +453,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     Boolean(currentUser),
   )
 
+  // Listener em tempo real para novas mensagens recebidas de clientes no WhatsApp por setor
+  useRealtime<WhatsAppMessageRecord>(
+    'whatsapp_messages',
+    async (e) => {
+      if (e.action === 'create' && e.record) {
+        const waMsg = e.record
+        // Somente mensagens recebidas de contatos externos geram notificação para a equipe
+        if (waMsg.direction === 'inbound') {
+          // Checar se o usuário atual é gestor ou está vinculado a este setor / número
+          const isGestor = currentUser?.role === 'gestor'
+          const isMySector =
+            (currentUser?.sector || '').toLowerCase() === waMsg.sector.toLowerCase()
+
+          // Checar se o colaborador está ativo neste número
+          let isAssigned = false
+          try {
+            const activeList = await whatsappService.getActiveAssignments(waMsg.whatsapp_number)
+            isAssigned = activeList.some((a) => a.user === currentUser?.id)
+          } catch {
+            /* intentionally ignored */
+          }
+
+          if (!isGestor && !isMySector && !isAssigned) {
+            return
+          }
+
+          // Disparar som de notificação oficial do sistema
+          soundNotifier.playChime()
+
+          const notifId = `wa-notif-${waMsg.id || Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+          const contactTitle = waMsg.contact_name
+            ? `${waMsg.contact_name} (${waMsg.contact_number})`
+            : waMsg.contact_number
+
+          const notifItem: ChatNotificationItem = {
+            id: notifId,
+            conversationId: `wa-num-${waMsg.whatsapp_number}`,
+            conversationType: 'channel',
+            conversationTitle: `WhatsApp • Setor ${waMsg.sector}`,
+            senderId: waMsg.contact_number,
+            senderName: contactTitle,
+            messageText: waMsg.text,
+            timestamp: new Date().toLocaleTimeString('pt-BR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          }
+
+          setChatNotifications((prev) => [notifItem, ...prev.slice(0, 4)])
+
+          setTimeout(() => {
+            setChatNotifications((prev) => prev.filter((item) => item.id !== notifId))
+          }, 6000)
+        }
+      }
+    },
+    Boolean(currentUser),
+  )
+
   // Realtime listener for sectors & users
   useRealtime<SectorRecord>('sectors', () => {
     refreshSectors()
@@ -474,6 +553,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setChatNavigationHandler,
         isChatTabActive,
         setIsChatTabActive,
+        setWhatsAppNavigationHandler,
       }}
     >
       {children}

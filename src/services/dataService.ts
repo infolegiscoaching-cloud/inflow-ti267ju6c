@@ -12,6 +12,9 @@ import type {
   ChatConversationRecord,
   ChatMessageRecord,
   LeadRecord,
+  WhatsAppNumberRecord,
+  WhatsAppAssignmentRecord,
+  WhatsAppMessageRecord,
 } from '@/types'
 
 export const taskService = {
@@ -1087,5 +1090,208 @@ export const pendingTaskService = {
 
   async delete(id: string): Promise<boolean> {
     return await pb.collection('pending_tasks').delete(id)
+  },
+}
+
+export const whatsappService = {
+  // 1. Números de WhatsApp dos setores
+  async getAllNumbers(): Promise<WhatsAppNumberRecord[]> {
+    return await pb.collection('whatsapp_numbers').getFullList<WhatsAppNumberRecord>({
+      sort: 'sector',
+    })
+  },
+
+  async getNumberById(id: string): Promise<WhatsAppNumberRecord> {
+    return await pb.collection('whatsapp_numbers').getOne<WhatsAppNumberRecord>(id)
+  },
+
+  async updateNumberConfig(
+    id: string,
+    data: Partial<WhatsAppNumberRecord>,
+  ): Promise<WhatsAppNumberRecord> {
+    return await pb.collection('whatsapp_numbers').update<WhatsAppNumberRecord>(id, data)
+  },
+
+  // 2. Alocações / Vínculos de colaboradores
+  async getAssignments(numberId?: string): Promise<WhatsAppAssignmentRecord[]> {
+    const filter = numberId ? `whatsapp_number = "${numberId}"` : ''
+    return await pb.collection('whatsapp_assignments').getFullList<WhatsAppAssignmentRecord>({
+      filter,
+      sort: '-created',
+      expand: 'user,assigned_by,whatsapp_number',
+    })
+  },
+
+  async getActiveAssignments(numberId?: string): Promise<WhatsAppAssignmentRecord[]> {
+    const filter = numberId
+      ? `whatsapp_number = "${numberId}" && is_active = true`
+      : 'is_active = true'
+    return await pb.collection('whatsapp_assignments').getFullList<WhatsAppAssignmentRecord>({
+      filter,
+      sort: '-created',
+      expand: 'user,assigned_by,whatsapp_number',
+    })
+  },
+
+  // Colaborador assume atendimento no número informando seu nome
+  async claimNumber(params: {
+    whatsappNumberId: string
+    userId: string
+    operatorName: string
+    sector: string
+    notes?: string
+  }): Promise<WhatsAppAssignmentRecord> {
+    const nowIso = new Date().toISOString()
+
+    // Opcional: Se já existia um vínculo ativo desta mesma pessoa para este número, atualiza o nome
+    const existing = await pb
+      .collection('whatsapp_assignments')
+      .getFullList<WhatsAppAssignmentRecord>({
+        filter: `whatsapp_number = "${params.whatsappNumberId}" && user = "${params.userId}" && is_active = true`,
+      })
+
+    if (existing.length > 0) {
+      return await pb.collection('whatsapp_assignments').update<WhatsAppAssignmentRecord>(
+        existing[0].id,
+        {
+          operator_name: params.operatorName.trim(),
+          notes: params.notes || existing[0].notes,
+        },
+        {
+          expand: 'user,assigned_by,whatsapp_number',
+        },
+      )
+    }
+
+    return await pb.collection('whatsapp_assignments').create<WhatsAppAssignmentRecord>(
+      {
+        whatsapp_number: params.whatsappNumberId,
+        user: params.userId,
+        operator_name: params.operatorName.trim(),
+        sector: params.sector,
+        is_active: true,
+        started_at: nowIso,
+        assigned_by: params.userId,
+        notes: params.notes || 'Atendimento assumido pelo colaborador.',
+      },
+      {
+        expand: 'user,assigned_by,whatsapp_number',
+      },
+    )
+  },
+
+  // Gestor vincula ou altera operador
+  async assignOperator(params: {
+    whatsappNumberId: string
+    userId: string
+    operatorName: string
+    sector: string
+    assignedBy: string
+    notes?: string
+  }): Promise<WhatsAppAssignmentRecord> {
+    const nowIso = new Date().toISOString()
+    return await pb.collection('whatsapp_assignments').create<WhatsAppAssignmentRecord>(
+      {
+        whatsapp_number: params.whatsappNumberId,
+        user: params.userId,
+        operator_name: params.operatorName.trim(),
+        sector: params.sector,
+        is_active: true,
+        started_at: nowIso,
+        assigned_by: params.assignedBy,
+        notes: params.notes || 'Vinculado pelo gestor.',
+      },
+      {
+        expand: 'user,assigned_by,whatsapp_number',
+      },
+    )
+  },
+
+  // Desvincular / finalizar atendimento do colaborador
+  async deactivateAssignment(assignmentId: string): Promise<WhatsAppAssignmentRecord> {
+    const nowIso = new Date().toISOString()
+    return await pb.collection('whatsapp_assignments').update<WhatsAppAssignmentRecord>(
+      assignmentId,
+      {
+        is_active: false,
+        ended_at: nowIso,
+      },
+      {
+        expand: 'user,assigned_by,whatsapp_number',
+      },
+    )
+  },
+
+  // 3. Mensagens e Conversas
+  async getMessages(numberId: string, contactNumber?: string): Promise<WhatsAppMessageRecord[]> {
+    let filter = `whatsapp_number = "${numberId}"`
+    if (contactNumber) {
+      filter += ` && contact_number = "${contactNumber}"`
+    }
+    return await pb.collection('whatsapp_messages').getFullList<WhatsAppMessageRecord>({
+      filter,
+      sort: 'created',
+      expand: 'operator_user,whatsapp_number',
+    })
+  },
+
+  // Enviar mensagem via backend pb_hooks oficial WhatsApp Cloud API
+  async sendMessage(params: {
+    whatsappNumberId: string
+    contactNumber: string
+    contactName?: string
+    text: string
+    operatorName?: string
+  }): Promise<{
+    success: boolean
+    message_id?: string
+    wam_id?: string
+    operator_name?: string
+    text?: string
+    error?: string
+    needs_credentials?: boolean
+  }> {
+    return await pb.send('/backend/v1/whatsapp/send', {
+      method: 'POST',
+      body: {
+        whatsapp_number_id: params.whatsappNumberId,
+        contact_number: params.contactNumber,
+        contact_name: params.contactName,
+        text: params.text,
+        operator_name: params.operatorName,
+      },
+    })
+  },
+
+  // Registrar mensagem localmente no histórico (para modo teste/demonstração quando ainda sem token)
+  async saveLocalMessage(params: {
+    whatsappNumberId: string
+    sector: string
+    direction: 'inbound' | 'outbound'
+    contactNumber: string
+    contactName?: string
+    text: string
+    operatorUserId?: string
+    operatorName?: string
+  }): Promise<WhatsAppMessageRecord> {
+    let formattedText = params.text.trim()
+    if (params.direction === 'outbound' && params.operatorName) {
+      const prefix = `[${params.operatorName}]: `
+      if (!formattedText.startsWith(prefix)) {
+        formattedText = `${prefix}${formattedText}`
+      }
+    }
+
+    return await pb.collection('whatsapp_messages').create<WhatsAppMessageRecord>({
+      whatsapp_number: params.whatsappNumberId,
+      sector: params.sector,
+      direction: params.direction,
+      contact_number: params.contactNumber,
+      contact_name: params.contactName,
+      text: formattedText,
+      operator_user: params.operatorUserId,
+      operator_name: params.operatorName,
+      delivery_status: params.direction === 'outbound' ? 'sent' : 'received',
+    })
   },
 }
