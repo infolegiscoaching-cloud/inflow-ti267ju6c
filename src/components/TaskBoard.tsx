@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { taskService } from '@/services/dataService'
+import { taskService, pendingTaskService } from '@/services/dataService'
 import { useAuth } from '@/context/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
 import { TaskCard } from '@/components/TaskCard'
@@ -19,11 +19,13 @@ import {
   Users,
   KanbanSquare,
   CheckCheck,
+  ShieldAlert,
 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
-import type { TaskRecord, TaskStatus } from '@/types'
+import type { TaskRecord, TaskStatus, PendingTaskRecord } from '@/types'
 import { CollaboratorCardView } from '@/components/CollaboratorCardView'
 import { AvailableTasksView } from '@/components/AvailableTasksView'
+import { PendingTasksManagerView } from '@/components/PendingTasksManagerView'
 
 const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bgHeader: string }[] =
   [
@@ -69,10 +71,12 @@ export const TaskBoard: React.FC = () => {
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
 
-  // Sub-tabs in Task Board: "kanban" | "collaborators" | "available"
-  const [activeSubTab, setActiveSubTab] = useState<'kanban' | 'collaborators' | 'available'>(
-    'kanban',
-  )
+  // Sub-tabs in Task Board: "kanban" | "collaborators" | "available" | "pending_review"
+  const [activeSubTab, setActiveSubTab] = useState<
+    'kanban' | 'collaborators' | 'available' | 'pending_review'
+  >('kanban')
+
+  const [pendingTasks, setPendingTasks] = useState<PendingTaskRecord[]>([])
 
   const isGestor = currentUser?.role === 'gestor'
 
@@ -87,9 +91,19 @@ export const TaskBoard: React.FC = () => {
     }
   }, [])
 
+  const fetchPendingTasks = useCallback(async () => {
+    try {
+      const records = await pendingTaskService.getAll()
+      setPendingTasks(records)
+    } catch (err) {
+      console.error('Failed to load pending tasks:', err)
+    }
+  }, [])
+
   useEffect(() => {
     fetchTasks()
-  }, [fetchTasks, currentUser?.id, currentUser?.sector, currentUser?.role])
+    fetchPendingTasks()
+  }, [fetchTasks, fetchPendingTasks, currentUser?.id, currentUser?.sector, currentUser?.role])
 
   // Real-time synchronization
   useRealtime<TaskRecord>('tasks', (event) => {
@@ -107,10 +121,32 @@ export const TaskBoard: React.FC = () => {
     }
   })
 
+  useRealtime<PendingTaskRecord>('pending_tasks', (event) => {
+    if (event.action === 'create') {
+      setPendingTasks((prev) => {
+        if (prev.some((p) => p.id === event.record.id)) return prev
+        return [event.record, ...prev]
+      })
+    } else if (event.action === 'update') {
+      setPendingTasks((prev) =>
+        prev.map((p) => (p.id === event.record.id ? { ...p, ...event.record } : p)),
+      )
+    } else if (event.action === 'delete') {
+      setPendingTasks((prev) => prev.filter((p) => p.id !== event.record.id))
+    }
+  })
+
   // Count available tasks
   const availableTasksCount = tasks.filter(
     (t) => t.status === 'Disponível' || (!t.assignee && t.status !== 'Concluído'),
   ).length
+
+  // Contagem de tarefas pendentes em análise para exibir o badge chamativo
+  const myPendingTasksCount = pendingTasks.filter((p) => {
+    if (p.status !== 'em_analise') return false
+    if (isGestor) return true
+    return p.created_by === currentUser?.id
+  }).length
 
   // Filter for kanban columns (exclude unassigned 'Disponível' from regular Kanban to keep it dedicated)
   const kanbanTasks = tasks.filter((t) => {
@@ -270,6 +306,28 @@ export const TaskBoard: React.FC = () => {
                 </span>
               )}
             </button>
+
+            <button
+              onClick={() => setActiveSubTab('pending_review')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
+                activeSubTab === 'pending_review'
+                  ? 'bg-white text-amber-800 shadow-xs font-bold'
+                  : 'hover:text-slate-900'
+              }`}
+              title={
+                isGestor
+                  ? 'Tarefas pendentes de liberação do gestor'
+                  : 'Acompanhar tarefas enviadas para análise'
+              }
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
+              <span>{isGestor ? 'Liberações Pendentes' : 'Em Análise'}</span>
+              {myPendingTasksCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black flex items-center justify-center animate-pulse">
+                  {myPendingTasksCount}
+                </span>
+              )}
+            </button>
           </div>
 
           <Button
@@ -420,6 +478,19 @@ export const TaskBoard: React.FC = () => {
         />
       )}
 
+      {/* VIEW 4: TAREFAS PENDENTES DE LIBERAÇÃO PELO RADAR */}
+      {activeSubTab === 'pending_review' && (
+        <PendingTasksManagerView
+          pendingTasks={pendingTasks}
+          isGestor={Boolean(isGestor)}
+          currentUserId={currentUser?.id}
+          onRefresh={() => {
+            fetchTasks()
+            fetchPendingTasks()
+          }}
+        />
+      )}
+
       {/* Task Creation & Edit Modal */}
       <TaskModal
         isOpen={isModalOpen}
@@ -427,7 +498,10 @@ export const TaskBoard: React.FC = () => {
           setIsModalOpen(false)
           setTaskToEdit(null)
         }}
-        onSuccess={fetchTasks}
+        onSuccess={() => {
+          fetchTasks()
+          fetchPendingTasks()
+        }}
         initialStatus={selectedColumnForNew}
         initialAssigneeId={initialAssigneeForNew}
         taskToEdit={taskToEdit}

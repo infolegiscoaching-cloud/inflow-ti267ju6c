@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/select'
 import { useAuth } from '@/context/AuthContext'
 import { taskService } from '@/services/dataService'
+import { pb } from '@/lib/pocketbase/client'
 import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus, TaskChecklistItem, TaskAttachmentRecord } from '@/types'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
@@ -486,7 +487,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           description: `As alterações em "${title}" foram salvas.`,
         })
       } else {
-        const createdTask = await taskService.create({
+        // Criação de nova tarefa com checagem do radar de similaridade
+        const radarResult = await taskService.saveWithRadar({
           title: title.trim(),
           description: description.trim(),
           assignee: finalAssignee,
@@ -497,23 +499,49 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           checklist,
         })
 
-        // Se houver arquivos pendentes na criação, faz o upload para a tarefa criada
-        if (pendingFiles.length > 0) {
-          try {
-            await taskService.uploadAttachments({
-              taskId: createdTask.id,
-              files: pendingFiles,
-              uploadedBy: currentUser?.id,
-            })
-          } catch (uploadErr) {
-            console.error('Error uploading pending files after creation:', uploadErr)
-          }
-        }
+        if (radarResult.heldForReview) {
+          // A tarefa foi retida para liberação do gestor por duplicata/similaridade
+          toast({
+            title: 'Tarefa enviada para análise de liberação!',
+            description:
+              radarResult.message ||
+              'Foi detectada similaridade com outra tarefa existente. A tarefa aguarda aprovação de um gestor.',
+            duration: 8000,
+          })
 
-        toast({
-          title: 'Tarefa criada com sucesso!',
-          description: `"${title}" foi adicionada ao sistema.`,
-        })
+          // Se tiver arquivos pendentes, anexar à coleção pending_tasks
+          if (pendingFiles.length > 0 && radarResult.pendingTaskId) {
+            try {
+              const formData = new FormData()
+              for (const file of pendingFiles) {
+                formData.append('attachments', file)
+              }
+              await pb.collection('pending_tasks').update(radarResult.pendingTaskId, formData)
+            } catch (pErr) {
+              console.warn('Erro ao anexar arquivos na tarefa pendente:', pErr)
+            }
+          }
+        } else {
+          // Cadastrada diretamente
+          const createdTask = radarResult.task
+
+          if (pendingFiles.length > 0 && createdTask?.id) {
+            try {
+              await taskService.uploadAttachments({
+                taskId: createdTask.id,
+                files: pendingFiles,
+                uploadedBy: currentUser?.id,
+              })
+            } catch (uploadErr) {
+              console.error('Error uploading pending files after creation:', uploadErr)
+            }
+          }
+
+          toast({
+            title: 'Tarefa criada com sucesso!',
+            description: `"${title}" foi adicionada ao sistema.`,
+          })
+        }
       }
 
       onSuccess()

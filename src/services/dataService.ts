@@ -1,6 +1,7 @@
 import pb from '@/lib/pocketbase/client'
 import type {
   TaskRecord,
+  PendingTaskRecord,
   TaskAttachmentRecord,
   AppointmentRecord,
   UserRecord,
@@ -31,6 +32,34 @@ export const taskService = {
   async create(data: Partial<TaskRecord>): Promise<TaskRecord> {
     return await pb.collection('tasks').create<TaskRecord>(data, {
       expand: 'assignee',
+    })
+  },
+
+  // Criar tarefa com checagem prévia pelo radar de similaridade
+  async saveWithRadar(data: Partial<TaskRecord> & { forceRelease?: boolean }): Promise<{
+    success: boolean
+    heldForReview: boolean
+    pendingTaskId?: string
+    message?: string
+    similarTasks?: Array<{
+      id: string
+      title: string
+      sector?: string
+      status?: string
+      score?: number
+      commonWords?: number
+    }>
+    task?: {
+      id: string
+      title: string
+      status: string
+      sector: string
+      assignee?: string
+    }
+  }> {
+    return await pb.send('/backend/v1/tasks/save-with-radar', {
+      method: 'POST',
+      body: data,
     })
   },
 
@@ -970,5 +999,56 @@ export const leadService = {
 
   async delete(id: string): Promise<boolean> {
     return await pb.collection('leads').delete(id)
+  },
+}
+
+export const pendingTaskService = {
+  async getAll(): Promise<PendingTaskRecord[]> {
+    return await pb.collection('pending_tasks').getFullList<PendingTaskRecord>({
+      sort: '-created',
+      expand: 'assignee,created_by,reviewed_by',
+    })
+  },
+
+  async getByUser(userId: string): Promise<PendingTaskRecord[]> {
+    return await pb.collection('pending_tasks').getFullList<PendingTaskRecord>({
+      filter: `created_by = "${userId}"`,
+      sort: '-created',
+      expand: 'assignee,created_by,reviewed_by',
+    })
+  },
+
+  async getPendingReview(): Promise<PendingTaskRecord[]> {
+    return await pb.collection('pending_tasks').getFullList<PendingTaskRecord>({
+      filter: `status = "em_analise"`,
+      sort: '-created',
+      expand: 'assignee,created_by,reviewed_by',
+    })
+  },
+
+  async getById(id: string): Promise<PendingTaskRecord> {
+    return await pb.collection('pending_tasks').getOne<PendingTaskRecord>(id, {
+      expand: 'assignee,created_by,reviewed_by',
+    })
+  },
+
+  async takeAction(params: {
+    pendingTaskId: string
+    action: 'approve' | 'reject'
+    reviewNote?: string
+  }): Promise<{
+    success: boolean
+    action: 'approved' | 'rejected'
+    message: string
+    taskId?: string
+  }> {
+    return await pb.send('/backend/v1/tasks/pending-action', {
+      method: 'POST',
+      body: params,
+    })
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('pending_tasks').delete(id)
   },
 }

@@ -1,7 +1,8 @@
 // Hook de monitoramento / radar de tarefas recém-criadas.
-// Identifica tarefas pré-existentes com contexto ou termos equivalentes e gera um alerta
-// não-bloqueante na coleção 'task_radar_alerts' para o criador e para os gestores.
-
+// NOTA: Para novas tarefas criadas via endpoint /backend/v1/tasks/save-with-radar, a checagem
+// de similaridade e bloqueio/envio para aprovação de gestor já ocorre preventivamente.
+// Este hook permanece como salvaguarda passiva para criações diretas em tasks que não
+// tenham passado pelo endpoint.
 onRecordAfterCreateSuccess((e) => {
   const newTask = e.record
   const newTaskId = newTask.id
@@ -137,10 +138,6 @@ onRecordAfterCreateSuccess((e) => {
       const sameSector =
         newSector && oldSector && newSector.toLowerCase() === oldSector.toLowerCase()
 
-      // Critério de similaridade provável:
-      // 1. Títulos muito similares (inclusão mútua ou exato)
-      // 2. Coeficiente Jaccard >= 0.35
-      // 3. Pelo menos 2 tokens significativos em comum no mesmo setor, ou >= 3 em setores quaisquer
       const isSimilar =
         exactTitleMatch ||
         jaccard >= 0.35 ||
@@ -166,6 +163,19 @@ onRecordAfterCreateSuccess((e) => {
     // Ordenar as tarefas mais similares primeiro e limitar a 4
     matches.sort((a, b) => b.score - a.score || b.commonWords - a.commonWords)
     const topMatches = matches.slice(0, 4)
+
+    // Se já existe um alerta recente para esta mesma nova tarefa, não duplicar
+    try {
+      const existingAlerts = $app.findRecordsByFilter(
+        'task_radar_alerts',
+        'new_task = {:tId}',
+        '-created',
+        1,
+        0,
+        { tId: newTaskId },
+      )
+      if (existingAlerts.length > 0) return
+    } catch (_) {}
 
     // Identificar gestores e criador para notificar
     const gestores = $app.findRecordsByFilter('users', 'role = "gestor"', '', 50, 0)
@@ -197,7 +207,7 @@ onRecordAfterCreateSuccess((e) => {
 
     // Montar texto descritivo do alerta em português claro
     const similarTitles = topMatches.map((m) => `"${m.title}" (${m.sector || 'Geral'})`).join(', ')
-    const alertMessage = `Atenção: A nova tarefa "${newTitle}" possui conteúdo ou objetivo semelhante a tarefa(s) já existente(s): ${similarTitles}. Verifique se não se trata de duplicidade.`
+    const alertMessage = `Atenção: A nova tarefa "${newTitle}" possui conteúdo semelhante a tarefa(s) já existente(s): ${similarTitles}.`
 
     // Gravar o alerta na coleção 'task_radar_alerts'
     const radarCol = $app.findCollectionByNameOrId('task_radar_alerts')
@@ -210,6 +220,7 @@ onRecordAfterCreateSuccess((e) => {
     radarRec.set('target_users', targetUserIds)
     radarRec.set('similar_tasks', topMatches)
     radarRec.set('message', alertMessage)
+    radarRec.set('action_type', 'duplicate_detected')
     $app.save(radarRec)
   } catch (err) {
     console.warn('Erro ao processar radar de tarefas similares:', err)

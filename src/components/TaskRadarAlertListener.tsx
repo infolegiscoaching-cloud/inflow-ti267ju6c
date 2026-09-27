@@ -13,6 +13,8 @@ import {
   Sparkles,
   ArrowRight,
   ShieldAlert,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react'
 import type { TaskRadarAlertItem } from '@/types'
 
@@ -72,38 +74,94 @@ export const TaskRadarAlertListener: React.FC = () => {
               hour: '2-digit',
               minute: '2-digit',
             })
-          : new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          : ''
+
+        const isPendingCreated = alert.action_type === 'pending_created'
+        const isApproved = alert.action_type === 'approved'
+        const isRejected = alert.action_type === 'rejected'
 
         return (
           <div
             key={alert.id}
-            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 text-white p-4 shadow-2xl border-2 border-amber-500/80 animate-in slide-in-from-top-4 duration-300 ring-4 ring-amber-500/20"
+            className={`relative overflow-hidden rounded-2xl text-white p-4 shadow-2xl duration-300 animate-in slide-in-from-top-4 border-2 ${
+              isApproved
+                ? 'bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 border-emerald-500/80 ring-4 ring-emerald-500/20'
+                : isRejected
+                  ? 'bg-gradient-to-r from-rose-950 via-slate-900 to-slate-950 border-rose-500/80 ring-4 ring-rose-500/20'
+                  : 'bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 border-amber-500/80 ring-4 ring-amber-500/20'
+            }`}
           >
-            {/* Linha superior de destaque dourado/laranja */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300 animate-pulse" />
+            {/* Linha superior de destaque */}
+            <div
+              className={`absolute top-0 left-0 right-0 h-1 animate-pulse ${
+                isApproved
+                  ? 'bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-300'
+                  : isRejected
+                    ? 'bg-gradient-to-r from-rose-400 via-red-500 to-rose-300'
+                    : 'bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300'
+              }`}
+            />
 
             <div className="flex items-start gap-3">
-              {/* Ícone de Radar */}
-              <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
-                <Radar
-                  className="w-5 h-5 text-amber-400 animate-spin"
-                  style={{ animationDuration: '4s' }}
-                />
+              {/* Ícone */}
+              <div
+                className={`p-2.5 rounded-xl border shrink-0 ${
+                  isApproved
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : isRejected
+                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                      : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                }`}
+              >
+                {isApproved ? (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                ) : isRejected ? (
+                  <XCircle className="w-5 h-5 text-rose-400" />
+                ) : (
+                  <Radar
+                    className="w-5 h-5 text-amber-400 animate-spin"
+                    style={{ animationDuration: '4s' }}
+                  />
+                )}
               </div>
 
               <div className="flex-1 min-w-0 pr-6">
                 {/* Cabeçalho */}
                 <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 shadow-xs">
+                  <span
+                    className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs ${
+                      isApproved
+                        ? 'bg-emerald-500 text-slate-950'
+                        : isRejected
+                          ? 'bg-rose-500 text-white'
+                          : 'bg-amber-500 text-slate-950'
+                    }`}
+                  >
                     <ShieldAlert className="w-3 h-3" />
-                    Radar de Tarefas
+                    {isApproved
+                      ? 'Liberação Aprovada'
+                      : isRejected
+                        ? 'Cadastro Reprovado'
+                        : 'Radar de Tarefas'}
                   </span>
 
                   <Badge
                     variant="outline"
-                    className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-white/10 text-amber-200 border-amber-400/30"
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                      isApproved
+                        ? 'bg-emerald-950/60 text-emerald-200 border-emerald-500/40'
+                        : isRejected
+                          ? 'bg-rose-950/60 text-rose-200 border-rose-500/40'
+                          : 'bg-white/10 text-amber-200 border-amber-400/30'
+                    }`}
                   >
-                    Similaridade Detectada
+                    {isApproved
+                      ? 'Entrou no Quadro'
+                      : isRejected
+                        ? 'Retida Definitivamente'
+                        : isPendingCreated
+                          ? 'Aguardando Gestor'
+                          : 'Similaridade Detectada'}
                   </Badge>
 
                   {alert.new_task_sector && (
@@ -115,36 +173,43 @@ export const TaskRadarAlertListener: React.FC = () => {
                     </Badge>
                   )}
 
-                  <span className="text-[10px] text-amber-300/80 flex items-center gap-1 ml-auto">
+                  <span className="text-[10px] text-slate-400 flex items-center gap-1 ml-auto">
                     <Clock className="w-3 h-3" />
                     {formatCreated}
                   </span>
                 </div>
 
                 {/* Descrição do Alerta */}
-                <p className="text-xs text-amber-100 leading-snug mb-2 font-normal">
-                  Uma nova tarefa foi cadastrada e pode ser equivalente a outra(s) já existente(s):
+                <p className="text-xs text-slate-200 leading-snug mb-2 font-normal">
+                  {alert.message ||
+                    (isPendingCreated
+                      ? 'A tarefa foi retida e aguarda análise de liberação de um gestor por ter conteúdo similar a outra existente.'
+                      : isApproved
+                        ? 'A tarefa pendente foi avaliada e aprovada por um gestor.'
+                        : isRejected
+                          ? 'A tarefa pendente foi reprovada por um gestor.'
+                          : 'Similaridade identificada no cadastro da tarefa.')}
                 </p>
 
-                {/* Nova Tarefa */}
-                <div className="bg-slate-900/90 border border-amber-500/30 rounded-xl p-2.5 mb-2.5">
-                  <div className="text-[11px] font-semibold text-amber-300 flex items-center gap-1.5 mb-0.5">
+                {/* Box da Tarefa Notificada */}
+                <div className="bg-slate-900/90 border border-slate-700/60 rounded-xl p-2.5 mb-2.5">
+                  <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5 mb-0.5">
                     <Sparkles className="w-3 h-3 text-amber-400" />
-                    <span>Nova tarefa cadastrada:</span>
+                    <span>Tarefa:</span>
                   </div>
                   <p className="text-xs font-bold text-white pl-4 truncate">
                     "{alert.new_task_title}"
                   </p>
                   {alert.creator_name && (
                     <p className="text-[10px] text-slate-400 pl-4 mt-0.5">
-                      Cadastrada por:{' '}
+                      {isApproved || isRejected ? 'Decisão registrada por: ' : 'Solicitada por: '}
                       <strong className="text-slate-300">{alert.creator_name}</strong>
                     </p>
                   )}
                 </div>
 
                 {/* Tarefas similares já existentes */}
-                {similarCount > 0 && (
+                {similarCount > 0 && !isApproved && !isRejected && (
                   <div className="space-y-1.5 mb-2">
                     <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
                       <CopyCheck className="w-3.5 h-3.5 text-amber-400" />
@@ -179,7 +244,13 @@ export const TaskRadarAlertListener: React.FC = () => {
                 {/* Rodapé e Botão de Ação / Ciente */}
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-800">
                   <span className="text-[10px] text-slate-400">
-                    Aviso informativo (cadastro concluído)
+                    {isPendingCreated
+                      ? 'Cadastro retido temporariamente'
+                      : isApproved
+                        ? 'Disponível no Kanban'
+                        : isRejected
+                          ? 'Cadastro cancelado'
+                          : 'Alerta do radar'}
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -195,7 +266,7 @@ export const TaskRadarAlertListener: React.FC = () => {
                       size="sm"
                       variant="ghost"
                       onClick={() => dismissAlert(alert.id)}
-                      className="h-6 px-2.5 text-[11px] font-semibold bg-amber-500/20 text-amber-200 hover:text-white hover:bg-amber-600 rounded-lg"
+                      className="h-6 px-2.5 text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg"
                     >
                       Entendido
                     </Button>
@@ -208,7 +279,7 @@ export const TaskRadarAlertListener: React.FC = () => {
                 type="button"
                 onClick={() => dismissAlert(alert.id)}
                 className="absolute top-2.5 right-2.5 p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                title="Fechar aviso do radar"
+                title="Fechar aviso"
               >
                 <X className="w-4 h-4" />
               </button>

@@ -235,11 +235,54 @@ export interface ChatNotificationItem {
   timestamp: string
 }
 
+export type PendingTaskStatus = 'em_analise' | 'aprovada' | 'reprovada'
+
+export interface PendingTaskRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  title: string
+  description?: string
+  assignee?: string
+  deadline?: string
+  status: PendingTaskStatus
+  target_status?: TaskStatus
+  sector?: string
+  order?: number
+  checklist?: TaskChecklistItem[]
+  created_by?: string
+  creator_name?: string
+  similar_tasks?: Array<{
+    id: string
+    title: string
+    sector?: string
+    status?: string
+    score?: number
+    commonWords?: number
+  }>
+  similarity_reason?: string
+  reviewed_by?: string
+  reviewer_name?: string
+  review_note?: string
+  reviewed_at?: string
+  approved_task_id?: string
+  attachments?: string[]
+  created: string
+  updated: string
+  expand?: {
+    assignee?: UserRecord
+    created_by?: UserRecord
+    reviewed_by?: UserRecord
+  }
+}
+
 export interface TaskRadarAlertItem {
   id: string
   collectionId: string
   collectionName: string
   new_task?: string
+  pending_task?: string
+  action_type?: 'pending_created' | 'approved' | 'rejected' | 'duplicate_detected'
   new_task_title: string
   new_task_sector?: string
   created_by?: string
