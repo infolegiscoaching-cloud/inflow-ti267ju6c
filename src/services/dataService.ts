@@ -1,6 +1,7 @@
 import pb from '@/lib/pocketbase/client'
 import type {
   TaskRecord,
+  TaskAttachmentRecord,
   AppointmentRecord,
   UserRecord,
   SectorRecord,
@@ -41,6 +42,69 @@ export const taskService = {
 
   async delete(id: string): Promise<boolean> {
     return await pb.collection('tasks').delete(id)
+  },
+
+  // Obter anexos da tarefa (tanto da descrição quanto de itens do checklist)
+  async getAttachments(taskId: string): Promise<TaskAttachmentRecord[]> {
+    return await pb.collection('task_attachments').getFullList<TaskAttachmentRecord>({
+      filter: `task = "${taskId}"`,
+      sort: 'created',
+      expand: 'uploaded_by',
+    })
+  },
+
+  // Fazer upload de anexo para a tarefa (seja na descrição principal ou em item do checklist)
+  async uploadAttachment(params: {
+    taskId: string
+    file: File
+    checklistItemId?: string
+    uploadedBy?: string
+  }): Promise<TaskAttachmentRecord> {
+    const formData = new FormData()
+    formData.append('task', params.taskId)
+    formData.append('file', params.file)
+    formData.append('name', params.file.name)
+    formData.append('size', String(params.file.size))
+    if (params.checklistItemId) {
+      formData.append('checklist_item_id', params.checklistItemId)
+    }
+    if (params.uploadedBy) {
+      formData.append('uploaded_by', params.uploadedBy)
+    }
+
+    return await pb.collection('task_attachments').create<TaskAttachmentRecord>(formData, {
+      expand: 'uploaded_by',
+    })
+  },
+
+  // Fazer upload de múltiplos arquivos para uma tarefa/item
+  async uploadAttachments(params: {
+    taskId: string
+    files: File[]
+    checklistItemId?: string
+    uploadedBy?: string
+  }): Promise<TaskAttachmentRecord[]> {
+    const results: TaskAttachmentRecord[] = []
+    for (const file of params.files) {
+      const res = await this.uploadAttachment({
+        taskId: params.taskId,
+        file,
+        checklistItemId: params.checklistItemId,
+        uploadedBy: params.uploadedBy,
+      })
+      results.push(res)
+    }
+    return results
+  },
+
+  // Remover um anexo específico da tarefa
+  async deleteAttachment(attachmentId: string): Promise<boolean> {
+    return await pb.collection('task_attachments').delete(attachmentId)
+  },
+
+  // Obter URL para baixar/abrir anexo de tarefa
+  getAttachmentUrl(record: TaskAttachmentRecord): string {
+    return pb.files.getURL(record, record.file)
   },
 
   // Colaborador assume tarefa disponível

@@ -23,7 +23,7 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { taskService } from '@/services/dataService'
 import { toast } from '@/hooks/use-toast'
-import type { TaskRecord, TaskStatus, TaskChecklistItem } from '@/types'
+import type { TaskRecord, TaskStatus, TaskChecklistItem, TaskAttachmentRecord } from '@/types'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 import {
   Loader2,
@@ -33,6 +33,11 @@ import {
   AlertTriangle,
   RotateCcw,
   CheckCheck,
+  Paperclip,
+  Download,
+  FileIcon,
+  X,
+  ExternalLink,
 } from 'lucide-react'
 
 import {
@@ -86,6 +91,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
   // Checklist items
   const [checklist, setChecklist] = useState<TaskChecklistItem[]>([])
+
+  // Attachments state
+  // Anexos salvos no backend (para tarefas já existentes)
+  const [savedAttachments, setSavedAttachments] = useState<TaskAttachmentRecord[]>([])
+  // Arquivos pendentes para envio na criação de nova tarefa
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const [isUploadingFiles, setIsUploadingFiles] = useState(false)
 
   // Action note state (e.g. solicitação de devolução pelo colaborador)
   const [requestNote, setRequestNote] = useState('')
@@ -143,6 +155,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         const assignedUser = allUsers.find((u) => u.id === defaultAssignee)
         setSector(assignedUser?.sector || currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'))
         setChecklist([])
+        setSavedAttachments([])
+        setPendingFiles([])
 
         // Default deadline to 3 days from now
         const d = new Date()
@@ -153,6 +167,123 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setRequestNote('')
     }
   }, [isOpen, initialStatus, initialAssigneeId, taskToEdit, currentUser])
+
+  // Carregar anexos existentes da tarefa ao abrir
+  const loadAttachments = React.useCallback(async (taskId: string) => {
+    try {
+      const atts = await taskService.getAttachments(taskId)
+      setSavedAttachments(atts)
+    } catch (err) {
+      console.error('Error loading task attachments:', err)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    if (isOpen && taskToEdit?.id) {
+      loadAttachments(taskToEdit.id)
+    }
+  }, [isOpen, taskToEdit?.id, loadAttachments])
+
+  // Upload de arquivos na descrição da tarefa
+  const handleUploadDescriptionFiles = async (files: FileList | File[]) => {
+    if (!files || files.length === 0) return
+    const fileArray = Array.from(files)
+
+    // Se a tarefa já existe, salva direto no backend
+    if (taskToEdit) {
+      setIsUploadingFiles(true)
+      try {
+        const uploaded = await taskService.uploadAttachments({
+          taskId: taskToEdit.id,
+          files: fileArray,
+          uploadedBy: currentUser?.id,
+        })
+        setSavedAttachments((prev) => [...prev, ...uploaded])
+        toast({
+          title: 'Arquivo(s) anexado(s)!',
+          description: `${fileArray.length} arquivo(s) adicionado(s) à tarefa.`,
+        })
+      } catch (err: any) {
+        console.error('Error uploading description attachments:', err)
+        toast({
+          title: 'Erro ao anexar arquivo',
+          description: err?.message || 'Não foi possível enviar o arquivo.',
+          variant: 'destructive',
+        })
+      } finally {
+        setIsUploadingFiles(false)
+      }
+    } else {
+      // Nova tarefa ainda não salva: armazena na fila pendente
+      setPendingFiles((prev) => [...prev, ...fileArray])
+      toast({
+        title: 'Arquivo selecionado',
+        description: `${fileArray.length} arquivo(s) serão salvos ao criar a tarefa.`,
+      })
+    }
+  }
+
+  // Upload de arquivos em um item específico do checklist
+  const handleUploadChecklistFiles = async (checklistItemId: string, files: FileList | File[]) => {
+    if (!files || files.length === 0) return
+    const fileArray = Array.from(files)
+
+    if (taskToEdit) {
+      setIsUploadingFiles(true)
+      try {
+        const uploaded = await taskService.uploadAttachments({
+          taskId: taskToEdit.id,
+          files: fileArray,
+          checklistItemId,
+          uploadedBy: currentUser?.id,
+        })
+        setSavedAttachments((prev) => [...prev, ...uploaded])
+        toast({
+          title: 'Arquivo anexado ao item!',
+          description: `${fileArray.length} arquivo(s) adicionado(s) ao item do checklist.`,
+        })
+      } catch (err: any) {
+        console.error('Error uploading checklist item attachment:', err)
+        toast({
+          title: 'Erro ao anexar ao item',
+          description: err?.message || 'Não foi possível enviar o anexo.',
+          variant: 'destructive',
+        })
+      } finally {
+        setIsUploadingFiles(false)
+      }
+    } else {
+      toast({
+        title: 'Aviso',
+        description:
+          'Salve a nova tarefa primeiro para anexar arquivos diretamente aos itens do checklist.',
+      })
+    }
+  }
+
+  // Remover anexo salvo no backend
+  const handleDeleteAttachment = async (attachmentId: string) => {
+    try {
+      await taskService.deleteAttachment(attachmentId)
+      setSavedAttachments((prev) => prev.filter((a) => a.id !== attachmentId))
+      toast({
+        title: 'Anexo removido',
+        description: 'O arquivo foi excluído com sucesso.',
+      })
+    } catch (err: any) {
+      console.error('Error deleting attachment:', err)
+      toast({
+        title: 'Erro ao remover anexo',
+        description: err?.message || 'Não foi possível remover o anexo.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Remover arquivo pendente (antes de salvar tarefa nova)
+  const handleRemovePendingFile = (index: number) => {
+    setPendingFiles((prev) => prev.filter((_, idx) => idx !== index))
+  }
 
   // Gestor adds item to checklist
   const handleAddChecklistItem = (text: string) => {
@@ -366,6 +497,30 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           checklist,
         })
 
+        const createdTask = await taskService.create({
+          title: title.trim(),
+          description: description.trim(),
+          assignee: finalAssignee,
+          deadline: deadlineIso || undefined,
+          status: finalStatus,
+          sector: sector || currentUser?.sector || 'Fiscal',
+          order: Date.now(),
+          checklist,
+        })
+
+        // Se houver arquivos pendentes na criação, faz o upload para a tarefa criada
+        if (pendingFiles.length > 0) {
+          try {
+            await taskService.uploadAttachments({
+              taskId: createdTask.id,
+              files: pendingFiles,
+              uploadedBy: currentUser?.id,
+            })
+          } catch (uploadErr) {
+            console.error('Error uploading pending files after creation:', uploadErr)
+          }
+        }
+
         toast({
           title: 'Tarefa criada com sucesso!',
           description: `"${title}" foi adicionada ao sistema.`,
@@ -491,9 +646,32 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="task-desc" className="text-slate-700 font-medium text-xs">
-                Descrição detalhada
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="task-desc" className="text-slate-700 font-medium text-xs">
+                  Descrição detalhada
+                </Label>
+                {/* Botão de Anexar Arquivo na área da Descrição */}
+                {canEditTaskFields && (
+                  <label
+                    className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-700 font-medium px-2 py-0.5 rounded-md hover:bg-indigo-50 border border-indigo-200 transition-colors"
+                    title="Anexar arquivos à descrição da tarefa"
+                  >
+                    <Paperclip className="w-3.5 h-3.5" />
+                    <span>Anexar Arquivo</span>
+                    <input
+                      type="file"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files.length > 0) {
+                          handleUploadDescriptionFiles(e.target.files)
+                          e.target.value = ''
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
               <Textarea
                 id="task-desc"
                 placeholder="Descreva o escopo, orientações ou links para execução..."
@@ -505,6 +683,105 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
                 }`}
               />
+
+              {/* LISTAGEM DOS ARQUIVOS ANEXADOS NA DESCRIÇÃO DA TAREFA */}
+              {/* 1. Arquivos já salvos no backend (sem checklist_item_id) */}
+              {savedAttachments.filter((a) => !a.checklist_item_id).length > 0 && (
+                <div className="mt-2 space-y-1 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                    <span className="flex items-center gap-1.5">
+                      <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
+                      Arquivos Anexados (
+                      {savedAttachments.filter((a) => !a.checklist_item_id).length}):
+                    </span>
+                    {isUploadingFiles && (
+                      <span className="text-indigo-600 flex items-center gap-1">
+                        <Loader2 className="w-3 h-3 animate-spin" /> Enviando...
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {savedAttachments
+                      .filter((a) => !a.checklist_item_id)
+                      .map((att) => {
+                        const fileUrl = taskService.getAttachmentUrl(att)
+                        const fileName = att.name || att.file || 'Arquivo'
+
+                        return (
+                          <div
+                            key={att.id}
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 transition-colors shadow-2xs group"
+                          >
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              download={fileName}
+                              className="flex items-center gap-2 flex-1 min-w-0 text-slate-800 hover:text-indigo-600"
+                              title={`Baixar ou abrir ${fileName}`}
+                            >
+                              <FileIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                              <span className="text-xs truncate font-medium">{fileName}</span>
+                            </a>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <a
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                download={fileName}
+                                className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                                title="Baixar arquivo"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </a>
+                              {canEditTaskFields && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAttachment(att.id)}
+                                  className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                                  title="Remover anexo"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Arquivos pendentes para nova tarefa ainda não criada */}
+              {pendingFiles.length > 0 && (
+                <div className="mt-2 space-y-1 bg-amber-50/60 border border-amber-200 rounded-xl p-2.5">
+                  <div className="text-[11px] font-semibold text-amber-900 mb-1 flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-amber-600" />
+                    Arquivos selecionados para salvar ({pendingFiles.length}):
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {pendingFiles.map((file, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 text-slate-800 text-xs shadow-2xs"
+                      >
+                        <div className="flex items-center gap-1.5 truncate flex-1 min-w-0">
+                          <FileIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          <span className="truncate font-medium">{file.name}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePendingFile(idx)}
+                          className="text-slate-400 hover:text-rose-600 p-1"
+                          title="Remover"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -622,8 +899,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               title="Pontos a Serem Feitos"
               subtitle={
                 isGestor
-                  ? 'Gestor: cadastre os pontos que o responsável deverá executar e salvar.'
-                  : 'Colaborador: marque cada ponto à medida que concluir para registrar seu progresso.'
+                  ? 'Gestor: cadastre os pontos e anexe arquivos se necessário. Colaborador pode anexar comprovantes ao executar.'
+                  : 'Colaborador: marque cada ponto à medida que concluir e anexe arquivos quando necessário.'
               }
               items={checklist.map((c) => ({
                 id: c.id,
@@ -632,11 +909,16 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 completed_at: c.completed_at,
                 completed_by: c.completed_by,
                 completed_by_name: c.completed_by_name,
+                attachments: savedAttachments.filter((a) => a.checklist_item_id === c.id),
               }))}
               isGestor={isGestor}
+              canAttach={canEditTaskFields}
               onToggleItem={handleToggleChecklistItem}
               onAddItem={isGestor ? handleAddChecklistItem : undefined}
               onRemoveItem={isGestor ? handleRemoveChecklistItem : undefined}
+              onAttachFiles={handleUploadChecklistFiles}
+              onRemoveAttachment={handleDeleteAttachment}
+              onGetAttachmentUrl={taskService.getAttachmentUrl}
               emptyMessage="Nenhum ponto adicionado ao checklist desta tarefa."
             />
 

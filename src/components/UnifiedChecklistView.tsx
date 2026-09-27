@@ -3,8 +3,21 @@ import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { CheckCircle2, Circle, Plus, Trash2, ListChecks, CheckCheck, Sparkles } from 'lucide-react'
-import type { TaskChecklistItem } from '@/types'
+import {
+  CheckCircle2,
+  Circle,
+  Plus,
+  Trash2,
+  ListChecks,
+  CheckCheck,
+  Sparkles,
+  Paperclip,
+  Download,
+  FileIcon,
+  X,
+  Upload,
+} from 'lucide-react'
+import type { TaskAttachmentRecord } from '@/types'
 
 export interface UnifiedChecklistItem {
   id: string
@@ -14,6 +27,7 @@ export interface UnifiedChecklistItem {
   completed_by?: string
   completed_by_name?: string
   badgeLabel?: string
+  attachments?: TaskAttachmentRecord[]
 }
 
 interface UnifiedChecklistViewProps {
@@ -21,9 +35,13 @@ interface UnifiedChecklistViewProps {
   subtitle?: string
   items: UnifiedChecklistItem[]
   isGestor: boolean
+  canAttach?: boolean
   onToggleItem: (item: UnifiedChecklistItem) => void
   onAddItem?: (text: string) => void
   onRemoveItem?: (id: string) => void
+  onAttachFiles?: (itemId: string, files: FileList | File[]) => void
+  onRemoveAttachment?: (attachmentId: string) => void
+  onGetAttachmentUrl?: (attachment: TaskAttachmentRecord) => string
   loading?: boolean
   emptyMessage?: string
   className?: string
@@ -34,14 +52,19 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
   subtitle,
   items,
   isGestor,
+  canAttach = true,
   onToggleItem,
   onAddItem,
   onRemoveItem,
+  onAttachFiles,
+  onRemoveAttachment,
+  onGetAttachmentUrl,
   loading = false,
   emptyMessage = 'Nenhum ponto adicionado a este checklist.',
   className = '',
 }) => {
   const [newItemText, setNewItemText] = useState('')
+  const [uploadingItemId, setUploadingItemId] = useState<string | null>(null)
 
   const totalItems = items.length
   const completedItems = items.filter((i) => i.completed).length
@@ -147,68 +170,149 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
         ) : (
           items.map((item, index) => {
             const isCompleted = !!item.completed
+            const itemAttachments = item.attachments || []
 
             return (
               <div
                 key={item.id || index}
-                className={`group flex items-start sm:items-center justify-between gap-3 p-2.5 sm:p-3 rounded-xl border text-xs transition-all duration-150 select-none ${
+                className={`group rounded-xl border text-xs transition-all duration-150 select-none ${
                   isCompleted
                     ? 'bg-emerald-50/50 border-emerald-200/90 text-slate-400'
                     : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-2xs text-slate-800'
                 }`}
               >
-                {/* Botão de toque confortável (área mínima 40px no mobile para acessibilidade) */}
-                <button
-                  type="button"
-                  onClick={() => onToggleItem(item)}
-                  disabled={loading}
-                  className="flex items-center gap-3 flex-1 min-w-0 text-left py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-md"
-                >
-                  <div className="shrink-0 mt-0.5 sm:mt-0">
-                    {isCompleted ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100 transition-transform active:scale-95" />
-                    ) : (
-                      <Circle className="w-5 h-5 text-slate-300 group-hover:text-indigo-600 transition-colors" />
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <span
-                      className={`text-xs sm:text-sm leading-snug break-words transition-all duration-150 ${
-                        isCompleted
-                          ? 'line-through text-slate-400 italic'
-                          : 'text-slate-800 font-medium'
-                      }`}
-                    >
-                      {item.text}
-                    </span>
-
-                    {/* Metadata: quem marcou e quando (se houver) */}
-                    {(item.completed_by_name || item.completed_at || item.badgeLabel) && (
-                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 flex-wrap">
-                        {item.badgeLabel && (
-                          <span className="font-semibold text-indigo-600">{item.badgeLabel}</span>
-                        )}
-                        {item.completed_by_name && isCompleted && (
-                          <span>Marcado por {item.completed_by_name}</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </button>
-
-                {/* Apenas Gestor pode remover itens já cadastrados */}
-                {isGestor && onRemoveItem && (
-                  <Button
+                <div className="flex items-start sm:items-center justify-between gap-3 p-2.5 sm:p-3">
+                  {/* Botão de toque confortável (área mínima 40px no mobile para acessibilidade) */}
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onRemoveItem(item.id)}
-                    className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 self-center transition-colors"
-                    title="Remover ponto (exclusivo para gestor)"
+                    onClick={() => onToggleItem(item)}
+                    disabled={loading}
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-md"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
+                    <div className="shrink-0 mt-0.5 sm:mt-0">
+                      {isCompleted ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100 transition-transform active:scale-95" />
+                      ) : (
+                        <Circle className="w-5 h-5 text-slate-300 group-hover:text-indigo-600 transition-colors" />
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <span
+                        className={`text-xs sm:text-sm leading-snug break-words transition-all duration-150 ${
+                          isCompleted
+                            ? 'line-through text-slate-400 italic'
+                            : 'text-slate-800 font-medium'
+                        }`}
+                      >
+                        {item.text}
+                      </span>
+
+                      {/* Metadata: quem marcou e quando (se houver) */}
+                      {(item.completed_by_name || item.completed_at || item.badgeLabel) && (
+                        <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 flex-wrap">
+                          {item.badgeLabel && (
+                            <span className="font-semibold text-indigo-600">{item.badgeLabel}</span>
+                          )}
+                          {item.completed_by_name && isCompleted && (
+                            <span>Marcado por {item.completed_by_name}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+
+                  <div className="flex items-center gap-1 shrink-0 self-center">
+                    {/* Botão de Anexar Arquivo no Item do Checklist */}
+                    {canAttach && onAttachFiles && (
+                      <label
+                        className="cursor-pointer inline-flex items-center justify-center h-7 px-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-200 transition-all text-[11px] font-medium gap-1"
+                        title="Anexar arquivo a este ponto do checklist"
+                      >
+                        <Paperclip className="w-3.5 h-3.5 text-indigo-500" />
+                        <span className="hidden sm:inline">Anexar</span>
+                        <input
+                          type="file"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files.length > 0) {
+                              setUploadingItemId(item.id)
+                              onAttachFiles(item.id, e.target.files)
+                              e.target.value = ''
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
+
+                    {/* Apenas Gestor pode remover itens já cadastrados */}
+                    {isGestor && onRemoveItem && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onRemoveItem(item.id)}
+                        className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 transition-colors"
+                        title="Remover ponto (exclusivo para gestor)"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Lista de Arquivos Anexados ao Item do Checklist */}
+                {itemAttachments.length > 0 && (
+                  <div className="px-3 pb-2.5 pt-0.5 border-t border-slate-100 flex flex-wrap gap-1.5 items-center">
+                    <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1 mr-1">
+                      <Paperclip className="w-3 h-3 text-indigo-500" />
+                      Anexos ({itemAttachments.length}):
+                    </span>
+                    {itemAttachments.map((att) => {
+                      const fileUrl = onGetAttachmentUrl ? onGetAttachmentUrl(att) : '#'
+                      const fileName = att.name || att.file || 'Arquivo'
+
+                      return (
+                        <div
+                          key={att.id}
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] hover:bg-white hover:border-indigo-300 transition-all max-w-[200px]"
+                        >
+                          <FileIcon className="w-3 h-3 text-indigo-500 shrink-0" />
+                          <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            download={fileName}
+                            title={`Baixar ou abrir: ${fileName}`}
+                            className="truncate text-[11px] hover:text-indigo-600 hover:underline flex-1"
+                          >
+                            {fileName}
+                          </a>
+                          <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            download={fileName}
+                            title="Baixar arquivo"
+                            className="text-slate-400 hover:text-indigo-600 shrink-0"
+                          >
+                            <Download className="w-3 h-3" />
+                          </a>
+                          {canAttach && onRemoveAttachment && (
+                            <button
+                              type="button"
+                              onClick={() => onRemoveAttachment(att.id)}
+                              className="text-slate-400 hover:text-rose-600 ml-0.5 shrink-0"
+                              title="Remover este anexo"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
                 )}
               </div>
             )

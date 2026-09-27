@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-24T20:24:53.859Z",
+  "generatedAt": "2026-09-27T05:02:23.501Z",
   "collections": [
     {
       "name": "users",
@@ -147,6 +147,12 @@
         {
           "name": "requested_action",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "attachments",
+          "type": "file",
           "required": false,
           "system": false
         }
@@ -483,6 +489,12 @@
           "type": "json",
           "required": false,
           "system": false
+        },
+        {
+          "name": "attachments",
+          "type": "file",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -777,6 +789,76 @@
         "CREATE INDEX idx_leads_stage ON leads (stage)",
         "CREATE INDEX idx_leads_sector ON leads (sector)",
         "CREATE INDEX idx_leads_assignee ON leads (assignee)"
+      ]
+    },
+    {
+      "name": "task_attachments",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.id != \"\"",
+        "update": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || uploaded_by = @request.auth.id)",
+        "delete": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || uploaded_by = @request.auth.id)"
+      },
+      "fields": [
+        {
+          "name": "task",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "tasks"
+        },
+        {
+          "name": "file",
+          "type": "file",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "checklist_item_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "uploaded_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_task_attachments_task ON task_attachments (task)",
+        "CREATE INDEX idx_task_attachments_item ON task_attachments (checklist_item_id)",
+        "CREATE INDEX idx_task_attachments_uploaded_by ON task_attachments (uploaded_by)"
       ]
     }
   ]

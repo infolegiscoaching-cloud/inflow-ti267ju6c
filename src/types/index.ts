@@ -29,6 +29,24 @@ export interface UserRecord {
 
 export type TaskStatus = 'Disponível' | 'A Fazer' | 'Em Andamento' | 'Em Revisão' | 'Concluído'
 
+export interface TaskAttachmentRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  task: string
+  file: string
+  name?: string
+  size?: number
+  checklist_item_id?: string
+  uploaded_by?: string
+  expand?: {
+    uploaded_by?: UserRecord
+    task?: TaskRecord
+  }
+}
+
 export interface TaskChecklistItem {
   id: string
   text: string
@@ -36,6 +54,7 @@ export interface TaskChecklistItem {
   completed_at?: string
   completed_by?: string
   completed_by_name?: string
+  attachments?: string[]
 }
 
 export interface TaskRecord {
@@ -56,6 +75,7 @@ export interface TaskRecord {
   order?: number
   checklist?: TaskChecklistItem[]
   requested_action?: string
+  attachments?: string[]
 }
 
 export type AppointmentUrgency = 'Pouco Urgente' | 'Urgente' | 'Extremamente Urgente'
@@ -139,6 +159,7 @@ export interface ChecklistItemRecord {
   completed_at?: string
   order?: number
   steps?: (RoutineStep | string)[]
+  attachments?: string[]
   expand?: {
     completed_by?: UserRecord
     checklist?: MonthlyChecklistRecord
