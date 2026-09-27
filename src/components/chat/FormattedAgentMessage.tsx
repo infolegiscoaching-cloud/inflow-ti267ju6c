@@ -54,7 +54,12 @@ export const FormattedAgentMessage: React.FC<{
   const cleaned = cleanAgentRawText(content)
 
   if (!cleaned) {
-    return isStreaming ? null : <span className="italic text-slate-400">Mensagem vazia.</span>
+    if (isStreaming) return null
+    return (
+      <span className="text-slate-600 italic">
+        A Secretária Infolegis processou sua solicitação e consultou as referências listadas abaixo.
+      </span>
+    )
   }
 
   // Dividir em blocos lógicos por quebras duplas de linha

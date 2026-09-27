@@ -203,10 +203,47 @@ export const taskService = {
 
   // Colaborador envia tarefa concluída para revisão do gestor
   async submitForReview(taskId: string): Promise<TaskRecord> {
-    return await this.update(taskId, {
+    const updated = await this.update(taskId, {
       status: 'Em Revisão',
       requested_action: '',
     })
+
+    // Garantia de disparo do alerta em tempo real aos gestores
+    try {
+      const currentUserId = pb.authStore.model?.id
+      const currentUserName = pb.authStore.model?.name || 'Colaborador'
+
+      // Buscar gestores para notificar (excluindo quem enviou se for o caso)
+      const gestores = await pb.collection('users').getFullList({
+        filter: 'role = "gestor"',
+      })
+      const targetUserIds = gestores.map((g) => g.id).filter((id) => id !== currentUserId)
+
+      if (targetUserIds.length > 0) {
+        // Verificar se já não foi criado pelo hook nos últimos segundos
+        const recentAlerts = await pb.collection('task_radar_alerts').getList(1, 1, {
+          filter: `new_task = "${taskId}" && action_type = "review_requested"`,
+          sort: '-created',
+        })
+
+        if (recentAlerts.totalItems === 0) {
+          await pb.collection('task_radar_alerts').create({
+            new_task: taskId,
+            new_task_title: updated.title,
+            new_task_sector: updated.sector,
+            created_by: currentUserId,
+            creator_name: currentUserName,
+            target_users: targetUserIds,
+            message: `O colaborador ${currentUserName} concluiu os itens da tarefa "${updated.title}" e a enviou para sua revisão e aprovação.`,
+            action_type: 'review_requested',
+          })
+        }
+      }
+    } catch (e) {
+      console.warn('Alerta secundário de revisão:', e)
+    }
+
+    return updated
   },
 
   // Gestor aprova e conclui definitivamente a tarefa

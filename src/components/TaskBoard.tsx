@@ -203,7 +203,11 @@ export const TaskBoard: React.FC = () => {
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: targetStatus } : t)))
 
     try {
-      await taskService.update(taskId, { status: targetStatus })
+      if (targetStatus === 'Em Revisão') {
+        await taskService.submitForReview(taskId)
+      } else {
+        await taskService.update(taskId, { status: targetStatus })
+      }
       toast({
         title: 'Tarefa movida',
         description: `"${taskToMove.title}" agora está em "${targetStatus}".`,

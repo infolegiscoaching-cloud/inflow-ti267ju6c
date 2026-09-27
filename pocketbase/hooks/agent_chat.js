@@ -37,17 +37,25 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       title: message.substring(0, 40),
     })
 
-    // Montar contexto do usuário autenticado para informar à agente
     let userContextPrompt = ''
     if (authUser) {
       const uName = authUser.getString('name') || 'Operador'
       const uRole = authUser.getString('role') || 'colaborador'
       const uSector = authUser.getString('sector') || 'Geral'
       const uEmail = authUser.getString('email') || ''
-      userContextPrompt = `[Contexto do usuário autenticado: Nome: "${uName}", ID: "${userId}", Cargo: "${uRole}", Setor: "${uSector}", E-mail: "${uEmail}". IMPORTANTE: Responda SEMPRE em texto fluido e natural em português, sem utilizar asteriscos (nada de ** ou *), organizando em parágrafos e listas limpas quando necessário. Ao analisar tarefas, histórico do sistema, duplicatas ou clientes específicos, consulte a coleção "tasks" utilizando ordenação por data descendente ("-created"), aumente o limite por consulta (ex: perPage=100 ou 200) e pagine até cobrir toda a base antes de responder. Não responda que não encontrou sem antes buscar exaustivamente em todo o histórico.]\n\n`
+      userContextPrompt = `[Contexto do usuário autenticado: Nome "${uName}", Cargo "${uRole}", Setor "${uSector}", E-mail "${uEmail}". Responda SEMPRE com texto completo em português, sem asteriscos, detalhando o que foi consultado ou encontrado.]\n\n`
     }
 
     const fullMessage = userContextPrompt ? `${userContextPrompt}${message}` : message
+
+    console.log(
+      '[agent_chat] Chat para userId:',
+      userId,
+      'convId:',
+      conv.id,
+      'msg:',
+      message.substring(0, 50),
+    )
 
     const iter = $ai.agent('inflow-assistant').chat({
       user_id: userId,

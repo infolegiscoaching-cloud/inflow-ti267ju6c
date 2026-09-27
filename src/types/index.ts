@@ -282,7 +282,12 @@ export interface TaskRadarAlertItem {
   collectionName: string
   new_task?: string
   pending_task?: string
-  action_type?: 'pending_created' | 'approved' | 'rejected' | 'duplicate_detected'
+  action_type?:
+    | 'pending_created'
+    | 'approved'
+    | 'rejected'
+    | 'duplicate_detected'
+    | 'review_requested'
   new_task_title: string
   new_task_sector?: string
   created_by?: string

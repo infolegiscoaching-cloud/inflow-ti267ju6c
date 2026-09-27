@@ -79,26 +79,31 @@ export const TaskRadarAlertListener: React.FC = () => {
         const isPendingCreated = alert.action_type === 'pending_created'
         const isApproved = alert.action_type === 'approved'
         const isRejected = alert.action_type === 'rejected'
+        const isReviewRequested = alert.action_type === 'review_requested'
 
         return (
           <div
             key={alert.id}
             className={`relative overflow-hidden rounded-2xl text-white p-4 shadow-2xl duration-300 animate-in slide-in-from-top-4 border-2 ${
-              isApproved
-                ? 'bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 border-emerald-500/80 ring-4 ring-emerald-500/20'
-                : isRejected
-                  ? 'bg-gradient-to-r from-rose-950 via-slate-900 to-slate-950 border-rose-500/80 ring-4 ring-rose-500/20'
-                  : 'bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 border-amber-500/80 ring-4 ring-amber-500/20'
+              isReviewRequested
+                ? 'bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 border-purple-500/80 ring-4 ring-purple-500/25'
+                : isApproved
+                  ? 'bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 border-emerald-500/80 ring-4 ring-emerald-500/20'
+                  : isRejected
+                    ? 'bg-gradient-to-r from-rose-950 via-slate-900 to-slate-950 border-rose-500/80 ring-4 ring-rose-500/20'
+                    : 'bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 border-amber-500/80 ring-4 ring-amber-500/20'
             }`}
           >
             {/* Linha superior de destaque */}
             <div
               className={`absolute top-0 left-0 right-0 h-1 animate-pulse ${
-                isApproved
-                  ? 'bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-300'
-                  : isRejected
-                    ? 'bg-gradient-to-r from-rose-400 via-red-500 to-rose-300'
-                    : 'bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300'
+                isReviewRequested
+                  ? 'bg-gradient-to-r from-purple-400 via-indigo-400 to-pink-400'
+                  : isApproved
+                    ? 'bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-300'
+                    : isRejected
+                      ? 'bg-gradient-to-r from-rose-400 via-red-500 to-rose-300'
+                      : 'bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300'
               }`}
             />
 
@@ -106,14 +111,18 @@ export const TaskRadarAlertListener: React.FC = () => {
               {/* Ícone */}
               <div
                 className={`p-2.5 rounded-xl border shrink-0 ${
-                  isApproved
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : isRejected
-                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                      : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                  isReviewRequested
+                    ? 'bg-purple-500/25 text-purple-300 border-purple-500/50'
+                    : isApproved
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                      : isRejected
+                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                        : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                 }`}
               >
-                {isApproved ? (
+                {isReviewRequested ? (
+                  <CheckCircle2 className="w-5 h-5 text-purple-400 animate-pulse" />
+                ) : isApproved ? (
                   <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                 ) : isRejected ? (
                   <XCircle className="w-5 h-5 text-rose-400" />
@@ -130,38 +139,46 @@ export const TaskRadarAlertListener: React.FC = () => {
                 <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                   <span
                     className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs ${
-                      isApproved
-                        ? 'bg-emerald-500 text-slate-950'
-                        : isRejected
-                          ? 'bg-rose-500 text-white'
-                          : 'bg-amber-500 text-slate-950'
+                      isReviewRequested
+                        ? 'bg-purple-500 text-white'
+                        : isApproved
+                          ? 'bg-emerald-500 text-slate-950'
+                          : isRejected
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-amber-500 text-slate-950'
                     }`}
                   >
                     <ShieldAlert className="w-3 h-3" />
-                    {isApproved
-                      ? 'Liberação Aprovada'
-                      : isRejected
-                        ? 'Cadastro Reprovado'
-                        : 'Radar de Tarefas'}
+                    {isReviewRequested
+                      ? 'Revisão Solicitada'
+                      : isApproved
+                        ? 'Liberação Aprovada'
+                        : isRejected
+                          ? 'Cadastro Reprovado'
+                          : 'Radar de Tarefas'}
                   </span>
 
                   <Badge
                     variant="outline"
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                      isApproved
-                        ? 'bg-emerald-950/60 text-emerald-200 border-emerald-500/40'
-                        : isRejected
-                          ? 'bg-rose-950/60 text-rose-200 border-rose-500/40'
-                          : 'bg-white/10 text-amber-200 border-amber-400/30'
+                      isReviewRequested
+                        ? 'bg-purple-950/70 text-purple-200 border-purple-400/40'
+                        : isApproved
+                          ? 'bg-emerald-950/60 text-emerald-200 border-emerald-500/40'
+                          : isRejected
+                            ? 'bg-rose-950/60 text-rose-200 border-rose-500/40'
+                            : 'bg-white/10 text-amber-200 border-amber-400/30'
                     }`}
                   >
-                    {isApproved
-                      ? 'Entrou no Quadro'
-                      : isRejected
-                        ? 'Retida Definitivamente'
-                        : isPendingCreated
-                          ? 'Aguardando Gestor'
-                          : 'Similaridade Detectada'}
+                    {isReviewRequested
+                      ? 'Aguardando Gestor'
+                      : isApproved
+                        ? 'Entrou no Quadro'
+                        : isRejected
+                          ? 'Retida Definitivamente'
+                          : isPendingCreated
+                            ? 'Aguardando Gestor'
+                            : 'Similaridade Detectada'}
                   </Badge>
 
                   {alert.new_task_sector && (
@@ -244,13 +261,15 @@ export const TaskRadarAlertListener: React.FC = () => {
                 {/* Rodapé e Botão de Ação / Ciente */}
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-800">
                   <span className="text-[10px] text-slate-400">
-                    {isPendingCreated
-                      ? 'Cadastro retido temporariamente'
-                      : isApproved
-                        ? 'Disponível no Kanban'
-                        : isRejected
-                          ? 'Cadastro cancelado'
-                          : 'Alerta do radar'}
+                    {isReviewRequested
+                      ? 'Avaliação de entrega pendente'
+                      : isPendingCreated
+                        ? 'Cadastro retido temporariamente'
+                        : isApproved
+                          ? 'Disponível no Kanban'
+                          : isRejected
+                            ? 'Cadastro cancelado'
+                            : 'Alerta do radar'}
                   </span>
 
                   <div className="flex items-center gap-1.5">
