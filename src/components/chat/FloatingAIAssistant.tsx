@@ -196,10 +196,9 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
 
           {/* Quick Info */}
           <div className="bg-indigo-50/70 px-3 py-1.5 border-b border-indigo-100 text-[11px] text-indigo-800 flex items-center justify-between shrink-0">
-            <span>Conectado a tarefas, agenda e leads</span>
+            <span>Conectada a tarefas, checklists, agenda e leads</span>
             <span className="font-semibold text-emerald-600">● Ativo</span>
           </div>
-
           {/* Messages Body */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50 text-xs min-h-0">
             {messages.length === 0 && !streaming ? (
@@ -209,9 +208,9 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                 </div>
                 <p className="font-semibold text-slate-700">Olá! Sou a Secretária Infolegis</p>
                 <p className="text-[11px] px-4 text-slate-500">
-                  Fale pelo microfone ou digite: "Quais tarefas estão atrasadas?", "Quantos leads
-                  temos?", ou "Agende um compromisso amanhã".
-                </p>
+                  Fale pelo microfone ou digite: "Quantas tarefas tenho?", "O que tem na agenda?",
+                  "Como funciona o quadro de tarefas?" ou "Quais checklists temos?".
+                </p>{' '}
               </div>
             ) : (
               <>

@@ -6,21 +6,25 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       return e.badRequestError('A mensagem é obrigatória.')
     }
 
-    // Identify user: from e.auth?.id or fallback to Ricardo Gestor's id
+    // Identificar usuário autenticado a partir do token ou fallback seguro
     let userId = e.auth?.id
+    let authUser = e.auth
+
     if (!userId) {
       try {
-        const adminUser = $app.findAuthRecordByEmail(
-          '_pb_users_auth_',
-          'infolegis.coaching@gmail.com',
-        )
-        userId = adminUser.id
+        authUser = $app.findAuthRecordByEmail('_pb_users_auth_', 'infolegis.coaching@gmail.com')
+        userId = authUser.id
       } catch (_) {
         const users = $app.findRecordsByFilter('_pb_users_auth_', '', '-created', 1, 0)
         if (users && users.length > 0) {
-          userId = users[0].id
+          authUser = users[0]
+          userId = authUser.id
         }
       }
+    } else {
+      try {
+        authUser = $app.findRecordById('_pb_users_auth_', userId)
+      } catch (_) {}
     }
 
     if (!userId) {
@@ -33,10 +37,22 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       title: message.substring(0, 40),
     })
 
+    // Montar contexto do usuário autenticado para informar à agente
+    let userContextPrompt = ''
+    if (authUser) {
+      const uName = authUser.getString('name') || 'Operador'
+      const uRole = authUser.getString('role') || 'colaborador'
+      const uSector = authUser.getString('sector') || 'Geral'
+      const uEmail = authUser.getString('email') || ''
+      userContextPrompt = `[Contexto do usuário autenticado conversando com você: Nome: "${uName}", ID: "${userId}", Papel/Cargo: "${uRole}", Setor: "${uSector}", E-mail: "${uEmail}". Utilize este ID ou setor para filtrar tarefas, compromissos ou checklists quando o usuário perguntar por "minhas tarefas", "meus compromissos", "o que tenho que fazer" ou dados do setor dele.]\n\n`
+    }
+
+    const fullMessage = userContextPrompt ? `${userContextPrompt}${message}` : message
+
     const iter = $ai.agent('inflow-assistant').chat({
       user_id: userId,
       conversation_id: conv.id,
-      message: message,
+      message: fullMessage,
       stream: true,
     })
 

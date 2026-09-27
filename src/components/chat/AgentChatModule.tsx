@@ -248,26 +248,24 @@ export const AgentChatModule: React.FC = () => {
   // Exemplos rápidos e sugeridos
   const suggestedPrompts: SuggestedPrompt[] = [
     {
-      label: 'Tarefas atrasadas no Fiscal',
-      prompt: 'Quais tarefas do setor Fiscal estão atrasadas?',
-      icon: <Layers className="w-3.5 h-3.5 text-amber-500" />,
+      label: 'Minhas tarefas cadastradas',
+      prompt: 'Quantas tarefas eu tenho cadastradas e quais são elas?',
+      icon: <Layers className="w-3.5 h-3.5 text-indigo-500" />,
     },
     {
-      label: 'Compromisso urgente amanhã',
-      prompt:
-        'Crie um compromisso extremamente urgente amanhã às 9h para o setor Fiscal com o título "Reunião de Fechamento Fiscal"',
-      icon: <Calendar className="w-3.5 h-3.5 text-rose-500" />,
+      label: 'Compromissos na agenda',
+      prompt: 'O que tem na agenda de compromissos para os próximos dias?',
+      icon: <Calendar className="w-3.5 h-3.5 text-amber-500" />,
     },
     {
-      label: 'Leads na etapa Proposta',
-      prompt: 'Quantos leads estão na etapa de Proposta e quais são suas empresas e valores?',
-      icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />,
+      label: 'Checklists e rotinas do setor',
+      prompt: 'Quais checklists e rotinas mensais estão cadastrados no sistema?',
+      icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />,
     },
     {
-      label: 'Criar nova tarefa para o RH',
-      prompt:
-        'Crie uma nova tarefa "Homologação de Benefícios 2026" com status "A Fazer" para o setor RH',
-      icon: <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500" />,
+      label: 'Como usar o sistema Inflow',
+      prompt: 'Explique como funciona cada área do sistema Inflow e como posso utilizá-las.',
+      icon: <TrendingUp className="w-3.5 h-3.5 text-purple-500" />,
     },
   ]
 
@@ -330,12 +328,12 @@ export const AgentChatModule: React.FC = () => {
               Tarefas
             </span>
             <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
-              Agenda
+              Checklist
             </span>
             <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
-              Leads
+              Agenda
             </span>
-          </div>
+          </div>{' '}
         </div>
 
         {/* Lista de Conversas Anteriores */}
