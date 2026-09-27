@@ -63,8 +63,8 @@ export const FormattedAgentMessage: React.FC<{
   if (!cleaned) {
     if (isStreaming) return null
     return (
-      <span className="text-slate-600 italic">
-        A Secretária Infolegis processou sua solicitação e consultou as referências listadas abaixo.
+      <span className="text-amber-800 bg-amber-50/80 border border-amber-200/60 rounded-lg px-2.5 py-1.5 block text-xs">
+        A Secretária não conseguiu responder agora. Tente reformular sua pergunta.
       </span>
     )
   }
