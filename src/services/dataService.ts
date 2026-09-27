@@ -12,6 +12,7 @@ import type {
   ChatConversationRecord,
   ChatMessageRecord,
   LeadRecord,
+  ComercialDealRecord,
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
   WhatsAppMessageRecord,
@@ -1039,6 +1040,37 @@ export const leadService = {
 
   async delete(id: string): Promise<boolean> {
     return await pb.collection('leads').delete(id)
+  },
+}
+
+export const dealService = {
+  async getAll(): Promise<ComercialDealRecord[]> {
+    return await pb.collection('comercial_deals').getFullList<ComercialDealRecord>({
+      sort: '-created',
+      expand: 'assignee,lead',
+    })
+  },
+
+  async getById(id: string): Promise<ComercialDealRecord> {
+    return await pb.collection('comercial_deals').getOne<ComercialDealRecord>(id, {
+      expand: 'assignee,lead',
+    })
+  },
+
+  async create(data: Partial<ComercialDealRecord>): Promise<ComercialDealRecord> {
+    return await pb.collection('comercial_deals').create<ComercialDealRecord>(data, {
+      expand: 'assignee,lead',
+    })
+  },
+
+  async update(id: string, data: Partial<ComercialDealRecord>): Promise<ComercialDealRecord> {
+    return await pb.collection('comercial_deals').update<ComercialDealRecord>(id, data, {
+      expand: 'assignee,lead',
+    })
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('comercial_deals').delete(id)
   },
 }
 

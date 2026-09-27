@@ -1,0 +1,641 @@
+import React, { useState } from 'react'
+import {
+  Phone,
+  MessageSquare,
+  Instagram,
+  PhoneCall,
+  Globe,
+  Settings,
+  UserPlus,
+  Users,
+  Shield,
+  CheckCircle2,
+  Clock,
+  ArrowRight,
+  UserX,
+  ExternalLink,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { UserAvatar } from '@/components/UserAvatar'
+import { useAuth } from '@/context/AuthContext'
+import { useToast } from '@/hooks/use-toast'
+import { whatsappService } from '@/services/dataService'
+import { WhatsAppConfigModal } from '@/components/whatsapp/WhatsAppConfigModal'
+import { WhatsAppAssignModal } from '@/components/whatsapp/WhatsAppAssignModal'
+import { WhatsAppChatView } from '@/components/whatsapp/WhatsAppChatView'
+import type { WhatsAppNumberRecord, WhatsAppAssignmentRecord, UserRecord } from '@/types'
+
+interface CanaisAreaProps {
+  numbers: WhatsAppNumberRecord[]
+  assignments: WhatsAppAssignmentRecord[]
+  selectedNumberId: string
+  setSelectedNumberId: (id: string) => void
+  currentView: 'cards' | 'chat'
+  setCurrentView: (view: 'cards' | 'chat') => void
+  currentUser: UserRecord | null
+  allUsers: UserRecord[]
+  isGestor: boolean
+  onReload: () => Promise<void>
+}
+
+export const CanaisArea: React.FC<CanaisAreaProps> = ({
+  numbers,
+  assignments,
+  selectedNumberId,
+  setSelectedNumberId,
+  currentView,
+  setCurrentView,
+  currentUser,
+  allUsers,
+  isGestor,
+  onReload,
+}) => {
+  const { toast } = useToast()
+  const [activeChannelTab, setActiveChannelTab] = useState<'whatsapp' | 'outros'>('whatsapp')
+  const [configModalNumber, setConfigModalNumber] = useState<WhatsAppNumberRecord | null>(null)
+  const [assignModalNumber, setAssignModalNumber] = useState<WhatsAppNumberRecord | null>(null)
+  const [historyModalNumber, setHistoryModalNumber] = useState<WhatsAppNumberRecord | null>(null)
+
+  const userSector = currentUser?.sector || 'Geral'
+
+  // Visibilidade:
+  // Gestor vê os 3 números de setores.
+  // Colaborador vê o número do seu setor ou os aos quais tem atribuição ativa.
+  const visibleNumbers = numbers.filter((num) => {
+    if (isGestor) return true
+    if (num.sector.toLowerCase() === userSector.toLowerCase()) return true
+    const hasAssignment = assignments.some(
+      (a) => a.whatsapp_number === num.id && a.user === currentUser?.id && a.is_active,
+    )
+    return hasAssignment
+  })
+
+  const selectedNumber = numbers.find((n) => n.id === selectedNumberId) || visibleNumbers[0]
+
+  const getActiveAssignmentsForNumber = (numId: string) => {
+    return assignments.filter((a) => a.whatsapp_number === numId && a.is_active)
+  }
+
+  const getHistoryForNumber = (numId: string) => {
+    return assignments.filter((a) => a.whatsapp_number === numId)
+  }
+
+  const handleDeactivate = async (assignmentId: string, operatorName: string) => {
+    if (!confirm(`Deseja desvincular o atendente ${operatorName} deste número?`)) return
+    try {
+      await whatsappService.deactivateAssignment(assignmentId)
+      toast({
+        title: 'Atendente desvinculado',
+        description: `O colaborador ${operatorName} não responderá mais por esta linha.`,
+      })
+      await onReload()
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao desvincular',
+        description: err.message || 'Falha ao encerrar vínculo.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Sub-navegação interna de canais */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveChannelTab('whatsapp')}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              activeChannelTab === 'whatsapp'
+                ? 'bg-white text-emerald-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+            <span>WhatsApp por Setores (Oficial)</span>
+            <Badge className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 ml-1">
+              {visibleNumbers.length} números
+            </Badge>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveChannelTab('outros')}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              activeChannelTab === 'outros'
+                ? 'bg-white text-indigo-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Demais Canais (Instagram, Voz, Recepção)</span>
+          </button>
+        </div>
+
+        {activeChannelTab === 'whatsapp' && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant={currentView === 'cards' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setCurrentView('cards')}
+              className={`text-xs h-8 gap-1.5 font-semibold ${
+                currentView === 'cards'
+                  ? 'bg-slate-900 text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              Painel de Números
+            </Button>
+            <Button
+              variant={currentView === 'chat' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setCurrentView('chat')}
+              className={`text-xs h-8 gap-1.5 font-semibold ${
+                currentView === 'chat'
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              Conversas & Envio
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {activeChannelTab === 'whatsapp' ? (
+        <div className="space-y-5">
+          {/* Navegação entre Setores / Números */}
+          <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1">
+            <div className="flex items-center gap-2">
+              {visibleNumbers.map((num) => {
+                const isSelected = selectedNumber?.id === num.id
+                const activeList = getActiveAssignmentsForNumber(num.id)
+                const isConnected = num.status === 'conectado' && Boolean(num.access_token)
+
+                return (
+                  <button
+                    key={num.id}
+                    type="button"
+                    onClick={() => setSelectedNumberId(num.id)}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white shadow-xs shadow-indigo-600/30 ring-2 ring-indigo-400/30'
+                        : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                    }`}
+                  >
+                    <div
+                      className={`w-2.5 h-2.5 rounded-full ${
+                        isConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                      }`}
+                    />
+                    <span>{num.sector}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                        isSelected ? 'bg-indigo-700 text-indigo-100' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {activeList.length} {activeList.length === 1 ? 'atendente' : 'atendentes'}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {selectedNumber && (
+              <div className="flex items-center gap-2 shrink-0">
+                {isGestor && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setConfigModalNumber(selectedNumber)}
+                    className="text-xs h-8 border-slate-300 gap-1.5"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-slate-600" />
+                    Configurar WhatsApp Meta API
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  onClick={() => setAssignModalNumber(selectedNumber)}
+                  className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  {isGestor ? 'Alocar Colaborador' : 'Assumir Atendimento'}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Cards ou Chat */}
+          {currentView === 'cards' ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {visibleNumbers.map((num) => {
+                const activeList = getActiveAssignmentsForNumber(num.id)
+                const historyList = getHistoryForNumber(num.id)
+                const isConnected = num.status === 'conectado' && Boolean(num.access_token)
+                const isMySector = num.sector.toLowerCase() === userSector.toLowerCase()
+                const amIAssigned = activeList.some((a) => a.user === currentUser?.id)
+
+                return (
+                  <div
+                    key={num.id}
+                    className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col overflow-hidden"
+                  >
+                    {/* Header do Card */}
+                    <div className="p-4 border-b border-slate-100 bg-slate-50/70">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <Badge
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-lg uppercase ${
+                            num.sector === 'Administrativo'
+                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              : num.sector === 'Cursos'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-sky-50 text-sky-700 border-sky-200'
+                          }`}
+                        >
+                          Setor {num.sector}
+                        </Badge>
+
+                        {/* Status da API da Meta */}
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              isConnected ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
+                            }`}
+                          />
+                          <span className="text-[11px] font-semibold text-slate-600">
+                            {isConnected ? 'API Conectada' : 'Aguardando Credenciais'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <h3 className="text-base font-bold text-slate-900 leading-tight">
+                        {num.display_name}
+                      </h3>
+
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
+                        <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="font-mono font-medium">
+                          {num.phone_number || 'Telefone não cadastrado'}
+                        </span>
+                      </div>
+
+                      {num.notes && (
+                        <p className="text-[11px] text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+                          {num.notes}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Colaboradores Autorizados / Atendentes Ativos */}
+                    <div className="p-4 flex-1 flex flex-col space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-indigo-600" />
+                          Atendentes Autorizados ({activeList.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setHistoryModalNumber(num)}
+                          className="text-[11px] text-slate-400 hover:text-indigo-600 flex items-center gap-1"
+                        >
+                          <Clock className="w-3 h-3" />
+                          Histórico ({historyList.length})
+                        </button>
+                      </div>
+
+                      {activeList.length === 0 ? (
+                        <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500 space-y-2">
+                          <p>Nenhum atendente alocado no momento.</p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAssignModalNumber(num)}
+                            className="text-xs h-7 border-indigo-200 text-indigo-600 bg-white"
+                          >
+                            {isGestor ? 'Alocar Colaborador' : 'Cadastrar Meu Nome'}
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {activeList.map((assign) => {
+                            const assignedUser = allUsers.find((u) => u.id === assign.user)
+                            const isSelf = assign.user === currentUser?.id
+
+                            return (
+                              <div
+                                key={assign.id}
+                                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 transition-colors ${
+                                  isSelf
+                                    ? 'bg-indigo-50/70 border-indigo-200/80'
+                                    : 'bg-slate-50/70 border-slate-200/70'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <UserAvatar
+                                    user={assignedUser}
+                                    name={assign.operator_name}
+                                    className="w-7 h-7 ring-1 ring-slate-200 shrink-0"
+                                    fallbackClassName="text-[10px] font-bold"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1">
+                                      <span className="font-semibold text-xs text-slate-800 truncate">
+                                        {assign.operator_name}
+                                      </span>
+                                      {isSelf && (
+                                        <span className="text-[9px] font-bold bg-indigo-600 text-white px-1 rounded">
+                                          Você
+                                        </span>
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] text-slate-400 block truncate">
+                                      Desde{' '}
+                                      {assign.started_at
+                                        ? new Date(assign.started_at).toLocaleDateString('pt-BR')
+                                        : 'hoje'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {(isGestor || isSelf) && (
+                                  <button
+                                    type="button"
+                                    title="Encerrar atendimento neste número"
+                                    onClick={() =>
+                                      handleDeactivate(assign.id, assign.operator_name)
+                                    }
+                                    className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-white transition-colors"
+                                  >
+                                    <UserX className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Footer do Card */}
+                    <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedNumberId(num.id)
+                          setCurrentView('chat')
+                        }}
+                        className="text-xs h-8 flex-1 bg-white hover:bg-slate-100 text-slate-700 gap-1.5"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
+                        Abrir Conversas
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        onClick={() => setAssignModalNumber(num)}
+                        className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        {isGestor ? 'Alocar' : 'Assumir'}
+                      </Button>
+
+                      {isGestor && (
+                        <button
+                          type="button"
+                          title="Configurar credenciais WhatsApp Meta"
+                          onClick={() => setConfigModalNumber(num)}
+                          className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                        >
+                          <Settings className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            selectedNumber && (
+              <WhatsAppChatView
+                selectedNumber={selectedNumber}
+                activeAssignments={getActiveAssignmentsForNumber(selectedNumber.id)}
+                currentUser={currentUser}
+                isGestor={isGestor}
+                onOpenConfig={() => setConfigModalNumber(selectedNumber)}
+                onOpenAssign={() => setAssignModalNumber(selectedNumber)}
+              />
+            )
+          )}
+        </div>
+      ) : (
+        /* Demais Canais (Instagram, Telefone, Presencial) */
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Canal Instagram */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
+                <Instagram className="w-5 h-5" />
+              </div>
+              <Badge
+                variant="outline"
+                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
+              >
+                Disponível
+              </Badge>
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-slate-900">Instagram Direct & Comentários</h4>
+              <p className="text-xs text-slate-500 mt-1">
+                Captação automática de interessados que enviam mensagens no perfil institucional da
+                empresa.
+              </p>
+            </div>
+            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1 text-slate-600">
+              <div className="flex justify-between">
+                <span>Perfil Oficial:</span>
+                <strong className="text-slate-800">@inflow.gestao</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Setor de Destino:</span>
+                <span className="text-indigo-600 font-semibold">Cursos & Comercial</span>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Integrado via Meta API Graph. As mensagens chegam na Fila Central de Atendimento.
+            </p>
+          </div>
+
+          {/* Canal Telefone / Voz */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+                <PhoneCall className="w-5 h-5" />
+              </div>
+              <Badge
+                variant="outline"
+                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
+              >
+                Ativo
+              </Badge>
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-slate-900">Linha Telefônica / PABX</h4>
+              <p className="text-xs text-slate-500 mt-1">
+                Atendimento por voz com registro de recados, direcionamento para atendentes e
+                retorno agendado.
+              </p>
+            </div>
+            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1 text-slate-600">
+              <div className="flex justify-between">
+                <span>Central Telefônica:</span>
+                <strong className="text-slate-800">(11) 3244-9900</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Ramal Principal:</span>
+                <span className="text-indigo-600 font-semibold">Ramal 101 - Recepção</span>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Permite registrar ligações diretamente como leads ou oportunidades comerciais.
+            </p>
+          </div>
+
+          {/* Canal Presencial / Sede */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
+                <Users className="w-5 h-5" />
+              </div>
+              <Badge
+                variant="outline"
+                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
+              >
+                Ativo
+              </Badge>
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-slate-900">Atendimento Presencial</h4>
+              <p className="text-xs text-slate-500 mt-1">
+                Recepção física na sede da empresa para entrega de documentos, alinhamentos e
+                matrículas presenciais.
+              </p>
+            </div>
+            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1 text-slate-600">
+              <div className="flex justify-between">
+                <span>Balcão de Atendimento:</span>
+                <strong className="text-slate-800">Sede Administrativa</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Horário Comercial:</span>
+                <span className="text-indigo-600 font-semibold">08:00 às 18:00</span>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Atendimento registrado na aba de Atendimentos para manter o histórico unificado do
+              cliente.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Configuração de Credenciais Meta API (Gestor) */}
+      <WhatsAppConfigModal
+        isOpen={Boolean(configModalNumber)}
+        onClose={() => setConfigModalNumber(null)}
+        numberRecord={configModalNumber}
+        onSaved={onReload}
+      />
+
+      {/* Modal de Alocação / Assumir Atendimento */}
+      <WhatsAppAssignModal
+        isOpen={Boolean(assignModalNumber)}
+        onClose={() => setAssignModalNumber(null)}
+        numberRecord={assignModalNumber}
+        allUsers={allUsers}
+        currentUserId={currentUser?.id}
+        isGestor={isGestor}
+        onSuccess={onReload}
+      />
+
+      {/* Modal de Histórico de Atendentes do Número */}
+      {historyModalNumber && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-slate-200">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Histórico de Atendentes • {historyModalNumber.sector}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Registro de quem atendeu por esta linha e quando
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryModalNumber(null)}
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 flex-1 overflow-y-auto space-y-2.5">
+              {getHistoryForNumber(historyModalNumber.id).map((assign) => (
+                <div
+                  key={assign.id}
+                  className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800">{assign.operator_name}</span>
+                    <Badge
+                      variant="outline"
+                      className={`text-[9px] ${
+                        assign.is_active
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {assign.is_active ? 'Ativo Atualmente' : 'Encerrado'}
+                    </Badge>
+                  </div>
+                  <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                    <Clock className="w-3 h-3 text-slate-400" />
+                    <span>
+                      Início:{' '}
+                      {assign.started_at
+                        ? new Date(assign.started_at).toLocaleString('pt-BR')
+                        : '—'}
+                    </span>
+                    {assign.ended_at && (
+                      <span>• Fim: {new Date(assign.ended_at).toLocaleString('pt-BR')}</span>
+                    )}
+                  </div>
+                  {assign.notes && (
+                    <p className="text-[11px] text-slate-600 italic">Nota: {assign.notes}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="p-3 border-t border-slate-200 text-right">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setHistoryModalNumber(null)}
+                className="text-xs"
+              >
+                Fechar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

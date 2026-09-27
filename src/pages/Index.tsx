@@ -7,6 +7,7 @@ import { ProductivityDashboard } from '@/components/ProductivityDashboard'
 import { ChatModule } from '@/components/chat/ChatModule'
 import { AgentChatModule } from '@/components/chat/AgentChatModule'
 import { WhatsAppModule } from '@/components/whatsapp/WhatsAppModule'
+import { CommercialModule } from '@/components/commercial/CommercialModule'
 import { SectorManagementView } from '@/components/SectorManagementView'
 import { LoginPage } from '@/pages/LoginPage'
 import { useAuth } from '@/context/AuthContext'
@@ -33,7 +34,7 @@ export function Index() {
       setActiveTab('chat')
     })
     setWhatsAppNavigationHandler((_numId: string) => {
-      setActiveTab('whatsapp')
+      setActiveTab('commercial')
     })
     return () => {
       setChatNavigationHandler(null)
@@ -62,7 +63,7 @@ export function Index() {
       {activeTab === 'agenda' && <AppointmentBoard />}
       {activeTab === 'checklists' && <MonthlyChecklistModule />}
       {activeTab === 'productivity' && <ProductivityDashboard />}
-      {activeTab === 'whatsapp' && <WhatsAppModule />}
+      {(activeTab === 'commercial' || activeTab === 'whatsapp') && <CommercialModule />}
       {activeTab === 'chat' && <ChatModule />}
       {activeTab === 'agent' && <AgentChatModule />}
       {activeTab === 'sector_rules' && <SectorManagementView />}

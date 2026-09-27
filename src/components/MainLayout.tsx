@@ -33,6 +33,7 @@ export type ActiveTabType =
   | 'agenda'
   | 'checklists'
   | 'productivity'
+  | 'commercial'
   | 'whatsapp'
   | 'agent'
   | 'chat'
@@ -181,32 +182,34 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               {activeTab === 'productivity' && <ChevronRight className="w-4 h-4 text-white" />}
             </button>
 
-            {/* Módulo WhatsApp Oficial por Setor */}
+            {/* Módulo Operação Comercial (Atendimentos, Leads, Vendas, Canais/WhatsApp) */}
             <button
-              onClick={() => setActiveTab('whatsapp')}
+              onClick={() => setActiveTab('commercial')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
-                activeTab === 'whatsapp'
+                activeTab === 'commercial' || activeTab === 'whatsapp'
                   ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30 ring-1 ring-white/20'
                   : 'text-slate-300 hover:bg-slate-900 hover:text-white'
               }`}
             >
               <PhoneCall
-                className={`w-4 h-4 ${activeTab === 'whatsapp' ? 'text-white' : 'text-emerald-400'}`}
+                className={`w-4 h-4 ${activeTab === 'commercial' || activeTab === 'whatsapp' ? 'text-white' : 'text-emerald-400'}`}
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between">
-                  <span className="block leading-tight font-semibold">WhatsApp Setores</span>
+                  <span className="block leading-tight font-semibold">Comercial</span>
                   <span className="text-[9px] font-bold px-1.5 py-0.2 bg-emerald-500/30 text-emerald-200 rounded border border-emerald-400/30 uppercase">
-                    Oficial
+                    Omnichannel
                   </span>
                 </div>
                 <span
-                  className={`text-[11px] ${activeTab === 'whatsapp' ? 'text-emerald-100' : 'text-slate-400'}`}
+                  className={`text-[11px] ${activeTab === 'commercial' || activeTab === 'whatsapp' ? 'text-emerald-100' : 'text-slate-400'}`}
                 >
-                  Administrativo, Cursos e Contábil
+                  Atendimentos, Leads, Vendas & Canais
                 </span>
               </div>
-              {activeTab === 'whatsapp' && <ChevronRight className="w-4 h-4 text-white" />}
+              {(activeTab === 'commercial' || activeTab === 'whatsapp') && (
+                <ChevronRight className="w-4 h-4 text-white" />
+              )}
             </button>
 
             {/* Módulo 5: Chat Interno */}
@@ -413,8 +416,8 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                         ? 'Módulo 3 • Gestão Operacional'
                         : activeTab === 'productivity'
                           ? 'Módulo 4 • Indicadores & Performance'
-                          : activeTab === 'whatsapp'
-                            ? 'Atendimento Oficial • WhatsApp por Setor'
+                          : activeTab === 'commercial' || activeTab === 'whatsapp'
+                            ? 'Operação Comercial • Atendimento & Vendas'
                             : activeTab === 'sector_rules'
                               ? 'Módulo de Governança • Administração'
                               : activeTab === 'agent'
@@ -430,8 +433,8 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                         ? 'Checklists de Rotinas Mensais'
                         : activeTab === 'productivity'
                           ? 'Dashboard de Produtividade da Equipe'
-                          : activeTab === 'whatsapp'
-                            ? 'WhatsApp Oficial • Administrativo, Cursos & Contábil'
+                          : activeTab === 'commercial' || activeTab === 'whatsapp'
+                            ? 'Comercial • Atendimentos, Leads, Vendas & Canais'
                             : activeTab === 'sector_rules'
                               ? 'Regras de Setor • Gestão de Departamentos & Membros'
                               : activeTab === 'agent'
@@ -586,15 +589,15 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
 
           <button
             type="button"
-            onClick={() => setActiveTab('whatsapp')}
+            onClick={() => setActiveTab('commercial')}
             className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[74px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
-              activeTab === 'whatsapp'
+              activeTab === 'commercial' || activeTab === 'whatsapp'
                 ? 'bg-emerald-600/20 text-emerald-400 font-bold border border-emerald-500/30'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <PhoneCall className="w-5 h-5 shrink-0" />
-            <span className="truncate">WhatsApp</span>
+            <span className="truncate">Comercial</span>
           </button>
 
           <button

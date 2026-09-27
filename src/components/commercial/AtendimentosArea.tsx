@@ -1,0 +1,456 @@
+import React, { useState, useEffect, useMemo } from 'react'
+import {
+  MessageSquare,
+  Search,
+  Filter,
+  Phone,
+  Instagram,
+  PhoneCall,
+  User,
+  Users,
+  Clock,
+  ArrowRight,
+  Send,
+  Building2,
+  Calendar,
+  AlertCircle,
+  CheckCircle2,
+  ExternalLink,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { whatsappService } from '@/services/dataService'
+import type {
+  WhatsAppNumberRecord,
+  WhatsAppMessageRecord,
+  WhatsAppAssignmentRecord,
+  UserRecord,
+} from '@/types'
+
+export interface AtendimentoItem {
+  id: string
+  channel: 'WhatsApp' | 'Instagram' | 'Telefone' | 'Presencial'
+  contactNumber?: string
+  contactName: string
+  sector: string
+  lastMessageText: string
+  lastMessageTime: string
+  operatorName?: string
+  status: 'aberto' | 'em_atendimento' | 'finalizado'
+  whatsappNumberId?: string
+}
+
+interface AtendimentosAreaProps {
+  currentUser: UserRecord | null
+  isGestor: boolean
+  onOpenWhatsAppChannel: (numberId?: string) => void
+}
+
+export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
+  currentUser,
+  isGestor,
+  onOpenWhatsAppChannel,
+}) => {
+  const [loading, setLoading] = useState(true)
+  const [messages, setMessages] = useState<WhatsAppMessageRecord[]>([])
+  const [numbers, setNumbers] = useState<WhatsAppNumberRecord[]>([])
+  const [assignments, setAssignments] = useState<WhatsAppAssignmentRecord[]>([])
+  const [search, setSearch] = useState('')
+  const [channelFilter, setChannelFilter] = useState<string>('todos')
+  const [sectorFilter, setSectorFilter] = useState<string>('todos')
+
+  useEffect(() => {
+    const loadAtendimentos = async () => {
+      try {
+        setLoading(true)
+        const [allNums, allAssigns] = await Promise.all([
+          whatsappService.getAllNumbers(),
+          whatsappService.getAssignments(),
+        ])
+        setNumbers(allNums)
+        setAssignments(allAssigns)
+
+        // Carrega as mensagens de cada número visível
+        const messagesPromises = allNums.map((n) => whatsappService.getMessages(n.id))
+        const results = await Promise.all(messagesPromises)
+        const combined = results
+          .flat()
+          .sort((a, b) => new Date(b.created).getTime() - new Date(a.created).getTime())
+        setMessages(combined)
+      } catch (err) {
+        console.error('Erro ao carregar atendimentos:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadAtendimentos()
+  }, [])
+
+  // Agrupa mensagens por contato + número de WhatsApp para montar as conversas ativas de WhatsApp
+  const atendimentosWhatsApp: AtendimentoItem[] = useMemo(() => {
+    const map = new Map<string, WhatsAppMessageRecord>()
+    for (const msg of messages) {
+      const key = `${msg.whatsapp_number}_${msg.contact_number}`
+      if (!map.has(key)) {
+        map.set(key, msg)
+      }
+    }
+
+    return Array.from(map.entries()).map(([key, msg]) => {
+      const numRec = numbers.find((n) => n.id === msg.whatsapp_number)
+      return {
+        id: `wa_${key}`,
+        channel: 'WhatsApp',
+        contactNumber: msg.contact_number,
+        contactName: msg.contact_name || msg.contact_number,
+        sector: msg.sector || numRec?.sector || 'Geral',
+        lastMessageText: msg.text,
+        lastMessageTime: msg.created,
+        operatorName: msg.operator_name || undefined,
+        status: msg.direction === 'outbound' ? 'em_atendimento' : 'aberto',
+        whatsappNumberId: msg.whatsapp_number,
+      }
+    })
+  }, [messages, numbers])
+
+  // Atendimentos adicionais estruturados para canais Omnichannel (Instagram, Telefone, Presencial)
+  // Demonstrando a estrutura completa de atendimento multicanal da operação comercial
+  const atendimentosOutros: AtendimentoItem[] = useMemo(() => {
+    return [
+      {
+        id: 'ig_01',
+        channel: 'Instagram',
+        contactName: '@clinica.saudeintegral',
+        sector: 'Cursos',
+        lastMessageText: 'Olá! Gostaria de saber mais sobre a certificação de gestão para equipes.',
+        lastMessageTime: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+        operatorName: 'Equipe SDR',
+        status: 'aberto',
+      },
+      {
+        id: 'tel_01',
+        channel: 'Telefone',
+        contactNumber: '(11) 3244-9900',
+        contactName: 'Ricardo Silveira (Grupo Delta)',
+        sector: 'Administrativo',
+        lastMessageText: 'Ligação recebida: Solicitou contato do departamento financeiro.',
+        lastMessageTime: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+        operatorName: currentUser?.name || 'Recepção',
+        status: 'em_atendimento',
+      },
+      {
+        id: 'pre_01',
+        channel: 'Presencial',
+        contactName: 'Mariana Fontes (Visita sede)',
+        sector: 'Contábil',
+        lastMessageText:
+          'Atendimento na recepção da empresa para alinhamento fiscal e entrega de documentos.',
+        lastMessageTime: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
+        operatorName: 'Atendente Contábil',
+        status: 'finalizado',
+      },
+    ]
+  }, [currentUser])
+
+  const todosAtendimentos = useMemo(() => {
+    const list = [...atendimentosWhatsApp, ...atendimentosOutros]
+    return list.sort(
+      (a, b) => new Date(b.lastMessageTime).getTime() - new Date(a.lastMessageTime).getTime(),
+    )
+  }, [atendimentosWhatsApp, atendimentosOutros])
+
+  const filtrados = useMemo(() => {
+    return todosAtendimentos.filter((item) => {
+      if (channelFilter !== 'todos' && item.channel !== channelFilter) return false
+      if (sectorFilter !== 'todos' && item.sector.toLowerCase() !== sectorFilter.toLowerCase())
+        return false
+      if (search.trim()) {
+        const q = search.toLowerCase()
+        const matchesName = item.contactName.toLowerCase().includes(q)
+        const matchesMsg = item.lastMessageText.toLowerCase().includes(q)
+        const matchesNumber = item.contactNumber?.toLowerCase().includes(q)
+        if (!matchesName && !matchesMsg && !matchesNumber) return false
+      }
+      return true
+    })
+  }, [todosAtendimentos, channelFilter, sectorFilter, search])
+
+  const getChannelBadge = (channel: AtendimentoItem['channel']) => {
+    switch (channel) {
+      case 'WhatsApp':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <MessageSquare className="w-3 h-3 text-emerald-600" />
+            WhatsApp
+          </span>
+        )
+      case 'Instagram':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-pink-50 text-pink-700 border border-pink-200">
+            <Instagram className="w-3 h-3 text-pink-600" />
+            Instagram
+          </span>
+        )
+      case 'Telefone':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            <Phone className="w-3 h-3 text-blue-600" />
+            Telefone
+          </span>
+        )
+      case 'Presencial':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+            <Users className="w-3 h-3 text-purple-600" />
+            Presencial
+          </span>
+        )
+    }
+  }
+
+  const getStatusBadge = (status: AtendimentoItem['status']) => {
+    switch (status) {
+      case 'aberto':
+        return (
+          <Badge
+            variant="outline"
+            className="text-[10px] bg-amber-50 text-amber-700 border-amber-200"
+          >
+            Aguardando Atendente
+          </Badge>
+        )
+      case 'em_atendimento':
+        return (
+          <Badge variant="outline" className="text-[10px] bg-sky-50 text-sky-700 border-sky-200">
+            Em Atendimento
+          </Badge>
+        )
+      case 'finalizado':
+        return (
+          <Badge
+            variant="outline"
+            className="text-[10px] bg-slate-100 text-slate-600 border-slate-200"
+          >
+            Concluído
+          </Badge>
+        )
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Cards de Métricas de Atendimento */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+            Total de Atendimentos
+          </span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-black text-slate-900">{todosAtendimentos.length}</span>
+            <span className="text-xs text-slate-400 font-medium">omnichannel</span>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+            Via WhatsApp
+          </span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-black text-emerald-600">
+              {atendimentosWhatsApp.length}
+            </span>
+            <span className="text-xs text-emerald-600/80 font-medium">oficial setores</span>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block">
+            Outros Canais
+          </span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-black text-sky-600">{atendimentosOutros.length}</span>
+            <span className="text-xs text-sky-600/80 font-medium">IG, Fone, Balcão</span>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
+            Aguardando Resposta
+          </span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-black text-amber-600">
+              {todosAtendimentos.filter((a) => a.status === 'aberto').length}
+            </span>
+            <span className="text-xs text-amber-600/80 font-medium">fila imediata</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Barra de Filtros e Busca */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Input
+            placeholder="Buscar por contato, telefone ou mensagem..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 h-9 text-xs"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto">
+          {/* Filtro Canal */}
+          <select
+            value={channelFilter}
+            onChange={(e) => setChannelFilter(e.target.value)}
+            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+          >
+            <option value="todos">Todos os Canais</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="Instagram">Instagram</option>
+            <option value="Telefone">Telefone</option>
+            <option value="Presencial">Presencial</option>
+          </select>
+
+          {/* Filtro Setor */}
+          <select
+            value={sectorFilter}
+            onChange={(e) => setSectorFilter(e.target.value)}
+            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+          >
+            <option value="todos">Todos os Setores</option>
+            <option value="Administrativo">Administrativo</option>
+            <option value="Cursos">Cursos</option>
+            <option value="Contábil">Contábil</option>
+          </select>
+
+          <Button
+            size="sm"
+            onClick={() => onOpenWhatsAppChannel()}
+            className="text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5 shrink-0"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            Abrir WhatsApp
+          </Button>
+        </div>
+      </div>
+
+      {/* Lista de Atendimentos */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Fila Central de Atendimento</h3>
+            <p className="text-xs text-slate-500">
+              Contatos recebidos por canais digitais, voz e recepção presencial
+            </p>
+          </div>
+          <span className="text-xs text-slate-500 font-medium">
+            {filtrados.length} {filtrados.length === 1 ? 'conversa' : 'conversas'}
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="p-12 text-center text-xs text-slate-400">Carregando atendimentos...</div>
+        ) : filtrados.length === 0 ? (
+          <div className="p-12 text-center text-xs text-slate-500 space-y-2">
+            <MessageSquare className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="font-semibold text-slate-700">Nenhum atendimento encontrado</p>
+            <p className="text-slate-400 max-w-sm mx-auto">
+              Quando novos clientes entrarem em contato pelo WhatsApp dos setores, Instagram ou
+              telefone, eles serão listados aqui.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {filtrados.map((item) => (
+              <div
+                key={item.id}
+                className="p-4 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
+              >
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                    {item.channel === 'WhatsApp' ? (
+                      <MessageSquare className="w-5 h-5 text-emerald-600" />
+                    ) : item.channel === 'Instagram' ? (
+                      <Instagram className="w-5 h-5 text-pink-600" />
+                    ) : item.channel === 'Telefone' ? (
+                      <Phone className="w-5 h-5 text-blue-600" />
+                    ) : (
+                      <Users className="w-5 h-5 text-purple-600" />
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className="font-bold text-sm text-slate-900">{item.contactName}</span>
+                      {getChannelBadge(item.channel)}
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] text-slate-600 border-slate-200"
+                      >
+                        Setor {item.sector}
+                      </Badge>
+                      {getStatusBadge(item.status)}
+                    </div>
+
+                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                      {item.lastMessageText}
+                    </p>
+
+                    <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-2">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {new Date(item.lastMessageTime).toLocaleString('pt-BR', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                      {item.operatorName && (
+                        <span className="flex items-center gap-1 text-slate-500 font-medium">
+                          <User className="w-3 h-3 text-indigo-500" />
+                          Atendido por: {item.operatorName}
+                        </span>
+                      )}
+                      {item.contactNumber && (
+                        <span className="font-mono text-slate-500">{item.contactNumber}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                  {item.channel === 'WhatsApp' ? (
+                    <Button
+                      size="sm"
+                      onClick={() => onOpenWhatsAppChannel(item.whatsappNumberId)}
+                      className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                    >
+                      <span>Abrir no WhatsApp</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8 border-slate-300 text-slate-700 gap-1.5"
+                      onClick={() =>
+                        alert(
+                          `Atendimento via ${item.channel}: ${item.contactName}\nOrigem registrada na central comercial.`,
+                        )
+                      }
+                    >
+                      <span>Ver Detalhes</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

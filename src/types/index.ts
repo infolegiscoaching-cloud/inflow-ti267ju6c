@@ -222,6 +222,54 @@ export type LeadStage =
   | 'Fechado/Ganho'
   | 'Fechado/Perdido'
 
+export type LeadChannel =
+  | 'WhatsApp'
+  | 'Instagram'
+  | 'Telefone'
+  | 'Presencial'
+  | 'Indicação'
+  | 'Site / Outro'
+
+export type LeadStatus =
+  | 'Novo'
+  | 'Em Atendimento'
+  | 'Qualificado'
+  | 'Convertido em Venda'
+  | 'Perdido'
+  | 'Inativo'
+
+export type DealStage =
+  | 'Prospecção'
+  | 'Qualificação'
+  | 'Apresentação'
+  | 'Proposta'
+  | 'Negociação'
+  | 'Ganha'
+  | 'Perdida'
+
+export interface ComercialDealRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  title: string
+  customer_name: string
+  customer_contact?: string
+  lead?: string
+  stage: DealStage
+  value?: number
+  channel?: LeadChannel
+  sector?: string
+  expected_close_date?: string
+  assignee?: string
+  notes?: string
+  expand?: {
+    lead?: LeadRecord
+    assignee?: UserRecord
+  }
+}
+
 export interface ChatNotificationItem {
   id: string
   conversationId: string
@@ -316,6 +364,8 @@ export interface LeadRecord {
   company?: string
   contact?: string
   stage: LeadStage
+  channel?: LeadChannel
+  status?: LeadStatus
   value?: number
   deadline?: string
   assignee?: string
