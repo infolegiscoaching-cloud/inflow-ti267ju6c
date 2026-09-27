@@ -43,7 +43,13 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       const uRole = authUser.getString('role') || 'colaborador'
       const uSector = authUser.getString('sector') || 'Geral'
       const uEmail = authUser.getString('email') || ''
-      userContextPrompt = `[Contexto do usuário autenticado: Nome "${uName}", Cargo "${uRole}", Setor "${uSector}", E-mail "${uEmail}". Responda SEMPRE com texto completo em português, sem asteriscos, detalhando o que foi consultado ou encontrado.]\n\n`
+      userContextPrompt = `[Contexto do usuário autenticado: Nome "${uName}", Cargo "${uRole}", Setor "${uSector}", E-mail "${uEmail}".
+Diretrizes essenciais para esta resposta:
+1. Responda em texto fluido, natural e organizado em parágrafos e listas em português do Brasil.
+2. Jamais utilize asteriscos e nunca exiba códigos internos ou IDs no texto.
+3. Se envolver usuários (responsável, criador, etc.), consulte sempre a coleção "users" para mostrar o nome completo da pessoa, nunca o ID.
+4. Para tarefas duplicadas ou similares, traga o título, setor, status e nome do responsável de cada uma.
+5. Se não encontrar algo, seja claro e sugira os próximos passos.]\n\n`
     }
 
     const fullMessage = userContextPrompt ? `${userContextPrompt}${message}` : message

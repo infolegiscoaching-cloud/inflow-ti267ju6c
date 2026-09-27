@@ -33,7 +33,14 @@ export function cleanAgentRawText(raw: string): string {
   text = text.replace(/`([^`]+)`/g, '$1')
   text = text.replace(/`/g, '')
 
-  // 4. Ajustar espaços múltiplos preservando quebras de linha
+  // 4. Limpar resíduos de IDs de registros do PocketBase (sequências alfanuméricas de 15 caracteres)
+  // quando aparecem isolados como "(ID: 9uoldxbnv32r74s)" ou "ID 9uoldxbnv32r74s" ou "código: 9uoldxbnv32r74s"
+  text = text.replace(/\((?:id|código|código interno)?:?\s*[a-z0-9]{15}\)/gi, '')
+  text = text.replace(/\b(?:ID|id|código|código interno):\s*[a-z0-9]{15}\b/gi, '')
+  // Limpar chaves json acidentais como {"id":"..."} ou `id: "..."`
+  text = text.replace(/\{\s*"id"\s*:\s*"[a-z0-9]{15}"\s*[^}]*\}/gi, '')
+
+  // 5. Ajustar espaços múltiplos preservando quebras de linha
   text = text.replace(/[ \t]{2,}/g, ' ')
 
   // 6. Normalizar quebras de linha consecutivas excessivas

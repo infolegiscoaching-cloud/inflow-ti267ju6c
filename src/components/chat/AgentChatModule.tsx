@@ -249,10 +249,16 @@ export const AgentChatModule: React.FC = () => {
   // Exemplos rápidos e sugeridos
   const suggestedPrompts: SuggestedPrompt[] = [
     {
-      label: 'Identificar tarefas duplicadas',
+      label: 'Tarefas duplicadas e responsáveis',
       prompt:
-        'Analise as tarefas cadastradas no sistema e identifique se existem tarefas duplicadas ou equivalentes, explicando por que considera que são a mesma coisa.',
+        'Quais as tarefas duplicadas ou similares no sistema e me passe o nome do usuário responsável de cada uma?',
       icon: <Layers className="w-3.5 h-3.5 text-rose-500" />,
+    },
+    {
+      label: 'Como identifica duplicidades?',
+      prompt:
+        'Como você identifica tarefas duplicadas ou similares no Inflow? Mostre exemplos reais do sistema.',
+      icon: <Layers className="w-3.5 h-3.5 text-purple-500" />,
     },
     {
       label: 'Minhas tarefas cadastradas',
