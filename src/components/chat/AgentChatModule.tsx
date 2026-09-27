@@ -26,6 +26,7 @@ import { agentChatService, type AgentConversationItem } from '@/services/agentCh
 import type { DisplayMessage, AgentCitation } from '@/lib/skipAi'
 import { useToast } from '@/hooks/use-toast'
 import { getMessageDayKey, formatChatDateDivider } from '@/lib/formatters'
+import { FormattedAgentMessage } from '@/components/chat/FormattedAgentMessage'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -248,6 +249,12 @@ export const AgentChatModule: React.FC = () => {
   // Exemplos rápidos e sugeridos
   const suggestedPrompts: SuggestedPrompt[] = [
     {
+      label: 'Identificar tarefas duplicadas',
+      prompt:
+        'Analise as tarefas cadastradas no sistema e identifique se existem tarefas duplicadas ou equivalentes, explicando por que considera que são a mesma coisa.',
+      icon: <Layers className="w-3.5 h-3.5 text-rose-500" />,
+    },
+    {
       label: 'Minhas tarefas cadastradas',
       prompt: 'Quantas tarefas eu tenho cadastradas e quais são elas?',
       icon: <Layers className="w-3.5 h-3.5 text-indigo-500" />,
@@ -263,8 +270,8 @@ export const AgentChatModule: React.FC = () => {
       icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />,
     },
     {
-      label: 'Como usar o sistema Inflow',
-      prompt: 'Explique como funciona cada área do sistema Inflow e como posso utilizá-las.',
+      label: 'Alertas recentes do radar',
+      prompt: 'Quais alertas de similaridade de tarefas foram detectados recentemente no radar?',
       icon: <TrendingUp className="w-3.5 h-3.5 text-purple-500" />,
     },
   ]
@@ -558,9 +565,16 @@ export const AgentChatModule: React.FC = () => {
                             : 'bg-white text-slate-800 border border-slate-200/90 rounded-tl-sm'
                         }`}
                       >
-                        <div className="whitespace-pre-wrap font-sans text-[13px]">
-                          {msg.content}
-                        </div>
+                        {isUser ? (
+                          <div className="whitespace-pre-wrap font-sans text-[13px]">
+                            {msg.content}
+                          </div>
+                        ) : (
+                          <FormattedAgentMessage
+                            content={msg.content}
+                            className="font-sans text-[13px]"
+                          />
+                        )}
 
                         {/* Exibição de Citações / Fontes se houver */}
                         {msg.citations && msg.citations.length > 0 && (
@@ -607,9 +621,11 @@ export const AgentChatModule: React.FC = () => {
                       </div>
                     )}
                     {streamingContent ? (
-                      <div className="whitespace-pre-wrap font-sans text-[13px]">
-                        {streamingContent}
-                      </div>
+                      <FormattedAgentMessage
+                        content={streamingContent}
+                        isStreaming
+                        className="font-sans text-[13px]"
+                      />
                     ) : (
                       <div className="flex items-center gap-2 text-xs text-slate-400 py-1">
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />

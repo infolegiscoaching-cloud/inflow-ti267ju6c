@@ -44,7 +44,7 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       const uRole = authUser.getString('role') || 'colaborador'
       const uSector = authUser.getString('sector') || 'Geral'
       const uEmail = authUser.getString('email') || ''
-      userContextPrompt = `[Contexto do usuário autenticado conversando com você: Nome: "${uName}", ID: "${userId}", Papel/Cargo: "${uRole}", Setor: "${uSector}", E-mail: "${uEmail}". Utilize este ID ou setor para filtrar tarefas, compromissos ou checklists quando o usuário perguntar por "minhas tarefas", "meus compromissos", "o que tenho que fazer" ou dados do setor dele.]\n\n`
+      userContextPrompt = `[Contexto do usuário autenticado: Nome: "${uName}", ID: "${userId}", Cargo: "${uRole}", Setor: "${uSector}", E-mail: "${uEmail}". IMPORTANTE: Responda SEMPRE em texto fluido e natural em português, sem utilizar asteriscos (nada de ** ou *), organizando em parágrafos e listas limpas quando necessário. Ao ser perguntada sobre tarefas duplicadas ou equivalentes, consulte a coleção "tasks", identifique atividades com o mesmo objetivo ou contexto mesmo com redações diferentes e apresente-as justificando a equivalência.]\n\n`
     }
 
     const fullMessage = userContextPrompt ? `${userContextPrompt}${message}` : message

@@ -486,17 +486,6 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           description: `As alterações em "${title}" foram salvas.`,
         })
       } else {
-        await taskService.create({
-          title: title.trim(),
-          description: description.trim(),
-          assignee: finalAssignee,
-          deadline: deadlineIso || undefined,
-          status: finalStatus,
-          sector: sector || currentUser?.sector || 'Fiscal',
-          order: Date.now(),
-          checklist,
-        })
-
         const createdTask = await taskService.create({
           title: title.trim(),
           description: description.trim(),

@@ -7,6 +7,7 @@ import { useSpeechToText } from '@/hooks/use-speech-to-text'
 import type { DisplayMessage } from '@/lib/skipAi'
 import { useToast } from '@/hooks/use-toast'
 import { getMessageDayKey, formatChatDateDivider } from '@/lib/formatters'
+import { FormattedAgentMessage } from '@/components/chat/FormattedAgentMessage'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -250,7 +251,11 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                               : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'
                           }`}
                         >
-                          <div className="whitespace-pre-wrap">{m.content}</div>
+                          {isUser ? (
+                            <div className="whitespace-pre-wrap">{m.content}</div>
+                          ) : (
+                            <FormattedAgentMessage content={m.content} className="text-xs" />
+                          )}
                           {timeStr && (
                             <div
                               className={`flex items-center justify-end text-[9px] mt-0.5 ${
@@ -269,7 +274,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                 {streaming && (
                   <div className="flex justify-start">
                     <div className="max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs">
-                      <div className="whitespace-pre-wrap">{streaming}</div>
+                      <FormattedAgentMessage content={streaming} isStreaming className="text-xs" />
                     </div>
                   </div>
                 )}

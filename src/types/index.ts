@@ -235,6 +235,29 @@ export interface ChatNotificationItem {
   timestamp: string
 }
 
+export interface TaskRadarAlertItem {
+  id: string
+  collectionId: string
+  collectionName: string
+  new_task?: string
+  new_task_title: string
+  new_task_sector?: string
+  created_by?: string
+  creator_name?: string
+  target_users?: string[]
+  similar_tasks?: Array<{
+    id: string
+    title: string
+    sector?: string
+    status?: string
+    score?: number
+    commonWords?: number
+  }>
+  message: string
+  created: string
+  updated: string
+}
+
 export interface LeadRecord {
   id: string
   collectionId: string

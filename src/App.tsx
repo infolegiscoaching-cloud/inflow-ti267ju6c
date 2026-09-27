@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/context/AuthContext'
 import { GlobalUrgentAlertListener } from '@/components/GlobalUrgentAlertListener'
+import { TaskRadarAlertListener } from '@/components/TaskRadarAlertListener'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
@@ -18,6 +19,7 @@ const App = () => (
     <AuthProvider>
       <TooltipProvider>
         <GlobalUrgentAlertListener />
+        <TaskRadarAlertListener />
         <Toaster />
         <Routes>
           <Route path="/ativar" element={<ActivateAccountPage />} />
