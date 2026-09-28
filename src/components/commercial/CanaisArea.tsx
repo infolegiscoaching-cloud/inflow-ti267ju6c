@@ -14,6 +14,11 @@ import {
   ArrowRight,
   UserX,
   ExternalLink,
+  Bot,
+  Sparkles,
+  Server,
+  Copy,
+  Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -56,6 +61,42 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   const [configModalNumber, setConfigModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [assignModalNumber, setAssignModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [historyModalNumber, setHistoryModalNumber] = useState<WhatsAppNumberRecord | null>(null)
+  const [copiedWebhook, setCopiedWebhook] = useState(false)
+
+  const webhookUrl = `${window.location.origin}/backend/v1/whatsapp/webhook`
+
+  const handleCopyWebhookUrl = () => {
+    navigator.clipboard.writeText(webhookUrl)
+    setCopiedWebhook(true)
+    setTimeout(() => setCopiedWebhook(false), 2000)
+    toast({
+      title: 'URL do Webhook copiada!',
+      description: 'Pronta para cadastrar no seu servidor da Evolution API.',
+    })
+  }
+
+  const handleToggleAi = async (num: WhatsAppNumberRecord) => {
+    if (!isGestor) return
+    const nextState = !num.ai_auto_reply
+    try {
+      await whatsappService.updateNumberConfig(num.id, {
+        ai_auto_reply: nextState,
+      })
+      toast({
+        title: nextState ? 'Agente de IA ativado' : 'Agente de IA pausado',
+        description: `Resposta automática da Infolegis para o setor ${num.sector} ${
+          nextState ? 'ligada' : 'desligada'
+        }.`,
+      })
+      await onReload()
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao atualizar IA',
+        description: err.message,
+        variant: 'destructive',
+      })
+    }
+  }
 
   const userSector = currentUser?.sector || 'Geral'
 
@@ -168,13 +209,59 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
 
       {activeChannelTab === 'whatsapp' ? (
         <div className="space-y-5">
+          {/* Caixa de Informação do Webhook da Evolution API com Botão de Copiar */}
+          <div className="p-3.5 rounded-2xl bg-slate-900 text-slate-200 border border-slate-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <Globe className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-white">
+                    Webhook Oficial da Evolution API
+                  </span>
+                  <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/30 text-[9px]">
+                    v2 Ready
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-slate-400 truncate">
+                  Cadastre no servidor Evolution (evento <code>messages.upsert</code>) para receber
+                  mensagens na Fila Central
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] font-mono bg-slate-950 px-2.5 py-1 rounded-md text-emerald-300 border border-slate-800 hidden md:inline-block max-w-xs truncate">
+                {webhookUrl}
+              </span>
+              <Button
+                size="sm"
+                onClick={handleCopyWebhookUrl}
+                className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 font-medium shrink-0"
+              >
+                {copiedWebhook ? (
+                  <Check className="w-3.5 h-3.5" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedWebhook ? 'Copiado!' : 'Copiar Webhook'}</span>
+              </Button>
+            </div>
+          </div>
+
           {/* Navegação entre Setores / Números */}
           <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1">
             <div className="flex items-center gap-2">
               {visibleNumbers.map((num) => {
                 const isSelected = selectedNumber?.id === num.id
                 const activeList = getActiveAssignmentsForNumber(num.id)
-                const isConnected = num.status === 'conectado' && Boolean(num.access_token)
+                const isConnected =
+                  num.status === 'conectado' &&
+                  Boolean(
+                    (num.evolution_server_url && num.evolution_api_key) ||
+                    (num.access_token && num.phone_number_id),
+                  )
 
                 return (
                   <button
@@ -200,6 +287,18 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     >
                       {activeList.length} {activeList.length === 1 ? 'atendente' : 'atendentes'}
                     </span>
+                    {num.ai_auto_reply !== false && (
+                      <span
+                        className={`text-[9px] px-1 rounded font-bold ${
+                          isSelected
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                        title="Agente de IA ativado"
+                      >
+                        IA
+                      </span>
+                    )}
                   </button>
                 )
               })}
@@ -212,10 +311,10 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setConfigModalNumber(selectedNumber)}
-                    className="text-xs h-8 border-slate-300 gap-1.5"
+                    className="text-xs h-8 border-slate-300 gap-1.5 font-medium"
                   >
                     <Settings className="w-3.5 h-3.5 text-slate-600" />
-                    Configurar WhatsApp Meta API
+                    Configurar Evolution API
                   </Button>
                 )}
                 <Button
@@ -236,9 +335,15 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               {visibleNumbers.map((num) => {
                 const activeList = getActiveAssignmentsForNumber(num.id)
                 const historyList = getHistoryForNumber(num.id)
-                const isConnected = num.status === 'conectado' && Boolean(num.access_token)
+                const isConnected =
+                  num.status === 'conectado' &&
+                  Boolean(
+                    (num.evolution_server_url && num.evolution_api_key) ||
+                    (num.access_token && num.phone_number_id),
+                  )
                 const isMySector = num.sector.toLowerCase() === userSector.toLowerCase()
                 const amIAssigned = activeList.some((a) => a.user === currentUser?.id)
+                const aiEnabled = num.ai_auto_reply !== false
 
                 return (
                   <div
@@ -260,7 +365,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           Setor {num.sector}
                         </Badge>
 
-                        {/* Status da API da Meta */}
+                        {/* Status da Conexão */}
                         <div className="flex items-center gap-1.5">
                           <span
                             className={`w-2 h-2 rounded-full ${
@@ -268,7 +373,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                             }`}
                           />
                           <span className="text-[11px] font-semibold text-slate-600">
-                            {isConnected ? 'API Conectada' : 'Aguardando Credenciais'}
+                            {isConnected ? 'Evolution Conectada' : 'Aguardando Credenciais'}
                           </span>
                         </div>
                       </div>
@@ -280,8 +385,41 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
                         <Phone className="w-3.5 h-3.5 text-emerald-600" />
                         <span className="font-mono font-medium">
-                          {num.phone_number || 'Telefone não cadastrado'}
+                          {num.phone_number || 'Telefone não configurado'}
                         </span>
+                      </div>
+
+                      {/* Controle do Agente de IA para este número */}
+                      <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Bot className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="text-xs font-semibold text-slate-700">
+                            Agente IA Infolegis:
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                              aiEnabled
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-200 text-slate-600'
+                            }`}
+                          >
+                            {aiEnabled ? 'Ativo' : 'Pausado'}
+                          </span>
+                        </div>
+
+                        {isGestor && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleAi(num)}
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-colors ${
+                              aiEnabled
+                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            }`}
+                          >
+                            {aiEnabled ? 'Pausar' : 'Ligar'}
+                          </button>
+                        )}
                       </div>
 
                       {num.notes && (
@@ -408,7 +546,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       {isGestor && (
                         <button
                           type="button"
-                          title="Configurar credenciais WhatsApp Meta"
+                          title="Configurar credenciais Evolution API"
                           onClick={() => setConfigModalNumber(num)}
                           className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
                         >

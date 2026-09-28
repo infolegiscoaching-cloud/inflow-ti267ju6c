@@ -23,6 +23,7 @@ import { LeadsArea } from './LeadsArea'
 import { VendasArea } from './VendasArea'
 import { CanaisArea } from './CanaisArea'
 import { SdrArea } from './SdrArea'
+import { KnowledgeBaseArea } from './KnowledgeBaseArea'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -30,7 +31,13 @@ import type {
   SdrProspectionRecord,
 } from '@/types'
 
-export type CommercialSubArea = 'atendimentos' | 'sdr' | 'leads' | 'vendas' | 'canais'
+export type CommercialSubArea =
+  | 'atendimentos'
+  | 'sdr'
+  | 'leads'
+  | 'vendas'
+  | 'canais'
+  | 'conhecimento'
 
 interface CommercialSubAreaConfig {
   id: CommercialSubArea
@@ -72,7 +79,14 @@ const COMMERCIAL_AREAS: CommercialSubAreaConfig[] = [
     label: 'Canais',
     icon: Share2,
     badgeText: 'WhatsApp Oficial',
-    description: 'WhatsApp por setores (Administrativo, Cursos e Contábil) e demais canais',
+    description: 'WhatsApp por setores (Administrativo, Cursos e Contábil) e Evolution API',
+  },
+  {
+    id: 'conhecimento',
+    label: 'Base da Infolegis',
+    icon: Sparkles,
+    badgeText: 'Agente IA',
+    description: 'Conhecimento treinado da Infolegis, serviços, cursos e script de vendas',
   },
 ]
 
@@ -165,7 +179,7 @@ export const CommercialModule: React.FC = () => {
 
       {/* Navegação Extensível por Áreas da Operação Comercial */}
       <div className="bg-white p-2 rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {COMMERCIAL_AREAS.map((area) => {
             const Icon = area.icon
             const isActive = activeArea === area.id
@@ -264,6 +278,8 @@ export const CommercialModule: React.FC = () => {
           onReload={loadData}
         />
       )}
+
+      {activeArea === 'conhecimento' && <KnowledgeBaseArea isGestor={isGestor} />}
     </div>
   )
 }

@@ -14,6 +14,8 @@ import {
   RefreshCw,
   PhoneCall,
   UserCheck,
+  Bot,
+  Flame,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -58,7 +60,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const [isTestModeSending, setIsTestModeSending] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const hasCredentials = Boolean(selectedNumber.access_token && selectedNumber.phone_number_id)
+  const hasCredentials = Boolean(
+    (selectedNumber.evolution_server_url && selectedNumber.evolution_api_key) ||
+    (selectedNumber.access_token && selectedNumber.phone_number_id),
+  )
 
   // Identificar se o usuário atual está alocado neste número
   const myAssignment = activeAssignments.find((a) => a.user === currentUser?.id)
@@ -267,10 +272,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           <div className="flex items-center gap-2 text-amber-900 min-w-0">
             <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
             <div className="truncate">
-              <strong className="font-semibold">Módulo em modo de gestão:</strong>{' '}
+              <strong className="font-semibold">Aguardando Credenciais da Evolution API:</strong>{' '}
               <span>
-                As credenciais da WhatsApp Cloud API deste número ainda não foram inseridas. O
-                histórico e identificação de atendentes já estão operacionais.
+                Insira a URL e API Key do seu servidor da Evolution API. O histórico, Agente de IA e
+                identificação de atendentes já estão ativos no sistema.
               </span>
             </div>
           </div>
@@ -281,7 +286,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               onClick={onOpenConfig}
               className="text-xs h-7 border-amber-300 text-amber-900 bg-white hover:bg-amber-50 shrink-0"
             >
-              Configurar Token Meta
+              Configurar Evolution API
             </Button>
           )}
         </div>
@@ -358,6 +363,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 const isSelected = selectedContact === contact.contactNumber
                 const lastMsg = contact.lastMessage
                 const isOutbound = lastMsg.direction === 'outbound'
+                const isHot = Boolean(lastMsg.interest_detected || lastMsg.needs_human_takeover)
 
                 return (
                   <button
@@ -367,10 +373,18 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                     className={`w-full text-left p-3 flex items-start gap-2.5 transition-colors ${
                       isSelected
                         ? 'bg-indigo-50/80 border-r-4 border-indigo-600'
-                        : 'hover:bg-slate-100/70'
+                        : isHot
+                          ? 'bg-amber-50/50 hover:bg-amber-100/60'
+                          : 'hover:bg-slate-100/70'
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 font-bold text-xs ring-1 ring-emerald-200">
+                    <div
+                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-bold text-xs ring-1 ${
+                        isHot
+                          ? 'bg-rose-100 text-rose-700 ring-rose-300'
+                          : 'bg-emerald-100 text-emerald-700 ring-emerald-200'
+                      }`}
+                    >
                       {contact.contactName ? (
                         contact.contactName.charAt(0).toUpperCase()
                       ) : (
@@ -379,9 +393,19 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
-                        <span className="font-semibold text-xs text-slate-800 truncate">
-                          {contact.contactName || contact.contactNumber}
-                        </span>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className="font-semibold text-xs text-slate-800 truncate">
+                            {contact.contactName || contact.contactNumber}
+                          </span>
+                          {isHot && (
+                            <span
+                              className="text-[9px] bg-rose-500 text-white font-extrabold px-1 rounded flex items-center gap-0.5"
+                              title="Interesse de contratação detectado"
+                            >
+                              <Flame className="w-2.5 h-2.5" />
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[10px] text-slate-400 shrink-0">
                           {new Date(lastMsg.created).toLocaleTimeString('pt-BR', {
                             hour: '2-digit',
@@ -499,14 +523,27 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                           >
                             <span className="flex items-center gap-1">
                               {isOutbound ? (
-                                <>
-                                  <UserCheck className="w-3 h-3 text-emerald-200" />
-                                  <span>{msg.operator_name || 'Atendente da Empresa'}</span>
-                                </>
+                                msg.is_ai_response ? (
+                                  <>
+                                    <Bot className="w-3 h-3 text-emerald-200" />
+                                    <span>Atendente Virtual (IA Infolegis)</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserCheck className="w-3 h-3 text-emerald-200" />
+                                    <span>{msg.operator_name || 'Atendente da Empresa'}</span>
+                                  </>
+                                )
                               ) : (
                                 <>
                                   <User className="w-3 h-3 text-slate-400" />
                                   <span>{msg.contact_name || msg.contact_number}</span>
+                                  {msg.interest_detected && (
+                                    <span className="bg-rose-100 text-rose-700 text-[9px] font-bold px-1.5 py-0.2 rounded ml-1 flex items-center gap-0.5">
+                                      <Flame className="w-2.5 h-2.5 text-rose-600" />
+                                      Interesse Detectado
+                                    </span>
+                                  )}
                                 </>
                               )}
                             </span>

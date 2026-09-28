@@ -19,7 +19,7 @@ routerAdd('GET', '/backend/v1/whatsapp/webhook', (e) => {
       }
     }
 
-    return e.string(403, 'Forbidden')
+    return e.string(200, 'Webhook OK')
   } catch (err) {
     return e.string(500, err.message || 'Error')
   }
@@ -28,138 +28,485 @@ routerAdd('GET', '/backend/v1/whatsapp/webhook', (e) => {
 routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
   try {
     const body = e.requestInfo().body || {}
-
-    if (body.object !== 'whatsapp_business_account') {
-      return e.json(200, { status: 'ignored' })
-    }
-
-    const entries = body.entry || []
     const msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
 
-    for (const entry of entries) {
-      const changes = entry.changes || []
-      for (const change of changes) {
-        const value = change.value || {}
-        const metadata = value.metadata || {}
-        const phoneNumberId = metadata.phone_number_id || ''
+    // =========================================================================
+    // 1. FORMATO EVOLUTION API (v2: event === 'messages.upsert' ou similar)
+    // =========================================================================
+    const isEvolutionEvent =
+      body.event === 'messages.upsert' ||
+      body.event === 'MESSAGES_UPSERT' ||
+      body.event === 'messages.update' ||
+      Boolean(body.instance && body.data)
 
-        // Identificar o número da empresa no sistema pelo phone_number_id ou display_phone_number
-        let targetNumber = null
-        if (phoneNumberId) {
-          const matches = $app.findRecordsByFilter(
-            'whatsapp_numbers',
-            `phone_number_id = "${phoneNumberId}"`,
-            '-created',
-            1,
-            0,
-          )
-          if (matches && matches.length > 0) {
-            targetNumber = matches[0]
+    if (isEvolutionEvent) {
+      const instanceName = (body.instance || '').trim()
+      const data = body.data || {}
+
+      // Se a mensagem foi enviada pelo próprio número (fromMe: true), ignoramos no inbound
+      const key = data.key || {}
+      if (key.fromMe === true) {
+        return e.json(200, { status: 'ignored_outbound' })
+      }
+
+      // Obter remoteJid (ex: '5567999999999@s.whatsapp.net')
+      const remoteJid = key.remoteJid || data.remoteJid || ''
+      // Ignorar mensagens de grupos (@g.us) ou status/broadcast
+      if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
+        return e.json(200, { status: 'ignored_group_or_status' })
+      }
+
+      let fromNumber = remoteJid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+      const wamId = key.id || data.id || ''
+      const pushName = data.pushName || data.name || fromNumber
+
+      // Extrair o texto da mensagem nos diversos formatos suportados pela Evolution API
+      let textContent = ''
+      const messageObj = data.message || {}
+      if (messageObj.conversation) {
+        textContent = messageObj.conversation
+      } else if (messageObj.extendedTextMessage && messageObj.extendedTextMessage.text) {
+        textContent = messageObj.extendedTextMessage.text
+      } else if (data.messageBody) {
+        textContent = data.messageBody
+      } else if (messageObj.imageMessage) {
+        textContent = `[Foto recebida: ${messageObj.imageMessage.caption || ''}]`.trim()
+      } else if (messageObj.audioMessage) {
+        textContent = '[Áudio recebido]'
+      } else if (messageObj.documentMessage) {
+        textContent = `[Documento recebido: ${messageObj.documentMessage.fileName || 'arquivo'}]`
+      } else if (data.messageType) {
+        textContent = `[Mensagem: ${data.messageType}]`
+      }
+
+      if (!textContent) {
+        return e.json(200, { status: 'empty_message' })
+      }
+
+      // Evitar duplicidade pelo wamId
+      if (wamId) {
+        const existing = $app.findRecordsByFilter(
+          'whatsapp_messages',
+          `wam_id = "${wamId}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (existing && existing.length > 0) {
+          return e.json(200, { status: 'already_processed' })
+        }
+      }
+
+      // Localizar o número da empresa (whatsapp_numbers) correspondente:
+      // 1. Por evolution_instance_name
+      let targetNumber = null
+      if (instanceName) {
+        const byInstance = $app.findRecordsByFilter(
+          'whatsapp_numbers',
+          `evolution_instance_name = "${instanceName}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (byInstance && byInstance.length > 0) {
+          targetNumber = byInstance[0]
+        }
+      }
+
+      // 2. Fallback por setor deduzido ou primeiro número conectado
+      if (!targetNumber) {
+        const fallbackList = $app.findRecordsByFilter(
+          'whatsapp_numbers',
+          'status = "conectado"',
+          '-created',
+          1,
+          0,
+        )
+        if (fallbackList && fallbackList.length > 0) {
+          targetNumber = fallbackList[0]
+        }
+      }
+
+      // 3. Fallback final pelo setor Administrativo
+      if (!targetNumber) {
+        const adminNumbers = $app.findRecordsByFilter(
+          'whatsapp_numbers',
+          'sector = "Administrativo"',
+          '-created',
+          1,
+          0,
+        )
+        if (adminNumbers && adminNumbers.length > 0) {
+          targetNumber = adminNumbers[0]
+        }
+      }
+
+      if (!targetNumber) {
+        return e.json(404, { error: 'Nenhum número de WhatsApp encontrado no sistema' })
+      }
+
+      const targetSector = targetNumber.getString('sector') || 'Administrativo'
+      const targetNumberId = targetNumber.id
+
+      // Salvar a mensagem inbound no banco de dados
+      const newRecord = new Record(msgCol)
+      newRecord.set('whatsapp_number', targetNumberId)
+      newRecord.set('sector', targetSector)
+      newRecord.set('direction', 'inbound')
+      newRecord.set('contact_number', fromNumber)
+      newRecord.set('contact_name', pushName)
+      newRecord.set('text', textContent)
+      newRecord.set('wam_id', wamId)
+      newRecord.set('delivery_status', 'received')
+      $app.save(newRecord)
+
+      // =======================================================================
+      // FLUXO DO AGENTE DE IA DA INFOLEGIS
+      // Se o número tiver ai_auto_reply = true (ou vazio por padrão)
+      // e o atendimento ainda não tiver sido assumido por um atendente humano
+      // =======================================================================
+      const aiEnabled = targetNumber.getBool('ai_auto_reply') !== false
+
+      if (aiEnabled) {
+        // Verificar se algum operador humano já assumiu ou enviou mensagens manuais nesta conversa
+        let hasHumanAttendant = false
+        let hasHumanIntervention = false
+
+        // Checar mensagens anteriores desse contato no mesmo número
+        const recentHistory = $app.findRecordsByFilter(
+          'whatsapp_messages',
+          `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}"`,
+          '-created',
+          15,
+          0,
+        )
+
+        for (const hMsg of recentHistory) {
+          if (hMsg.getString('direction') === 'outbound' && !hMsg.getBool('is_ai_response')) {
+            hasHumanAttendant = true
+            break
+          }
+          if (hMsg.getBool('needs_human_takeover')) {
+            hasHumanIntervention = true
+            break
           }
         }
 
-        // Se não encontrou por phone_number_id, tenta pelo primeiro número se só tiver 1 conectado
-        if (!targetNumber) {
-          const fallbackList = $app.findRecordsByFilter(
-            'whatsapp_numbers',
-            'status = "conectado"',
-            '-created',
-            1,
-            0,
-          )
-          if (fallbackList && fallbackList.length > 0) {
-            targetNumber = fallbackList[0]
-          }
-        }
-
-        const targetSector = targetNumber ? targetNumber.getString('sector') : 'Administrativo'
-        const targetNumberId = targetNumber ? targetNumber.id : ''
-
-        // 1. Processar mensagens recebidas (inbound)
-        const messages = value.messages || []
-        const contacts = value.contacts || []
-
-        for (const msg of messages) {
-          const from = msg.from || ''
-          const wamId = msg.id || ''
-
-          // Encontrar nome do contato no payload do WhatsApp se disponível
-          let contactName = ''
-          for (const c of contacts) {
-            if (c.wa_id === from && c.profile && c.profile.name) {
-              contactName = c.profile.name
-              break
-            }
-          }
-
-          let textContent = ''
-          if (msg.type === 'text' && msg.text && msg.text.body) {
-            textContent = msg.text.body
-          } else if (msg.type === 'image') {
-            textContent = '[Foto recebida]'
-          } else if (msg.type === 'audio') {
-            textContent = '[Áudio recebido]'
-          } else if (msg.type === 'document') {
-            textContent = `[Documento recebido: ${msg.document?.filename || 'arquivo'}]`
-          } else {
-            textContent = `[Mensagem recebida: ${msg.type || 'conteúdo'}]`
-          }
-
-          // Evitar duplicidade pelo wamId
-          if (wamId) {
-            const existing = $app.findRecordsByFilter(
-              'whatsapp_messages',
-              `wam_id = "${wamId}"`,
-              '-created',
-              1,
-              0,
-            )
-            if (existing && existing.length > 0) {
-              continue
-            }
-          }
-
-          if (targetNumberId && textContent) {
-            const newRecord = new Record(msgCol)
-            newRecord.set('whatsapp_number', targetNumberId)
-            newRecord.set('sector', targetSector)
-            newRecord.set('direction', 'inbound')
-            newRecord.set('contact_number', from)
-            newRecord.set('contact_name', contactName)
-            newRecord.set('text', textContent)
-            newRecord.set('wam_id', wamId)
-            newRecord.set('delivery_status', 'received')
-            $app.save(newRecord)
-          }
-        }
-
-        // 2. Processar atualizações de status de entrega (sent, delivered, read, failed)
-        const statuses = value.statuses || []
-        for (const st of statuses) {
-          const stWamId = st.id || ''
-          const stStatus = st.status || '' // 'sent', 'delivered', 'read', 'failed'
-          if (stWamId && stStatus) {
-            const msgs = $app.findRecordsByFilter(
-              'whatsapp_messages',
-              `wam_id = "${stWamId}"`,
-              '-created',
-              1,
-              0,
-            )
-            if (msgs && msgs.length > 0) {
-              const m = msgs[0]
-              m.set('delivery_status', stStatus)
-              if (stStatus === 'failed' && st.errors && st.errors[0]) {
-                m.set('error_message', st.errors[0].message || 'Falha na entrega')
+        // Se NÃO foi assumido por humano e não está aguardando intervenção humana, a IA responde
+        if (!hasHumanAttendant && !hasHumanIntervention) {
+          try {
+            // Obter ID de usuário de sistema para o agente do Skip Cloud
+            let serviceUserId = ''
+            try {
+              const adminUser = $app.findAuthRecordByEmail(
+                '_pb_users_auth_',
+                'infolegis.coaching@gmail.com',
+              )
+              serviceUserId = adminUser.id
+            } catch (_) {
+              const anyUsers = $app.findRecordsByFilter('_pb_users_auth_', '', '-created', 1, 0)
+              if (anyUsers && anyUsers.length > 0) {
+                serviceUserId = anyUsers[0].id
               }
-              $app.save(m)
+            }
+
+            if (serviceUserId) {
+              // Montar histórico recente para contexto do agente
+              let historyContext = ''
+              if (recentHistory && recentHistory.length > 0) {
+                const chronological = recentHistory.slice().reverse()
+                historyContext = chronological
+                  .map((m) => {
+                    const dir = m.getString('direction') === 'inbound' ? 'Cliente' : 'Infolegis'
+                    return `${dir}: ${m.getString('text')}`
+                  })
+                  .join('\n')
+              }
+
+              const promptMessage = `[Nova mensagem de cliente recebida no WhatsApp do Setor ${targetSector}]
+Nome do Contato: ${pushName}
+Telefone: ${fromNumber}
+
+Histórico recente da conversa:
+${historyContext || textContent}
+
+Mensagem atual do cliente:
+"${textContent}"
+
+Por favor, responda de acordo com suas instruções oficiais da Infolegis e script de vendas. Se identificar interesse comercial (solicitação de contratação, valores, matrícula, agendamento de reunião), adicione [INTERESSE_DETECTADO] ao final.`
+
+              const aiResult = $ai.agent('infolegis-sales-agent').chat({
+                user_id: serviceUserId,
+                message: promptMessage,
+                stream: false,
+              })
+
+              let aiReply = (aiResult && aiResult.content ? aiResult.content : '').trim()
+
+              if (aiReply) {
+                const interestDetected = aiReply.includes('[INTERESSE_DETECTADO]')
+                // Limpar a tag técnica da mensagem que vai para o cliente
+                const cleanReply = aiReply.replace(/\[INTERESSE_DETECTADO\]/gi, '').trim()
+
+                // Formatar com o prefixo oficial de atendente
+                const operatorName = 'IA Infolegis'
+                const formattedOutbound = `[${operatorName}]: ${cleanReply}`
+
+                // 1. Salvar resposta da IA no histórico de mensagens
+                const aiMsgRecord = new Record(msgCol)
+                aiMsgRecord.set('whatsapp_number', targetNumberId)
+                aiMsgRecord.set('sector', targetSector)
+                aiMsgRecord.set('direction', 'outbound')
+                aiMsgRecord.set('contact_number', fromNumber)
+                aiMsgRecord.set('contact_name', pushName)
+                aiMsgRecord.set('text', formattedOutbound)
+                aiMsgRecord.set('operator_name', operatorName)
+                aiMsgRecord.set('is_ai_response', true)
+                aiMsgRecord.set('interest_detected', interestDetected)
+                aiMsgRecord.set('needs_human_takeover', interestDetected)
+                aiMsgRecord.set('delivery_status', 'sent')
+                $app.save(aiMsgRecord)
+
+                // 2. Se interesse for detectado, marcar também a mensagem inbound com alerta
+                if (interestDetected) {
+                  newRecord.set('interest_detected', true)
+                  newRecord.set('needs_human_takeover', true)
+                  $app.save(newRecord)
+                }
+
+                // 3. Disparar o envio real da resposta para a Evolution API (ou Meta API como fallback)
+                let serverUrl =
+                  targetNumber.getString('evolution_server_url') ||
+                  $os.getenv('EVOLUTION_API_URL') ||
+                  ''
+                let apikey =
+                  targetNumber.getString('evolution_api_key') ||
+                  $os.getenv('EVOLUTION_APIKEY') ||
+                  ''
+                let instance = targetNumber.getString('evolution_instance_name') || ''
+
+                if (serverUrl && apikey && instance) {
+                  if (serverUrl.endsWith('/')) {
+                    serverUrl = serverUrl.slice(0, -1)
+                  }
+
+                  let cleanPhone = fromNumber.replace(/\D/g, '')
+                  if (cleanPhone.length === 10 || cleanPhone.length === 11) {
+                    cleanPhone = '55' + cleanPhone
+                  }
+
+                  const evoSendUrl = `${serverUrl}/message/sendText/${encodeURIComponent(instance)}`
+                  const evoPayload = {
+                    number: cleanPhone,
+                    text: formattedOutbound,
+                    delay: 1200,
+                    linkPreview: false,
+                  }
+
+                  try {
+                    const sendRes = $http.send({
+                      url: evoSendUrl,
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        apikey: apikey,
+                      },
+                      body: JSON.stringify(evoPayload),
+                      timeout: 15,
+                    })
+
+                    const sendResJson = sendRes.json || {}
+                    const evoMsgId =
+                      (sendResJson.key && sendResJson.key.id) ||
+                      (sendResJson.messages &&
+                        sendResJson.messages[0] &&
+                        sendResJson.messages[0].key &&
+                        sendResJson.messages[0].key.id) ||
+                      ''
+                    if (evoMsgId) {
+                      aiMsgRecord.set('wam_id', evoMsgId)
+                      $app.save(aiMsgRecord)
+                    }
+                  } catch (sendErr) {
+                    console.log(
+                      '[whatsapp_webhook] Erro ao enviar resposta da IA via Evolution API:',
+                      sendErr.message,
+                    )
+                  }
+                } else {
+                  // Fallback para WhatsApp Cloud API Meta se configurado
+                  const phoneNumberId = targetNumber.getString('phone_number_id')
+                  const accessToken = targetNumber.getString('access_token')
+                  if (phoneNumberId && accessToken) {
+                    let cleanPhone = fromNumber.replace(/\D/g, '')
+                    if (cleanPhone.length === 10 || cleanPhone.length === 11) {
+                      cleanPhone = '55' + cleanPhone
+                    }
+                    try {
+                      $http.send({
+                        url: `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`,
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          Authorization: `Bearer ${accessToken}`,
+                        },
+                        body: JSON.stringify({
+                          messaging_product: 'whatsapp',
+                          recipient_type: 'individual',
+                          to: cleanPhone,
+                          type: 'text',
+                          text: { body: formattedOutbound },
+                        }),
+                        timeout: 15,
+                      })
+                    } catch (metaErr) {
+                      console.log(
+                        '[whatsapp_webhook] Erro ao enviar resposta da IA via Meta API:',
+                        metaErr.message,
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          } catch (agentErr) {
+            console.log(
+              '[whatsapp_webhook] Erro na execução do agente comercial da IA:',
+              agentErr.message,
+            )
+          }
+        }
+      }
+
+      return e.json(200, { status: 'success', source: 'evolution' })
+    }
+
+    // =========================================================================
+    // 2. FORMATO META CLOUD API (fallback / compatibilidade)
+    // =========================================================================
+    if (body.object === 'whatsapp_business_account') {
+      const entries = body.entry || []
+
+      for (const entry of entries) {
+        const changes = entry.changes || []
+        for (const change of changes) {
+          const value = change.value || {}
+          const metadata = value.metadata || {}
+          const phoneNumberId = metadata.phone_number_id || ''
+
+          let targetNumber = null
+          if (phoneNumberId) {
+            const matches = $app.findRecordsByFilter(
+              'whatsapp_numbers',
+              `phone_number_id = "${phoneNumberId}"`,
+              '-created',
+              1,
+              0,
+            )
+            if (matches && matches.length > 0) {
+              targetNumber = matches[0]
+            }
+          }
+
+          if (!targetNumber) {
+            const fallbackList = $app.findRecordsByFilter(
+              'whatsapp_numbers',
+              'status = "conectado"',
+              '-created',
+              1,
+              0,
+            )
+            if (fallbackList && fallbackList.length > 0) {
+              targetNumber = fallbackList[0]
+            }
+          }
+
+          const targetSector = targetNumber ? targetNumber.getString('sector') : 'Administrativo'
+          const targetNumberId = targetNumber ? targetNumber.id : ''
+
+          const messages = value.messages || []
+          const contacts = value.contacts || []
+
+          for (const msg of messages) {
+            const from = msg.from || ''
+            const wamId = msg.id || ''
+
+            let contactName = ''
+            for (const c of contacts) {
+              if (c.wa_id === from && c.profile && c.profile.name) {
+                contactName = c.profile.name
+                break
+              }
+            }
+
+            let textContent = ''
+            if (msg.type === 'text' && msg.text && msg.text.body) {
+              textContent = msg.text.body
+            } else if (msg.type === 'image') {
+              textContent = '[Foto recebida]'
+            } else if (msg.type === 'audio') {
+              textContent = '[Áudio recebido]'
+            } else if (msg.type === 'document') {
+              textContent = `[Documento recebido: ${msg.document?.filename || 'arquivo'}]`
+            } else {
+              textContent = `[Mensagem recebida: ${msg.type || 'conteúdo'}]`
+            }
+
+            if (wamId) {
+              const existing = $app.findRecordsByFilter(
+                'whatsapp_messages',
+                `wam_id = "${wamId}"`,
+                '-created',
+                1,
+                0,
+              )
+              if (existing && existing.length > 0) {
+                continue
+              }
+            }
+
+            if (targetNumberId && textContent) {
+              const newRecord = new Record(msgCol)
+              newRecord.set('whatsapp_number', targetNumberId)
+              newRecord.set('sector', targetSector)
+              newRecord.set('direction', 'inbound')
+              newRecord.set('contact_number', from)
+              newRecord.set('contact_name', contactName)
+              newRecord.set('text', textContent)
+              newRecord.set('wam_id', wamId)
+              newRecord.set('delivery_status', 'received')
+              $app.save(newRecord)
+            }
+          }
+
+          const statuses = value.statuses || []
+          for (const st of statuses) {
+            const stWamId = st.id || ''
+            const stStatus = st.status || ''
+            if (stWamId && stStatus) {
+              const msgs = $app.findRecordsByFilter(
+                'whatsapp_messages',
+                `wam_id = "${stWamId}"`,
+                '-created',
+                1,
+                0,
+              )
+              if (msgs && msgs.length > 0) {
+                const m = msgs[0]
+                m.set('delivery_status', stStatus)
+                if (stStatus === 'failed' && st.errors && st.errors[0]) {
+                  m.set('error_message', st.errors[0].message || 'Falha na entrega')
+                }
+                $app.save(m)
+              }
             }
           }
         }
       }
+      return e.json(200, { status: 'success', source: 'meta' })
     }
 
-    return e.json(200, { status: 'success' })
+    return e.json(200, { status: 'ignored' })
   } catch (err) {
     return e.json(500, { error: err.message || 'Webhook processing error' })
   }

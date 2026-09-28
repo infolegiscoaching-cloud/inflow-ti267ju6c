@@ -45,7 +45,6 @@ routerAdd(
         )
 
         if (!assignments || assignments.length === 0) {
-          // Checar se o setor do colaborador é o mesmo do número
           const userSector = authRecord.getString('sector')
           if (userSector !== sector) {
             return e.json(403, {
@@ -60,94 +59,169 @@ routerAdd(
         }
       }
 
-      // Regra de negócio: Toda mensagem enviada pela empresa deve identificar quem é o colaborador
+      // Regra de negócio mantida: Toda mensagem enviada pela empresa deve identificar quem é o colaborador
       // Ex: "[Cleiton]: Olá, como posso ajudar?"
-      // Se a mensagem já contiver a identificação do operador no início, não duplicar
       let formattedText = text
       const prefix = `[${operatorName}]: `
       if (!formattedText.startsWith(prefix)) {
         formattedText = `${prefix}${formattedText}`
       }
 
+      // 3. Formatar número do destinatário (apenas dígitos, código do país)
+      let cleanedPhone = contactNumber.replace(/\D/g, '')
+      if (cleanedPhone.length === 10 || cleanedPhone.length === 11) {
+        cleanedPhone = '55' + cleanedPhone
+      }
+
+      // 4. Obter credenciais: Evolution API (prioritária) ou Meta API (fallback)
+      // Checa variáveis de ambiente do backend ou campos do número
+      let evolutionServerUrl =
+        numberRecord.getString('evolution_server_url') ||
+        $os.getenv('EVOLUTION_API_URL') ||
+        $os.getenv('EVOLUTION_SERVER_URL') ||
+        ''
+      let evolutionApiKey =
+        numberRecord.getString('evolution_api_key') ||
+        $os.getenv('EVOLUTION_APIKEY') ||
+        $os.getenv('EVOLUTION_API_KEY') ||
+        ''
+      let evolutionInstance =
+        numberRecord.getString('evolution_instance_name') ||
+        numberRecord.getString('phone_number_id') ||
+        ''
+
       const phoneNumberId = numberRecord.getString('phone_number_id')
       const accessToken = numberRecord.getString('access_token')
 
-      // 3. Checagem de credenciais reais da WhatsApp Cloud API (Meta)
-      if (!phoneNumberId || !accessToken) {
+      const hasEvolution = Boolean(evolutionServerUrl && evolutionApiKey && evolutionInstance)
+      const hasMeta = Boolean(phoneNumberId && accessToken)
+
+      if (!hasEvolution && !hasMeta) {
         return e.json(400, {
           error:
-            'Este número de WhatsApp ainda não possui credenciais da WhatsApp Business Cloud API configuradas (Token e Phone Number ID). Configure as credenciais no painel de gestão para ativar o envio real.',
+            'Este número de WhatsApp ainda não possui credenciais configuradas da Evolution API (Server URL, API Key e Instância) nem da Meta Cloud API. Configure no painel de gestão para ativar o envio real.',
           needs_credentials: true,
           number_id: whatsappNumberId,
           sector: sector,
         })
       }
 
-      // 4. Formatar número do destinatário (apenas dígitos, código do país)
-      let cleanedPhone = contactNumber.replace(/\D/g, '')
-      if (cleanedPhone.length === 10 || cleanedPhone.length === 11) {
-        // Telefone brasileiro sem DDI 55
-        cleanedPhone = '55' + cleanedPhone
+      let wamId = ''
+      let sendSuccess = false
+      let errorMessage = ''
+
+      // TENTATIVA 1: Evolution API
+      if (hasEvolution) {
+        if (evolutionServerUrl.endsWith('/')) {
+          evolutionServerUrl = evolutionServerUrl.slice(0, -1)
+        }
+        const evoUrl = `${evolutionServerUrl}/message/sendText/${encodeURIComponent(evolutionInstance)}`
+        const evoPayload = {
+          number: cleanedPhone,
+          text: formattedText,
+          delay: 1200,
+          linkPreview: false,
+        }
+
+        try {
+          const response = $http.send({
+            url: evoUrl,
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: evolutionApiKey,
+            },
+            body: JSON.stringify(evoPayload),
+            timeout: 20,
+          })
+
+          const resJson = response.json || {}
+
+          if (response.statusCode >= 200 && response.statusCode < 300) {
+            sendSuccess = true
+            wamId =
+              (resJson.key && resJson.key.id) ||
+              (resJson.messages &&
+                resJson.messages[0] &&
+                resJson.messages[0].key &&
+                resJson.messages[0].key.id) ||
+              `evo_${Date.now()}`
+          } else {
+            errorMessage =
+              (resJson.response && resJson.response.message) ||
+              resJson.message ||
+              `Erro Evolution API (${response.statusCode})`
+          }
+        } catch (evoErr) {
+          errorMessage = evoErr.message || 'Falha ao conectar ao servidor da Evolution API.'
+        }
       }
 
-      // 5. Enviar requisição para a API oficial do WhatsApp (Meta Graph API)
-      const graphUrl = `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`
-      const payload = {
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: cleanedPhone,
-        type: 'text',
-        text: {
-          preview_url: false,
-          body: formattedText,
-        },
+      // TENTATIVA 2: Meta Cloud API (se não enviou via Evolution e tem credenciais Meta)
+      if (!sendSuccess && hasMeta) {
+        const graphUrl = `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`
+        const metaPayload = {
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: cleanedPhone,
+          type: 'text',
+          text: {
+            preview_url: false,
+            body: formattedText,
+          },
+        }
+
+        try {
+          const response = $http.send({
+            url: graphUrl,
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify(metaPayload),
+            timeout: 20,
+          })
+
+          const resBody = response.json || {}
+          if (response.statusCode >= 200 && response.statusCode < 300) {
+            sendSuccess = true
+            wamId =
+              resBody.messages && resBody.messages[0] && resBody.messages[0].id
+                ? resBody.messages[0].id
+                : `meta_${Date.now()}`
+          } else {
+            errorMessage =
+              (resBody.error && resBody.error.message) ||
+              `Erro retornado pelo WhatsApp Meta (status ${response.statusCode})`
+          }
+        } catch (metaErr) {
+          errorMessage = metaErr.message || 'Falha ao conectar à API da Meta.'
+        }
       }
 
-      const response = $http.send({
-        url: graphUrl,
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify(payload),
-        timeout: 20,
-      })
-
-      const resBody = response.json || {}
-
-      if (response.statusCode >= 400) {
-        const metaError =
-          (resBody.error && resBody.error.message) ||
-          `Erro retornado pelo WhatsApp (status ${response.statusCode})`
-
-        // Gravar mensagem no banco com status failed para manter histórico da tentativa
+      // Se falhou nas duas APIs
+      if (!sendSuccess) {
         const msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
         const failedMsg = new Record(msgCol)
         failedMsg.set('whatsapp_number', whatsappNumberId)
         failedMsg.set('sector', sector)
         failedMsg.set('direction', 'outbound')
         failedMsg.set('contact_number', cleanedPhone)
+        failedMsg.set('contact_name', body.contact_name || '')
         failedMsg.set('text', formattedText)
         failedMsg.set('operator_user', authRecord.id)
         failedMsg.set('operator_name', operatorName)
         failedMsg.set('delivery_status', 'failed')
-        failedMsg.set('error_message', metaError)
+        failedMsg.set('error_message', errorMessage)
         $app.save(failedMsg)
 
         return e.json(400, {
-          error: `Falha no envio via Meta WhatsApp API: ${metaError}`,
-          details: resBody,
+          error: `Falha no envio da mensagem: ${errorMessage}`,
         })
       }
 
-      // Sucesso na API do WhatsApp
-      const wamId =
-        resBody.messages && resBody.messages[0] && resBody.messages[0].id
-          ? resBody.messages[0].id
-          : ''
-
-      // 6. Persistir mensagem no banco de dados com dados completos do operador
+      // Sucesso no envio: persistir com status sent
       const msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
       const newMsg = new Record(msgCol)
       newMsg.set('whatsapp_number', whatsappNumberId)
@@ -160,6 +234,8 @@ routerAdd(
       newMsg.set('operator_name', operatorName)
       newMsg.set('wam_id', wamId)
       newMsg.set('delivery_status', 'sent')
+      // Quando um atendente humano responde manualmente, a conversa passa a ser gerida por humano
+      newMsg.set('needs_human_takeover', false)
       $app.save(newMsg)
 
       return e.json(200, {

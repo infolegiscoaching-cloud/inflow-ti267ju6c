@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-28T04:23:06.407Z",
+  "generatedAt": "2026-09-28T04:37:28.475Z",
   "collections": [
     {
       "name": "users",
@@ -1210,6 +1210,30 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "evolution_instance_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "evolution_server_url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "evolution_api_key",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ai_auto_reply",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_whatsapp_numbers_sector ON whatsapp_numbers (sector)"]
@@ -1397,6 +1421,24 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "is_ai_response",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "interest_detected",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "needs_human_takeover",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -1611,6 +1653,81 @@
         "CREATE INDEX idx_sdr_assignee ON sdr_prospections (assignee)",
         "CREATE INDEX idx_sdr_origin ON sdr_prospections (origin)",
         "CREATE INDEX idx_sdr_created_by ON sdr_prospections (created_by)"
+      ]
+    },
+    {
+      "name": "infolegis_knowledge",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.id != \"\" && @request.auth.role = \"gestor\"",
+        "update": "@request.auth.id != \"\" && @request.auth.role = \"gestor\"",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "category",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "sobre_empresa",
+            "servicos",
+            "cursos",
+            "contato_endereco",
+            "script_vendas",
+            "faq_geral"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "order",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "is_active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_infolegis_knowledge_cat ON infolegis_knowledge (category)",
+        "CREATE INDEX idx_infolegis_knowledge_active ON infolegis_knowledge (is_active)"
       ]
     }
   ]

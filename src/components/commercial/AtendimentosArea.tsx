@@ -16,6 +16,9 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
+  Flame,
+  Bot,
+  Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -39,6 +42,9 @@ export interface AtendimentoItem {
   operatorName?: string
   status: 'aberto' | 'em_atendimento' | 'finalizado'
   whatsappNumberId?: string
+  interestDetected?: boolean
+  needsHumanTakeover?: boolean
+  isAiResponse?: boolean
 }
 
 interface AtendimentosAreaProps {
@@ -89,16 +95,34 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
 
   // Agrupa mensagens por contato + número de WhatsApp para montar as conversas ativas de WhatsApp
   const atendimentosWhatsApp: AtendimentoItem[] = useMemo(() => {
-    const map = new Map<string, WhatsAppMessageRecord>()
+    const map = new Map<
+      string,
+      { latest: WhatsAppMessageRecord; interest: boolean; takeover: boolean }
+    >()
     for (const msg of messages) {
       const key = `${msg.whatsapp_number}_${msg.contact_number}`
-      if (!map.has(key)) {
-        map.set(key, msg)
+      const existing = map.get(key)
+      const hasInterest = Boolean(msg.interest_detected)
+      const hasTakeover = Boolean(msg.needs_human_takeover)
+
+      if (!existing) {
+        map.set(key, {
+          latest: msg,
+          interest: hasInterest,
+          takeover: hasTakeover,
+        })
+      } else {
+        if (hasInterest) existing.interest = true
+        if (hasTakeover) existing.takeover = true
       }
     }
 
-    return Array.from(map.entries()).map(([key, msg]) => {
+    return Array.from(map.entries()).map(([key, item]) => {
+      const msg = item.latest
       const numRec = numbers.find((n) => n.id === msg.whatsapp_number)
+      const isHumanAttending = Boolean(msg.direction === 'outbound' && !msg.is_ai_response)
+      const isPendingResponse = msg.direction === 'inbound' || item.takeover
+
       return {
         id: `wa_${key}`,
         channel: 'WhatsApp',
@@ -108,8 +132,15 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
         lastMessageText: msg.text,
         lastMessageTime: msg.created,
         operatorName: msg.operator_name || undefined,
-        status: msg.direction === 'outbound' ? 'em_atendimento' : 'aberto',
+        status: isHumanAttending
+          ? 'em_atendimento'
+          : isPendingResponse
+            ? 'aberto'
+            : 'em_atendimento',
         whatsappNumberId: msg.whatsapp_number,
+        interestDetected: item.interest,
+        needsHumanTakeover: item.takeover,
+        isAiResponse: Boolean(msg.is_ai_response),
       }
     })
   }, [messages, numbers])
@@ -160,9 +191,17 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
     )
   }, [atendimentosWhatsApp, atendimentosOutros])
 
+  const totalInteresse = useMemo(() => {
+    return todosAtendimentos.filter((a) => a.interestDetected || a.needsHumanTakeover).length
+  }, [todosAtendimentos])
+
   const filtrados = useMemo(() => {
     return todosAtendimentos.filter((item) => {
-      if (channelFilter !== 'todos' && item.channel !== channelFilter) return false
+      if (channelFilter === 'interesse') {
+        if (!item.interestDetected && !item.needsHumanTakeover) return false
+      } else if (channelFilter !== 'todos' && item.channel !== channelFilter) {
+        return false
+      }
       if (sectorFilter !== 'todos' && item.sector.toLowerCase() !== sectorFilter.toLowerCase())
         return false
       if (search.trim()) {
@@ -264,13 +303,14 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block">
-            Outros Canais
+        <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200 shadow-2xs">
+          <span className="text-[11px] font-bold text-rose-700 uppercase tracking-wider block flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 text-rose-600" />
+            Interesse Comercial (IA)
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-sky-600">{atendimentosOutros.length}</span>
-            <span className="text-xs text-sky-600/80 font-medium">IG, Fone, Balcão</span>
+            <span className="text-2xl font-black text-rose-700">{totalInteresse}</span>
+            <span className="text-xs text-rose-600/80 font-medium">requer atendente</span>
           </div>
         </div>
 
@@ -307,7 +347,8 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
             className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
           >
             <option value="todos">Todos os Canais</option>
-            <option value="WhatsApp">WhatsApp</option>
+            <option value="interesse">🔥 Interesse Comercial (IA)</option>
+            <option value="WhatsApp">WhatsApp (Evolution API)</option>
             <option value="Instagram">Instagram</option>
             <option value="Telefone">Telefone</option>
             <option value="Presencial">Presencial</option>
@@ -391,6 +432,12 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                       >
                         Setor {item.sector}
                       </Badge>
+                      {item.interestDetected && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse">
+                          <Flame className="w-3 h-3 text-rose-600" />
+                          Interesse Detectado (IA)
+                        </span>
+                      )}
                       {getStatusBadge(item.status)}
                     </div>
 
@@ -408,12 +455,17 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           minute: '2-digit',
                         })}
                       </span>
-                      {item.operatorName && (
+                      {item.operatorName ? (
                         <span className="flex items-center gap-1 text-slate-500 font-medium">
                           <User className="w-3 h-3 text-indigo-500" />
                           Atendido por: {item.operatorName}
                         </span>
-                      )}
+                      ) : item.isAiResponse ? (
+                        <span className="flex items-center gap-1 text-emerald-700 font-medium">
+                          <Bot className="w-3 h-3 text-emerald-600" />
+                          Atendente Virtual: IA Infolegis
+                        </span>
+                      ) : null}
                       {item.contactNumber && (
                         <span className="font-mono text-slate-500">{item.contactNumber}</span>
                       )}

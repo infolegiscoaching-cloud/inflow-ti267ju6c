@@ -1337,6 +1337,9 @@ export const whatsappService = {
     text: string
     operatorUserId?: string
     operatorName?: string
+    isAiResponse?: boolean
+    interestDetected?: boolean
+    needsHumanTakeover?: boolean
   }): Promise<WhatsAppMessageRecord> {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
@@ -1356,6 +1359,85 @@ export const whatsappService = {
       operator_user: params.operatorUserId,
       operator_name: params.operatorName,
       delivery_status: params.direction === 'outbound' ? 'sent' : 'received',
+      is_ai_response: Boolean(params.isAiResponse),
+      interest_detected: Boolean(params.interestDetected),
+      needs_human_takeover: Boolean(params.needsHumanTakeover),
     })
+  },
+
+  // Marcar atendimento como assumido por humano (limpar flag needs_human_takeover)
+  async takeOverConversation(whatsappNumberId: string, contactNumber: string): Promise<void> {
+    const list = await pb.collection('whatsapp_messages').getFullList<WhatsAppMessageRecord>({
+      filter: `whatsapp_number = "${whatsappNumberId}" && contact_number = "${contactNumber}" && needs_human_takeover = true`,
+    })
+    for (const msg of list) {
+      await pb.collection('whatsapp_messages').update(msg.id, {
+        needs_human_takeover: false,
+      })
+    }
+  },
+}
+
+// ---------------------------------------------------------
+// 13. Base de Conhecimento da Infolegis (infolegis_knowledge)
+// ---------------------------------------------------------
+export const knowledgeService = {
+  async getAll(): Promise<import('@/types').InfolegisKnowledgeRecord[]> {
+    return await pb
+      .collection('infolegis_knowledge')
+      .getFullList<import('@/types').InfolegisKnowledgeRecord>({
+        sort: 'order,created',
+      })
+  },
+
+  async getByCategory(
+    category: import('@/types').InfolegisKnowledgeCategory,
+  ): Promise<import('@/types').InfolegisKnowledgeRecord[]> {
+    return await pb
+      .collection('infolegis_knowledge')
+      .getFullList<import('@/types').InfolegisKnowledgeRecord>({
+        filter: `category = "${category}"`,
+        sort: 'order,created',
+      })
+  },
+
+  async create(data: {
+    category: import('@/types').InfolegisKnowledgeCategory
+    title: string
+    content: string
+    notes?: string
+    order?: number
+    is_active?: boolean
+  }): Promise<import('@/types').InfolegisKnowledgeRecord> {
+    return await pb
+      .collection('infolegis_knowledge')
+      .create<import('@/types').InfolegisKnowledgeRecord>({
+        category: data.category,
+        title: data.title,
+        content: data.content,
+        notes: data.notes || '',
+        order: data.order ?? 1,
+        is_active: data.is_active ?? true,
+      })
+  },
+
+  async update(
+    id: string,
+    data: Partial<{
+      category: import('@/types').InfolegisKnowledgeCategory
+      title: string
+      content: string
+      notes?: string
+      order?: number
+      is_active?: boolean
+    }>,
+  ): Promise<import('@/types').InfolegisKnowledgeRecord> {
+    return await pb
+      .collection('infolegis_knowledge')
+      .update<import('@/types').InfolegisKnowledgeRecord>(id, data)
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('infolegis_knowledge').delete(id)
   },
 }

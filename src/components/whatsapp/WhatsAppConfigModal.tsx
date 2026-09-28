@@ -18,7 +18,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { KeyRound, ShieldAlert, CheckCircle2, Globe, Copy, Check } from 'lucide-react'
+import {
+  KeyRound,
+  ShieldAlert,
+  CheckCircle2,
+  Globe,
+  Copy,
+  Check,
+  Sparkles,
+  Server,
+  Bot,
+  ExternalLink,
+} from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
 import type { WhatsAppNumberRecord } from '@/types'
@@ -38,28 +49,47 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 }) => {
   const { toast } = useToast()
   const [phoneNumber, setPhoneNumber] = useState('')
-  const [phoneNumberId, setPhoneNumberId] = useState('')
-  const [accessToken, setAccessToken] = useState('')
-  const [wabaId, setWabaId] = useState('')
+  const [evolutionServerUrl, setEvolutionServerUrl] = useState('')
+  const [evolutionApiKey, setEvolutionApiKey] = useState('')
+  const [evolutionInstanceName, setEvolutionInstanceName] = useState('')
+  const [aiAutoReply, setAiAutoReply] = useState<boolean>(true)
   const [webhookVerifyToken, setWebhookVerifyToken] = useState('')
   const [notes, setNotes] = useState('')
   const [status, setStatus] = useState<'aguardando_credenciais' | 'conectado' | 'inativo'>(
     'aguardando_credenciais',
   )
+  const [showMetaFallback, setShowMetaFallback] = useState(false)
+  const [phoneNumberId, setPhoneNumberId] = useState('')
+  const [accessToken, setAccessToken] = useState('')
+  const [wabaId, setWabaId] = useState('')
+
   const [isSaving, setIsSaving] = useState(false)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
 
+  // Webhook oficial do Inflow para a Evolution API
   const webhookUrl = `${window.location.origin}/backend/v1/whatsapp/webhook`
 
   useEffect(() => {
     if (numberRecord) {
       setPhoneNumber(numberRecord.phone_number || '')
-      setPhoneNumberId(numberRecord.phone_number_id || '')
-      setAccessToken(numberRecord.access_token || '')
-      setWabaId(numberRecord.waba_id || '')
+      setEvolutionServerUrl(numberRecord.evolution_server_url || '')
+      setEvolutionApiKey(numberRecord.evolution_api_key || '')
+      setEvolutionInstanceName(
+        numberRecord.evolution_instance_name ||
+          (numberRecord.sector ? `infolegis_${numberRecord.sector.toLowerCase()}` : ''),
+      )
+      setAiAutoReply(numberRecord.ai_auto_reply ?? true)
       setWebhookVerifyToken(numberRecord.webhook_verify_token || 'inflow_wa_webhook_token_2026')
       setNotes(numberRecord.notes || '')
       setStatus(numberRecord.status || 'aguardando_credenciais')
+
+      // Meta fallback
+      setPhoneNumberId(numberRecord.phone_number_id || '')
+      setAccessToken(numberRecord.access_token || '')
+      setWabaId(numberRecord.waba_id || '')
+      if (numberRecord.phone_number_id && !numberRecord.evolution_server_url) {
+        setShowMetaFallback(true)
+      }
     }
   }, [numberRecord])
 
@@ -68,8 +98,8 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
     setCopiedWebhook(true)
     setTimeout(() => setCopiedWebhook(false), 2000)
     toast({
-      title: 'URL copiada',
-      description: 'URL de Webhook copiada para a área de transferência.',
+      title: 'URL copiada!',
+      description: 'URL do Webhook copiada para cadastrar no servidor da Evolution API.',
     })
   }
 
@@ -79,8 +109,13 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
     setIsSaving(true)
     try {
-      const hasCredentials = Boolean(phoneNumberId.trim() && accessToken.trim())
-      const finalStatus = hasCredentials
+      const hasEvolutionCreds = Boolean(
+        evolutionServerUrl.trim() && evolutionApiKey.trim() && evolutionInstanceName.trim(),
+      )
+      const hasMetaCreds = Boolean(phoneNumberId.trim() && accessToken.trim())
+      const hasAnyCredentials = hasEvolutionCreds || hasMetaCreds
+
+      const finalStatus = hasAnyCredentials
         ? status === 'aguardando_credenciais'
           ? 'conectado'
           : status
@@ -88,6 +123,10 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
       await whatsappService.updateNumberConfig(numberRecord.id, {
         phone_number: phoneNumber.trim(),
+        evolution_server_url: evolutionServerUrl.trim(),
+        evolution_api_key: evolutionApiKey.trim(),
+        evolution_instance_name: evolutionInstanceName.trim(),
+        ai_auto_reply: aiAutoReply,
         phone_number_id: phoneNumberId.trim(),
         access_token: accessToken.trim(),
         waba_id: wabaId.trim(),
@@ -98,7 +137,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
       toast({
         title: 'Configurações salvas',
-        description: `Configurações do WhatsApp (${numberRecord.sector}) atualizadas com sucesso.`,
+        description: `Configurações da Evolution API (${numberRecord.sector}) atualizadas com sucesso.`,
       })
       onSaved()
       onClose()
@@ -113,42 +152,78 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
     }
   }
 
+  const isConfigured = Boolean(
+    (numberRecord?.evolution_server_url && numberRecord?.evolution_api_key) ||
+    (numberRecord?.access_token && numberRecord?.phone_number_id),
+  )
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-600/10 text-emerald-600 flex items-center justify-center">
-              <KeyRound className="w-5 h-5" />
+              <Server className="w-5 h-5" />
             </div>
             <div>
               <DialogTitle className="text-lg font-bold text-slate-900">
-                Configurações da WhatsApp Cloud API • {numberRecord?.sector}
+                Integração WhatsApp Evolution API • Setor {numberRecord?.sector}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Credenciais oficiais da Meta (WhatsApp Business Platform) para o número da empresa
+                Conexão do número da empresa via Evolution API v2 com suporte a múltiplos números e
+                Agente de IA da Infolegis
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         {/* Warning card when credentials are empty */}
-        {(!numberRecord?.access_token || !numberRecord?.phone_number_id) && (
+        {!isConfigured && (
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
             <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold block mb-0.5">Integração Real via Meta Cloud API</span>
+              <span className="font-semibold block mb-0.5">
+                Aguardando Credenciais da Evolution API
+              </span>
               <p className="text-amber-700 leading-relaxed">
-                As credenciais da Meta ainda não foram inseridas. O módulo funciona normalmente para
-                alocação de equipe e histórico de mensagens. O disparo e recepção real para
-                celulares externos serão ligados automaticamente assim que você preencher o{' '}
-                <strong>Token de Acesso</strong> e o <strong>Phone Number ID</strong> abaixo.
+                As credenciais da Evolution API ainda não foram configuradas para este número. O
+                módulo permanece em modo seguro (aguardando credenciais) sem quebrar nada do
+                sistema. Assim que você preencher a <strong>URL do Servidor</strong>,{' '}
+                <strong>API Key</strong> e <strong>Nome da Instância</strong> abaixo, o status
+                mudará para conectado.
               </p>
             </div>
           </div>
         )}
 
+        {/* Box da URL de Webhook com botão de cópia com destaque */}
+        <div className="p-3.5 rounded-xl bg-slate-900 text-slate-200 text-xs space-y-2 border border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
+              <Globe className="w-4 h-4" />
+              URL do Webhook para cadastrar na Evolution API
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleCopyWebhook}
+              className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1 px-2.5 font-medium"
+            >
+              {copiedWebhook ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedWebhook ? 'Copiado!' : 'Copiar URL do Webhook'}</span>
+            </Button>
+          </div>
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Cadastre esta URL na sua instância da Evolution API (evento <code>messages.upsert</code>
+            ) para que as mensagens dos clientes cheguem em tempo real na Fila de Atendimentos:
+          </p>
+          <div className="bg-slate-950 p-2.5 rounded-lg font-mono text-[11px] text-emerald-300 break-all select-all border border-slate-800 flex items-center justify-between">
+            <span>{webhookUrl}</span>
+          </div>
+        </div>
+
         <form onSubmit={handleSave} className="space-y-4 pt-1">
+          {/* Dados Principais do Número e Status */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-700">
@@ -161,7 +236,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                 className="text-xs h-9"
               />
               <span className="text-[11px] text-slate-400">
-                Número que aparecerá para os contatos externos
+                Número oficial do setor {numberRecord?.sector}
               </span>
             </div>
 
@@ -180,87 +255,134 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">
-              Phone Number ID (Meta Graph API)
-            </Label>
-            <Input
-              placeholder="Ex: 104928374829102"
-              value={phoneNumberId}
-              onChange={(e) => setPhoneNumberId(e.target.value)}
-              className="font-mono text-xs h-9"
-            />
-            <span className="text-[11px] text-slate-400">
-              Identificador do número no painel Meta for Developers (WhatsApp &gt; API Setup)
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">
-              Token de Acesso Permanente (System User Token)
-            </Label>
-            <Textarea
-              rows={3}
-              placeholder="EAA..."
-              value={accessToken}
-              onChange={(e) => setAccessToken(e.target.value)}
-              className="font-mono text-xs resize-none"
-            />
-            <span className="text-[11px] text-slate-400">
-              Token com permissões <code>whatsapp_business_messaging</code> e{' '}
-              <code>whatsapp_business_management</code>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">
-                WhatsApp Business Account ID (WABA ID)
-              </Label>
-              <Input
-                placeholder="Ex: 987654321098765"
-                value={wabaId}
-                onChange={(e) => setWabaId(e.target.value)}
-                className="font-mono text-xs h-9"
-              />
+          {/* Credenciais Evolution API */}
+          <div className="p-3.5 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-3">
+            <div className="flex items-center gap-2">
+              <Server className="w-4 h-4 text-indigo-600" />
+              <h4 className="text-xs font-bold text-indigo-950">
+                Credenciais da Evolution API (v2)
+              </h4>
             </div>
 
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-700">
-                Token de Verificação do Webhook
+                URL do Servidor / Instância da Evolution API
               </Label>
               <Input
-                placeholder="inflow_wa_webhook_token_2026"
-                value={webhookVerifyToken}
-                onChange={(e) => setWebhookVerifyToken(e.target.value)}
-                className="font-mono text-xs h-9"
+                placeholder="Ex: https://evolution.suaempresa.com.br"
+                value={evolutionServerUrl}
+                onChange={(e) => setEvolutionServerUrl(e.target.value)}
+                className="font-mono text-xs h-9 bg-white"
               />
-            </div>
-          </div>
-
-          {/* Webhook Configuration Guide */}
-          <div className="p-3 rounded-xl bg-slate-900 text-slate-200 text-xs space-y-2">
-            <div className="flex items-center justify-between text-slate-300 font-semibold">
-              <span className="flex items-center gap-1.5 text-indigo-400">
-                <Globe className="w-3.5 h-3.5" />
-                Endpoint do Webhook para Recepção
+              <span className="text-[11px] text-slate-400">
+                Endereço base onde sua Evolution API está hospedada (sem barra ao final)
               </span>
-              <button
-                type="button"
-                onClick={handleCopyWebhook}
-                className="flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 px-2 py-0.5 rounded bg-slate-800"
-              >
-                {copiedWebhook ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                {copiedWebhook ? 'Copiado!' : 'Copiar URL'}
-              </button>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              Cole esta URL no Meta Developer Console &gt; Webhooks &gt; WhatsApp Business Account
-              &gt; Callback URL:
-            </p>
-            <div className="bg-slate-950 p-2 rounded-lg font-mono text-[11px] text-slate-300 break-all select-all border border-slate-800">
-              {webhookUrl}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Nome da Instância (Instance Name)
+                </Label>
+                <Input
+                  placeholder={`Ex: infolegis_${numberRecord?.sector.toLowerCase()}`}
+                  value={evolutionInstanceName}
+                  onChange={(e) => setEvolutionInstanceName(e.target.value)}
+                  className="font-mono text-xs h-9 bg-white"
+                />
+                <span className="text-[11px] text-slate-400">
+                  Nome da instância criada na Evolution API para este número
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  API Key (Global ou da Instância)
+                </Label>
+                <Input
+                  type="password"
+                  placeholder="Chave secreta de autenticação da Evolution API"
+                  value={evolutionApiKey}
+                  onChange={(e) => setEvolutionApiKey(e.target.value)}
+                  className="font-mono text-xs h-9 bg-white"
+                />
+                <span className="text-[11px] text-slate-400">
+                  Guardada com segurança no banco de dados
+                </span>
+              </div>
             </div>
+          </div>
+
+          {/* Controle do Agente de IA da Infolegis */}
+          <div className="p-3.5 rounded-xl border border-emerald-100 bg-emerald-50/40 flex items-start gap-3">
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+              <Bot className="w-4 h-4" />
+            </div>
+            <div className="flex-1 space-y-1">
+              <div className="flex items-center justify-between">
+                <Label
+                  htmlFor="ai_switch"
+                  className="text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  Resposta Automática com Agente de IA (Infolegis)
+                </Label>
+                <input
+                  type="checkbox"
+                  id="ai_switch"
+                  checked={aiAutoReply}
+                  onChange={(e) => setAiAutoReply(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Quando ativado, o agente nativo responde automaticamente mensagens de clientes novos
+                apresentando a Infolegis, serviços e cursos. Ao detectar interesse comercial
+                (valores, orçamento, contratação), sinaliza para a equipe humana e suspende o
+                automático para aquele contato.
+              </p>
+            </div>
+          </div>
+
+          {/* Opção para Expandir Meta Cloud API Fallback */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setShowMetaFallback(!showMetaFallback)}
+              className="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 font-medium"
+            >
+              <span>
+                {showMetaFallback ? '▾ Ocultar' : '▸ Ver'} configurações Meta Cloud API
+                (legado/fallback)
+              </span>
+            </button>
+
+            {showMetaFallback && (
+              <div className="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Phone Number ID (Meta)
+                  </Label>
+                  <Input
+                    placeholder="Ex: 104928374829102"
+                    value={phoneNumberId}
+                    onChange={(e) => setPhoneNumberId(e.target.value)}
+                    className="font-mono text-xs h-8 bg-white"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Token Meta Permanent
+                  </Label>
+                  <Input
+                    type="password"
+                    placeholder="EAA..."
+                    value={accessToken}
+                    onChange={(e) => setAccessToken(e.target.value)}
+                    className="font-mono text-xs h-8 bg-white"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -268,7 +390,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
               Observações Internas do Número
             </Label>
             <Input
-              placeholder="Ex: Linha principal da recepção, chip corporativo da empresa"
+              placeholder="Ex: Chip Evolution API conectado para atendimento comercial de cursos"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="text-xs h-9"
@@ -288,7 +410,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             <Button
               type="submit"
               disabled={isSaving}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 font-medium"
             >
               <CheckCircle2 className="w-4 h-4" />
               {isSaving ? 'Salvando...' : 'Salvar Configurações'}

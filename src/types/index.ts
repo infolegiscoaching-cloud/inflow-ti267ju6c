@@ -393,6 +393,10 @@ export interface WhatsAppNumberRecord {
   webhook_verify_token?: string
   status: WhatsAppNumberStatus
   notes?: string
+  evolution_instance_name?: string
+  evolution_server_url?: string
+  evolution_api_key?: string
+  ai_auto_reply?: boolean
 }
 
 export interface WhatsAppAssignmentRecord {
@@ -437,10 +441,35 @@ export interface WhatsAppMessageRecord {
   wam_id?: string
   delivery_status?: WhatsAppDeliveryStatus
   error_message?: string
+  is_ai_response?: boolean
+  interest_detected?: boolean
+  needs_human_takeover?: boolean
   expand?: {
     operator_user?: UserRecord
     whatsapp_number?: WhatsAppNumberRecord
   }
+}
+
+export type InfolegisKnowledgeCategory =
+  | 'sobre_empresa'
+  | 'servicos'
+  | 'cursos'
+  | 'contato_endereco'
+  | 'script_vendas'
+  | 'faq_geral'
+
+export interface InfolegisKnowledgeRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  category: InfolegisKnowledgeCategory
+  title: string
+  content: string
+  notes?: string
+  order?: number
+  is_active?: boolean
 }
 
 export interface WhatsAppNotificationItem {
