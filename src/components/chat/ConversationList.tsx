@@ -52,7 +52,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const formatTime = (timeStr?: string) => {
     if (!timeStr) return ''
     try {
-      const date = parseISO(timeStr.replace(' ', 'T'))
+      const isoString = timeStr.includes('T')
+        ? timeStr
+        : timeStr.replace(' ', 'T') + (timeStr.endsWith('Z') ? '' : 'Z')
+      const date = parseISO(isoString)
       if (isToday(date)) {
         return format(date, 'HH:mm', { locale: ptBR })
       }
@@ -65,7 +68,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
     }
   }
 
-  // Helper to get direct chat partner
+  // Helper to get direct chat partner or both participants for managers viewing others
   const getDirectChatPartner = (conv: ChatConversationRecord): UserRecord | null => {
     if (conv.type !== 'direct' || !conv.participants) return null
     // If current user is in participants, find the other one
@@ -74,14 +77,36 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       const user = allUsers.find((u) => u.id === otherId)
       if (user) return user
     }
-    // If manager is viewing a chat between other two users, return the first one or formatted
+    // If manager is viewing a chat between other two users, return the first one or expand
     if (conv.expand?.participants && conv.expand.participants.length > 0) {
       return (
         conv.expand.participants.find((p) => p.id !== currentUser?.id) ||
         conv.expand.participants[0]
       )
     }
+    if (conv.participants.length > 0) {
+      const firstId = conv.participants[0]
+      return allUsers.find((u) => u.id === firstId) || null
+    }
     return null
+  }
+
+  // Helper to get both names for a direct conversation (especially useful for gestor viewing 2 colleagues)
+  const getDirectChatTitle = (conv: ChatConversationRecord): string => {
+    if (conv.type !== 'direct' || !conv.participants) return 'Conversa Direta'
+
+    const isCurrentParticipant = conv.participants.includes(currentUser?.id || '')
+    if (isCurrentParticipant) {
+      const otherUser = getDirectChatPartner(conv)
+      return otherUser?.name || 'Colega de Equipe'
+    }
+
+    // Gestor acompanhando conversa entre dois colaboradores: mostrar ambos os nomes
+    const userNames = conv.participants.map((pid) => {
+      const u = allUsers.find((user) => user.id === pid)
+      return u?.name || 'Colaborador'
+    })
+    return userNames.join(' ↔ ')
   }
 
   // Filter conversations
@@ -101,7 +126,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       )
     } else {
       const partner = getDirectChatPartner(conv)
+      const title = getDirectChatTitle(conv).toLowerCase()
       return (
+        title.includes(term) ||
         partner?.name.toLowerCase().includes(term) ||
         partner?.sector?.toLowerCase().includes(term) ||
         conv.last_message_text?.toLowerCase().includes(term)
@@ -303,9 +330,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       >
                         {isChannel
                           ? conv.title || `Canal ${conv.sector || ''}`
-                          : partner
-                            ? partner.name
-                            : 'Conversa Direta'}
+                          : getDirectChatTitle(conv)}
                       </h3>
 
                       {isChannel && conv.sector && (

@@ -26,15 +26,13 @@ export const NewDirectChatModal: React.FC<NewDirectChatModalProps> = ({
   const [searchTerm, setSearchTerm] = useState('')
   const [isStarting, setIsStarting] = useState(false)
 
-  // Filter available users:
-  // - exclude current user
-  // - Gestor can chat with anyone
-  // - Colaborador sees colleagues in the same sector (and gestor)
+  // Filter available users for direct conversation:
+  // - Exclude current user
+  // - Colaboradores podem conversar entre si (todos os colaboradores ativos da empresa) e com os gestores
+  // - Gestores podem iniciar conversa com qualquer colaborador
   const availableUsers = allUsers.filter((u) => {
     if (!currentUser || u.id === currentUser.id) return false
-    if (currentUser.role === 'gestor') return true
-    // Colaborador can see users from same sector OR gestor
-    return u.sector === currentUser.sector || u.role === 'gestor'
+    return true
   })
 
   const filteredUsers = availableUsers.filter((u) => {

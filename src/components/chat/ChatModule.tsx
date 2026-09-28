@@ -52,18 +52,25 @@ export const ChatModule: React.FC = () => {
       const all = await chatService.getAllConversations()
 
       // Apply visibility rules:
-      // 1. Gestores see ALL conversations (all channels + all directs)
-      // 2. Colaboradores see:
-      //    - Channels where channel.sector === currentUser.sector OR channel.sector is 'Geral'
-      //    - Directs where currentUser.id is in participants
+      // 1. Gestor: vê todas as conversas individuais e todos os canais de grupos/setores + geral
+      // 2. Colaborador comum: só vê conversas particulares das quais participa + canal do seu setor + conversa geral (sem acesso a outros setores nem a conversas particulares de terceiros)
       const visible = all.filter((conv) => {
         if (!currentUser) return true
         if (currentUser.role === 'gestor') return true
 
         if (conv.type === 'channel') {
-          return !conv.sector || conv.sector === currentUser.sector || conv.sector === 'Geral'
+          const sec = (conv.sector || '').trim()
+          const mySec = (currentUser.sector || '').trim()
+          // Canal Geral (sem setor, ou setor 'Geral', ou título contendo Geral)
+          const isGeral =
+            !sec ||
+            sec.toLowerCase() === 'geral' ||
+            (conv.title || '').toLowerCase().includes('geral')
+          const isMySector = sec.toLowerCase() === mySec.toLowerCase()
+          return isGeral || isMySector
         } else {
-          return conv.participants && conv.participants.includes(currentUser.id)
+          // Conversa particular: apenas se o colaborador atual for um dos participantes
+          return Boolean(conv.participants && conv.participants.includes(currentUser.id))
         }
       })
 

@@ -859,12 +859,59 @@ export const checklistService = {
 }
 
 export const chatService = {
-  // Get all conversations
+  // Get all conversations accessible to the current user (according to API rules and role)
   async getAllConversations(): Promise<ChatConversationRecord[]> {
     return await pb.collection('chat_conversations').getFullList<ChatConversationRecord>({
       sort: '-last_message_time,-updated',
       expand: 'participants,last_message_sender',
     })
+  },
+
+  // Ensure standard sector channel and General channel exist
+  async ensureSectorAndGeneralChannels(sectors: string[]): Promise<void> {
+    try {
+      const existing = await pb
+        .collection('chat_conversations')
+        .getFullList<ChatConversationRecord>({
+          filter: 'type = "channel"',
+        })
+      const hasGeneral = existing.some(
+        (c) =>
+          (c.sector || '').trim().toLowerCase() === 'geral' ||
+          (c.title || '').toLowerCase().includes('geral'),
+      )
+
+      if (!hasGeneral) {
+        await pb.collection('chat_conversations').create<ChatConversationRecord>({
+          type: 'channel',
+          title: 'Geral - Todos os Setores',
+          description:
+            'Canal de comunicação global aberto para todos os setores e colaboradores do Inflow.',
+          sector: 'Geral',
+          last_message_text: 'Canal geral criado para alinhamentos e comunicados de toda a equipe.',
+          last_message_time: new Date().toISOString(),
+        })
+      }
+
+      for (const sec of sectors) {
+        if (!sec || sec.toLowerCase() === 'geral') continue
+        const hasSec = existing.some(
+          (c) => (c.sector || '').trim().toLowerCase() === sec.trim().toLowerCase(),
+        )
+        if (!hasSec) {
+          await pb.collection('chat_conversations').create<ChatConversationRecord>({
+            type: 'channel',
+            title: `Setor ${sec}`,
+            description: `Canal interno do setor ${sec} para alinhamentos, dúvidas e avisos da equipe.`,
+            sector: sec,
+            last_message_text: `Canal do setor ${sec} pronto para comunicação da equipe.`,
+            last_message_time: new Date().toISOString(),
+          })
+        }
+      }
+    } catch (err) {
+      console.warn('Erro ao verificar canais padrão:', err)
+    }
   },
 
   // Get conversation by ID

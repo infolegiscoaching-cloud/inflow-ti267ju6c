@@ -374,16 +374,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               // Gestores receive notifications of all chats
               userIsInvolved = true
             } else if (conv.type === 'direct') {
-              // Direct messages: must be one of the participants
+              // Conversa particular: apenas se o colaborador atual for um dos participantes
               const participants = (conv.participants || []) as string[]
               userIsInvolved = participants.includes(currentUser.id)
             } else if (conv.type === 'channel') {
-              // Channel: must be of user's sector or 'Geral' or empty sector
+              // Grupo por setor e conversa geral:
+              // colaborador só participa do canal do seu setor e do canal geral
               const channelSector = (conv.sector || '').trim()
-              userIsInvolved =
+              const channelTitle = (conv.title || '').trim().toLowerCase()
+              const isGeral =
                 !channelSector ||
-                channelSector === 'Geral' ||
+                channelSector.toLowerCase() === 'geral' ||
+                channelTitle.includes('geral')
+              const isMySector =
                 channelSector.toLowerCase() === (currentUser.sector || '').toLowerCase()
+
+              userIsInvolved = isGeral || isMySector
             }
 
             if (!userIsInvolved) {

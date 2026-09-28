@@ -77,7 +77,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const isChannel = conversation.type === 'channel'
 
-  // Identify direct chat partner
+  // Identify direct chat partner or participants
+  const isDirectParticipant = Boolean(
+    !isChannel &&
+    conversation.participants &&
+    currentUser &&
+    conversation.participants.includes(currentUser.id),
+  )
+
   const partner: UserRecord | null = !isChannel
     ? allUsers.find((u) => {
         if (!conversation.participants) return false
@@ -85,8 +92,27 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         return u.id === otherId
       }) ||
       conversation.expand?.participants?.find((p) => p.id !== currentUser?.id) ||
-      null
+      (conversation.participants && conversation.participants.length > 0
+        ? allUsers.find((u) => u.id === conversation.participants?.[0]) || null
+        : null)
     : null
+
+  const participantsList =
+    !isChannel && conversation.participants
+      ? (conversation.participants
+          .map((pid) => allUsers.find((u) => u.id === pid))
+          .filter(Boolean) as UserRecord[])
+      : []
+
+  const isGestorObserving = Boolean(
+    currentUser?.role === 'gestor' && !isChannel && !isDirectParticipant,
+  )
+
+  const directChatTitle = !isChannel
+    ? isGestorObserving && participantsList.length >= 2
+      ? `${participantsList[0].name} ↔ ${participantsList[1].name}`
+      : partner?.name || 'Conversa Direta'
+    : ''
 
   const isOnline = partner ? isUserOnline(partner.id) : false
 
@@ -175,13 +201,15 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   // Format message time
   const formatMessageTimestamp = (dateStr: string) => {
     try {
-      const date = parseISO(dateStr.replace(' ', 'T'))
+      const isoString = dateStr.includes('T')
+        ? dateStr
+        : dateStr.replace(' ', 'T') + (dateStr.endsWith('Z') ? '' : 'Z')
+      const date = parseISO(isoString)
       return format(date, 'HH:mm', { locale: ptBR })
     } catch {
       return ''
     }
   }
-
   const isImageFile = (filename: string) => {
     const ext = filename.split('.').pop()?.toLowerCase()
     return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext || '')
@@ -228,7 +256,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-slate-900 truncate">
-                {isChannel ? conversation.title || `Canal ${conversation.sector}` : partner?.name}
+                {isChannel ? conversation.title || `Canal ${conversation.sector}` : directChatTitle}
               </h2>
 
               {isChannel && conversation.sector && (
@@ -242,7 +270,16 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 </Badge>
               )}
 
-              {!isChannel && partner?.role && (
+              {isGestorObserving && (
+                <Badge
+                  variant="outline"
+                  className="text-[9px] px-1.5 py-0 h-4 rounded font-semibold bg-amber-500/10 text-amber-800 border-amber-300 uppercase"
+                >
+                  Acompanhamento Gestão
+                </Badge>
+              )}
+
+              {!isChannel && !isGestorObserving && partner?.role && (
                 <Badge
                   variant="outline"
                   className={`text-[9px] px-1.5 py-0 h-4 rounded uppercase font-semibold ${
@@ -259,9 +296,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             <p className="text-[11px] text-slate-500 truncate mt-0.5">
               {isChannel
                 ? conversation.description || `Canal de alinhamento do setor ${conversation.sector}`
-                : isOnline
-                  ? '🟢 Online agora • Disponível para mensagens'
-                  : `⚪ Offline • Setor: ${partner?.sector || 'Geral'}`}
+                : isGestorObserving
+                  ? `Visualização de gestor entre ${participantsList.map((p) => p.name).join(' e ')}`
+                  : isOnline
+                    ? '🟢 Online agora • Disponível para mensagens'
+                    : `⚪ Offline • Setor: ${partner?.sector || 'Geral'}`}
             </p>
           </div>
         </div>
@@ -556,7 +595,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               placeholder={
                 isChannel
                   ? `Enviar mensagem no canal #${conversation.title || conversation.sector}...`
-                  : `Enviar mensagem para ${partner?.name || 'colega'}...`
+                  : isGestorObserving
+                    ? `Participar ou enviar mensagem nesta conversa...`
+                    : `Enviar mensagem para ${partner?.name || 'colega'}...`
               }
               disabled={isSending}
               style={{ overflowY: 'hidden' }}

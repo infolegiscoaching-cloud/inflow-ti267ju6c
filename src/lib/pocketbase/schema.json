@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-28T04:54:53.663Z",
+  "generatedAt": "2026-09-28T19:17:42.554Z",
   "collections": [
     {
       "name": "users",
@@ -508,11 +508,11 @@
       "name": "chat_conversations",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "",
-        "update": "",
-        "delete": ""
+        "list": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || sector = \"Geral\" || sector = \"\" || (type = \"channel\" && sector = @request.auth.sector) || (type = \"direct\" && participants ?= @request.auth.id))",
+        "view": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || sector = \"Geral\" || sector = \"\" || (type = \"channel\" && sector = @request.auth.sector) || (type = \"direct\" && participants ?= @request.auth.id))",
+        "create": "@request.auth.id != \"\"",
+        "update": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || sector = \"Geral\" || sector = \"\" || (type = \"channel\" && sector = @request.auth.sector) || (type = \"direct\" && participants ?= @request.auth.id))",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"gestor\""
       },
       "fields": [
         {
@@ -591,11 +591,11 @@
       "name": "chat_messages",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "",
-        "update": "",
-        "delete": ""
+        "list": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || conversation.sector = \"Geral\" || conversation.sector = \"\" || (conversation.type = \"channel\" && conversation.sector = @request.auth.sector) || (conversation.type = \"direct\" && conversation.participants ?= @request.auth.id))",
+        "view": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || conversation.sector = \"Geral\" || conversation.sector = \"\" || (conversation.type = \"channel\" && conversation.sector = @request.auth.sector) || (conversation.type = \"direct\" && conversation.participants ?= @request.auth.id))",
+        "create": "@request.auth.id != \"\" && sender = @request.auth.id && (@request.auth.role = \"gestor\" || conversation.sector = \"Geral\" || conversation.sector = \"\" || (conversation.type = \"channel\" && conversation.sector = @request.auth.sector) || (conversation.type = \"direct\" && conversation.participants ?= @request.auth.id))",
+        "update": "@request.auth.id != \"\" && (sender = @request.auth.id || @request.auth.role = \"gestor\")",
+        "delete": "@request.auth.id != \"\" && (sender = @request.auth.id || @request.auth.role = \"gestor\")"
       },
       "fields": [
         {
