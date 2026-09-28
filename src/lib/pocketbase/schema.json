@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-27T21:36:17.465Z",
+  "generatedAt": "2026-09-28T04:23:06.407Z",
   "collections": [
     {
       "name": "users",
@@ -1521,6 +1521,96 @@
         "CREATE INDEX idx_deals_stage ON comercial_deals (stage)",
         "CREATE INDEX idx_deals_sector ON comercial_deals (sector)",
         "CREATE INDEX idx_deals_assignee ON comercial_deals (assignee)"
+      ]
+    },
+    {
+      "name": "sdr_prospections",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.id != \"\"",
+        "update": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || assignee = @request.auth.id || created_by = @request.auth.id)",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "contact",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origin",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["a prospectar", "em contato", "agendado", "convertido", "descartado"]
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assignee",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_sdr_status ON sdr_prospections (status)",
+        "CREATE INDEX idx_sdr_assignee ON sdr_prospections (assignee)",
+        "CREATE INDEX idx_sdr_origin ON sdr_prospections (origin)",
+        "CREATE INDEX idx_sdr_created_by ON sdr_prospections (created_by)"
       ]
     }
   ]

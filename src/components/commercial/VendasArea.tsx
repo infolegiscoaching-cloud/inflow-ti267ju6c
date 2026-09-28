@@ -7,15 +7,19 @@ import {
   Calendar,
   Building2,
   Phone,
-  CheckCircle2,
-  XCircle,
-  Clock,
   User,
   ArrowRight,
   Edit2,
   Trash2,
-  Briefcase,
   Layers,
+  LayoutGrid,
+  List,
+  GripVertical,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  Clock,
+  Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -43,6 +47,66 @@ const CHANNELS: LeadChannel[] = [
   'Site / Outro',
 ]
 
+interface StageConfig {
+  title: DealStage
+  badgeColor: string
+  columnHeaderBg: string
+  accentColor: string
+  borderColor: string
+}
+
+const STAGE_CONFIGS: Record<DealStage, StageConfig> = {
+  Prospecção: {
+    title: 'Prospecção',
+    badgeColor: 'bg-slate-100 text-slate-700 border-slate-200',
+    columnHeaderBg: 'bg-slate-100 text-slate-800 border-slate-200',
+    accentColor: 'border-l-slate-400',
+    borderColor: 'border-slate-300',
+  },
+  Qualificação: {
+    title: 'Qualificação',
+    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
+    columnHeaderBg: 'bg-blue-50/80 text-blue-900 border-blue-200',
+    accentColor: 'border-l-blue-500',
+    borderColor: 'border-blue-300',
+  },
+  Apresentação: {
+    title: 'Apresentação',
+    badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    columnHeaderBg: 'bg-indigo-50/80 text-indigo-900 border-indigo-200',
+    accentColor: 'border-l-indigo-500',
+    borderColor: 'border-indigo-300',
+  },
+  Proposta: {
+    title: 'Proposta',
+    badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
+    columnHeaderBg: 'bg-purple-50/80 text-purple-900 border-purple-200',
+    accentColor: 'border-l-purple-500',
+    borderColor: 'border-purple-300',
+  },
+  Negociação: {
+    title: 'Negociação',
+    badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
+    columnHeaderBg: 'bg-amber-50/80 text-amber-900 border-amber-200',
+    accentColor: 'border-l-amber-500',
+    borderColor: 'border-amber-300',
+  },
+  Ganha: {
+    title: 'Ganha',
+    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    columnHeaderBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+    accentColor: 'border-l-emerald-500',
+    borderColor: 'border-emerald-300',
+  },
+  Perdida: {
+    title: 'Perdida',
+    badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
+    columnHeaderBg: 'bg-rose-50/80 text-rose-900 border-rose-200',
+    accentColor: 'border-l-rose-400',
+    borderColor: 'border-rose-300',
+  },
+}
+
 interface VendasAreaProps {
   currentUser: UserRecord | null
   allUsers: UserRecord[]
@@ -57,6 +121,11 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
   const [search, setSearch] = useState('')
   const [stageFilter, setStageFilter] = useState<string>('todos')
   const [sectorFilter, setSectorFilter] = useState<string>('todos')
+  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban')
+
+  // Drag and drop states
+  const [draggedDealId, setDraggedDealId] = useState<string | null>(null)
+  const [dragOverStage, setDragOverStage] = useState<DealStage | null>(null)
 
   // Modal
   const [modalOpen, setModalOpen] = useState(false)
@@ -96,13 +165,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
     loadData()
   }, [])
 
-  const openCreateModal = () => {
+  const openCreateModal = (preselectedStage?: DealStage) => {
     setEditingDeal(null)
     setFormTitle('')
     setFormCustomerName('')
     setFormCustomerContact('')
     setFormLeadId('')
-    setFormStage('Proposta')
+    setFormStage(preselectedStage || 'Prospecção')
     setFormValue('')
     setFormChannel('WhatsApp')
     setFormSector(currentUser?.sector || 'Cursos')
@@ -202,34 +271,84 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
     }
   }
 
+  // Mudança de etapa com Drag and Drop ou botões: atualização otimista + persistência + reversão em falha
+  const handleStageChange = async (dealId: string, newStage: DealStage) => {
+    const targetDeal = deals.find((d) => d.id === dealId)
+    if (!targetDeal || targetDeal.stage === newStage) return
+
+    const previousStage = targetDeal.stage
+
+    // Atualização otimista
+    setDeals((prev) => prev.map((d) => (d.id === dealId ? { ...d, stage: newStage } : d)))
+
+    try {
+      await dealService.update(dealId, { stage: newStage })
+      if (newStage === 'Ganha') {
+        toast({
+          title: 'Venda Concluída com Sucesso! 🎉',
+          description: `"${targetDeal.title}" marcada como Ganha.`,
+        })
+      } else {
+        toast({
+          title: `Etapa atualizada para ${newStage}`,
+          description: `Venda "${targetDeal.title}" movida com sucesso.`,
+        })
+      }
+    } catch (err: any) {
+      // Reverter estado otimista
+      setDeals((prev) => prev.map((d) => (d.id === dealId ? { ...d, stage: previousStage } : d)))
+      toast({
+        title: 'Erro ao atualizar etapa',
+        description: err.message || 'Não foi possível mover a venda.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Handlers HTML5 Drag and Drop
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>, dealId: string) => {
+    e.dataTransfer.setData('text/plain', dealId)
+    e.dataTransfer.effectAllowed = 'move'
+    setDraggedDealId(dealId)
+  }
+
+  const handleDragEnd = () => {
+    setDraggedDealId(null)
+    setDragOverStage(null)
+  }
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>, stage: DealStage) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (dragOverStage !== stage) {
+      setDragOverStage(stage)
+    }
+  }
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>, stage: DealStage) => {
+    // Evita resetar se ainda estiver dentro de nós filhos da coluna
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return
+    if (dragOverStage === stage) {
+      setDragOverStage(null)
+    }
+  }
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>, targetStage: DealStage) => {
+    e.preventDefault()
+    setDragOverStage(null)
+    const dealId = e.dataTransfer.getData('text/plain') || draggedDealId
+    setDraggedDealId(null)
+    if (!dealId) return
+    await handleStageChange(dealId, targetStage)
+  }
+
   const handleQuickAdvanceStage = async (deal: ComercialDealRecord) => {
     const currentIndex = STAGES.indexOf(deal.stage)
     if (currentIndex < STAGES.length - 2) {
-      // Avança para a próxima etapa normal
       const nextStage = STAGES[currentIndex + 1]
-      try {
-        await dealService.update(deal.id, { stage: nextStage })
-        toast({ title: `Avançado para ${nextStage}!` })
-        loadData()
-      } catch (err: any) {
-        toast({
-          title: 'Erro ao atualizar etapa',
-          description: err.message,
-          variant: 'destructive',
-        })
-      }
+      await handleStageChange(deal.id, nextStage)
     } else if (deal.stage !== 'Ganha') {
-      try {
-        await dealService.update(deal.id, { stage: 'Ganha' })
-        toast({ title: 'Venda Concluída com Sucesso! 🎉' })
-        loadData()
-      } catch (err: any) {
-        toast({
-          title: 'Erro ao finalizar venda',
-          description: err.message,
-          variant: 'destructive',
-        })
-      }
+      await handleStageChange(deal.id, 'Ganha')
     }
   }
 
@@ -249,6 +368,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
     })
   }, [deals, stageFilter, sectorFilter, search])
 
+  // Métricas reativas aos negócios filtrados/atuais
   const valorGanhos = useMemo(() => {
     return deals
       .filter((d) => d.stage === 'Ganha')
@@ -261,43 +381,63 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
       .reduce((acc, curr) => acc + (curr.value || 0), 0)
   }, [deals])
 
-  const getStageBadge = (stage: DealStage) => {
-    switch (stage) {
-      case 'Prospecção':
-        return <Badge className="bg-slate-100 text-slate-700 border-slate-200">Prospecção</Badge>
-      case 'Qualificação':
-        return <Badge className="bg-blue-50 text-blue-700 border-blue-200">Qualificação</Badge>
-      case 'Apresentação':
-        return (
-          <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200">Apresentação</Badge>
-        )
-      case 'Proposta':
-        return <Badge className="bg-purple-50 text-purple-700 border-purple-200">Proposta</Badge>
-      case 'Negociação':
-        return <Badge className="bg-amber-50 text-amber-700 border-amber-200">Negociação</Badge>
-      case 'Ganha':
-        return (
-          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200">
-            Venda Ganha 🎉
-          </Badge>
-        )
-      case 'Perdida':
-        return <Badge className="bg-rose-50 text-rose-700 border-rose-200">Perdida</Badge>
+  const totalEmAndamento = useMemo(() => {
+    return deals.filter((d) => d.stage !== 'Ganha' && d.stage !== 'Perdida').length
+  }, [deals])
+
+  const totalGanhas = useMemo(() => {
+    return deals.filter((d) => d.stage === 'Ganha').length
+  }, [deals])
+
+  // Agrupamento por etapa para o Kanban
+  const dealsByStage = useMemo(() => {
+    const map: Record<DealStage, ComercialDealRecord[]> = {
+      Prospecção: [],
+      Qualificação: [],
+      Apresentação: [],
+      Proposta: [],
+      Negociação: [],
+      Ganha: [],
+      Perdida: [],
     }
+    for (const d of filtrados) {
+      if (map[d.stage]) {
+        map[d.stage].push(d)
+      } else {
+        map['Prospecção'].push(d)
+      }
+    }
+    return map
+  }, [filtrados])
+
+  const formatCurrency = (val?: number) => {
+    if (val === undefined || isNaN(val)) return 'R$ 0'
+    return val.toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      maximumFractionDigits: 0,
+    })
+  }
+
+  const getStageBadge = (stage: DealStage) => {
+    const config = STAGE_CONFIGS[stage] || STAGE_CONFIGS['Prospecção']
+    return (
+      <Badge className={`${config.badgeColor}`}>
+        {stage === 'Ganha' ? 'Venda Ganha 🎉' : stage}
+      </Badge>
+    )
   }
 
   return (
     <div className="space-y-5">
-      {/* Cards de Métricas de Vendas */}
+      {/* Cards de Métricas de Vendas (atualizados dinamicamente com as mudanças do Kanban) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
             Vendas em Andamento
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-900">
-              {deals.filter((d) => d.stage !== 'Ganha' && d.stage !== 'Perdida').length}
-            </span>
+            <span className="text-2xl font-black text-slate-900">{totalEmAndamento}</span>
             <span className="text-xs text-slate-400 font-medium">pipeline</span>
           </div>
         </div>
@@ -307,9 +447,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
             Vendas Ganhas (Fechadas)
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-emerald-600">
-              {deals.filter((d) => d.stage === 'Ganha').length}
-            </span>
+            <span className="text-2xl font-black text-emerald-600">{totalGanhas}</span>
             <span className="text-xs text-emerald-600/80 font-medium">contratos</span>
           </div>
         </div>
@@ -320,11 +458,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-xl sm:text-2xl font-black text-indigo-700 truncate">
-              {valorEmAberto.toLocaleString('pt-BR', {
-                style: 'currency',
-                currency: 'BRL',
-                maximumFractionDigits: 0,
-              })}
+              {formatCurrency(valorEmAberto)}
             </span>
           </div>
         </div>
@@ -335,17 +469,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-xl sm:text-2xl font-black text-emerald-700 truncate">
-              {valorGanhos.toLocaleString('pt-BR', {
-                style: 'currency',
-                currency: 'BRL',
-                maximumFractionDigits: 0,
-              })}
+              {formatCurrency(valorGanhos)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Barra de Filtros e Nova Venda */}
+      {/* Barra de Filtros, Alternância Kanban/Lista e Nova Venda */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -358,7 +488,37 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto">
-          {/* Filtro Etapa */}
+          {/* Alternância Kanban / Lista */}
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode('kanban')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                viewMode === 'kanban'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="Visualização Kanban por Etapas"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Kanban</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                viewMode === 'list'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="Visualização em Lista"
+            >
+              <List className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Lista</span>
+            </button>
+          </div>
+
+          {/* Filtro Etapa (mais útil na visão em lista, mas mantido) */}
           <select
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
@@ -388,7 +548,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
 
           <Button
             size="sm"
-            onClick={openCreateModal}
+            onClick={() => openCreateModal()}
             className="text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -397,147 +557,368 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
         </div>
       </div>
 
-      {/* Lista de Vendas */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Pipeline de Vendas & Oportunidades</h3>
-            <p className="text-xs text-slate-500">
-              Acompanhamento de propostas, fechamentos e conversão comercial
-            </p>
+      {/* QUADRO KANBAN DE VENDAS */}
+      {viewMode === 'kanban' && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900">
+                Quadro de Oportunidades (Pipeline)
+              </h3>
+              <span className="text-xs text-slate-500">
+                • Arraste os cartões entre as colunas para atualizar a etapa
+              </span>
+            </div>
+            <span className="text-xs text-slate-500 font-medium">
+              {filtrados.length} {filtrados.length === 1 ? 'oportunidade' : 'oportunidades'}
+            </span>
           </div>
-          <span className="text-xs text-slate-500 font-medium">
-            {filtrados.length} {filtrados.length === 1 ? 'oportunidade' : 'oportunidades'}
-          </span>
-        </div>
 
-        {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400">Carregando oportunidades...</div>
-        ) : filtrados.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-500 space-y-2">
-            <TrendingUp className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="font-semibold text-slate-700">Nenhuma oportunidade encontrada</p>
-            <p className="text-slate-400 max-w-sm mx-auto">
-              Crie uma nova oportunidade de venda ou converta leads captados diretamente para o
-              pipeline.
-            </p>
-            <Button
-              size="sm"
-              onClick={openCreateModal}
-              className="text-xs mt-2 bg-emerald-600 text-white"
-            >
-              Cadastrar Oportunidade
-            </Button>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {filtrados.map((deal) => {
-              const assignedUser = allUsers.find((u) => u.id === deal.assignee)
-              return (
-                <div
-                  key={deal.id}
-                  className="p-4 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-slate-900">{deal.title}</span>
-                      {getStageBadge(deal.stage)}
-                      {deal.channel && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] text-slate-600 border-slate-200"
-                        >
-                          Canal: {deal.channel}
-                        </Badge>
-                      )}
-                      {deal.sector && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] text-slate-600 border-slate-200"
-                        >
-                          Setor {deal.sector}
-                        </Badge>
-                      )}
-                    </div>
+          {loading ? (
+            <div className="p-16 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
+              Carregando pipeline de vendas...
+            </div>
+          ) : (
+            <div className="overflow-x-auto pb-4 pt-1">
+              <div className="flex gap-3 min-w-[1300px]">
+                {STAGES.map((stage) => {
+                  const stageDeals = dealsByStage[stage] || []
+                  const config = STAGE_CONFIGS[stage]
+                  const isOver = dragOverStage === stage
+                  const stageTotalValue = stageDeals.reduce((sum, d) => sum + (d.value || 0), 0)
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap">
-                      <span className="font-semibold text-slate-700 flex items-center gap-1">
-                        <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                        Cliente: {deal.customer_name}
-                      </span>
-                      {deal.customer_contact && (
-                        <span className="flex items-center gap-1 text-slate-500">
-                          <Phone className="w-3.5 h-3.5 text-slate-400" />
-                          {deal.customer_contact}
-                        </span>
-                      )}
-                      {deal.value !== undefined && deal.value > 0 && (
-                        <span className="font-bold text-emerald-700 flex items-center gap-1">
-                          <DollarSign className="w-3.5 h-3.5" />
-                          {deal.value.toLocaleString('pt-BR', {
-                            style: 'currency',
-                            currency: 'BRL',
-                          })}
-                        </span>
-                      )}
-                      {deal.expected_close_date && (
-                        <span className="flex items-center gap-1 text-slate-400">
-                          <Calendar className="w-3.5 h-3.5" />
-                          Previsão: {new Date(deal.expected_close_date).toLocaleDateString('pt-BR')}
-                        </span>
-                      )}
-                      {assignedUser && (
-                        <span className="text-slate-400">
-                          Vendedor: <strong className="text-slate-700">{assignedUser.name}</strong>
-                        </span>
-                      )}
-                    </div>
-
-                    {deal.notes && (
-                      <p className="text-xs text-slate-600 italic line-clamp-1">
-                        &quot;{deal.notes}&quot;
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {deal.stage !== 'Ganha' && deal.stage !== 'Perdida' && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleQuickAdvanceStage(deal)}
-                        className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
-                      >
-                        <ArrowRight className="w-3.5 h-3.5" />
-                        {deal.stage === 'Negociação' ? 'Concluir Venda' : 'Avançar Etapa'}
-                      </Button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(deal)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
-                      title="Editar Venda"
+                  return (
+                    <div
+                      key={stage}
+                      onDragOver={(e) => handleDragOver(e, stage)}
+                      onDragLeave={(e) => handleDragLeave(e, stage)}
+                      onDrop={(e) => handleDrop(e, stage)}
+                      className={`flex-1 min-w-[210px] max-w-[280px] rounded-2xl flex flex-col transition-all duration-150 ${
+                        isOver
+                          ? 'bg-indigo-50/70 ring-2 ring-indigo-500 border-indigo-300'
+                          : 'bg-slate-50/80 border border-slate-200/90'
+                      }`}
                     >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
+                      {/* Cabeçalho da Coluna */}
+                      <div
+                        className={`p-3 rounded-t-2xl border-b flex flex-col gap-1 ${config.columnHeaderBg}`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-xs flex items-center gap-1.5">
+                            <span
+                              className={`w-2 h-2 rounded-full ${
+                                stage === 'Ganha'
+                                  ? 'bg-emerald-500'
+                                  : stage === 'Perdida'
+                                    ? 'bg-rose-500'
+                                    : 'bg-indigo-500'
+                              }`}
+                            />
+                            {stage}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/80 shadow-2xs text-slate-700">
+                            {stageDeals.length}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-slate-600 font-medium">
+                          <span>Subtotal:</span>
+                          <span className="font-bold">{formatCurrency(stageTotalValue)}</span>
+                        </div>
+                      </div>
 
-                    {(isGestor || deal.assignee === currentUser?.id) && (
+                      {/* Lista de Cartões da Coluna */}
+                      <div className="p-2 space-y-2.5 flex-1 min-h-[360px] max-h-[70vh] overflow-y-auto">
+                        {stageDeals.length === 0 ? (
+                          <div
+                            className={`h-28 rounded-xl border border-dashed flex flex-col items-center justify-center p-3 text-center transition-colors ${
+                              isOver
+                                ? 'border-indigo-400 bg-indigo-100/50 text-indigo-700'
+                                : 'border-slate-200 text-slate-400'
+                            }`}
+                          >
+                            <span className="text-[11px] font-medium">
+                              {isOver ? 'Solte para mover aqui' : 'Nenhuma venda'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openCreateModal(stage)}
+                              className="text-[10px] text-indigo-600 hover:underline mt-1 font-semibold"
+                            >
+                              + Adicionar aqui
+                            </button>
+                          </div>
+                        ) : (
+                          stageDeals.map((deal) => {
+                            const assignedUser = allUsers.find((u) => u.id === deal.assignee)
+                            const isBeingDragged = draggedDealId === deal.id
+
+                            return (
+                              <div
+                                key={deal.id}
+                                draggable
+                                onDragStart={(e) => handleDragStart(e, deal.id)}
+                                onDragEnd={handleDragEnd}
+                                className={`p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:shadow-md transition-all cursor-grab active:cursor-grabbing border-l-4 ${
+                                  config.accentColor
+                                } ${isBeingDragged ? 'opacity-40 scale-95' : 'opacity-100'}`}
+                              >
+                                {/* Barra Superior do Cartão */}
+                                <div className="flex items-start justify-between gap-1 mb-1.5">
+                                  <h4 className="font-bold text-xs text-slate-900 line-clamp-2 leading-tight">
+                                    {deal.title}
+                                  </h4>
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditModal(deal)}
+                                      className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                                      title="Editar"
+                                    >
+                                      <Edit2 className="w-3 h-3" />
+                                    </button>
+                                    {(isGestor || deal.assignee === currentUser?.id) && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDelete(deal.id, deal.title)}
+                                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                                        title="Excluir"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Cliente / Lead */}
+                                <div className="text-xs text-slate-700 font-semibold flex items-center gap-1.5 mb-1">
+                                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                  <span className="truncate">{deal.customer_name}</span>
+                                </div>
+
+                                {deal.customer_contact && (
+                                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mb-2 truncate">
+                                    <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                    <span>{deal.customer_contact}</span>
+                                  </div>
+                                )}
+
+                                {/* Valor da Oportunidade */}
+                                <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+                                  <span className="text-[10px] text-slate-400 font-medium">
+                                    Valor:
+                                  </span>
+                                  <span className="font-black text-xs text-emerald-700">
+                                    {formatCurrency(deal.value)}
+                                  </span>
+                                </div>
+
+                                {/* Responsável e Tags */}
+                                <div className="mt-1.5 pt-1.5 border-t border-slate-50 flex items-center justify-between text-[10px] text-slate-500 gap-1">
+                                  <div
+                                    className="flex items-center gap-1 truncate"
+                                    title={assignedUser ? assignedUser.name : 'Não atribuído'}
+                                  >
+                                    <User className="w-3 h-3 text-slate-400 shrink-0" />
+                                    <span className="truncate font-medium text-slate-700">
+                                      {assignedUser ? assignedUser.name.split(' ')[0] : 'Sem resp.'}
+                                    </span>
+                                  </div>
+
+                                  {deal.sector && (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] bg-slate-100 text-slate-600 border border-slate-200 shrink-0 font-medium">
+                                      {deal.sector}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Mudança rápida de etapa pelo botão inferior */}
+                                <div className="mt-2.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
+                                  <select
+                                    value={deal.stage}
+                                    onChange={(e) =>
+                                      handleStageChange(deal.id, e.target.value as DealStage)
+                                    }
+                                    className="h-6 text-[10px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded px-1.5 py-0 w-full focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                                    title="Mover para outra etapa"
+                                  >
+                                    {STAGES.map((s) => (
+                                      <option key={s} value={s}>
+                                        → {s}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                            )
+                          })
+                        )}
+                      </div>
+
+                      {/* Botão de adicionar no rodapé da coluna */}
+                      <div className="p-2 border-t border-slate-200/80 bg-white/50 rounded-b-2xl">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openCreateModal(stage)}
+                          className="w-full h-7 text-[11px] text-slate-600 hover:text-indigo-600 hover:bg-slate-100 gap-1 font-semibold"
+                        >
+                          <Plus className="w-3 h-3" />
+                          Adicionar {stage}
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* VISÃO EM LISTA (Alternativa à visão Kanban) */}
+      {viewMode === 'list' && (
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Pipeline de Vendas (Visão Lista)</h3>
+              <p className="text-xs text-slate-500">
+                Acompanhamento detalhado em tabela com ações diretas
+              </p>
+            </div>
+            <span className="text-xs text-slate-500 font-medium">
+              {filtrados.length} {filtrados.length === 1 ? 'oportunidade' : 'oportunidades'}
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="p-12 text-center text-xs text-slate-400">
+              Carregando oportunidades...
+            </div>
+          ) : filtrados.length === 0 ? (
+            <div className="p-12 text-center text-xs text-slate-500 space-y-2">
+              <TrendingUp className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="font-semibold text-slate-700">Nenhuma oportunidade encontrada</p>
+              <p className="text-slate-400 max-w-sm mx-auto">
+                Crie uma nova oportunidade de venda ou converta leads captados diretamente para o
+                pipeline.
+              </p>
+              <Button
+                size="sm"
+                onClick={() => openCreateModal()}
+                className="text-xs mt-2 bg-emerald-600 text-white"
+              >
+                Cadastrar Oportunidade
+              </Button>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {filtrados.map((deal) => {
+                const assignedUser = allUsers.find((u) => u.id === deal.assignee)
+                return (
+                  <div
+                    key={deal.id}
+                    className="p-4 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-sm text-slate-900">{deal.title}</span>
+                        {getStageBadge(deal.stage)}
+                        {deal.channel && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] text-slate-600 border-slate-200"
+                          >
+                            Canal: {deal.channel}
+                          </Badge>
+                        )}
+                        {deal.sector && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] text-slate-600 border-slate-200"
+                          >
+                            Setor {deal.sector}
+                          </Badge>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap">
+                        <span className="font-semibold text-slate-700 flex items-center gap-1">
+                          <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                          Cliente: {deal.customer_name}
+                        </span>
+                        {deal.customer_contact && (
+                          <span className="flex items-center gap-1 text-slate-500">
+                            <Phone className="w-3.5 h-3.5 text-slate-400" />
+                            {deal.customer_contact}
+                          </span>
+                        )}
+                        {deal.value !== undefined && deal.value > 0 && (
+                          <span className="font-bold text-emerald-700 flex items-center gap-1">
+                            <DollarSign className="w-3.5 h-3.5" />
+                            {formatCurrency(deal.value)}
+                          </span>
+                        )}
+                        {deal.expected_close_date && (
+                          <span className="flex items-center gap-1 text-slate-400">
+                            <Calendar className="w-3.5 h-3.5" />
+                            Previsão:{' '}
+                            {new Date(deal.expected_close_date).toLocaleDateString('pt-BR')}
+                          </span>
+                        )}
+                        {assignedUser && (
+                          <span className="text-slate-400">
+                            Vendedor:{' '}
+                            <strong className="text-slate-700">{assignedUser.name}</strong>
+                          </span>
+                        )}
+                      </div>
+
+                      {deal.notes && (
+                        <p className="text-xs text-slate-600 italic line-clamp-1">
+                          &quot;{deal.notes}&quot;
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {deal.stage !== 'Ganha' && deal.stage !== 'Perdida' && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleQuickAdvanceStage(deal)}
+                          className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                        >
+                          <ArrowRight className="w-3.5 h-3.5" />
+                          {deal.stage === 'Negociação' ? 'Concluir Venda' : 'Avançar Etapa'}
+                        </Button>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => handleDelete(deal.id, deal.title)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
-                        title="Excluir Oportunidade"
+                        onClick={() => openEditModal(deal)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                        title="Editar Venda"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Edit2 className="w-4 h-4" />
                       </button>
-                    )}
+
+                      {(isGestor || deal.assignee === currentUser?.id) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(deal.id, deal.title)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                          title="Excluir Oportunidade"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Modal Criar/Editar Venda */}
       {modalOpen && (

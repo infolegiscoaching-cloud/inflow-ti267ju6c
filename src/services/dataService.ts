@@ -16,6 +16,7 @@ import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
   WhatsAppMessageRecord,
+  SdrProspectionRecord,
 } from '@/types'
 
 export const taskService = {
@@ -1071,6 +1072,37 @@ export const dealService = {
 
   async delete(id: string): Promise<boolean> {
     return await pb.collection('comercial_deals').delete(id)
+  },
+}
+
+export const prospectionService = {
+  async getAll(): Promise<SdrProspectionRecord[]> {
+    return await pb.collection('sdr_prospections').getFullList<SdrProspectionRecord>({
+      sort: '-created',
+      expand: 'assignee,created_by',
+    })
+  },
+
+  async getById(id: string): Promise<SdrProspectionRecord> {
+    return await pb.collection('sdr_prospections').getOne<SdrProspectionRecord>(id, {
+      expand: 'assignee,created_by',
+    })
+  },
+
+  async create(data: Partial<SdrProspectionRecord>): Promise<SdrProspectionRecord> {
+    return await pb.collection('sdr_prospections').create<SdrProspectionRecord>(data, {
+      expand: 'assignee,created_by',
+    })
+  },
+
+  async update(id: string, data: Partial<SdrProspectionRecord>): Promise<SdrProspectionRecord> {
+    return await pb.collection('sdr_prospections').update<SdrProspectionRecord>(id, data, {
+      expand: 'assignee,created_by',
+    })
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('sdr_prospections').delete(id)
   },
 }
 

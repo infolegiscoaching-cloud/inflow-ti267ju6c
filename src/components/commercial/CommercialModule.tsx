@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Layers,
   ArrowRight,
+  Compass,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -21,9 +22,15 @@ import { AtendimentosArea } from './AtendimentosArea'
 import { LeadsArea } from './LeadsArea'
 import { VendasArea } from './VendasArea'
 import { CanaisArea } from './CanaisArea'
-import type { WhatsAppNumberRecord, WhatsAppAssignmentRecord, LeadRecord } from '@/types'
+import { SdrArea } from './SdrArea'
+import type {
+  WhatsAppNumberRecord,
+  WhatsAppAssignmentRecord,
+  LeadRecord,
+  SdrProspectionRecord,
+} from '@/types'
 
-export type CommercialSubArea = 'atendimentos' | 'leads' | 'vendas' | 'canais'
+export type CommercialSubArea = 'atendimentos' | 'sdr' | 'leads' | 'vendas' | 'canais'
 
 interface CommercialSubAreaConfig {
   id: CommercialSubArea
@@ -42,6 +49,13 @@ const COMMERCIAL_AREAS: CommercialSubAreaConfig[] = [
     description: 'Atendimentos vindos dos canais (WhatsApp, Instagram, telefone e presencial)',
   },
   {
+    id: 'sdr',
+    label: 'SDR / Captação',
+    icon: Compass,
+    badgeText: 'Outbound',
+    description: 'Prospecção ativa, abordagens externas e agendamentos comerciais',
+  },
+  {
     id: 'leads',
     label: 'Leads',
     icon: UserCheck,
@@ -51,7 +65,7 @@ const COMMERCIAL_AREAS: CommercialSubAreaConfig[] = [
     id: 'vendas',
     label: 'Vendas',
     icon: TrendingUp,
-    description: 'Pipeline de oportunidades e fechamentos em andamento',
+    description: 'Pipeline de oportunidades em Kanban e fechamentos em andamento',
   },
   {
     id: 'canais',
@@ -151,7 +165,7 @@ export const CommercialModule: React.FC = () => {
 
       {/* Navegação Extensível por Áreas da Operação Comercial */}
       <div className="bg-white p-2 rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           {COMMERCIAL_AREAS.map((area) => {
             const Icon = area.icon
             const isActive = activeArea === area.id
@@ -211,6 +225,15 @@ export const CommercialModule: React.FC = () => {
           currentUser={currentUser}
           isGestor={isGestor}
           onOpenWhatsAppChannel={handleOpenWhatsAppChannel}
+        />
+      )}
+
+      {activeArea === 'sdr' && (
+        <SdrArea
+          currentUser={currentUser}
+          allUsers={allUsers}
+          isGestor={isGestor}
+          onConvertToDeal={() => setActiveArea('vendas')}
         />
       )}
 

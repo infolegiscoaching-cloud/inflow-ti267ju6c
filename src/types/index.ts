@@ -453,3 +453,31 @@ export interface WhatsAppNotificationItem {
   text: string
   timestamp: string
 }
+
+export type SdrProspectionStatus =
+  | 'a prospectar'
+  | 'em contato'
+  | 'agendado'
+  | 'convertido'
+  | 'descartado'
+
+export interface SdrProspectionRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  name: string
+  contact?: string
+  origin?: string
+  status: SdrProspectionStatus
+  date?: string
+  assignee?: string
+  created_by?: string
+  sector?: string
+  notes?: string
+  expand?: {
+    assignee?: UserRecord
+    created_by?: UserRecord
+  }
+}
