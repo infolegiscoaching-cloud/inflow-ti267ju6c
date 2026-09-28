@@ -488,6 +488,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         })
       } else {
         // Criação de nova tarefa com checagem do radar de similaridade
+        // Se for gestor, forceRelease garante que o cadastro entre direto no quadro sem pendência
         const radarResult = await taskService.saveWithRadar({
           title: title.trim(),
           description: description.trim(),
@@ -497,6 +498,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           sector: sector || currentUser?.sector || 'Fiscal',
           order: Date.now(),
           checklist,
+          forceRelease: isGestor,
         })
 
         if (radarResult.heldForReview) {

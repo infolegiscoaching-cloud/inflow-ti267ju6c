@@ -357,13 +357,25 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                         </Badge>
                       )}
 
+                      {!isChannel && partner?.sector && (
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] px-1 py-0 h-4 rounded font-semibold ${getSectorColor(
+                            partner.sector,
+                          )}`}
+                          title={`Setor: ${partner.sector}`}
+                        >
+                          {partner.sector}
+                        </Badge>
+                      )}
+
                       {isObserver && (
                         <Badge
                           variant="outline"
                           className="text-[9px] px-1 py-0 h-4 bg-slate-100 text-slate-600 border-slate-300"
                           title="Como gestor, você tem visibilidade deste chat"
                         >
-                          Gestão
+                          Acompanhamento Gestão
                         </Badge>
                       )}
                     </div>

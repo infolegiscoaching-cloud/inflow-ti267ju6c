@@ -270,6 +270,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 </Badge>
               )}
 
+              {!isChannel && partner?.sector && (
+                <Badge
+                  variant="outline"
+                  className={`text-[9px] px-1.5 py-0 h-4 rounded font-semibold ${getSectorColor(
+                    partner.sector,
+                  )}`}
+                >
+                  {partner.sector}
+                </Badge>
+              )}
+
               {isGestorObserving && (
                 <Badge
                   variant="outline"

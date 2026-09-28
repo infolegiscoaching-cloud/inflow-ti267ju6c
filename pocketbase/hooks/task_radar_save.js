@@ -1,10 +1,11 @@
 // Endpoint para salvar tarefa com checagem prévia do radar de similaridade/duplicidade.
-// Se uma tarefa similar for encontrada e a flag forceRelease não for fornecida por um gestor:
-// - A tarefa NÃO é gravada em 'tasks'
-// - É salva em 'pending_tasks' com status 'em_analise'
-// - Um alerta é gerado em 'task_radar_alerts' informando a pendência e os gestores
-// Se nenhuma tarefa similar for detectada (ou se gestor liberar direto):
-// - É cadastrada diretamente em 'tasks' normalmente
+// Regras de negócio:
+// 1. Gestores (role 'gestor'): O cadastro segue DIRETO para o quadro 'tasks', SEM passar pelo fluxo
+//    de pendência/aprovação e SEM alerta de duplicidade.
+// 2. Colaboradores: Passam pelo radar de duplicidade/similaridade aprimorado (heurística rigorosa
+//    anti-falsos-positivos + camada inteligente de validação via $ai.chat). Se confirmada duplicidade real,
+//    a tarefa é salva em 'pending_tasks' com status 'em_analise' e notifica os gestores.
+//    Se não for duplicata real, entra direto em 'tasks'.
 
 routerAdd(
   'POST',
@@ -35,8 +36,40 @@ routerAdd(
       const creatorId = auth.id
       const creatorName = auth.getString('name') || 'Colaborador'
 
-      // Se for gestor e enviou forceRelease (ou auto-aprovação escolhida), pode cadastrar direto
-      // Caso contrário, roda a verificação do radar de similaridade
+      // =========================================================================
+      // REGRA: Gestores (role 'gestor') ou requisição com forceRelease
+      // O perfil gestor autoriza e eles mesmos NÃO precisam de alerta se fizerem duplicidade
+      // ou similaridade. O cadastro vai direto para a coleção 'tasks'.
+      // =========================================================================
+      if (isGestor || forceRelease) {
+        const tasksCol = $app.findCollectionByNameOrId('tasks')
+        const taskRec = new Record(tasksCol)
+        taskRec.set('title', title)
+        taskRec.set('description', description)
+        taskRec.set('assignee', assignee)
+        taskRec.set('deadline', deadline)
+        taskRec.set('status', status)
+        taskRec.set('sector', sector)
+        taskRec.set('order', order)
+        taskRec.set('checklist', checklist)
+        $app.save(taskRec)
+
+        return e.json(200, {
+          success: true,
+          heldForReview: false,
+          task: {
+            id: taskRec.id,
+            title: taskRec.getString('title'),
+            status: taskRec.getString('status'),
+            sector: taskRec.getString('sector'),
+            assignee: taskRec.getString('assignee'),
+          },
+        })
+      }
+
+      // =========================================================================
+      // FLUXO PARA COLABORADORES: Detecção de duplicidade / similaridade apurada
+      // =========================================================================
       const normalize = (str) => {
         return (str || '')
           .toLowerCase()
@@ -47,6 +80,7 @@ routerAdd(
           .trim()
       }
 
+      // Stopwords ampliadas com termos operacionais genéricos
       const stopWords = {
         de: true,
         da: true,
@@ -92,6 +126,34 @@ routerAdd(
         pela: true,
         pelos: true,
         pelas: true,
+        enviar: true,
+        envio: true,
+        relatorio: true,
+        reuniao: true,
+        alinhamento: true,
+        tarefa: true,
+        atividade: true,
+        processo: true,
+        documento: true,
+        analise: true,
+        verificar: true,
+        checar: true,
+        realizar: true,
+        ajuste: true,
+        ajustar: true,
+        atualizar: true,
+        atualizacao: true,
+        conferir: true,
+        conferencia: true,
+        solicitar: true,
+        solicitacao: true,
+        pendente: true,
+        geral: true,
+        urgente: true,
+        rotina: true,
+        mensal: true,
+        semanal: true,
+        diario: true,
       }
 
       const getSignificantTokens = (text) => {
@@ -106,78 +168,194 @@ routerAdd(
         return Object.keys(set)
       }
 
+      const normNewTitle = normalize(title)
       const newTokens = getSignificantTokens(`${title} ${description}`)
 
-      let matches = []
+      let candidateMatches = []
 
-      // Apenas busca similaridade se houver tokens significativos e não for forceRelease
-      if (!forceRelease && newTokens.length > 0) {
-        // Buscar tarefas existentes cadastradas na base
-        const existingTasks = $app.findRecordsByFilter('tasks', '', '-created', 300, 0)
+      // Buscar tarefas cadastradas existentes
+      const existingTasks = $app.findRecordsByFilter('tasks', '', '-created', 300, 0)
 
-        for (let i = 0; i < existingTasks.length; i++) {
-          const task = existingTasks[i]
-          const oldTitle = task.getString('title') || ''
-          const oldDesc = task.getString('description') || ''
-          const oldSector = task.getString('sector') || ''
-          const oldStatus = task.getString('status') || ''
+      for (let i = 0; i < existingTasks.length; i++) {
+        const task = existingTasks[i]
+        const oldTitle = task.getString('title') || ''
+        const oldDesc = task.getString('description') || ''
+        const oldSector = task.getString('sector') || ''
+        const oldStatus = task.getString('status') || ''
 
-          const oldTokens = getSignificantTokens(`${oldTitle} ${oldDesc}`)
-          if (oldTokens.length === 0) continue
+        const normOldTitle = normalize(oldTitle)
+        if (!normOldTitle) continue
 
-          let intersectionCount = 0
-          const oldSet = {}
-          for (let j = 0; j < oldTokens.length; j++) {
-            oldSet[oldTokens[j]] = true
+        // 1. Título idêntico normalizado (duplicata óbvia direta)
+        const isExactSameTitle = normNewTitle.length >= 4 && normNewTitle === normOldTitle
+
+        // 2. Análise de tokens específicos
+        const oldTokens = getSignificantTokens(`${oldTitle} ${oldDesc}`)
+        if (oldTokens.length === 0 && !isExactSameTitle) continue
+
+        let intersectionCount = 0
+        const oldSet = {}
+        for (let j = 0; j < oldTokens.length; j++) {
+          oldSet[oldTokens[j]] = true
+        }
+
+        const sharedWords = []
+        for (let j = 0; j < newTokens.length; j++) {
+          if (oldSet[newTokens[j]]) {
+            intersectionCount++
+            sharedWords.push(newTokens[j])
           }
+        }
 
-          for (let j = 0; j < newTokens.length; j++) {
-            if (oldSet[newTokens[j]]) {
-              intersectionCount++
-            }
-          }
+        const unionSize = newTokens.length + oldTokens.length - intersectionCount
+        const jaccard = unionSize > 0 ? intersectionCount / unionSize : 0
 
-          const unionSize = newTokens.length + oldTokens.length - intersectionCount
-          const jaccard = unionSize > 0 ? intersectionCount / unionSize : 0
+        // Similaridade de substring no título somente se cobrir quase todo o título (não apenas 1 palavra curta)
+        const isTitleSubstring =
+          normNewTitle.length >= 8 &&
+          normOldTitle.length >= 8 &&
+          (normNewTitle.indexOf(normOldTitle) >= 0 || normOldTitle.indexOf(normNewTitle) >= 0)
 
-          const normNewTitle = normalize(title)
-          const normOldTitle = normalize(oldTitle)
-          const exactTitleMatch =
-            normNewTitle.length > 3 &&
-            (normNewTitle === normOldTitle ||
-              normNewTitle.indexOf(normOldTitle) >= 0 ||
-              normOldTitle.indexOf(normNewTitle) >= 0)
+        // Critério refinado anti-falsos-positivos:
+        // NÃO sinalizar com apenas 2 ou 3 palavras comuns genéricas.
+        // Requer:
+        // - Título idêntico
+        // - Substring expressiva com alta sobreposição
+        // - Jaccard >= 0.50 (ao invés de 0.35) e pelo menos 3 palavras específicas coincidentes
+        // - Ou sobreposição de pelo menos 4 tokens específicos não-triviais com Jaccard >= 0.40
+        const isCandidate =
+          isExactSameTitle ||
+          (isTitleSubstring && jaccard >= 0.4) ||
+          (jaccard >= 0.5 && intersectionCount >= 3) ||
+          (intersectionCount >= 4 && jaccard >= 0.4)
 
-          const sameSector = sector && oldSector && sector.toLowerCase() === oldSector.toLowerCase()
+        if (isCandidate) {
+          candidateMatches.push({
+            id: task.id,
+            title: oldTitle,
+            description: oldDesc,
+            sector: oldSector,
+            status: oldStatus,
+            score: Math.round(jaccard * 100),
+            commonWords: intersectionCount,
+            sharedWords: sharedWords,
+            exactTitle: isExactSameTitle,
+          })
+        }
+      }
 
-          const isSimilar =
-            exactTitleMatch ||
-            jaccard >= 0.35 ||
-            (sameSector && intersectionCount >= 2) ||
-            intersectionCount >= 3
+      // Se a heurística inicial encontrou candidatos, usamos uma 2ª camada inteligente:
+      // Se houver título 100% idêntico, é duplicata imediata.
+      // Se os candidatos forem por similaridade, acionamos $ai.chat para julgar com bom senso:
+      // tarefas com nomes de clientes/empresas/pessoas/datas diferentes NÃO devem ser consideradas duplicatas.
+      let confirmedMatches = []
 
-          if (isSimilar) {
-            matches.push({
-              id: task.id,
-              title: oldTitle,
-              sector: oldSector,
-              status: oldStatus,
-              score: Math.round(jaccard * 100),
-              commonWords: intersectionCount,
+      if (candidateMatches.length > 0) {
+        // Ordenar candidatos por relevância
+        candidateMatches.sort((a, b) => b.score - a.score || b.commonWords - a.commonWords)
+        const topCandidates = candidateMatches.slice(0, 3)
+
+        // Se houver duplicata de título idêntico, confirma diretamente
+        const exactMatch = topCandidates.find((c) => c.exactTitle)
+        if (exactMatch) {
+          confirmedMatches = topCandidates.map((c) => ({
+            id: c.id,
+            title: c.title,
+            sector: c.sector,
+            status: c.status,
+            score: c.exactTitle ? 100 : c.score,
+            commonWords: c.commonWords,
+          }))
+        } else {
+          // Consultar camada de IA ($ai.chat) para julgar se é a MESMA atividade ou se são tarefas distintas
+          let aiVerdict = null
+          try {
+            const promptComparison = topCandidates
+              .map(
+                (c, idx) =>
+                  `[Candidata ${idx + 1}] ID: ${c.id}\nTítulo: "${c.title}"\nSetor: ${c.sector}\nDescrição: ${c.description || '(sem descrição)'}`,
+              )
+              .join('\n\n')
+
+            const aiResponse = $ai.chat({
+              model: 'fast',
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'Você é um assistente especialista em auditoria de duplicidade de tarefas em um sistema corporativo (Inflow).\n' +
+                    'Sua missão é julgar com muito critério e bom senso se uma nova tarefa cadastrada é uma DUPLICATA REAL de uma tarefa já existente no sistema (ou seja, a MESMA atividade/entrega sendo recadastrada por engano).\n\n' +
+                    'REGRAS RÍGIDAS ANTI-FALSO-POSITIVO:\n' +
+                    '1. Tarefas que envolvem clientes, pessoas, processos, datas, meses de referência ou assuntos DISTINTOS NÃO SÃO DUPLICATAS, mesmo que usem verbos ou palavras parecidas (ex: "Conciliação Bancária - Cliente A" e "Conciliação Bancária - Cliente B" são tarefas DIFERENTES; "Fechamento Folha Março" e "Fechamento Folha Abril" são DIFERENTES).\n' +
+                    '2. Diferenças de setor ou de escopo específico indicam tarefas DISTINTAS.\n' +
+                    '3. Sinalize DUPLICATA apenas se for claramente a MESMA demanda/atividade para o mesmo contexto, escrita de forma idêntica ou com pequenas variações de fraseamento.\n\n' +
+                    'Responda estritamente em formato JSON válido:\n' +
+                    '{"isDuplicate": true|false, "duplicateId": "<id se true ou null>", "reason": "<explicação curta em português>"}',
+                },
+                {
+                  role: 'user',
+                  content:
+                    `NOVA TAREFA AVALIADA:\nTítulo: "${title}"\nSetor: ${sector}\nDescrição: ${description || '(sem descrição)'}\n\n` +
+                    `TAREFAS EXISTENTES NO SISTEMA:\n${promptComparison}\n\n` +
+                    'Esta nova tarefa é uma duplicata real de alguma existente? Responda o JSON.',
+                },
+              ],
             })
+
+            const content = aiResponse?.choices?.[0]?.message?.content || ''
+            const jsonMatch = content.match(/\{[\s\S]*\}/)
+            if (jsonMatch) {
+              aiVerdict = JSON.parse(jsonMatch[0])
+            }
+          } catch (aiErr) {
+            console.warn('Radar IA fallback (usando heurística estrita):', aiErr)
+          }
+
+          if (aiVerdict && typeof aiVerdict.isDuplicate === 'boolean') {
+            if (aiVerdict.isDuplicate) {
+              const matchedTask =
+                topCandidates.find((c) => c.id === aiVerdict.duplicateId) || topCandidates[0]
+              confirmedMatches = [
+                {
+                  id: matchedTask.id,
+                  title: matchedTask.title,
+                  sector: matchedTask.sector,
+                  status: matchedTask.status,
+                  score: Math.max(matchedTask.score, 85),
+                  commonWords: matchedTask.commonWords,
+                  reason: aiVerdict.reason || undefined,
+                },
+              ]
+            } else {
+              // IA julgou que são tarefas distintas! Nenhuma pendência gerada.
+              confirmedMatches = []
+            }
+          } else {
+            // Se o modelo falhar por indisponibilidade, só aceitar se a similaridade de tokens for altíssima (>= 60% e 4 palavras compartilhadas)
+            confirmedMatches = topCandidates
+              .filter((c) => c.score >= 60 && c.commonWords >= 4)
+              .map((c) => ({
+                id: c.id,
+                title: c.title,
+                sector: c.sector,
+                status: c.status,
+                score: c.score,
+                commonWords: c.commonWords,
+              }))
           }
         }
       }
 
-      // SE HOUVER DUPLICATA OU SIMILARIDADE DETECTADA:
-      if (matches.length > 0 && !forceRelease) {
-        matches.sort((a, b) => b.score - a.score || b.commonWords - a.commonWords)
-        const topMatches = matches.slice(0, 4)
+      // =========================================================================
+      // SE CONFIRMADA DUPLICIDADE REAL:
+      // =========================================================================
+      if (confirmedMatches.length > 0) {
+        const topMatches = confirmedMatches.slice(0, 4)
 
         const similarTitles = topMatches
           .map((m) => `"${m.title}" (${m.sector || 'Geral'})`)
           .join(', ')
-        const reason = `Identificada similaridade com: ${similarTitles}`
+        const reason = `Identificada duplicata real com: ${similarTitles}`
 
         // Salvar em pending_tasks com status 'em_analise'
         const pendingCol = $app.findCollectionByNameOrId('pending_tasks')
@@ -241,8 +419,9 @@ routerAdd(
         })
       }
 
-      // SE NÃO DETECTOU SIMILARIDADE (OU FORCERELEASE POR GESTOR):
-      // Cadastra normalmente na coleção 'tasks'
+      // =========================================================================
+      // SE NÃO FOR DUPLICATA (entra direto no quadro de tarefas):
+      // =========================================================================
       const tasksCol = $app.findCollectionByNameOrId('tasks')
       const taskRec = new Record(tasksCol)
       taskRec.set('title', title)

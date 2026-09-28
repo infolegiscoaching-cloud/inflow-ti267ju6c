@@ -1,8 +1,7 @@
-// Hook de monitoramento / radar de tarefas recém-criadas.
-// NOTA: Para novas tarefas criadas via endpoint /backend/v1/tasks/save-with-radar, a checagem
-// de similaridade e bloqueio/envio para aprovação de gestor já ocorre preventivamente.
-// Este hook permanece como salvaguarda passiva para criações diretas em tasks que não
-// tenham passado pelo endpoint.
+// Hook de monitoramento / radar de tarefas recém-criadas diretamente na coleção tasks.
+// REGRAS:
+// 1. Se a tarefa foi criada ou atribuída a um gestor (role 'gestor'), NÃO gera alerta de duplicidade.
+// 2. Para colaboradores, aplica critérios anti-falso-positivo e aciona $ai.chat antes de disparar alerta.
 onRecordAfterCreateSuccess((e) => {
   const newTask = e.record
   const newTaskId = newTask.id
@@ -10,6 +9,17 @@ onRecordAfterCreateSuccess((e) => {
   const newDesc = newTask.getString('description') || ''
   const newSector = newTask.getString('sector') || ''
   const assigneeId = newTask.getString('assignee') || ''
+
+  // Verificar se o assignee ou criador é gestor
+  if (assigneeId) {
+    try {
+      const u = $app.findRecordById('users', assigneeId)
+      if (u.getString('role') === 'gestor') {
+        // Gestor não precisa de alerta de duplicidade
+        return
+      }
+    } catch (_) {}
+  }
 
   // Função interna de normalização de texto
   const normalize = (str) => {
@@ -67,6 +77,34 @@ onRecordAfterCreateSuccess((e) => {
     pela: true,
     pelos: true,
     pelas: true,
+    enviar: true,
+    envio: true,
+    relatorio: true,
+    reuniao: true,
+    alinhamento: true,
+    tarefa: true,
+    atividade: true,
+    processo: true,
+    documento: true,
+    analise: true,
+    verificar: true,
+    checar: true,
+    realizar: true,
+    ajuste: true,
+    ajustar: true,
+    atualizar: true,
+    atualizacao: true,
+    conferir: true,
+    conferencia: true,
+    solicitar: true,
+    solicitacao: true,
+    pendente: true,
+    geral: true,
+    urgente: true,
+    rotina: true,
+    mensal: true,
+    semanal: true,
+    diario: true,
   }
 
   const getSignificantTokens = (text) => {
@@ -81,8 +119,9 @@ onRecordAfterCreateSuccess((e) => {
     return Object.keys(set)
   }
 
+  const normNewTitle = normalize(newTitle)
   const newTokens = getSignificantTokens(`${newTitle} ${newDesc}`)
-  if (newTokens.length === 0) {
+  if (newTokens.length === 0 && normNewTitle.length < 4) {
     return
   }
 
@@ -97,7 +136,7 @@ onRecordAfterCreateSuccess((e) => {
       { currentId: newTaskId },
     )
 
-    const matches = []
+    const candidateMatches = []
 
     for (let i = 0; i < existingTasks.length; i++) {
       const task = existingTasks[i]
@@ -106,10 +145,14 @@ onRecordAfterCreateSuccess((e) => {
       const oldSector = task.getString('sector') || ''
       const oldStatus = task.getString('status') || ''
 
-      const oldTokens = getSignificantTokens(`${oldTitle} ${oldDesc}`)
-      if (oldTokens.length === 0) continue
+      const normOldTitle = normalize(oldTitle)
+      if (!normOldTitle) continue
 
-      // Interseção e Jaccard
+      const isExactSameTitle = normNewTitle.length >= 4 && normNewTitle === normOldTitle
+
+      const oldTokens = getSignificantTokens(`${oldTitle} ${oldDesc}`)
+      if (oldTokens.length === 0 && !isExactSameTitle) continue
+
       let intersectionCount = 0
       const oldSet = {}
       for (let j = 0; j < oldTokens.length; j++) {
@@ -125,44 +168,92 @@ onRecordAfterCreateSuccess((e) => {
       const unionSize = newTokens.length + oldTokens.length - intersectionCount
       const jaccard = unionSize > 0 ? intersectionCount / unionSize : 0
 
-      // Similaridade exata de títulos normalizados
-      const normNewTitle = normalize(newTitle)
-      const normOldTitle = normalize(oldTitle)
-      const exactTitleMatch =
-        normNewTitle.length > 3 &&
-        (normNewTitle === normOldTitle ||
-          normNewTitle.indexOf(normOldTitle) >= 0 ||
-          normOldTitle.indexOf(normNewTitle) >= 0)
+      const isTitleSubstring =
+        normNewTitle.length >= 8 &&
+        normOldTitle.length >= 8 &&
+        (normNewTitle.indexOf(normOldTitle) >= 0 || normOldTitle.indexOf(normNewTitle) >= 0)
 
-      // Se compartilha setor, bônus de relevância
-      const sameSector =
-        newSector && oldSector && newSector.toLowerCase() === oldSector.toLowerCase()
+      // Critério apurado: não alertar por termos genéricos soltos
+      const isCandidate =
+        isExactSameTitle ||
+        (isTitleSubstring && jaccard >= 0.4) ||
+        (jaccard >= 0.5 && intersectionCount >= 3) ||
+        (intersectionCount >= 4 && jaccard >= 0.4)
 
-      const isSimilar =
-        exactTitleMatch ||
-        jaccard >= 0.35 ||
-        (sameSector && intersectionCount >= 2) ||
-        intersectionCount >= 3
-
-      if (isSimilar) {
-        matches.push({
+      if (isCandidate) {
+        candidateMatches.push({
           id: task.id,
           title: oldTitle,
+          description: oldDesc,
           sector: oldSector,
           status: oldStatus,
           score: Math.round(jaccard * 100),
           commonWords: intersectionCount,
+          exactTitle: isExactSameTitle,
         })
       }
     }
 
-    if (matches.length === 0) {
+    if (candidateMatches.length === 0) {
       return
     }
 
-    // Ordenar as tarefas mais similares primeiro e limitar a 4
-    matches.sort((a, b) => b.score - a.score || b.commonWords - a.commonWords)
-    const topMatches = matches.slice(0, 4)
+    candidateMatches.sort((a, b) => b.score - a.score || b.commonWords - a.commonWords)
+    const topCandidates = candidateMatches.slice(0, 3)
+
+    let confirmedMatches = []
+    const exactMatch = topCandidates.find((c) => c.exactTitle)
+    if (exactMatch) {
+      confirmedMatches = [exactMatch]
+    } else {
+      // Camada de IA ($ai.chat) para evitar falso-positivo
+      try {
+        const promptComparison = topCandidates
+          .map(
+            (c, idx) =>
+              `[Candidata ${idx + 1}] ID: ${c.id}\nTítulo: "${c.title}"\nSetor: ${c.sector}\nDescrição: ${c.description || '(sem descrição)'}`,
+          )
+          .join('\n\n')
+
+        const aiResponse = $ai.chat({
+          model: 'fast',
+          messages: [
+            {
+              role: 'system',
+              content:
+                'Você é um auditor de duplicidade em sistema corporativo.\n' +
+                'Tarefas com clientes, processos, datas ou meses de referência distintos NÃO SÃO DUPLICATAS.\n' +
+                'Apenas confirme duplicata se for a MESMA atividade sendo recadastrada.\n' +
+                'Responda estritamente em JSON: {"isDuplicate": true|false, "duplicateId": "<id se true ou null>"}',
+            },
+            {
+              role: 'user',
+              content:
+                `NOVA TAREFA:\nTítulo: "${newTitle}"\nSetor: ${newSector}\nDescrição: ${newDesc}\n\n` +
+                `TAREFAS EXISTENTES:\n${promptComparison}`,
+            },
+          ],
+        })
+
+        const content = aiResponse?.choices?.[0]?.message?.content || ''
+        const jsonMatch = content.match(/\{[\s\S]*\}/)
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0])
+          if (parsed && parsed.isDuplicate) {
+            const matched =
+              topCandidates.find((c) => c.id === parsed.duplicateId) || topCandidates[0]
+            confirmedMatches = [matched]
+          }
+        }
+      } catch (aiErr) {
+        // Fallback rígido: apenas se score >= 60 e 4 tokens em comum
+        confirmedMatches = topCandidates.filter((c) => c.score >= 60 && c.commonWords >= 4)
+      }
+    }
+
+    if (confirmedMatches.length === 0) {
+      return
+    }
 
     // Se já existe um alerta recente para esta mesma nova tarefa, não duplicar
     try {
@@ -177,7 +268,7 @@ onRecordAfterCreateSuccess((e) => {
       if (existingAlerts.length > 0) return
     } catch (_) {}
 
-    // Identificar gestores e criador para notificar
+    // Identificar gestores para notificar
     const gestores = $app.findRecordsByFilter('users', 'role = "gestor"', '', 50, 0)
     const targetUserIds = []
     const seenMap = {}
@@ -190,7 +281,6 @@ onRecordAfterCreateSuccess((e) => {
       }
     }
 
-    // Se assigneeId existe, incluir nos alvos
     if (assigneeId && !seenMap[assigneeId]) {
       seenMap[assigneeId] = true
       targetUserIds.push(assigneeId)
@@ -205,11 +295,11 @@ onRecordAfterCreateSuccess((e) => {
       } catch (_) {}
     }
 
-    // Montar texto descritivo do alerta em português claro
-    const similarTitles = topMatches.map((m) => `"${m.title}" (${m.sector || 'Geral'})`).join(', ')
+    const similarTitles = confirmedMatches
+      .map((m) => `"${m.title}" (${m.sector || 'Geral'})`)
+      .join(', ')
     const alertMessage = `Atenção: A nova tarefa "${newTitle}" possui conteúdo semelhante a tarefa(s) já existente(s): ${similarTitles}.`
 
-    // Gravar o alerta na coleção 'task_radar_alerts'
     const radarCol = $app.findCollectionByNameOrId('task_radar_alerts')
     const radarRec = new Record(radarCol)
     radarRec.set('new_task', newTaskId)
@@ -218,7 +308,7 @@ onRecordAfterCreateSuccess((e) => {
     radarRec.set('created_by', assigneeId || null)
     radarRec.set('creator_name', creatorName)
     radarRec.set('target_users', targetUserIds)
-    radarRec.set('similar_tasks', topMatches)
+    radarRec.set('similar_tasks', confirmedMatches)
     radarRec.set('message', alertMessage)
     radarRec.set('action_type', 'duplicate_detected')
     $app.save(radarRec)
