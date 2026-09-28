@@ -1441,3 +1441,151 @@ export const knowledgeService = {
     return await pb.collection('infolegis_knowledge').delete(id)
   },
 }
+
+// ---------------------------------------------------------
+// 14. Instagram Direct Integration (instagram_channels & instagram_messages)
+// ---------------------------------------------------------
+export const instagramService = {
+  async getAllChannels(): Promise<import('@/types').InstagramChannelRecord[]> {
+    return await pb
+      .collection('instagram_channels')
+      .getFullList<import('@/types').InstagramChannelRecord>({
+        sort: '-created',
+      })
+  },
+
+  async getChannelById(id: string): Promise<import('@/types').InstagramChannelRecord> {
+    return await pb
+      .collection('instagram_channels')
+      .getOne<import('@/types').InstagramChannelRecord>(id)
+  },
+
+  async updateChannelConfig(
+    id: string,
+    data: Partial<import('@/types').InstagramChannelRecord>,
+  ): Promise<import('@/types').InstagramChannelRecord> {
+    return await pb
+      .collection('instagram_channels')
+      .update<import('@/types').InstagramChannelRecord>(id, data)
+  },
+
+  async getMessages(channelId?: string): Promise<import('@/types').InstagramMessageRecord[]> {
+    const filter = channelId ? `instagram_channel = "${channelId}"` : ''
+    return await pb
+      .collection('instagram_messages')
+      .getFullList<import('@/types').InstagramMessageRecord>({
+        filter,
+        sort: 'created',
+        expand: 'operator_user,instagram_channel',
+      })
+  },
+
+  async sendMessage(params: {
+    channelId?: string
+    recipientId: string
+    recipientUsername?: string
+    recipientName?: string
+    text: string
+    operatorName?: string
+  }): Promise<{
+    success: boolean
+    message_id?: string
+    mid?: string
+    operator_name?: string
+    text?: string
+    delivery_status?: string
+    external_sent?: boolean
+    error?: string
+  }> {
+    return await pb.send('/backend/v1/instagram/send', {
+      method: 'POST',
+      body: {
+        channel_id: params.channelId,
+        recipient_id: params.recipientId,
+        recipient_username: params.recipientUsername,
+        recipient_name: params.recipientName,
+        text: params.text,
+        operator_name: params.operatorName,
+      },
+    })
+  },
+
+  // Simular recebimento ou salvar mensagem de teste local
+  async saveLocalMessage(params: {
+    channelId?: string
+    direction: 'inbound' | 'outbound'
+    senderId: string
+    senderUsername?: string
+    senderName?: string
+    text: string
+    operatorUserId?: string
+    operatorName?: string
+    sector?: string
+  }): Promise<import('@/types').InstagramMessageRecord> {
+    let formattedText = params.text.trim()
+    if (params.direction === 'outbound' && params.operatorName) {
+      const prefix = `[${params.operatorName}]: `
+      if (!formattedText.startsWith(prefix)) {
+        formattedText = `${prefix}${formattedText}`
+      }
+    }
+
+    const record = await pb
+      .collection('instagram_messages')
+      .create<import('@/types').InstagramMessageRecord>({
+        instagram_channel: params.channelId,
+        direction: params.direction,
+        sender_id: params.senderId,
+        sender_username: params.senderUsername || `@${params.senderId}`,
+        sender_name: params.senderName || params.senderUsername || params.senderId,
+        text: formattedText,
+        operator_user: params.operatorUserId,
+        operator_name: params.operatorName,
+        delivery_status: params.direction === 'outbound' ? 'sent' : 'received',
+        sector: params.sector || 'Cursos & Comercial',
+      })
+
+    // Se for inbound, atualiza ou cria o lead no CRM
+    if (params.direction === 'inbound') {
+      try {
+        const username = params.senderUsername || `@${params.senderId}`
+        const cleanUser = username.replace('@', '').toLowerCase()
+        const existing = await pb.collection('leads').getFullList({
+          filter: `instagram_username ~ "${cleanUser}" || contact ~ "${cleanUser}"`,
+          sort: '-created',
+        })
+        const nowIso = new Date().toISOString()
+        if (existing.length > 0) {
+          const lead = existing[0]
+          const count = (lead.interaction_count || 0) + 1
+          await pb.collection('leads').update(lead.id, {
+            last_interaction_at: nowIso,
+            last_interaction_channel: 'Instagram',
+            last_interaction_text: formattedText,
+            interaction_count: count,
+            instagram_username: username,
+          })
+        } else {
+          await pb.collection('leads').create({
+            name: params.senderName || username,
+            contact: username,
+            instagram_username: username,
+            channel: 'Instagram',
+            stage: 'Novo Lead',
+            status: 'Novo',
+            sector: params.sector || 'Cursos & Comercial',
+            notes: `Lead criado via Instagram Direct: "${formattedText}"`,
+            last_interaction_at: nowIso,
+            last_interaction_channel: 'Instagram',
+            last_interaction_text: formattedText,
+            interaction_count: 1,
+          })
+        }
+      } catch (err) {
+        console.warn('Erro ao atualizar CRM via instagram local message:', err)
+      }
+    }
+
+    return record
+  },
+}

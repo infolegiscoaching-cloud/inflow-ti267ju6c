@@ -371,8 +371,59 @@ export interface LeadRecord {
   assignee?: string
   sector?: string
   notes?: string
+  last_interaction_at?: string
+  last_interaction_channel?: string
+  last_interaction_text?: string
+  interaction_count?: number
+  instagram_username?: string
+  phone_number?: string
   expand?: {
     assignee?: UserRecord
+  }
+}
+
+export type InstagramChannelStatus = 'aguardando_credenciais' | 'conectado' | 'inativo'
+
+export interface InstagramChannelRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  username: string
+  display_name: string
+  instagram_account_id?: string
+  access_token?: string
+  webhook_verify_token?: string
+  api_server_url?: string
+  instance_name?: string
+  api_key?: string
+  status: InstagramChannelStatus
+  sector?: string
+  notes?: string
+}
+
+export interface InstagramMessageRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  instagram_channel?: string
+  direction: 'inbound' | 'outbound'
+  sender_id: string
+  sender_username?: string
+  sender_name?: string
+  text: string
+  operator_user?: string
+  operator_name?: string
+  mid?: string
+  delivery_status?: WhatsAppDeliveryStatus
+  sector?: string
+  error_message?: string
+  expand?: {
+    operator_user?: UserRecord
+    instagram_channel?: InstagramChannelRecord
   }
 }
 

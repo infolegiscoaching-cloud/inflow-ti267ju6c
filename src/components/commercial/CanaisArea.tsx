@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   Phone,
   MessageSquare,
@@ -29,7 +29,14 @@ import { whatsappService } from '@/services/dataService'
 import { WhatsAppConfigModal } from '@/components/whatsapp/WhatsAppConfigModal'
 import { WhatsAppAssignModal } from '@/components/whatsapp/WhatsAppAssignModal'
 import { WhatsAppChatView } from '@/components/whatsapp/WhatsAppChatView'
-import type { WhatsAppNumberRecord, WhatsAppAssignmentRecord, UserRecord } from '@/types'
+import { InstagramConfigModal } from '@/components/commercial/InstagramConfigModal'
+import { instagramService } from '@/services/dataService'
+import type {
+  WhatsAppNumberRecord,
+  WhatsAppAssignmentRecord,
+  UserRecord,
+  InstagramChannelRecord,
+} from '@/types'
 
 interface CanaisAreaProps {
   numbers: WhatsAppNumberRecord[]
@@ -63,7 +70,25 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   const [historyModalNumber, setHistoryModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
 
+  // Instagram channels state
+  const [igChannels, setIgChannels] = useState<InstagramChannelRecord[]>([])
+  const [configModalIg, setConfigModalIg] = useState<InstagramChannelRecord | null>(null)
+
+  useEffect(() => {
+    loadInstagramChannels()
+  }, [])
+
+  const loadInstagramChannels = async () => {
+    try {
+      const list = await instagramService.getAllChannels()
+      setIgChannels(list)
+    } catch (err) {
+      console.warn('Erro ao carregar canais Instagram:', err)
+    }
+  }
+
   const webhookUrl = `${window.location.origin}/backend/v1/whatsapp/webhook`
+  const instagramWebhookUrl = `${window.location.origin}/backend/v1/instagram/webhook`
 
   const handleCopyWebhookUrl = () => {
     navigator.clipboard.writeText(webhookUrl)
@@ -575,39 +600,145 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         /* Demais Canais (Instagram, Telefone, Presencial) */
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* Canal Instagram */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
-                <Instagram className="w-5 h-5" />
+          {igChannels.length === 0 ? (
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
+                  <Instagram className="w-5 h-5" />
+                </div>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] bg-amber-50 text-amber-700 border-amber-200"
+                >
+                  Aguardando Credenciais
+                </Badge>
               </div>
-              <Badge
-                variant="outline"
-                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
-              >
-                Disponível
-              </Badge>
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-slate-900">Instagram Direct & Comentários</h4>
-              <p className="text-xs text-slate-500 mt-1">
-                Captação automática de interessados que enviam mensagens no perfil institucional da
-                empresa.
-              </p>
-            </div>
-            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1 text-slate-600">
-              <div className="flex justify-between">
-                <span>Perfil Oficial:</span>
-                <strong className="text-slate-800">@inflow.gestao</strong>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900">Instagram Direct Oficial</h4>
+                <p className="text-xs text-slate-500 mt-1">
+                  Captação automática de interessados que enviam mensagens no Direct.
+                </p>
               </div>
-              <div className="flex justify-between">
-                <span>Setor de Destino:</span>
-                <span className="text-indigo-600 font-semibold">Cursos & Comercial</span>
-              </div>
+              {isGestor && (
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    setConfigModalIg({
+                      id: '',
+                      collectionId: '',
+                      collectionName: '',
+                      created: '',
+                      updated: '',
+                      username: 'inflow.gestao',
+                      display_name: 'Instagram Oficial • Inflow Gestão',
+                      status: 'aguardando_credenciais',
+                      sector: 'Cursos & Comercial',
+                    })
+                  }
+                  className="w-full text-xs h-8 bg-pink-600 hover:bg-pink-700 text-white gap-1.5"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  Configurar Instagram Direct
+                </Button>
+              )}
             </div>
-            <p className="text-[11px] text-slate-400">
-              Integrado via Meta API Graph. As mensagens chegam na Fila Central de Atendimento.
-            </p>
-          </div>
+          ) : (
+            igChannels.map((ig) => {
+              const isConnected =
+                ig.status === 'conectado' &&
+                Boolean(
+                  (ig.api_server_url && ig.api_key) || (ig.access_token && ig.instagram_account_id),
+                )
+
+              return (
+                <div
+                  key={ig.id}
+                  className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3.5 flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
+                        <Instagram className="w-5 h-5" />
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isConnected ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
+                          }`}
+                        />
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            isConnected ? 'text-emerald-700' : 'text-amber-700'
+                          }`}
+                        >
+                          {isConnected ? 'Instagram Conectado' : 'Aguardando Credenciais'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900">{ig.display_name}</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Mensagens diretas sincronizadas no CRM comercial e Atendimentos.
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1.5 text-slate-600 border border-slate-100">
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-500">Perfil:</span>
+                        <strong className="text-slate-800 font-mono">@{ig.username}</strong>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-500">Setor:</span>
+                        <span className="text-indigo-600 font-semibold">
+                          {ig.sector || 'Comercial'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-500">Provedor:</span>
+                        <span className="text-slate-700 font-mono text-[11px]">
+                          {ig.api_server_url
+                            ? 'Evolution Gateway'
+                            : ig.access_token
+                              ? 'Meta Graph API'
+                              : 'Não configurado'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Webhook copy pill */}
+                    <div className="p-2 bg-slate-900 text-slate-200 rounded-lg text-[11px] flex items-center justify-between gap-2">
+                      <div className="truncate font-mono text-emerald-300">
+                        /backend/v1/instagram/webhook
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(instagramWebhookUrl)
+                          toast({ title: 'Webhook Instagram copiado!' })
+                        }}
+                        className="text-[10px] px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-white rounded shrink-0 flex items-center gap-1"
+                      >
+                        <Copy className="w-3 h-3" /> Copiar
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setConfigModalIg(ig)}
+                      className="w-full text-xs h-8 border-pink-200 hover:bg-pink-50 text-pink-700 font-semibold gap-1.5"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      {isGestor ? 'Configurar Credenciais' : 'Ver Credenciais'}
+                    </Button>
+                  </div>
+                </div>
+              )
+            })
+          )}
 
           {/* Canal Telefone / Voz */}
           <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
@@ -688,6 +819,17 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         onClose={() => setConfigModalNumber(null)}
         numberRecord={configModalNumber}
         onSaved={onReload}
+      />
+
+      {/* Modal de Configuração do Instagram (Gestor) */}
+      <InstagramConfigModal
+        isOpen={Boolean(configModalIg)}
+        onClose={() => setConfigModalIg(null)}
+        channelRecord={configModalIg}
+        onSaved={async () => {
+          await loadInstagramChannels()
+          await onReload()
+        }}
       />
 
       {/* Modal de Alocação / Assumir Atendimento */}

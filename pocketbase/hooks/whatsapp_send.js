@@ -238,6 +238,37 @@ routerAdd(
       newMsg.set('needs_human_takeover', false)
       $app.save(newMsg)
 
+      // CRM LEADS: Registrar interação no Lead existente quando atendente envia mensagem
+      try {
+        const leadsCol = $app.findCollectionByNameOrId('leads')
+        const nowIso = new Date().toISOString()
+        const cleanNumber = cleanedPhone.replace(/\D/g, '')
+        const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
+
+        const existingLeads = $app.findRecordsByFilter(
+          'leads',
+          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+          '-created',
+          1,
+          0,
+        )
+
+        if (existingLeads && existingLeads.length > 0) {
+          const lead = existingLeads[0]
+          const curCount = lead.getInt('interaction_count') || 0
+          lead.set('last_interaction_at', nowIso)
+          lead.set('last_interaction_channel', 'WhatsApp')
+          lead.set('last_interaction_text', formattedText)
+          lead.set('interaction_count', curCount + 1)
+          if (!lead.getString('assignee')) {
+            lead.set('assignee', authRecord.id)
+          }
+          $app.save(lead)
+        }
+      } catch (crmOutboundErr) {
+        console.log('[whatsapp_send] Erro ao registrar interação no CRM:', crmOutboundErr.message)
+      }
+
       return e.json(200, {
         success: true,
         message_id: newMsg.id,

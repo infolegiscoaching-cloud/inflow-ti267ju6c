@@ -160,6 +160,55 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       newRecord.set('delivery_status', 'received')
       $app.save(newRecord)
 
+      // CRM LEADS: Quando chega mensagem nova no WhatsApp de contato não cadastrado, cria lead no CRM.
+      // Se já existir, não duplica — atualiza dados e registra a nova interação.
+      try {
+        const leadsCol = $app.findCollectionByNameOrId('leads')
+        const nowIso = new Date().toISOString()
+        const cleanNumber = fromNumber.replace(/\D/g, '')
+        const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
+
+        const existingLeads = $app.findRecordsByFilter(
+          'leads',
+          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}" || (contact_number != "" && contact_number ~ "${phoneFilter}")`,
+          '-created',
+          1,
+          0,
+        )
+
+        if (existingLeads && existingLeads.length > 0) {
+          const lead = existingLeads[0]
+          const curCount = lead.getInt('interaction_count') || 0
+          lead.set('last_interaction_at', nowIso)
+          lead.set('last_interaction_channel', 'WhatsApp')
+          lead.set('last_interaction_text', textContent)
+          lead.set('interaction_count', curCount + 1)
+          if (!lead.getString('phone_number')) {
+            lead.set('phone_number', fromNumber)
+          }
+          $app.save(lead)
+        } else {
+          const newLead = new Record(leadsCol)
+          newLead.set('name', pushName || fromNumber)
+          newLead.set('contact', fromNumber)
+          newLead.set('phone_number', fromNumber)
+          newLead.set('channel', 'WhatsApp')
+          newLead.set('stage', 'Novo Lead')
+          newLead.set('status', 'Novo')
+          newLead.set('sector', targetSector)
+          newLead.set(
+            'notes',
+            `Lead criado via mensagem no WhatsApp (${targetSector}): "${textContent}"`,
+          )
+          newLead.set('last_interaction_at', nowIso)
+          newLead.set('last_interaction_channel', 'WhatsApp')
+          newLead.set('last_interaction_text', textContent)
+          newLead.set('interaction_count', 1)
+          $app.save(newLead)
+        }
+      } catch (crmLeadErr) {
+        console.log('[whatsapp_webhook] Erro ao sincronizar CRM Lead:', crmLeadErr.message)
+      }
       // =======================================================================
       // FLUXO DO AGENTE DE IA DA INFOLEGIS
       // Se o número tiver ai_auto_reply = true (ou vazio por padrão)
@@ -476,6 +525,49 @@ Por favor, responda de acordo com suas instruções oficiais da Infolegis e scri
               newRecord.set('wam_id', wamId)
               newRecord.set('delivery_status', 'received')
               $app.save(newRecord)
+
+              // CRM LEADS: Meta inbound
+              try {
+                const leadsCol = $app.findCollectionByNameOrId('leads')
+                const nowIso = new Date().toISOString()
+                const cleanNumber = from.replace(/\D/g, '')
+                const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
+
+                const existingLeads = $app.findRecordsByFilter(
+                  'leads',
+                  `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+                  '-created',
+                  1,
+                  0,
+                )
+
+                if (existingLeads && existingLeads.length > 0) {
+                  const lead = existingLeads[0]
+                  const curCount = lead.getInt('interaction_count') || 0
+                  lead.set('last_interaction_at', nowIso)
+                  lead.set('last_interaction_channel', 'WhatsApp')
+                  lead.set('last_interaction_text', textContent)
+                  lead.set('interaction_count', curCount + 1)
+                  $app.save(lead)
+                } else {
+                  const newLead = new Record(leadsCol)
+                  newLead.set('name', contactName || from)
+                  newLead.set('contact', from)
+                  newLead.set('phone_number', from)
+                  newLead.set('channel', 'WhatsApp')
+                  newLead.set('stage', 'Novo Lead')
+                  newLead.set('status', 'Novo')
+                  newLead.set('sector', targetSector)
+                  newLead.set('notes', `Lead criado via WhatsApp: "${textContent}"`)
+                  newLead.set('last_interaction_at', nowIso)
+                  newLead.set('last_interaction_channel', 'WhatsApp')
+                  newLead.set('last_interaction_text', textContent)
+                  newLead.set('interaction_count', 1)
+                  $app.save(newLead)
+                }
+              } catch (crmMetaErr) {
+                console.log('[whatsapp_webhook] Erro ao sincronizar CRM Meta:', crmMetaErr.message)
+              }
             }
           }
 

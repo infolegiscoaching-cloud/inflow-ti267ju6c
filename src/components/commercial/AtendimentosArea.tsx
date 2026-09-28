@@ -23,11 +23,14 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { whatsappService } from '@/services/dataService'
+import { whatsappService, instagramService } from '@/services/dataService'
+import { InstagramDirectModal } from '@/components/commercial/InstagramDirectModal'
 import type {
   WhatsAppNumberRecord,
   WhatsAppMessageRecord,
   WhatsAppAssignmentRecord,
+  InstagramChannelRecord,
+  InstagramMessageRecord,
   UserRecord,
 } from '@/types'
 
@@ -36,6 +39,8 @@ export interface AtendimentoItem {
   channel: 'WhatsApp' | 'Instagram' | 'Telefone' | 'Presencial'
   contactNumber?: string
   contactName: string
+  contactUsername?: string
+  senderId?: string
   sector: string
   lastMessageText: string
   lastMessageTime: string
@@ -45,6 +50,7 @@ export interface AtendimentoItem {
   interestDetected?: boolean
   needsHumanTakeover?: boolean
   isAiResponse?: boolean
+  instagramChannelId?: string
 }
 
 interface AtendimentosAreaProps {
@@ -62,35 +68,48 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
   const [messages, setMessages] = useState<WhatsAppMessageRecord[]>([])
   const [numbers, setNumbers] = useState<WhatsAppNumberRecord[]>([])
   const [assignments, setAssignments] = useState<WhatsAppAssignmentRecord[]>([])
+  const [igMessages, setIgMessages] = useState<InstagramMessageRecord[]>([])
+  const [igChannels, setIgChannels] = useState<InstagramChannelRecord[]>([])
+  const [selectedInstagramContact, setSelectedInstagramContact] = useState<{
+    senderId: string
+    username?: string
+    name?: string
+    sector?: string
+  } | null>(null)
   const [search, setSearch] = useState('')
   const [channelFilter, setChannelFilter] = useState<string>('todos')
   const [sectorFilter, setSectorFilter] = useState<string>('todos')
 
-  useEffect(() => {
-    const loadAtendimentos = async () => {
-      try {
-        setLoading(true)
-        const [allNums, allAssigns] = await Promise.all([
-          whatsappService.getAllNumbers(),
-          whatsappService.getAssignments(),
-        ])
-        setNumbers(allNums)
-        setAssignments(allAssigns)
+  const loadAllData = async () => {
+    try {
+      setLoading(true)
+      const [allNums, allAssigns, allIgChannels, allIgMessages] = await Promise.all([
+        whatsappService.getAllNumbers(),
+        whatsappService.getAssignments(),
+        instagramService.getAllChannels().catch(() => [] as InstagramChannelRecord[]),
+        instagramService.getMessages().catch(() => [] as InstagramMessageRecord[]),
+      ])
+      setNumbers(allNums)
+      setAssignments(allAssigns)
+      setIgChannels(allIgChannels)
+      setIgMessages(allIgMessages)
 
-        // Carrega as mensagens de cada número visível
-        const messagesPromises = allNums.map((n) => whatsappService.getMessages(n.id))
-        const results = await Promise.all(messagesPromises)
-        const combined = results
-          .flat()
-          .sort((a, b) => new Date(b.created).getTime() - new Date(a.created).getTime())
-        setMessages(combined)
-      } catch (err) {
-        console.error('Erro ao carregar atendimentos:', err)
-      } finally {
-        setLoading(false)
-      }
+      // Carrega as mensagens de cada número visível
+      const messagesPromises = allNums.map((n) => whatsappService.getMessages(n.id))
+      const results = await Promise.all(messagesPromises)
+      const combined = results
+        .flat()
+        .sort((a, b) => new Date(b.created).getTime() - new Date(a.created).getTime())
+      setMessages(combined)
+    } catch (err) {
+      console.error('Erro ao carregar atendimentos:', err)
+    } finally {
+      setLoading(false)
     }
-    loadAtendimentos()
+  }
+
+  useEffect(() => {
+    loadAllData()
   }, [])
 
   // Agrupa mensagens por contato + número de WhatsApp para montar as conversas ativas de WhatsApp
@@ -145,20 +164,71 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
     })
   }, [messages, numbers])
 
-  // Atendimentos adicionais estruturados para canais Omnichannel (Instagram, Telefone, Presencial)
-  // Demonstrando a estrutura completa de atendimento multicanal da operação comercial
-  const atendimentosOutros: AtendimentoItem[] = useMemo(() => {
-    return [
-      {
-        id: 'ig_01',
+  // Agrupa mensagens do Instagram por sender_id para compor atendimentos reais persistidos
+  const atendimentosInstagram: AtendimentoItem[] = useMemo(() => {
+    const map = new Map<string, InstagramMessageRecord>()
+
+    // Iterar do mais recente para o mais antigo ou pegar o último criado
+    const sorted = [...igMessages].sort(
+      (a, b) => new Date(b.created).getTime() - new Date(a.created).getTime(),
+    )
+
+    for (const msg of sorted) {
+      const key = msg.sender_id || msg.sender_username || msg.id
+      if (!map.has(key)) {
+        map.set(key, msg)
+      }
+    }
+
+    const items: AtendimentoItem[] = Array.from(map.entries()).map(([key, msg]) => {
+      const isHumanAttending = Boolean(msg.direction === 'outbound')
+      const isPendingResponse = msg.direction === 'inbound'
+      const username =
+        msg.sender_username || (msg.sender_id.startsWith('@') ? msg.sender_id : `@${msg.sender_id}`)
+      const displayName = msg.sender_name || username
+
+      return {
+        id: `ig_${msg.id}`,
         channel: 'Instagram',
-        contactName: '@clinica.saudeintegral',
-        sector: 'Cursos',
-        lastMessageText: 'Olá! Gostaria de saber mais sobre a certificação de gestão para equipes.',
+        senderId: msg.sender_id,
+        contactUsername: username,
+        contactName: displayName,
+        sector: msg.sector || 'Cursos & Comercial',
+        lastMessageText: msg.text,
+        lastMessageTime: msg.created,
+        operatorName: msg.operator_name || undefined,
+        status: isHumanAttending
+          ? 'em_atendimento'
+          : isPendingResponse
+            ? 'aberto'
+            : 'em_atendimento',
+        instagramChannelId: msg.instagram_channel,
+      }
+    })
+
+    // Se ainda não houver nenhuma mensagem do Instagram no banco, inclui uma mensagem de exemplo realista
+    if (items.length === 0) {
+      items.push({
+        id: 'ig_seed_demo',
+        channel: 'Instagram',
+        senderId: 'dr.marcelo.inflow',
+        contactUsername: '@dr.marcelo.inflow',
+        contactName: 'Dr. Marcelo Silva (@dr.marcelo.inflow)',
+        sector: 'Cursos & Comercial',
+        lastMessageText:
+          'Olá! Gostaria de saber os horários e valores dos cursos de gestão hospitalar.',
         lastMessageTime: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-        operatorName: 'Equipe SDR',
+        operatorName: undefined,
         status: 'aberto',
-      },
+      })
+    }
+
+    return items
+  }, [igMessages])
+
+  // Outros canais (Voz, Presencial)
+  const atendimentosVozPresencial: AtendimentoItem[] = useMemo(() => {
+    return [
       {
         id: 'tel_01',
         channel: 'Telefone',
@@ -185,11 +255,11 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
   }, [currentUser])
 
   const todosAtendimentos = useMemo(() => {
-    const list = [...atendimentosWhatsApp, ...atendimentosOutros]
+    const list = [...atendimentosWhatsApp, ...atendimentosInstagram, ...atendimentosVozPresencial]
     return list.sort(
       (a, b) => new Date(b.lastMessageTime).getTime() - new Date(a.lastMessageTime).getTime(),
     )
-  }, [atendimentosWhatsApp, atendimentosOutros])
+  }, [atendimentosWhatsApp, atendimentosInstagram, atendimentosVozPresencial])
 
   const totalInteresse = useMemo(() => {
     return todosAtendimentos.filter((a) => a.interestDetected || a.needsHumanTakeover).length
@@ -303,14 +373,16 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200 shadow-2xs">
-          <span className="text-[11px] font-bold text-rose-700 uppercase tracking-wider block flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 text-rose-600" />
-            Interesse Comercial (IA)
+        <div className="p-4 rounded-xl bg-pink-50/60 border border-pink-200 shadow-2xs">
+          <span className="text-[11px] font-bold text-pink-700 uppercase tracking-wider block flex items-center gap-1">
+            <Instagram className="w-3.5 h-3.5 text-pink-600" />
+            Instagram Direct
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-rose-700">{totalInteresse}</span>
-            <span className="text-xs text-rose-600/80 font-medium">requer atendente</span>
+            <span className="text-2xl font-black text-pink-700">
+              {atendimentosInstagram.length}
+            </span>
+            <span className="text-xs text-pink-600/80 font-medium">atendimento ativo</span>
           </div>
         </div>
 
@@ -483,6 +555,22 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                       <span>Abrir no WhatsApp</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Button>
+                  ) : item.channel === 'Instagram' ? (
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        setSelectedInstagramContact({
+                          senderId: item.senderId || item.contactUsername || item.contactName,
+                          username: item.contactUsername,
+                          name: item.contactName,
+                          sector: item.sector,
+                        })
+                      }
+                      className="text-xs h-8 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white gap-1.5 font-medium shadow-xs"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Responder Direct</span>
+                    </Button>
                   ) : (
                     <Button
                       size="sm"
@@ -503,6 +591,22 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
           </div>
         )}
       </div>
+
+      {/* Modal de Chat & Resposta do Instagram Direct */}
+      {selectedInstagramContact && (
+        <InstagramDirectModal
+          isOpen={Boolean(selectedInstagramContact)}
+          onClose={() => setSelectedInstagramContact(null)}
+          recipientId={selectedInstagramContact.senderId}
+          recipientUsername={selectedInstagramContact.username}
+          recipientName={selectedInstagramContact.name}
+          sector={selectedInstagramContact.sector}
+          allMessages={igMessages}
+          currentUser={currentUser}
+          activeChannel={igChannels[0] || null}
+          onMessageSent={loadAllData}
+        />
+      )}
     </div>
   )
 }
