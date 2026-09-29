@@ -852,15 +852,30 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               )}
 
               {/* Histórico transparente */}
-              {Array.isArray(taskToEdit.completion_history) &&
-                taskToEdit.completion_history.length > 0 && (
+              {(() => {
+                let historyList: any[] = []
+                const rawHist = (taskToEdit as any).completion_history
+                if (Array.isArray(rawHist)) {
+                  historyList = rawHist
+                } else if (typeof rawHist === 'string' && rawHist.trim().length > 0) {
+                  try {
+                    const parsed = JSON.parse(rawHist)
+                    if (Array.isArray(parsed)) historyList = parsed
+                  } catch {
+                    /* intentionally ignored */
+                  }
+                }
+
+                if (historyList.length === 0) return null
+
+                return (
                   <div className="pt-1 text-[10px] text-slate-500">
                     <span className="font-semibold text-slate-600 flex items-center gap-1 mb-1">
                       <History className="w-3 h-3 text-slate-400" />
                       Histórico de Conclusão e Auditoria:
                     </span>
                     <div className="space-y-1 max-h-24 overflow-y-auto">
-                      {taskToEdit.completion_history.map((hist, idx) => (
+                      {historyList.map((hist, idx) => (
                         <div
                           key={idx}
                           className="bg-white/80 p-1.5 rounded border border-slate-100 flex items-center justify-between"
@@ -878,7 +893,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                                   ? `Ajustou pontos para ${hist.new_score} pts`
                                   : hist.action === 'manager_question'
                                     ? 'Questionou descrição'
-                                    : hist.action}
+                                    : hist.action === 'postponed'
+                                      ? `Adiou prazo (${hist.postpone_number || 1}ª vez)`
+                                      : hist.action}
                           </span>
                           <span className="text-slate-400 ml-2">
                             {hist.timestamp
@@ -889,7 +906,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       ))}
                     </div>
                   </div>
-                )}
+                )
+              })()}
             </div>
           )}
 

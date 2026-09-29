@@ -73,9 +73,18 @@ routerAdd(
         if (Array.isArray(histRaw)) {
           existingHistory = histRaw
         } else if (typeof histRaw === 'string' && histRaw.trim()) {
-          existingHistory = JSON.parse(histRaw)
+          const parsed = JSON.parse(histRaw)
+          if (Array.isArray(parsed)) {
+            existingHistory = parsed
+          } else if (parsed && typeof parsed === 'object') {
+            existingHistory = [parsed]
+          }
         }
       } catch (_) {
+        existingHistory = []
+      }
+
+      if (!Array.isArray(existingHistory)) {
         existingHistory = []
       }
 
@@ -87,7 +96,7 @@ routerAdd(
         timestamp: nowIso,
         user_id: currentUserId,
         user_name: currentUserName,
-        user_role: auth.getString('role'),
+        user_role: auth.getString('role') || 'colaborador',
         postpone_reason: postponeReason,
         old_deadline: oldDeadline,
         new_deadline: formattedDeadline,
@@ -105,7 +114,7 @@ routerAdd(
       if (!task.getString('original_deadline') && oldDeadline) {
         task.set('original_deadline', oldDeadline)
       }
-      task.set('completion_history', existingHistory)
+      task.set('completion_history', JSON.stringify(existingHistory))
 
       $app.save(task)
 

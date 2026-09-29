@@ -48,9 +48,18 @@ routerAdd(
         if (Array.isArray(histRaw)) {
           existingHistory = histRaw
         } else if (typeof histRaw === 'string' && histRaw.trim()) {
-          existingHistory = JSON.parse(histRaw)
+          const parsed = JSON.parse(histRaw)
+          if (Array.isArray(parsed)) {
+            existingHistory = parsed
+          } else if (parsed && typeof parsed === 'object') {
+            existingHistory = [parsed]
+          }
         }
       } catch (_) {
+        existingHistory = []
+      }
+
+      if (!Array.isArray(existingHistory)) {
         existingHistory = []
       }
 
@@ -92,7 +101,7 @@ routerAdd(
       // Registrar no histórico transparente
       const historyEntry = {
         action: `manager_${action}`,
-        question_target: action === 'question' ? questionTarget : undefined,
+        question_target: action === 'question' ? questionTarget : '',
         timestamp: nowIso,
         user_id: currentUserId,
         user_name: currentUserName,
@@ -103,7 +112,7 @@ routerAdd(
         question: questionText,
       }
       existingHistory.unshift(historyEntry)
-      task.set('completion_history', existingHistory)
+      task.set('completion_history', JSON.stringify(existingHistory))
 
       $app.save(task)
 

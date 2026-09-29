@@ -46,9 +46,18 @@ routerAdd(
         if (Array.isArray(histRaw)) {
           existingDepHistory = histRaw
         } else if (typeof histRaw === 'string' && histRaw.trim()) {
-          existingDepHistory = JSON.parse(histRaw)
+          const parsed = JSON.parse(histRaw)
+          if (Array.isArray(parsed)) {
+            existingDepHistory = parsed
+          } else if (parsed && typeof parsed === 'object') {
+            existingDepHistory = [parsed]
+          }
         }
       } catch (_) {
+        existingDepHistory = []
+      }
+
+      if (!Array.isArray(existingDepHistory)) {
         existingDepHistory = []
       }
 
@@ -82,7 +91,7 @@ routerAdd(
           status: 'pendente',
         }
         existingDepHistory.unshift(historyEntry)
-        task.set('dependency_history', existingDepHistory)
+        task.set('dependency_history', JSON.stringify(existingDepHistory))
 
         $app.save(task)
 
@@ -117,7 +126,7 @@ routerAdd(
           status: 'resolvido',
         }
         existingDepHistory.unshift(historyEntry)
-        task.set('dependency_history', existingDepHistory)
+        task.set('dependency_history', JSON.stringify(existingDepHistory))
 
         $app.save(task)
 

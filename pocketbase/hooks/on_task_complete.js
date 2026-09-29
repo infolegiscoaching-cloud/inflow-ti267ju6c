@@ -323,9 +323,18 @@ routerAdd(
         if (Array.isArray(histRaw)) {
           existingHistory = histRaw
         } else if (typeof histRaw === 'string' && histRaw.trim()) {
-          existingHistory = JSON.parse(histRaw)
+          const parsed = JSON.parse(histRaw)
+          if (Array.isArray(parsed)) {
+            existingHistory = parsed
+          } else if (parsed && typeof parsed === 'object') {
+            existingHistory = [parsed]
+          }
         }
       } catch (_) {
+        existingHistory = []
+      }
+
+      if (!Array.isArray(existingHistory)) {
         existingHistory = []
       }
 
@@ -334,30 +343,37 @@ routerAdd(
         timestamp: nowIso,
         user_id: currentUserId,
         user_name: currentUserName,
-        user_role: auth.getString('role'),
+        user_role: auth.getString('role') || 'colaborador',
         completion_description: completionDescription,
         complexity_score: aiScore,
         complexity_level: aiLevel,
         complexity_reason: aiReason,
         is_suspicious: isSuspicious,
-        suspicion_flags: suspicionFlags,
+        suspicion_flags: Array.isArray(suspicionFlags) ? suspicionFlags : [],
       }
 
       existingHistory.unshift(historyEntry)
 
       // =========================================================================
       // SALVAR CAMPOS NA COLEÇÃO tasks
+      // No PocketBase v0.36 JSVM (goja), campos do tipo JSONField aceitam
+      // tanto array nativo quanto JSON serializado em string.
+      // Serializar explicitamente com JSON.stringify garante 100% de conformidade com
+      // a validação 'Must be a valid json value' independentemente da ponte Go/JS.
       // =========================================================================
       task.set('status', 'Concluído')
       task.set('completion_description', completionDescription)
       task.set('completed_at', nowIso)
       task.set('completed_by', currentUserId)
-      task.set('completion_history', existingHistory)
+      task.set('completion_history', JSON.stringify(existingHistory))
       task.set('complexity_score', aiScore)
       task.set('complexity_level', aiLevel)
       task.set('complexity_reason', aiReason)
       task.set('is_suspicious', isSuspicious)
-      task.set('suspicion_flags', suspicionFlags)
+      task.set(
+        'suspicion_flags',
+        JSON.stringify(Array.isArray(suspicionFlags) ? suspicionFlags : []),
+      )
       task.set('suspicion_reason', suspicionReason)
 
       // Se foi sinalizada como suspeita, marca como pendente de análise do gestor
