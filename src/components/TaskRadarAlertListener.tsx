@@ -84,24 +84,33 @@ export const TaskRadarAlertListener: React.FC = () => {
         const isSuspicious = alert.action_type === 'task_suspicious'
         const isQuestioned = alert.action_type === 'task_questioned'
         const isAudited = alert.action_type === 'task_audited'
+        const isPostponed = alert.action_type === 'task_postponed'
+        const isDependencyAlert = alert.action_type === 'task_dependency_alert'
+        const isDependencyResolved = alert.action_type === 'task_dependency_resolved'
 
         return (
           <div
             key={alert.id}
             className={`relative overflow-hidden rounded-2xl text-white p-4 shadow-2xl duration-300 animate-in slide-in-from-top-4 border-2 ${
-              isSuspicious
-                ? 'bg-gradient-to-r from-amber-950 via-orange-950 to-slate-950 border-amber-500 ring-4 ring-amber-500/30'
-                : isQuestioned
-                  ? 'bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 border-purple-400 ring-4 ring-purple-500/30'
-                  : isAudited
-                    ? 'bg-gradient-to-r from-teal-950 via-slate-900 to-slate-950 border-teal-400 ring-4 ring-teal-500/20'
-                    : isReviewRequested
-                      ? 'bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 border-purple-500/80 ring-4 ring-purple-500/25'
-                      : isApproved
-                        ? 'bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 border-emerald-500/80 ring-4 ring-emerald-500/20'
-                        : isRejected
-                          ? 'bg-gradient-to-r from-rose-950 via-slate-900 to-slate-950 border-rose-500/80 ring-4 ring-rose-500/20'
-                          : 'bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 border-amber-500/80 ring-4 ring-amber-500/20'
+              isDependencyAlert
+                ? 'bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-950 border-blue-400 ring-4 ring-blue-500/30'
+                : isDependencyResolved
+                  ? 'bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-950 border-emerald-400 ring-4 ring-emerald-500/30'
+                  : isPostponed
+                    ? 'bg-gradient-to-r from-amber-950 via-orange-950 to-slate-950 border-amber-400 ring-4 ring-amber-500/30'
+                    : isSuspicious
+                      ? 'bg-gradient-to-r from-amber-950 via-orange-950 to-slate-950 border-amber-500 ring-4 ring-amber-500/30'
+                      : isQuestioned
+                        ? 'bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 border-purple-400 ring-4 ring-purple-500/30'
+                        : isAudited
+                          ? 'bg-gradient-to-r from-teal-950 via-slate-900 to-slate-950 border-teal-400 ring-4 ring-teal-500/20'
+                          : isReviewRequested
+                            ? 'bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 border-purple-500/80 ring-4 ring-purple-500/25'
+                            : isApproved
+                              ? 'bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 border-emerald-500/80 ring-4 ring-emerald-500/20'
+                              : isRejected
+                                ? 'bg-gradient-to-r from-rose-950 via-slate-900 to-slate-950 border-rose-500/80 ring-4 ring-rose-500/20'
+                                : 'bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 border-amber-500/80 ring-4 ring-amber-500/20'
             }`}
           >
             {/* Linha superior de destaque */}
@@ -175,42 +184,60 @@ export const TaskRadarAlertListener: React.FC = () => {
                     }`}
                   >
                     <ShieldAlert className="w-3 h-3" />
-                    {isSuspicious
-                      ? 'Alerta Anti-Inchaço (IA)'
-                      : isQuestioned
-                        ? 'Questionamento do Gestor'
-                        : isAudited
-                          ? 'Pontuação Homologada'
-                          : isReviewRequested
-                            ? 'Revisão Solicitada'
-                            : isApproved
-                              ? 'Liberação Aprovada'
-                              : isRejected
-                                ? 'Cadastro Reprovado'
-                                : 'Radar de Tarefas'}
+                    {isDependencyAlert
+                      ? 'Dependência Atribuída'
+                      : isDependencyResolved
+                        ? 'Dependência Liberada'
+                        : isPostponed
+                          ? 'Tarefa Adiada'
+                          : isSuspicious
+                            ? 'Alerta Anti-Inchaço (IA)'
+                            : isQuestioned
+                              ? 'Questionamento do Gestor'
+                              : isAudited
+                                ? 'Pontuação Homologada'
+                                : isReviewRequested
+                                  ? 'Revisão Solicitada'
+                                  : isApproved
+                                    ? 'Liberação Aprovada'
+                                    : isRejected
+                                      ? 'Cadastro Reprovado'
+                                      : 'Radar de Tarefas'}
                   </span>
 
                   <Badge
                     variant="outline"
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                      isReviewRequested
-                        ? 'bg-purple-950/70 text-purple-200 border-purple-400/40'
-                        : isApproved
+                      isDependencyAlert
+                        ? 'bg-blue-950/70 text-blue-200 border-blue-400/40'
+                        : isDependencyResolved
                           ? 'bg-emerald-950/60 text-emerald-200 border-emerald-500/40'
-                          : isRejected
-                            ? 'bg-rose-950/60 text-rose-200 border-rose-500/40'
-                            : 'bg-white/10 text-amber-200 border-amber-400/30'
+                          : isPostponed
+                            ? 'bg-amber-950/70 text-amber-200 border-amber-400/40'
+                            : isReviewRequested
+                              ? 'bg-purple-950/70 text-purple-200 border-purple-400/40'
+                              : isApproved
+                                ? 'bg-emerald-950/60 text-emerald-200 border-emerald-500/40'
+                                : isRejected
+                                  ? 'bg-rose-950/60 text-rose-200 border-rose-500/40'
+                                  : 'bg-white/10 text-amber-200 border-amber-400/30'
                     }`}
                   >
-                    {isReviewRequested
-                      ? 'Aguardando Gestor'
-                      : isApproved
-                        ? 'Entrou no Quadro'
-                        : isRejected
-                          ? 'Retida Definitivamente'
-                          : isPendingCreated
+                    {isDependencyAlert
+                      ? 'Ação Requerida'
+                      : isDependencyResolved
+                        ? 'Liberada para Fluir'
+                        : isPostponed
+                          ? 'Prazo Reprogramado'
+                          : isReviewRequested
                             ? 'Aguardando Gestor'
-                            : 'Similaridade Detectada'}
+                            : isApproved
+                              ? 'Entrou no Quadro'
+                              : isRejected
+                                ? 'Retida Definitivamente'
+                                : isPendingCreated
+                                  ? 'Aguardando Gestor'
+                                  : 'Similaridade Detectada'}
                   </Badge>
 
                   {alert.new_task_sector && (

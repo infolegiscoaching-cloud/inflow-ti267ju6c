@@ -65,25 +65,79 @@ export function getInitials(name?: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-export function formatDeadline(dateStr?: string) {
+export interface FormattedDeadlineInfo {
+  formatted: string // ex: "14 Out, 09:00"
+  fullDate: string // ex: "14/10/2025 09:00"
+  datePart: string // "2025-10-14"
+  timePart: string // "09:00"
+  remainingText: string // ex: "falta 2d 4h", "falta 3h", "atrasada há 1d"
+  isOverdue: boolean
+  isUrgentAmber: boolean // less than 24h remaining and not overdue
+  isToday: boolean
+  totalMinutesDiff: number
+}
+
+export function formatDeadline(dateStr?: string): FormattedDeadlineInfo | null {
   if (!dateStr) return null
   try {
     const cleanStr = dateStr.replace(' ', 'T')
     const date = parseISO(cleanStr)
-    const isOverdue = isPast(date) && !isToday(date)
+    if (isNaN(date.getTime())) return null
 
-    let relativeLabel = format(date, "dd 'de' MMM", { locale: ptBR })
-    if (isToday(date)) relativeLabel = 'Hoje'
-    else if (isTomorrow(date)) relativeLabel = 'Amanhã'
+    const now = new Date()
+    const diffMs = date.getTime() - now.getTime()
+    const isOverdue = diffMs < 0
+
+    // Formatar data no padrão: "14 Out, 09:00"
+    const day = format(date, 'd', { locale: ptBR })
+    const monthRaw = format(date, 'MMM', { locale: ptBR }).replace('.', '')
+    const monthCapitalized = monthRaw.charAt(0).toUpperCase() + monthRaw.slice(1)
+    const time = format(date, 'HH:mm')
+    const formatted = `${day} ${monthCapitalized}, ${time}`
+
+    // Cálculo do tempo restante ou tempo de atraso
+    const absDiffMs = Math.abs(diffMs)
+    const totalMinutes = Math.floor(absDiffMs / (1000 * 60))
+    const totalHours = Math.floor(totalMinutes / 60)
+    const totalDays = Math.floor(totalHours / 24)
+    const remainingHours = totalHours % 24
+    const remainingMins = totalMinutes % 60
+
+    let remainingText = ''
+    if (isOverdue) {
+      if (totalDays >= 1) {
+        remainingText = `atrasada há ${totalDays}d${remainingHours > 0 ? ` ${remainingHours}h` : ''}`
+      } else if (totalHours >= 1) {
+        remainingText = `atrasada há ${totalHours}h`
+      } else {
+        remainingText = `atrasada há ${Math.max(1, remainingMins)}m`
+      }
+    } else {
+      if (totalDays >= 1) {
+        remainingText = `falta ${totalDays}d${remainingHours > 0 ? ` ${remainingHours}h` : ''}`
+      } else if (totalHours >= 1) {
+        remainingText = `falta ${totalHours}h${remainingMins > 0 ? ` ${remainingMins}m` : ''}`
+      } else {
+        remainingText = `falta ${Math.max(1, remainingMins)}m`
+      }
+    }
+
+    // Âmbar quando restam menos de 24 horas e ainda não está vencida
+    const isUrgentAmber = !isOverdue && diffMs <= 24 * 60 * 60 * 1000
 
     return {
-      formatted: relativeLabel,
-      fullDate: format(date, 'dd/MM/yyyy', { locale: ptBR }),
+      formatted,
+      fullDate: format(date, 'dd/MM/yyyy HH:mm', { locale: ptBR }),
+      datePart: format(date, 'yyyy-MM-dd'),
+      timePart: time,
+      remainingText,
       isOverdue,
+      isUrgentAmber,
       isToday: isToday(date),
+      totalMinutesDiff: Math.floor(diffMs / (1000 * 60)),
     }
   } catch (e) {
-    return { formatted: dateStr, fullDate: dateStr, isOverdue: false, isToday: false }
+    return null
   }
 }
 

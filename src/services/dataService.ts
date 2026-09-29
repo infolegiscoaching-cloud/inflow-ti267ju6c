@@ -262,10 +262,11 @@ export const taskService = {
     })
   },
 
-  // Gestor revisa e questiona ou ajusta a pontuação da tarefa
+  // Gestor revisa e questiona ou ajusta a pontuação da tarefa (descrição, adiamento, dependência ou pontuação)
   async reviewTaskComplexity(data: {
     taskId: string
     action: 'maintain' | 'adjust' | 'question'
+    questionTarget?: 'description' | 'postpone' | 'dependency' | 'score'
     newScore?: number
     notes?: string
     question?: string
@@ -274,6 +275,34 @@ export const taskService = {
     task: Partial<TaskRecord>
   }> {
     return await pb.send('/backend/v1/tasks/manager-review', {
+      method: 'POST',
+      body: data,
+    })
+  },
+
+  // Adiar tarefa com justificativa obrigatória e novo prazo
+  async postponeTask(data: { taskId: string; reason: string; newDeadline: string }): Promise<{
+    success: boolean
+    task: Partial<TaskRecord>
+  }> {
+    return await pb.send('/backend/v1/tasks/postpone', {
+      method: 'POST',
+      body: data,
+    })
+  },
+
+  // Registrar ou resolver dependência de terceiros com alerta em tempo real
+  async setTaskDependency(data: {
+    taskId: string
+    action: 'set' | 'resolve'
+    dependencyUserId?: string
+    message?: string
+    note?: string
+  }): Promise<{
+    success: boolean
+    task: Partial<TaskRecord>
+  }> {
+    return await pb.send('/backend/v1/tasks/dependency', {
       method: 'POST',
       body: data,
     })

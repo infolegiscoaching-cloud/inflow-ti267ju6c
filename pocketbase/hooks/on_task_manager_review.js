@@ -1,6 +1,6 @@
-// Endpoint para o gestor revisar tarefas avaliadas pela IA:
+// Endpoint para o gestor revisar tarefas avaliadas pela IA ou tarefas adiadas/com dependência:
 // - Manter ou alterar pontuação de complexidade
-// - Questionar a descrição da tarefa com envio de mensagem/pergunta ao colaborador
+// - Questionar a descrição da tarefa, o motivo do adiamento ou a dependência
 // - Registrar a decisão no histórico transparente da tarefa
 // Regra: Apenas usuários com role 'gestor' podem executar essa auditoria.
 
@@ -23,6 +23,7 @@ routerAdd(
       const body = e.requestInfo().body || {}
       const taskId = (body.taskId || '').trim()
       const action = (body.action || '').trim() // 'maintain' | 'adjust' | 'question'
+      const questionTarget = (body.questionTarget || 'description').trim() // 'description' | 'postpone' | 'dependency' | 'score'
       const newScore = typeof body.newScore === 'number' ? body.newScore : null
       const reviewNotes = (body.notes || '').trim()
       const questionText = (body.question || '').trim()
@@ -91,6 +92,7 @@ routerAdd(
       // Registrar no histórico transparente
       const historyEntry = {
         action: `manager_${action}`,
+        question_target: action === 'question' ? questionTarget : undefined,
         timestamp: nowIso,
         user_id: currentUserId,
         user_name: currentUserName,
@@ -120,7 +122,15 @@ routerAdd(
 
           let alertMsg = ''
           if (action === 'question') {
-            alertMsg = `O gestor ${currentUserName} questionou a conclusão da sua tarefa "${task.getString('title')}": "${questionText}".`
+            const targetLabel =
+              questionTarget === 'postpone'
+                ? 'o motivo do adiamento da'
+                : questionTarget === 'dependency'
+                  ? 'a dependência da'
+                  : questionTarget === 'score'
+                    ? 'a pontuação da'
+                    : 'a conclusão da'
+            alertMsg = `O gestor ${currentUserName} questionou ${targetLabel} sua tarefa "${task.getString('title')}": "${questionText}".`
           } else if (action === 'adjust') {
             alertMsg = `O gestor ${currentUserName} revisou e ajustou os pontos da tarefa "${task.getString('title')}" de ${oldScore} para ${updatedScore} pts.`
           } else {

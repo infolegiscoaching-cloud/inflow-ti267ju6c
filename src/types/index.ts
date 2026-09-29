@@ -60,6 +60,20 @@ export interface TaskChecklistItem {
 export type TaskComplexityLevel = 'baixa' | 'media' | 'alta' | 'muito_alta'
 export type TaskManagerReviewStatus = 'pendente' | 'mantido' | 'ajustado' | 'questionado'
 
+export interface TaskDependencyHistoryEntry {
+  action: string
+  timestamp: string
+  created_by_id?: string
+  created_by_name?: string
+  dependency_user_id?: string
+  dependency_user_name?: string
+  resolved_by_id?: string
+  resolved_by_name?: string
+  message?: string
+  note?: string
+  status: 'pendente' | 'resolvido'
+}
+
 export interface TaskCompletionHistoryEntry {
   action: string
   timestamp: string
@@ -76,6 +90,11 @@ export interface TaskCompletionHistoryEntry {
   new_score?: number
   notes?: string
   question?: string
+  question_target?: 'description' | 'postpone' | 'dependency' | 'score'
+  postpone_reason?: string
+  old_deadline?: string
+  new_deadline?: string
+  postpone_number?: number
 }
 
 export interface TaskRecord {
@@ -91,6 +110,8 @@ export interface TaskRecord {
     assignee?: UserRecord
     completed_by?: UserRecord
     reviewed_by?: UserRecord
+    dependency_user?: UserRecord
+    postponed_by?: UserRecord
   }
   deadline?: string
   status: TaskStatus
@@ -100,7 +121,7 @@ export interface TaskRecord {
   requested_action?: string
   attachments?: string[]
 
-  // Novos campos do sistema de complexidade, conclusão e auditoria
+  // Campos do sistema de complexidade, conclusão e auditoria
   completion_description?: string
   completion_history?: TaskCompletionHistoryEntry[]
   completed_at?: string
@@ -116,6 +137,20 @@ export interface TaskRecord {
   manager_review_notes?: string
   reviewed_by?: string
   reviewed_at?: string
+
+  // Novos campos: Adiamento e Dependência de terceiros
+  is_postponed?: boolean
+  postpone_count?: number
+  postpone_reason?: string
+  original_deadline?: string
+  postponed_at?: string
+  postponed_by?: string
+  has_dependency?: boolean
+  dependency_user?: string
+  dependency_message?: string
+  dependency_status?: 'pendente' | 'resolvido'
+  dependency_history?: TaskDependencyHistoryEntry[]
+  dependency_communicated_at?: string
 }
 
 export type AppointmentUrgency = 'Pouco Urgente' | 'Urgente' | 'Extremamente Urgente'
@@ -379,6 +414,9 @@ export interface TaskRadarAlertItem {
     | 'task_suspicious'
     | 'task_questioned'
     | 'task_audited'
+    | 'task_postponed'
+    | 'task_dependency_alert'
+    | 'task_dependency_resolved'
   new_task_title: string
   new_task_sector?: string
   created_by?: string

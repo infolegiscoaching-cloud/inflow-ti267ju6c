@@ -5,6 +5,7 @@ import { useRealtime } from '@/hooks/use-realtime'
 import { TaskCard } from '@/components/TaskCard'
 import { TaskModal } from '@/components/TaskModal'
 import { TaskCompletionModal } from '@/components/TaskCompletionModal'
+import { TaskPostponeModal } from '@/components/TaskPostponeModal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -73,6 +74,8 @@ export const TaskBoard: React.FC = () => {
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null)
   const [taskToComplete, setTaskToComplete] = useState<TaskRecord | null>(null)
   const [isCompletionModalOpen, setIsCompletionModalOpen] = useState<boolean>(false)
+  const [taskToPostpone, setTaskToPostpone] = useState<TaskRecord | null>(null)
+  const [isPostponeModalOpen, setIsPostponeModalOpen] = useState<boolean>(false)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
 
   // Sub-tabs in Task Board: "kanban" | "collaborators" | "available" | "pending_review" | "suspicious_review"
@@ -486,6 +489,10 @@ export const TaskBoard: React.FC = () => {
                             setTaskToComplete(task)
                             setIsCompletionModalOpen(true)
                           }}
+                          onPostpone={(t) => {
+                            setTaskToPostpone(t)
+                            setIsPostponeModalOpen(true)
+                          }}
                         />
                       ))
                     ) : (
@@ -585,6 +592,21 @@ export const TaskBoard: React.FC = () => {
           fetchPendingTasks()
           setIsCompletionModalOpen(false)
           setTaskToComplete(null)
+        }}
+      />
+
+      {/* Modal de Adiamento de Tarefa com Justificativa e Novo Prazo */}
+      <TaskPostponeModal
+        isOpen={isPostponeModalOpen}
+        onClose={() => {
+          setIsPostponeModalOpen(false)
+          setTaskToPostpone(null)
+        }}
+        task={taskToPostpone}
+        onSuccess={() => {
+          fetchTasks()
+          setIsPostponeModalOpen(false)
+          setTaskToPostpone(null)
         }}
       />
     </div>

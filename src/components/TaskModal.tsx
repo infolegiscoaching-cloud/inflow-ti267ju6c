@@ -27,6 +27,7 @@ import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus, TaskChecklistItem, TaskAttachmentRecord } from '@/types'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 import { TaskCompletionModal } from '@/components/TaskCompletionModal'
+import { TaskPostponeModal } from '@/components/TaskPostponeModal'
 import {
   Loader2,
   Trash2,
@@ -46,6 +47,10 @@ import {
   History,
   HelpCircle,
   Award,
+  Calendar,
+  CalendarClock,
+  Users2,
+  UserCheck,
 } from 'lucide-react'
 
 import {
@@ -91,11 +96,21 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [assigneeId, setAssigneeId] = useState<string>('')
-  const [deadline, setDeadline] = useState('')
+  const [deadlineDate, setDeadlineDate] = useState('')
+  const [deadlineTime, setDeadlineTime] = useState('18:00')
   const [status, setStatus] = useState<TaskStatus>(initialStatus)
   const [sector, setSector] = useState<string>(
     currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
   )
+
+  // Dependência de terceiros
+  const [hasDependency, setHasDependency] = useState(false)
+  const [dependencyUserId, setDependencyUserId] = useState('')
+  const [dependencyMessage, setDependencyMessage] = useState('')
+  const [dependencyStatus, setDependencyStatus] = useState<'pendente' | 'resolvido'>('pendente')
+
+  // Modal de adiamento
+  const [isPostponeModalOpen, setIsPostponeModalOpen] = useState(false)
 
   // Checklist items
   const [checklist, setChecklist] = useState<TaskChecklistItem[]>([])
@@ -145,11 +160,34 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         setChecklist(Array.isArray(taskToEdit.checklist) ? taskToEdit.checklist : [])
 
         if (taskToEdit.deadline) {
-          const cleanDate = taskToEdit.deadline.replace(' ', 'T').substring(0, 10)
-          setDeadline(cleanDate)
+          try {
+            const clean = taskToEdit.deadline.replace(' ', 'T')
+            const parsed = new Date(clean)
+            if (!isNaN(parsed.getTime())) {
+              const yyyy = parsed.getFullYear()
+              const mm = String(parsed.getMonth() + 1).padStart(2, '0')
+              const dd = String(parsed.getDate()).padStart(2, '0')
+              const hh = String(parsed.getHours()).padStart(2, '0')
+              const min = String(parsed.getMinutes()).padStart(2, '0')
+              setDeadlineDate(`${yyyy}-${mm}-${dd}`)
+              setDeadlineTime(`${hh}:${min}`)
+            } else {
+              setDeadlineDate(taskToEdit.deadline.substring(0, 10))
+              setDeadlineTime('18:00')
+            }
+          } catch (_) {
+            setDeadlineDate('')
+            setDeadlineTime('18:00')
+          }
         } else {
-          setDeadline('')
+          setDeadlineDate('')
+          setDeadlineTime('18:00')
         }
+
+        setHasDependency(!!taskToEdit.has_dependency)
+        setDependencyUserId(taskToEdit.dependency_user || '')
+        setDependencyMessage(taskToEdit.dependency_message || '')
+        setDependencyStatus(taskToEdit.dependency_status || 'pendente')
       } else {
         setTitle('')
         setDescription('')
@@ -168,11 +206,19 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         setChecklist([])
         setSavedAttachments([])
         setPendingFiles([])
+        setHasDependency(false)
+        setDependencyUserId('')
+        setDependencyMessage('')
+        setDependencyStatus('pendente')
 
-        // Default deadline to 3 days from now
+        // Default deadline: 3 days from now at 18:00
         const d = new Date()
         d.setDate(d.getDate() + 3)
-        setDeadline(d.toISOString().substring(0, 10))
+        const yyyy = d.getFullYear()
+        const mm = String(d.getMonth() + 1).padStart(2, '0')
+        const dd = String(d.getDate()).padStart(2, '0')
+        setDeadlineDate(`${yyyy}-${mm}-${dd}`)
+        setDeadlineTime('18:00')
       }
       setShowRequestActionInput(false)
       setRequestNote('')
@@ -451,21 +497,48 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       return
     }
 
+    // 1. PRAZO OBRIGATÓRIO (data E horário)
+    if (!deadlineDate || !deadlineTime) {
+      toast({
+        title: 'Prazo obrigatório',
+        description: 'É obrigatório informar o prazo com dia e horário para salvar a tarefa.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // Validação de dependência se estiver marcada
+    if (hasDependency) {
+      if (!dependencyUserId) {
+        toast({
+          title: 'Responsável da dependência',
+          description: 'Selecione o colaborador responsável pela liberação desta tarefa.',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!dependencyMessage.trim() || dependencyMessage.trim().length < 5) {
+        toast({
+          title: 'Mensagem de dependência necessária',
+          description:
+            'Descreva em detalhes o que o colaborador precisa liberar/fazer (mín. 5 caracteres).',
+          variant: 'destructive',
+        })
+        return
+      }
+    }
+
     setLoading(true)
     try {
-      let deadlineIso = ''
-      if (deadline) {
-        deadlineIso =
-          new Date(deadline + 'T12:00:00Z').toISOString().replace('T', ' ').substring(0, 19) + 'Z'
-      }
+      // Montar prazo ISO formatado (UTC)
+      const combinedDateTime = `${deadlineDate}T${deadlineTime}:00Z`
+      const deadlineIso =
+        new Date(combinedDateTime).toISOString().replace('T', ' ').substring(0, 19) + 'Z'
 
       const finalAssignee = assigneeId && assigneeId !== '__none__' ? assigneeId : undefined
       const finalStatus = !finalAssignee && status === 'Disponível' ? 'Disponível' : status
 
       if (isEditing && taskToEdit) {
-        // Se colaborador estiver editando a própria tarefa, pode alterar título, descrição, prazo.
-        // Não pode reatribuir para outro (apenas gestor pode mudar assignee/sector).
-        // Se colaborador não for gestor nem responsável, não deve conseguir salvar alterações.
         if (!isGestor && !isAssignee) {
           toast({
             title: 'Permissão negada',
@@ -478,19 +551,48 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         const updatePayload: Partial<TaskRecord> = {
           title: title.trim(),
           description: description.trim(),
-          deadline: deadlineIso || undefined,
+          deadline: deadlineIso,
           checklist,
         }
 
-        // Gestor pode mudar status, responsável e setor
-        // Colaborador mantém o status atual na edição direta de campos (fluxos de revisão/devolução têm botões dedicados)
         if (isGestor) {
           updatePayload.status = finalStatus
           updatePayload.assignee = finalAssignee || (null as any)
           updatePayload.sector = sector || currentUser?.sector || 'Fiscal'
         }
 
+        // Atualizar dependência se alterada
+        if (hasDependency) {
+          updatePayload.has_dependency = true
+          updatePayload.dependency_user = dependencyUserId
+          updatePayload.dependency_message = dependencyMessage.trim()
+          updatePayload.dependency_status = dependencyStatus
+          if (!taskToEdit.dependency_communicated_at) {
+            updatePayload.dependency_communicated_at = new Date().toISOString()
+          }
+        } else if (taskToEdit.has_dependency) {
+          updatePayload.has_dependency = false
+          updatePayload.dependency_status = 'resolvido'
+        }
+
         await taskService.update(taskToEdit.id, updatePayload)
+
+        // Se ativou dependência ou trocou colaborador de dependência, disparar endpoint de alerta
+        if (
+          hasDependency &&
+          (taskToEdit.dependency_user !== dependencyUserId || !taskToEdit.has_dependency)
+        ) {
+          try {
+            await taskService.setTaskDependency({
+              taskId: taskToEdit.id,
+              action: 'set',
+              dependencyUserId,
+              message: dependencyMessage.trim(),
+            })
+          } catch (depErr) {
+            console.warn('Erro ao disparar alerta de dependência via endpoint:', depErr)
+          }
+        }
 
         toast({
           title: 'Tarefa atualizada!',
@@ -503,13 +605,32 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           title: title.trim(),
           description: description.trim(),
           assignee: finalAssignee,
-          deadline: deadlineIso || undefined,
+          deadline: deadlineIso,
           status: finalStatus,
           sector: sector || currentUser?.sector || 'Fiscal',
           order: Date.now(),
           checklist,
           forceRelease: isGestor,
-        })
+          has_dependency: hasDependency,
+          dependency_user: hasDependency ? dependencyUserId : undefined,
+          dependency_message: hasDependency ? dependencyMessage.trim() : undefined,
+          dependency_status: hasDependency ? 'pendente' : undefined,
+          dependency_communicated_at: hasDependency ? new Date().toISOString() : undefined,
+        } as any)
+
+        // Se cadastrou com dependência, disparar alerta em tempo real para a pessoa marcada
+        if (hasDependency && radarResult?.task?.id && dependencyUserId) {
+          try {
+            await taskService.setTaskDependency({
+              taskId: radarResult.task.id,
+              action: 'set',
+              dependencyUserId,
+              message: dependencyMessage.trim(),
+            })
+          } catch (depErr) {
+            console.warn('Erro ao registrar alerta de dependência inicial:', depErr)
+          }
+        }
 
         if (radarResult.heldForReview) {
           // A tarefa foi retida para liberação do gestor por duplicata/similaridade
@@ -1009,50 +1130,207 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="task-deadline" className="text-slate-700 font-medium text-xs">
-                  Prazo de Entrega
+            {/* PRAZO OBRIGATÓRIO (DIA + HORÁRIO) */}
+            <div className="p-3 bg-indigo-50/40 border border-indigo-100 rounded-xl space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-slate-800 font-bold text-xs flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-indigo-600" />
+                  Prazo de Entrega (Obrigatório) <span className="text-rose-500">*</span>
                 </Label>
-                <Input
-                  id="task-deadline"
-                  type="date"
-                  value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
-                  disabled={!canEditTaskFields}
-                  className={`border-slate-300 focus-visible:ring-indigo-500 text-xs ${
-                    !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
-                  }`}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="task-status" className="text-slate-700 font-medium text-xs">
-                  Coluna / Status
-                </Label>
-                {isGestor ? (
-                  <Select value={status} onValueChange={(val) => setStatus(val as TaskStatus)}>
-                    <SelectTrigger id="task-status" className="border-slate-300 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Disponível">Disponível</SelectItem>
-                      <SelectItem value="A Fazer">A Fazer</SelectItem>
-                      <SelectItem value="Em Andamento">Em Andamento</SelectItem>
-                      <SelectItem value="Em Revisão">Em Revisão</SelectItem>
-                      <SelectItem value="Concluído">Concluído</SelectItem>
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <Input
-                    id="task-status"
-                    value={status}
-                    readOnly
-                    disabled
-                    className="bg-slate-100 text-slate-700 border-slate-300 text-xs cursor-not-allowed"
-                  />
+                {isEditing && (isGestor || isAssignee) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsPostponeModalOpen(true)}
+                    className="h-6 text-[11px] font-semibold border-amber-300 text-amber-800 hover:bg-amber-100/60 gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3 text-amber-600" />
+                    Adiar com Justificativa
+                  </Button>
                 )}
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="task-deadline-date" className="text-slate-600 text-[11px]">
+                    Data da entrega <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="task-deadline-date"
+                    type="date"
+                    value={deadlineDate}
+                    onChange={(e) => setDeadlineDate(e.target.value)}
+                    disabled={!canEditTaskFields}
+                    className={`border-slate-300 focus-visible:ring-indigo-500 text-xs bg-white ${
+                      !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                    }`}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="task-deadline-time" className="text-slate-600 text-[11px]">
+                    Horário limite <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="task-deadline-time"
+                    type="time"
+                    value={deadlineTime}
+                    onChange={(e) => setDeadlineTime(e.target.value)}
+                    disabled={!canEditTaskFields}
+                    className={`border-slate-300 focus-visible:ring-indigo-500 text-xs bg-white ${
+                      !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                    }`}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="task-status" className="text-slate-700 font-medium text-xs">
+                Coluna / Status
+              </Label>
+              {isGestor ? (
+                <Select value={status} onValueChange={(val) => setStatus(val as TaskStatus)}>
+                  <SelectTrigger id="task-status" className="border-slate-300 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Disponível">Disponível</SelectItem>
+                    <SelectItem value="A Fazer">A Fazer</SelectItem>
+                    <SelectItem value="Em Andamento">Em Andamento</SelectItem>
+                    <SelectItem value="Em Revisão">Em Revisão</SelectItem>
+                    <SelectItem value="Concluído">Concluído</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input
+                  id="task-status"
+                  value={status}
+                  readOnly
+                  disabled
+                  className="bg-slate-100 text-slate-700 border-slate-300 text-xs cursor-not-allowed"
+                />
+              )}
+            </div>
+
+            {/* DEPENDÊNCIA DE TERCEIROS (OPCIONAL NO CADASTRO / EDIÇÃO) */}
+            <div className="p-3 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={hasDependency}
+                    onChange={(e) => setHasDependency(e.target.checked)}
+                    disabled={!canEditTaskFields}
+                    className="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500"
+                  />
+                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Users2 className="w-3.5 h-3.5 text-blue-600" />
+                    Esta tarefa depende de outra pessoa para fluir
+                  </span>
+                </label>
+
+                {hasDependency && isEditing && (
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] font-semibold ${
+                      dependencyStatus === 'resolvido'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-amber-100 text-amber-800 border-amber-300'
+                    }`}
+                  >
+                    {dependencyStatus === 'resolvido' ? 'Liberado' : 'Pendente de liberação'}
+                  </Badge>
+                )}
+              </div>
+
+              {hasDependency && (
+                <div className="space-y-2 pt-1 border-t border-blue-100">
+                  <p className="text-[11px] text-slate-600">
+                    O colaborador selecionado receberá um{' '}
+                    <strong>alerta sonoro em tempo real</strong> com a sua solicitação.
+                  </p>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="dep-user" className="text-[11px] font-semibold text-slate-700">
+                      Colaborador responsável pela dependência{' '}
+                      <span className="text-rose-500">*</span>
+                    </Label>
+                    <Select
+                      value={dependencyUserId}
+                      onValueChange={setDependencyUserId}
+                      disabled={!canEditTaskFields}
+                    >
+                      <SelectTrigger id="dep-user" className="border-slate-300 text-xs bg-white">
+                        <SelectValue placeholder="Selecione quem precisa liberar algo..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {allUsers
+                          .filter((u) => u.id !== currentUser?.id)
+                          .map((u) => (
+                            <SelectItem key={u.id} value={u.id} className="text-xs">
+                              {u.name} ({u.sector} -{' '}
+                              {u.role === 'gestor' ? 'Gestor' : 'Colaborador'})
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="dep-msg" className="text-[11px] font-semibold text-slate-700">
+                      O que essa pessoa precisa liberar/fazer?{' '}
+                      <span className="text-rose-500">*</span>
+                    </Label>
+                    <Textarea
+                      id="dep-msg"
+                      rows={2}
+                      placeholder="Ex: Liberar acesso ao banco X, assinar documento Y, enviar planilha de conciliação..."
+                      value={dependencyMessage}
+                      onChange={(e) => setDependencyMessage(e.target.value)}
+                      disabled={!canEditTaskFields}
+                      className="text-xs border-slate-300 bg-white focus-visible:ring-blue-500"
+                    />
+                  </div>
+
+                  {/* Botão de resolver dependência se usuário for o responsável pela pendência ou gestor */}
+                  {isEditing && taskToEdit?.has_dependency && dependencyStatus !== 'resolvido' && (
+                    <div className="pt-1 flex justify-end">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            await taskService.setTaskDependency({
+                              taskId: taskToEdit.id,
+                              action: 'resolve',
+                            })
+                            setDependencyStatus('resolvido')
+                            toast({
+                              title: 'Dependência resolvida!',
+                              description: 'A pendência foi marcada como liberada.',
+                            })
+                            onSuccess()
+                          } catch (err: any) {
+                            toast({
+                              title: 'Erro ao resolver dependência',
+                              description: err?.message,
+                              variant: 'destructive',
+                            })
+                          }
+                        }}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-7 font-semibold gap-1.5"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        Marcar Dependência como Liberada
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* CHECKLIST DA TAREFA: UNIFICADO COM TÍTULO, BARRA E RISCO IMEDIATO */}
@@ -1285,6 +1563,34 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           setIsCompletionModalOpen(false)
           onSuccess()
           onClose()
+        }}
+      />
+
+      {/* Modal de Adiamento de Tarefa com Justificativa e Novo Prazo */}
+      <TaskPostponeModal
+        isOpen={isPostponeModalOpen}
+        onClose={() => setIsPostponeModalOpen(false)}
+        task={taskToEdit}
+        onSuccess={(updated) => {
+          setIsPostponeModalOpen(false)
+          if (updated?.deadline) {
+            try {
+              const clean = updated.deadline.replace(' ', 'T')
+              const parsed = new Date(clean)
+              if (!isNaN(parsed.getTime())) {
+                const yyyy = parsed.getFullYear()
+                const mm = String(parsed.getMonth() + 1).padStart(2, '0')
+                const dd = String(parsed.getDate()).padStart(2, '0')
+                const hh = String(parsed.getHours()).padStart(2, '0')
+                const min = String(parsed.getMinutes()).padStart(2, '0')
+                setDeadlineDate(`${yyyy}-${mm}-${dd}`)
+                setDeadlineTime(`${hh}:${min}`)
+              }
+            } catch {
+              /* intentionally ignored */
+            }
+          }
+          onSuccess()
         }}
       />
     </>

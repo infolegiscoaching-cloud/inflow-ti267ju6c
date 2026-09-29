@@ -116,6 +116,41 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                 ? Math.round((completedTasks.length / userTasks.length) * 100)
                 : 0
 
+            // Contadores de prazos e adiamentos
+            const nowTime = new Date().getTime()
+            const atrasadasCount = userTasks.filter((t) => {
+              if (t.status === 'Concluído') return false
+              if (!t.deadline) return false
+              try {
+                const clean = t.deadline.replace(' ', 'T')
+                const d = new Date(clean)
+                return !isNaN(d.getTime()) && d.getTime() < nowTime
+              } catch {
+                return false
+              }
+            }).length
+
+            const noPrazoCount = userTasks.filter((t) => {
+              if (!t.deadline) return true
+              try {
+                const clean = t.deadline.replace(' ', 'T')
+                const d = new Date(clean)
+                if (isNaN(d.getTime())) return true
+                if (t.status === 'Concluído' && t.completed_at) {
+                  const compDate = new Date(t.completed_at.replace(' ', 'T'))
+                  return compDate.getTime() <= d.getTime()
+                }
+                return d.getTime() >= nowTime
+              } catch {
+                return true
+              }
+            }).length
+
+            const adiadasCount = userTasks.filter(
+              (t) =>
+                !!t.is_postponed || (typeof t.postpone_count === 'number' && t.postpone_count > 0),
+            ).length
+
             // Tarefas suspeitas do colaborador
             const suspiciousCount = userTasks.filter((t) => t.is_suspicious === true).length
 
@@ -211,6 +246,22 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                       <span className="font-bold text-emerald-700">{completionPercent}%</span>
                     </div>
                     <Progress value={completionPercent} className="h-2 bg-slate-200" />
+
+                    {/* Contadores rápidos: No Prazo, Atrasadas, Adiada */}
+                    <div className="grid grid-cols-3 gap-1 pt-1 text-center text-[10px]">
+                      <div className="bg-white/80 border border-emerald-200 rounded p-1">
+                        <span className="text-emerald-800 font-semibold block">No Prazo</span>
+                        <span className="font-bold text-emerald-700">{noPrazoCount}</span>
+                      </div>
+                      <div className="bg-white/80 border border-rose-200 rounded p-1">
+                        <span className="text-rose-800 font-semibold block">Atrasadas</span>
+                        <span className="font-bold text-rose-700">{atrasadasCount}</span>
+                      </div>
+                      <div className="bg-white/80 border border-amber-200 rounded p-1">
+                        <span className="text-amber-800 font-semibold block">Adiada</span>
+                        <span className="font-bold text-amber-700">{adiadasCount}</span>
+                      </div>
+                    </div>
 
                     {suspiciousCount > 0 && (
                       <div className="flex items-center justify-between bg-amber-100/70 border border-amber-300/80 px-2 py-1 rounded-md text-[10px] text-amber-900 font-semibold">

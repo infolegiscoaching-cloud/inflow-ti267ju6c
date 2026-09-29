@@ -25,7 +25,12 @@ import {
   Clock,
   History,
   AlertTriangle,
+  RotateCcw,
+  Users2,
+  CalendarClock,
+  UserCheck,
 } from 'lucide-react'
+import { formatDeadline } from '@/lib/formatters'
 
 interface SuspiciousTasksReviewViewProps {
   tasks: TaskRecord[]
@@ -47,19 +52,38 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
   const [questionText, setQuestionText] = useState<string>('')
   const [loading, setLoading] = useState<boolean>(false)
 
-  // Filtrar tarefas suspeitas ou que estejam sob questionamento/auditoria
-  const suspiciousTasks = tasks.filter(
-    (t) =>
+  // Filtro de aba na revisão: 'all' | 'suspicious' | 'postponed' | 'dependency'
+  const [filterType, setFilterType] = useState<'all' | 'suspicious' | 'postponed' | 'dependency'>('all')
+  const [questionTarget, setQuestionTarget] = useState<'description' | 'postpone' | 'dependency' | 'score'>('description')
+
+  // Fila de revisão do gestor:
+  // - Tarefas sinalizadas como suspeitas pela IA
+  // - Tarefas ADIADAS (com motivo exibido)
+  // - Tarefas COM DEPENDÊNCIA (com mensagem e pessoa)
+  const auditTasks = tasks.filter((t) => {
+    const isSusp =
       t.is_suspicious === true ||
       t.manager_review_status === 'questionado' ||
       (t.status === 'Concluído' &&
         Array.isArray(t.suspicion_flags) &&
-        t.suspicion_flags.length > 0),
-  )
+        t.suspicion_flags.length > 0)
+    const isPostp = !!t.is_postponed || (typeof t.postpone_count === 'number' && t.postpone_count > 0)
+    const isDep = !!t.has_dependency && t.dependency_status !== 'resolvido'
 
-  const openActionModal = (task: TaskRecord, action: 'maintain' | 'adjust' | 'question') => {
+    if (filterType === 'suspicious') return isSusp
+    if (filterType === 'postponed') return isPostp
+    if (filterType === 'dependency') return isDep
+    return isSusp || isPostp || isDep
+  })
+
+  const openActionModal = (
+    task: TaskRecord,
+    action: 'maintain' | 'adjust' | 'question',
+    defaultTarget: 'description' | 'postpone' | 'dependency' | 'score' = 'description',
+  ) => {
     setSelectedTask(task)
     setReviewAction(action)
+    setQuestionTarget(defaultTarget)
     setNewScore(task.complexity_score || 3)
     setReviewNotes('')
     setQuestionText(task.manager_question || '')
@@ -91,6 +115,7 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
       await taskService.reviewTaskComplexity({
         taskId: selectedTask.id,
         action: reviewAction,
+        questionTarget: reviewAction === 'question' ? questionTarget : undefined,
         newScore: reviewAction === 'adjust' ? newScore : undefined,
         notes: reviewNotes.trim(),
         question: reviewAction === 'question' ? questionText.trim() : undefined,
@@ -126,9 +151,26 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
     }
   }
 
+  const countSuspicious = tasks.filter(
+    (t) =>
+      t.is_suspicious === true ||
+      t.manager_review_status === 'questionado' ||
+      (t.status === 'Concluído' &&
+        Array.isArray(t.suspicion_flags) &&
+        t.suspicion_flags.length > 0),
+  ).length
+
+  const countPostponed = tasks.filter(
+    (t) => !!t.is_postponed || (typeof t.postpone_count === 'number' && t.postpone_count > 0),
+  ).length
+
+  const countDependency = tasks.filter(
+    (t) => !!t.has_dependency && t.dependency_status !== 'resolvido',
+  ).length
+
   return (
     <div className="space-y-4">
-      {/* Banner explicativo */}
+      {/* Banner explicativo com filtros da fila de revisão */}
       <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-200/80 rounded-2xl p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -137,12 +179,11 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
             </span>
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Auditoria de Tarefas Suspeitas e Anti-Inchaço
+                Auditoria de Gestão: Anti-Inchaço, Adiamentos & Dependências
               </h3>
               <p className="text-xs text-slate-600 mt-0.5">
-                O Agente de IA sinaliza tarefas fragmentadas, triviais ou concluídas em tempo
-                irreal. Como gestor, você tem a palavra final para validar, questionar ou calibrar a
-                pontuação de forma transparente.
+                Fila de revisão ampliada para o gestor acompanhar tarefas suspeitas de inchaço,
+                tarefas adiadas (com motivo visível) e tarefas travadas em dependências de terceiros.
               </p>
             </div>
           </div>
@@ -152,29 +193,89 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
               variant="outline"
               className="bg-white text-amber-700 border-amber-300 font-bold text-xs px-3 py-1"
             >
-              {suspiciousTasks.length} {suspiciousTasks.length === 1 ? 'sinalizada' : 'sinalizadas'}
+              {auditTasks.length} {auditTasks.length === 1 ? 'tarefa na fila' : 'tarefas na fila'}
             </Badge>
           </div>
         </div>
+
+        {/* Filtros da fila */}
+        <div className="flex items-center gap-2 mt-4 pt-3 border-t border-amber-200/60 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setFilterType('all')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              filterType === 'all'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-white/80 text-slate-700 hover:bg-white border border-slate-200'
+            }`}
+          >
+            Todas ({countSuspicious + countPostponed + countDependency})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterType('suspicious')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+              filterType === 'suspicious'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-white/80 text-slate-700 hover:bg-white border border-slate-200'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Suspeitas IA ({countSuspicious})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterType('postponed')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+              filterType === 'postponed'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-white/80 text-slate-700 hover:bg-white border border-slate-200'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Adiada ({countPostponed})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterType('dependency')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+              filterType === 'dependency'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-white/80 text-slate-700 hover:bg-white border border-slate-200'
+            }`}
+          >
+            <Users2 className="w-3.5 h-3.5" />
+            Com Dependência ({countDependency})
+          </button>
+        </div>
       </div>
 
-      {/* Lista de tarefas suspeitas */}
-      {suspiciousTasks.length === 0 ? (
+      {/* Lista de tarefas na fila de revisão */}
+      {auditTasks.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
           <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <h4 className="text-sm font-bold text-slate-800">
-            Nenhuma tarefa suspeita de inchaço pendente
+            Nenhuma tarefa pendente nesta visualização de auditoria
           </h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            O fluxo de pontuações está equilibrado e nenhuma anomalia de fragmentação foi detectada
-            nas últimas conclusões.
+            Não há tarefas suspeitas, adiadas ou com dependência pendente correspondentes ao filtro
+            selecionado.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5">
-          {suspiciousTasks.map((task) => (
+          {auditTasks.map((task) => {
+            const deadlineInfo = formatDeadline(task.deadline)
+            const isSusp =
+              task.is_suspicious === true ||
+              (Array.isArray(task.suspicion_flags) && task.suspicion_flags.length > 0)
+
+            return (
             <div
               key={task.id}
               className="bg-white rounded-2xl border border-slate-200 hover:border-amber-300 transition-all shadow-xs p-4 sm:p-5 space-y-3"
@@ -223,41 +324,130 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
                 </div>
               </div>
 
-              {/* Justificativa da IA e flags de suspeita */}
+              {/* Informações detalhadas: Auditoria IA, Adiamento ou Dependência */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {/* Bloco 1: IA ou Prazo */}
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                   <span className="font-bold text-slate-700 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    Avaliação do Agente de IA:
+                    Avaliação do Agente de IA & Prazo:
                   </span>
                   <p className="text-slate-600 leading-relaxed text-[11px]">
-                    {task.complexity_reason || 'Pontuação atribuída conforme análise do escopo.'}
+                    {task.complexity_reason || 'Pontuação atribuída conforme análise de escopo.'}
                   </p>
-                </div>
-
-                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5 text-xs text-amber-950">
-                  <span className="font-bold flex items-center gap-1.5 text-amber-900">
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                    Motivo da Sinalização Anti-Inchaço:
-                  </span>
-                  <p className="text-amber-800 leading-relaxed text-[11px]">
-                    {task.suspicion_reason ||
-                      'Indícios de fragmentação de tarefa ou conclusão em intervalo rápido.'}
-                  </p>
-                  {Array.isArray(task.suspicion_flags) && task.suspicion_flags.length > 0 && (
-                    <div className="flex items-center gap-1 flex-wrap pt-1">
-                      {task.suspicion_flags.map((flag, idx) => (
-                        <span
-                          key={idx}
-                          className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold"
-                        >
-                          #{flag}
-                        </span>
-                      ))}
+                  {deadlineInfo && (
+                    <div className="pt-1 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
+                      <span className="text-slate-500 flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-slate-400" />
+                        Prazo: {deadlineInfo.formatted}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          deadlineInfo.isOverdue
+                            ? 'text-rose-600'
+                            : deadlineInfo.isUrgentAmber
+                              ? 'text-amber-700'
+                              : 'text-slate-600'
+                        }`}
+                      >
+                        {deadlineInfo.remainingText}
+                      </span>
                     </div>
                   )}
                 </div>
+
+                {/* Bloco 2: Sinalização Anti-Inchaço (se houver) */}
+                {isSusp ? (
+                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5 text-xs text-amber-950">
+                    <span className="font-bold flex items-center gap-1.5 text-amber-900">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                      Motivo da Sinalização Anti-Inchaço:
+                    </span>
+                    <p className="text-amber-800 leading-relaxed text-[11px]">
+                      {task.suspicion_reason ||
+                        'Indícios de fragmentação de tarefa ou conclusão em intervalo rápido.'}
+                    </p>
+                    {Array.isArray(task.suspicion_flags) && task.suspicion_flags.length > 0 && (
+                      <div className="flex items-center gap-1 flex-wrap pt-1">
+                        {task.suspicion_flags.map((flag, idx) => (
+                          <span
+                            key={idx}
+                            className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold"
+                          >
+                            #{flag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-200 space-y-1 text-xs text-slate-600">
+                    <span className="font-semibold text-slate-700 block">Status de Auditoria:</span>
+                    <p className="text-[11px]">
+                      Nenhuma anomalia de inchaço sinalizada. Acompanhamento focado em prazo e dependência.
+                    </p>
+                  </div>
+                )}
               </div>
+
+              {/* BLOCO DE ADIAMENTO (se a tarefa foi adiada) */}
+              {task.is_postponed && (
+                <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-300 space-y-1 text-xs text-amber-950">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold flex items-center gap-1.5 text-amber-900">
+                      <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
+                      Tarefa Adiada ({task.postpone_count || 1}ª vez)
+                    </span>
+                    {task.postponed_at && (
+                      <span className="text-[10px] text-amber-700">
+                        Adiado em {new Date(task.postponed_at).toLocaleString('pt-BR')}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-amber-900 font-medium text-[11px] mt-0.5">
+                    <strong>Motivo informado:</strong> "{task.postpone_reason || 'Sem justificativa informada'}"
+                  </p>
+                </div>
+              )}
+
+              {/* BLOCO DE DEPENDÊNCIA DE TERCEIROS (se houver dependência) */}
+              {task.has_dependency && (
+                <div
+                  className={`p-3 rounded-xl border space-y-1.5 text-xs ${
+                    task.dependency_status === 'resolvido'
+                      ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
+                      : 'bg-blue-50/80 border-blue-300 text-blue-950'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold flex items-center gap-1.5">
+                      <Users2 className="w-3.5 h-3.5" />
+                      Dependência de Terceiro:{' '}
+                      <strong className="underline">
+                        {task.expand?.dependency_user?.name || 'Colaborador marcado'}
+                      </strong>
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] font-bold ${
+                        task.dependency_status === 'resolvido'
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                          : 'bg-blue-100 text-blue-800 border-blue-300'
+                      }`}
+                    >
+                      {task.dependency_status === 'resolvido' ? 'Liberado' : 'Pendente de liberação'}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] leading-relaxed">
+                    <strong>O que precisa liberar/fazer:</strong> "{task.dependency_message}"
+                  </p>
+                  {task.dependency_communicated_at && (
+                    <span className="text-[10px] text-slate-500 block">
+                      Comunicado em {new Date(task.dependency_communicated_at).toLocaleString('pt-BR')}
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* O que foi feito (Relato obrigatório do colaborador) */}
               {task.completion_description && (
@@ -300,11 +490,17 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() => openActionModal(task, 'question')}
+                      onClick={() =>
+                        openActionModal(
+                          task,
+                          'question',
+                          task.is_postponed ? 'postpone' : task.has_dependency ? 'dependency' : 'description',
+                        )
+                      }
                       className="text-xs border-purple-200 text-purple-700 hover:bg-purple-50 gap-1.5"
                     >
                       <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
-                      Questionar Descrição
+                      Questionar
                     </Button>
 
                     <Button
@@ -400,18 +596,42 @@ export const SuspiciousTasksReviewView: React.FC<SuspiciousTasksReviewViewProps>
               )}
 
               {reviewAction === 'question' && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-purple-900 flex items-center gap-1.5">
-                    <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
-                    Pergunta ou questionamento ao colaborador:
-                  </label>
-                  <Textarea
-                    rows={3}
-                    placeholder="Ex: Por favor, detalhe melhor como foi calculada a diferença e anexe o relatório correspondente..."
-                    value={questionText}
-                    onChange={(e) => setQuestionText(e.target.value)}
-                    className="text-xs border-purple-200 focus-visible:ring-purple-500"
-                  />
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-purple-900 flex items-center gap-1.5">
+                      <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
+                      O que você deseja questionar?
+                    </label>
+                    <select
+                      value={questionTarget}
+                      onChange={(e) => setQuestionTarget(e.target.value as any)}
+                      className="w-full text-xs rounded-md border border-purple-200 p-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    >
+                      <option value="description">Descrição / Entrega da tarefa</option>
+                      <option value="postpone">Motivo do adiamento do prazo</option>
+                      <option value="dependency">Dependência de terceiro</option>
+                      <option value="score">Pontuação de complexidade</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-purple-900">
+                      Mensagem de questionamento ao colaborador:
+                    </label>
+                    <Textarea
+                      rows={3}
+                      placeholder={
+                        questionTarget === 'postpone'
+                          ? 'Ex: O motivo apresentado para o adiamento não procede porque o sistema estava disponível...'
+                          : questionTarget === 'dependency'
+                            ? 'Ex: Verifique se essa dependência é realmente necessária ou pode ser contornada...'
+                            : 'Ex: Por favor, detalhe melhor como foi calculada a diferença e anexe o relatório correspondente...'
+                      }
+                      value={questionText}
+                      onChange={(e) => setQuestionText(e.target.value)}
+                      className="text-xs border-purple-200 focus-visible:ring-purple-500"
+                    />
+                  </div>
                 </div>
               )}
 

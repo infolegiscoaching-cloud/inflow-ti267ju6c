@@ -21,6 +21,9 @@ import {
   Activity,
   ArrowUpRight,
   Filter,
+  RotateCcw,
+  Users2,
+  CheckCheck,
 } from 'lucide-react'
 import {
   PieChart,
@@ -281,9 +284,9 @@ export const ProductivityDashboard: React.FC = () => {
     return data
   }, [visibleUsers, visibleTasks, visibleChecklistItems])
 
-  // 3. Gráfico 2: Barras comparando Concluídas, Em Andamento e Atrasadas por Colaborador
+  // 3. Gráfico 2: Barras comparando Concluídas, Em Andamento, No Prazo, Atrasadas e Adiada por Colaborador
   const collaboratorBarData = useMemo(() => {
-    const today = new Date().toISOString().substring(0, 10)
+    const nowTime = new Date().getTime()
 
     return visibleUsers.map((user) => {
       // Tarefas Kanban atribuídas ao colaborador
@@ -301,18 +304,66 @@ export const ProductivityDashboard: React.FC = () => {
       // Em Andamento
       const emAndamento = userKanbanTasks.filter((t) => t.status === 'Em Andamento').length
 
-      // Atrasadas: tarefas não concluídas com deadline anterior a hoje
+      // Atrasadas: tarefas não concluídas com deadline vencido
       const atrasadas = userKanbanTasks.filter((t) => {
         if (t.status === 'Concluído') return false
         if (!t.deadline) return false
-        const deadlineDate = t.deadline.substring(0, 10)
-        return deadlineDate < today
+        try {
+          const clean = t.deadline.replace(' ', 'T')
+          const d = new Date(clean)
+          return !isNaN(d.getTime()) && d.getTime() < nowTime
+        } catch {
+          return false
+        }
       }).length
 
-      // Pendentes sem atraso (A Fazer no prazo)
-      const aFazer = userKanbanTasks.filter(
-        (t) => t.status === 'A Fazer' && (!t.deadline || t.deadline.substring(0, 10) >= today),
+      // No Prazo: tarefas ativas ou concluídas dentro do prazo
+      const noPrazo = userKanbanTasks.filter((t) => {
+        if (!t.deadline) return true
+        try {
+          const clean = t.deadline.replace(' ', 'T')
+          const d = new Date(clean)
+          if (isNaN(d.getTime())) return true
+          // Se concluída, compara quando foi concluída (se houver completed_at) ou não estava atrasada
+          if (t.status === 'Concluído') {
+            if (t.completed_at) {
+              const compDate = new Date(t.completed_at.replace(' ', 'T'))
+              return compDate.getTime() <= d.getTime()
+            }
+            return true
+          }
+          return d.getTime() >= nowTime
+        } catch {
+          return true
+        }
+      }).length
+
+      // Adiadas: tarefas que foram adiadas (flag is_postponed ou postpone_count > 0)
+      const adiadas = userKanbanTasks.filter(
+        (t) => !!t.is_postponed || (typeof t.postpone_count === 'number' && t.postpone_count > 0),
+      )
+      const adiadasCount = adiadas.length
+      const ultimosMotivosAdiamento = adiadas
+        .filter((t) => !!t.postpone_reason)
+        .map((t) => ({ taskTitle: t.title, reason: t.postpone_reason }))
+
+      // Com dependência
+      const comDependenciaCount = userKanbanTasks.filter(
+        (t) => !!t.has_dependency && t.dependency_status !== 'resolvido',
       ).length
+
+      // Pendentes sem atraso (A Fazer no prazo)
+      const aFazer = userKanbanTasks.filter((t) => {
+        if (t.status !== 'A Fazer') return false
+        if (!t.deadline) return true
+        try {
+          const clean = t.deadline.replace(' ', 'T')
+          const d = new Date(clean)
+          return !isNaN(d.getTime()) && d.getTime() >= nowTime
+        } catch {
+          return true
+        }
+      }).length
 
       // Pontuação por complexidade acumulada pelo colaborador
       const totalComplexityPoints = userKanbanTasks
@@ -320,7 +371,11 @@ export const ProductivityDashboard: React.FC = () => {
         .reduce((sum, t) => sum + (t.complexity_score || 0), 0)
 
       // Contagem de tarefas suspeitas do colaborador
-      const suspiciousCount = userKanbanTasks.filter((t) => t.is_suspicious === true).length
+      const suspiciousCount = userKanbanTasks.filter(
+        (t) =>
+          t.is_suspicious === true ||
+          (Array.isArray(t.suspicion_flags) && t.suspicion_flags.length > 0),
+      ).length
 
       return {
         id: user.id,
@@ -329,7 +384,11 @@ export const ProductivityDashboard: React.FC = () => {
         sector: user.sector,
         concluidas,
         emAndamento,
+        noPrazo,
         atrasadas,
+        adiadasCount,
+        ultimosMotivosAdiamento,
+        comDependenciaCount,
         aFazer,
         total: concluidas + emAndamento + atrasadas + aFazer,
         totalComplexityPoints,
@@ -1135,16 +1194,59 @@ export const ProductivityDashboard: React.FC = () => {
                         </Badge>
                       </div>
 
+                      {/* Contadores: No Prazo, Atrasadas e Adiadas */}
+                      <div className="grid grid-cols-3 gap-1.5 pt-1 text-center">
+                        <div className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                          <span className="text-[10px] text-emerald-800 font-semibold block">
+                            No Prazo
+                          </span>
+                          <span className="text-xs font-bold text-emerald-700">
+                            {collab.noPrazo}
+                          </span>
+                        </div>
+
+                        <div className="p-1.5 rounded-lg bg-rose-50 border border-rose-200">
+                          <span className="text-[10px] text-rose-800 font-semibold block">
+                            Atrasadas
+                          </span>
+                          <span className="text-xs font-bold text-rose-700">
+                            {collab.atrasadas}
+                          </span>
+                        </div>
+
+                        <div className="p-1.5 rounded-lg bg-amber-50 border border-amber-200">
+                          <span className="text-[10px] text-amber-800 font-semibold block">
+                            Adiada
+                          </span>
+                          <span className="text-xs font-bold text-amber-700">
+                            {collab.adiadasCount}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Motivos de adiamentos recentes visíveis no painel do gestor */}
+                      {collab.adiadasCount > 0 && collab.ultimosMotivosAdiamento.length > 0 && (
+                        <div className="p-2 rounded-lg bg-amber-50/70 border border-amber-200 space-y-1">
+                          <span className="text-[10px] font-bold text-amber-900 flex items-center gap-1">
+                            <RotateCcw className="w-3 h-3 text-amber-600" />
+                            Último motivo de adiamento:
+                          </span>
+                          <p className="text-[11px] text-amber-950 italic line-clamp-2">
+                            "{collab.ultimosMotivosAdiamento[0].reason}"
+                          </p>
+                        </div>
+                      )}
+
                       {/* Indicador de Suspeitas Anti-inchaço */}
                       {collab.suspiciousCount > 0 && (
-                        <div className="flex items-center justify-between bg-amber-50 p-1.5 rounded-lg border border-amber-200 text-amber-900">
+                        <div className="flex items-center justify-between bg-purple-50 p-1.5 rounded-lg border border-purple-200 text-purple-900">
                           <span className="font-semibold flex items-center gap-1 text-[11px]">
-                            <ShieldAlert className="w-3 h-3 text-amber-600" />
-                            Sinalizadas para revisão:
+                            <ShieldAlert className="w-3 h-3 text-purple-600" />
+                            Sinalizadas para auditoria:
                           </span>
                           <Badge
                             variant="outline"
-                            className="bg-amber-100 text-amber-800 border-amber-300 font-bold text-[10px]"
+                            className="bg-purple-100 text-purple-800 border-purple-300 font-bold text-[10px]"
                           >
                             {collab.suspiciousCount}
                           </Badge>
@@ -1155,13 +1257,6 @@ export const ProductivityDashboard: React.FC = () => {
                         <span className="text-slate-500">Em andamento:</span>
                         <span className="font-semibold text-indigo-700">{collab.emAndamento}</span>
                       </div>
-
-                      {collab.atrasadas > 0 && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-rose-600 font-medium">Tarefas em atraso:</span>
-                          <span className="font-bold text-rose-700">{collab.atrasadas}</span>
-                        </div>
-                      )}
 
                       <div className="pt-1">
                         <div className="flex items-center justify-between text-[11px] mb-1">
