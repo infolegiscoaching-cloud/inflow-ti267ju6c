@@ -404,6 +404,7 @@ export interface TaskRadarAlertItem {
   collectionId: string
   collectionName: string
   new_task?: string
+  new_task_id?: string
   pending_task?: string
   action_type?:
     | 'pending_created'

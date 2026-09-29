@@ -46,6 +46,9 @@ interface AuthContextType {
   setIsChatTabActive: (active: boolean) => void
   // WhatsApp Sector Navigation
   setWhatsAppNavigationHandler: (handler: ((numberId: string) => void) | null) => void
+  // Global Task modal opener
+  openTaskById: (taskId: string) => void
+  setTaskNavigationHandler: (handler: ((taskId: string) => void) | null) => void
 }
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -61,6 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isChatTabActive, setIsChatTabActive] = useState<boolean>(false)
   const chatNavHandlerRef = React.useRef<((convId: string) => void) | null>(null)
   const waNavHandlerRef = React.useRef<((numberId: string) => void) | null>(null)
+  const taskNavHandlerRef = React.useRef<((taskId: string) => void) | null>(null)
   const { toast } = useToast()
 
   const refreshSectors = async () => {
@@ -195,6 +199,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setWhatsAppNavigationHandler = useCallback((handler: ((numId: string) => void) | null) => {
     waNavHandlerRef.current = handler
+  }, [])
+
+  const setTaskNavigationHandler = useCallback((handler: ((taskId: string) => void) | null) => {
+    taskNavHandlerRef.current = handler
+  }, [])
+
+  const openTaskById = useCallback((taskId: string) => {
+    if (!taskId) return
+    if (taskNavHandlerRef.current) {
+      taskNavHandlerRef.current(taskId)
+    }
   }, [])
 
   const dismissChatNotification = useCallback((id: string) => {
@@ -560,6 +575,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isChatTabActive,
         setIsChatTabActive,
         setWhatsAppNavigationHandler,
+        openTaskById,
+        setTaskNavigationHandler,
       }}
     >
       {children}

@@ -23,12 +23,16 @@ export function Index() {
     setIsChatTabActive,
     setChatNavigationHandler,
     setWhatsAppNavigationHandler,
+    setTaskNavigationHandler,
   } = useAuth()
 
   // Keep AuthContext in sync with active tab so chat notifications know if user is currently inside chat
   useEffect(() => {
     setIsChatTabActive(activeTab === 'chat')
   }, [activeTab, setIsChatTabActive])
+
+  // Ref to hold the task opener from TaskBoard
+  const boardOpenTaskRef = React.useRef<((taskId: string) => void) | null>(null)
 
   // Register navigation handlers so clicking notifications navigates to right tab
   useEffect(() => {
@@ -38,11 +42,28 @@ export function Index() {
     setWhatsAppNavigationHandler((_numId: string) => {
       setActiveTab('commercial')
     })
+    // Global openTask handler that switches tab to 'tasks' if needed and opens the modal
+    setTaskNavigationHandler((taskId: string) => {
+      if (activeTab !== 'tasks') {
+        setActiveTab('tasks')
+        setTimeout(() => {
+          if (boardOpenTaskRef.current) {
+            boardOpenTaskRef.current(taskId)
+          }
+        }, 120)
+      } else {
+        if (boardOpenTaskRef.current) {
+          boardOpenTaskRef.current(taskId)
+        }
+      }
+    })
+
     return () => {
       setChatNavigationHandler(null)
       setWhatsAppNavigationHandler(null)
+      setTaskNavigationHandler(null)
     }
-  }, [setChatNavigationHandler, setWhatsAppNavigationHandler])
+  }, [activeTab, setChatNavigationHandler, setWhatsAppNavigationHandler, setTaskNavigationHandler])
 
   if (isLoading) {
     return (
@@ -61,7 +82,13 @@ export function Index() {
 
   return (
     <MainLayout activeTab={activeTab} setActiveTab={setActiveTab}>
-      {activeTab === 'tasks' && <TaskBoard />}
+      {activeTab === 'tasks' && (
+        <TaskBoard
+          onRegisterOpenTask={(opener) => {
+            boardOpenTaskRef.current = opener
+          }}
+        />
+      )}
       {activeTab === 'agenda' && <AppointmentBoard />}
       {activeTab === 'checklists' && <MonthlyChecklistModule />}
       {activeTab === 'productivity' && <ProductivityDashboard />}

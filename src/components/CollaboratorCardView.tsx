@@ -1,24 +1,25 @@
 import React, { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { UserAvatar } from '@/components/UserAvatar'
 import { getSectorColor } from '@/lib/formatters'
 import type { TaskRecord, UserRecord } from '@/types'
+import { useAuth } from '@/context/AuthContext'
+import { chatService } from '@/services/dataService'
+import { useToast } from '@/hooks/use-toast'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Plus,
   CheckCircle2,
-  Clock,
-  CheckSquare2,
-  ListTodo,
-  CircleDot,
   Layers,
   ChevronRight,
-  ExternalLink,
   Sparkles,
   Award,
   ShieldAlert,
+  MessageCircle,
+  Loader2,
 } from 'lucide-react'
 
 interface CollaboratorCardViewProps {
@@ -36,7 +37,37 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
   onSelectTask,
   isGestor,
 }) => {
+  const { currentUser, openChatConversation } = useAuth()
+  const { toast } = useToast()
   const [selectedSectorFilter, setSelectedSectorFilter] = useState<string>('all')
+  const [startingChatUserId, setStartingChatUserId] = useState<string | null>(null)
+
+  const handleStartChatWith = async (collaborator: UserRecord) => {
+    if (!currentUser) return
+    if (currentUser.id === collaborator.id) {
+      toast({
+        title: 'Ação não permitida',
+        description: 'Você não pode iniciar um chat consigo mesmo.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    try {
+      setStartingChatUserId(collaborator.id)
+      const conv = await chatService.getOrCreateDirectConversation(currentUser.id, collaborator.id)
+      openChatConversation(conv.id)
+    } catch (err: any) {
+      console.error('Erro ao abrir conversa direta:', err)
+      toast({
+        title: 'Erro ao abrir chat',
+        description: err?.message || 'Não foi possível iniciar a conversa.',
+        variant: 'destructive',
+      })
+    } finally {
+      setStartingChatUserId(null)
+    }
+  }
 
   const sectors = Array.from(
     new Set(collaborators.map((c) => c.sector).filter(Boolean)),
@@ -205,20 +236,76 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                         </div>
                       </div>
 
-                      {/* Launch direct task button for gestor */}
-                      {isGestor && (
-                        <Button
-                          size="sm"
-                          onClick={() =>
-                            onOpenNewTaskForCollaborator(collaborator.id, collaborator.sector)
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {/* Chat button */}
+                        {(() => {
+                          const isSelf = currentUser?.id === collaborator.id
+                          const isManager = currentUser?.role === 'gestor'
+                          const isTargetManager = collaborator.role === 'gestor'
+                          const isSameSector =
+                            Boolean(currentUser?.sector) &&
+                            Boolean(collaborator.sector) &&
+                            currentUser?.sector?.trim().toLowerCase() ===
+                              collaborator.sector?.trim().toLowerCase()
+                          const canChat = !isSelf && (isManager || isTargetManager || isSameSector)
+
+                          let tooltipText = `Conversar com ${collaborator.name}`
+                          if (isSelf) {
+                            tooltipText = 'Você não pode iniciar um chat consigo mesmo'
+                          } else if (!canChat) {
+                            tooltipText =
+                              'Colaboradores só podem iniciar conversas com colegas do mesmo setor ou com gestores.'
                           }
-                          className="h-8 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold gap-1 shadow-xs shrink-0"
-                          title={`Lançar tarefa direto para ${collaborator.name}`}
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          Lançar
-                        </Button>
-                      )}
+
+                          const buttonNode = (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={!canChat || startingChatUserId === collaborator.id}
+                              onClick={() => handleStartChatWith(collaborator)}
+                              className={`h-8 w-8 p-0 rounded-lg transition-all ${
+                                canChat
+                                  ? 'border-indigo-200 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 shadow-2xs'
+                                  : 'border-slate-200 text-slate-300 cursor-not-allowed bg-slate-50'
+                              }`}
+                              aria-label={`Conversar com ${collaborator.name}`}
+                            >
+                              {startingChatUserId === collaborator.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <MessageCircle className="w-4 h-4" />
+                              )}
+                            </Button>
+                          )
+
+                          return (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex">{buttonNode}</span>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="text-xs max-w-xs">
+                                {tooltipText}
+                              </TooltipContent>
+                            </Tooltip>
+                          )
+                        })()}
+
+                        {/* Launch direct task button for gestor */}
+                        {isGestor && (
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              onOpenNewTaskForCollaborator(collaborator.id, collaborator.sector)
+                            }
+                            className="h-8 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold gap-1 shadow-xs shrink-0"
+                            title={`Lançar tarefa direto para ${collaborator.name}`}
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Lançar
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </CardHeader>
 

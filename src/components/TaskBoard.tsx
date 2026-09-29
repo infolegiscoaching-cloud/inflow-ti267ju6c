@@ -62,8 +62,19 @@ const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bg
     },
   ]
 
-export const TaskBoard: React.FC = () => {
-  const { currentUser, allUsers, allSectors, canViewSector, canViewItem } = useAuth()
+interface TaskBoardProps {
+  onRegisterOpenTask?: (opener: (taskId: string) => void) => void
+}
+
+export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
+  const {
+    currentUser,
+    allUsers,
+    allSectors,
+    canViewSector,
+    canViewItem,
+    setTaskNavigationHandler,
+  } = useAuth()
   const [tasks, setTasks] = useState<TaskRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
@@ -111,6 +122,53 @@ export const TaskBoard: React.FC = () => {
     fetchTasks()
     fetchPendingTasks()
   }, [fetchTasks, fetchPendingTasks, currentUser?.id, currentUser?.sector, currentUser?.role])
+
+  // Opener helper for tasks
+  const openSpecificTask = useCallback(
+    async (taskId: string) => {
+      try {
+        let found = tasks.find((t) => t.id === taskId)
+        if (!found) {
+          found = await taskService.getById(taskId)
+        }
+        if (found) {
+          setTaskToEdit(found)
+          setInitialAssigneeForNew(undefined)
+          setSelectedColumnForNew(found.status)
+          setIsModalOpen(true)
+        } else {
+          toast({
+            title: 'Tarefa não encontrada',
+            description: `Não foi possível carregar a tarefa ID ${taskId}`,
+            variant: 'destructive',
+          })
+        }
+      } catch (err: any) {
+        console.error('Erro ao abrir tarefa por ID:', err)
+        toast({
+          title: 'Erro ao abrir tarefa',
+          description: err?.message || 'Falha ao buscar detalhes da tarefa.',
+          variant: 'destructive',
+        })
+      }
+    },
+    [tasks],
+  )
+
+  // Register with parent if passed
+  useEffect(() => {
+    if (onRegisterOpenTask) {
+      onRegisterOpenTask(openSpecificTask)
+    }
+  }, [onRegisterOpenTask, openSpecificTask])
+
+  // Register openTaskById navigation handler with AuthContext
+  useEffect(() => {
+    setTaskNavigationHandler(openSpecificTask)
+    return () => {
+      setTaskNavigationHandler(null)
+    }
+  }, [openSpecificTask, setTaskNavigationHandler])
 
   // Real-time synchronization
   useRealtime<TaskRecord>('tasks', (event) => {

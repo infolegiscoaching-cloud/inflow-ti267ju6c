@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useAuth } from '@/context/AuthContext'
-import { taskService } from '@/services/dataService'
+import { taskService, chatService } from '@/services/dataService'
 import pb from '@/lib/pocketbase/client'
 import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus, TaskChecklistItem, TaskAttachmentRecord } from '@/types'
@@ -41,15 +41,15 @@ import {
   Download,
   FileIcon,
   X,
-  ExternalLink,
   Sparkles,
   ShieldAlert,
   Clock,
   History,
   HelpCircle,
   Award,
-  Calendar,
   CalendarClock,
+  MessageCircle,
+  Send,
   Users2,
   UserCheck,
 } from 'lucide-react'
@@ -154,6 +154,100 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     const selected = allUsers.find((u) => u.id === userId)
     if (selected && selected.sector) {
       setSector(selected.sector)
+    }
+  }
+
+  // Observação / Questionamento direto do gestor
+  const [managerReviewNote, setManagerReviewNote] = useState('')
+  const [managerQuestionText, setManagerQuestionText] = useState('')
+  const [managerQuestionTarget, setManagerQuestionTarget] = useState<
+    'description' | 'postpone' | 'dependency' | 'score'
+  >('description')
+  const [showQuestionInput, setShowQuestionInput] = useState(false)
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false)
+  const [isStartingChat, setIsStartingChat] = useState(false)
+
+  const { openChatConversation } = useAuth()
+
+  // Função para o gestor conversar sobre a tarefa na conversa 1:1 com o responsável
+  const handleChatAboutTask = async () => {
+    if (!currentUser || !taskToEdit || !taskToEdit.assignee) return
+    const targetUserId = taskToEdit.assignee
+    if (targetUserId === currentUser.id) return
+
+    setIsStartingChat(true)
+    try {
+      // 1. Obter ou criar a conversa 1:1
+      const conv = await chatService.getOrCreateDirectConversation(currentUser.id, targetUserId)
+
+      // 2. Enviar mensagem inicial citando o título da tarefa
+      const initialText = `💬 Sobre a tarefa "${taskToEdit.title}" — tenho uma observação/comentário.`
+      await chatService.sendMessage({
+        conversationId: conv.id,
+        senderId: currentUser.id,
+        text: initialText,
+      })
+
+      // 3. Fechar modal e navegar ao chat com openChatConversation(conv.id)
+      onClose()
+      openChatConversation(conv.id)
+    } catch (err: any) {
+      console.error('Erro ao iniciar chat sobre tarefa:', err)
+      toast({
+        title: 'Erro ao abrir chat',
+        description: err?.message || 'Não foi possível iniciar a conversa sobre a tarefa.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsStartingChat(false)
+    }
+  }
+
+  // Enviar questionamento / observação direta do gestor nos estados de revisão/concluído
+  const handleSendManagerReview = async (action: 'question' | 'maintain') => {
+    if (!taskToEdit) return
+
+    if (action === 'question' && !managerQuestionText.trim()) {
+      toast({
+        title: 'Campo obrigatório',
+        description: 'Digite o questionamento a ser enviado ao colaborador.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setIsSubmittingReview(true)
+    try {
+      await taskService.reviewTaskComplexity({
+        taskId: taskToEdit.id,
+        action,
+        questionTarget: action === 'question' ? managerQuestionTarget : undefined,
+        notes: managerReviewNote.trim(),
+        question: action === 'question' ? managerQuestionText.trim() : undefined,
+      })
+
+      toast({
+        title:
+          action === 'question' ? 'Questionamento enviado!' : 'Observação/Validação registrada!',
+        description:
+          action === 'question'
+            ? 'O colaborador foi notificado via alerta sonoro e radar.'
+            : 'A homologação da tarefa foi salva com sucesso.',
+      })
+
+      setShowQuestionInput(false)
+      setManagerQuestionText('')
+      setManagerReviewNote('')
+      onSuccess()
+    } catch (err: any) {
+      console.error('Erro ao enviar revisão de gestor:', err)
+      toast({
+        title: 'Erro ao registrar revisão',
+        description: err?.message || 'Não foi possível registrar a ação do gestor.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsSubmittingReview(false)
     }
   }
 
@@ -733,22 +827,48 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               <DialogTitle className="text-xl font-bold text-slate-900">
                 {isEditing ? 'Detalhes da Tarefa' : 'Nova Tarefa'}
               </DialogTitle>
-              {taskToEdit?.status && (
-                <Badge
-                  variant="outline"
-                  className={`text-xs font-semibold ${
-                    taskToEdit.status === 'Concluído'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                      : taskToEdit.status === 'Em Revisão'
-                        ? 'bg-purple-50 text-purple-700 border-purple-300'
-                        : taskToEdit.status === 'Disponível'
-                          ? 'bg-sky-50 text-sky-700 border-sky-300'
-                          : 'bg-indigo-50 text-indigo-700 border-indigo-300'
-                  }`}
-                >
-                  {taskToEdit.status}
-                </Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {/* Botão para o Gestor conversar sobre a tarefa na conversa 1:1 com o responsável */}
+                {isGestor &&
+                  isEditing &&
+                  taskToEdit &&
+                  taskToEdit.assignee &&
+                  taskToEdit.assignee !== currentUser?.id && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isStartingChat}
+                      onClick={handleChatAboutTask}
+                      className="h-8 px-2.5 text-xs font-semibold border-indigo-300 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800 gap-1.5 shadow-2xs"
+                      title="Conversar sobre a tarefa com o responsável via Chat 1:1"
+                    >
+                      {isStartingChat ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <MessageCircle className="w-3.5 h-3.5 text-indigo-600" />
+                      )}
+                      <span>Conversar sobre a tarefa</span>
+                    </Button>
+                  )}
+
+                {taskToEdit?.status && (
+                  <Badge
+                    variant="outline"
+                    className={`text-xs font-semibold ${
+                      taskToEdit.status === 'Concluído'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                        : taskToEdit.status === 'Em Revisão'
+                          ? 'bg-purple-50 text-purple-700 border-purple-300'
+                          : taskToEdit.status === 'Disponível'
+                            ? 'bg-sky-50 text-sky-700 border-sky-300'
+                            : 'bg-indigo-50 text-indigo-700 border-indigo-300'
+                    }`}
+                  >
+                    {taskToEdit.status}
+                  </Badge>
+                )}
+              </div>
             </div>
             <DialogDescription className="text-xs text-slate-500">
               {isEditing
@@ -1481,25 +1601,151 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
             )}
 
-            {/* GESTOR REVIEW APPROVAL BAR */}
-            {isGestor && isEditing && taskToEdit?.status === 'Em Revisão' && (
-              <div className="rounded-xl border border-purple-200 bg-purple-50 p-3 flex items-center justify-between gap-2">
-                <div className="text-xs text-purple-900">
-                  <span className="font-bold block">Tarefa aguardando aprovação!</span>
-                  <span>O colaborador executou os itens e enviou para conferência.</span>
+            {/* GESTOR REVIEW / QUESTIONING AREA (Para tarefas em revisão ou já concluídas) */}
+            {isGestor &&
+              isEditing &&
+              taskToEdit &&
+              (taskToEdit.status === 'Em Revisão' || taskToEdit.status === 'Concluído') && (
+                <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3.5 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="text-xs text-purple-950">
+                      <span className="font-bold flex items-center gap-1.5 text-purple-900">
+                        <HelpCircle className="w-4 h-4 text-purple-600" />
+                        {taskToEdit.status === 'Em Revisão'
+                          ? 'Auditoria da Entrega (Aguardando Aprovação)'
+                          : 'Revisão / Observação de Gestão'}
+                      </span>
+                      <span className="text-[11px] text-purple-800">
+                        {taskToEdit.status === 'Em Revisão'
+                          ? 'Avalie os itens executados. Você pode aprovar diretamente ou questionar o colaborador.'
+                          : 'Você pode registrar questionamentos ou observações que notificam o colaborador via radar e som.'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                      {taskToEdit.status === 'Em Revisão' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={handleApprove}
+                          disabled={actionLoading || isSubmittingReview}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1 shrink-0 h-8"
+                        >
+                          <CheckCheck className="w-3.5 h-3.5" />
+                          Aprovar e Concluir
+                        </Button>
+                      )}
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowQuestionInput((prev) => !prev)}
+                        className="border-purple-300 text-purple-800 hover:bg-purple-100 text-xs font-semibold gap-1 h-8"
+                      >
+                        <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
+                        {showQuestionInput ? 'Ocultar Questionamento' : 'Questionar / Observar'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {showQuestionInput && (
+                    <div className="pt-2 border-t border-purple-200/80 space-y-3 animate-in fade-in-50">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold text-purple-900">
+                            Alvo do Questionamento
+                          </Label>
+                          <Select
+                            value={managerQuestionTarget}
+                            onValueChange={(val: any) => setManagerQuestionTarget(val)}
+                          >
+                            <SelectTrigger className="bg-white border-purple-200 text-xs h-8">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="description" className="text-xs">
+                                Descrição / Execução da Entrega
+                              </SelectItem>
+                              <SelectItem value="score" className="text-xs">
+                                Pontuação / Complexidade
+                              </SelectItem>
+                              <SelectItem value="postpone" className="text-xs">
+                                Motivo do Adiamento
+                              </SelectItem>
+                              <SelectItem value="dependency" className="text-xs">
+                                Dependência de Terceiros
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-semibold text-purple-900">
+                            Nota interna do gestor (opcional)
+                          </Label>
+                          <Input
+                            placeholder="Ex: Alinhado em reunião..."
+                            value={managerReviewNote}
+                            onChange={(e) => setManagerReviewNote(e.target.value)}
+                            className="bg-white border-purple-200 text-xs h-8"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label className="text-[11px] font-semibold text-purple-900">
+                          Pergunta / Questionamento ao Colaborador{' '}
+                          <span className="text-rose-500">*</span>
+                        </Label>
+                        <Textarea
+                          placeholder="Ex: Por favor detalhe como foi realizado o procedimento e anexe o comprovante..."
+                          rows={2}
+                          value={managerQuestionText}
+                          onChange={(e) => setManagerQuestionText(e.target.value)}
+                          className="bg-white border-purple-200 text-xs"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[10px] text-purple-700 italic">
+                          Gera notificação sonora imediata e popup com botão "Ver Tarefa" para o
+                          colaborador.
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setShowQuestionInput(false)
+                              setManagerQuestionText('')
+                            }}
+                            disabled={isSubmittingReview}
+                            className="text-xs h-8 text-purple-800"
+                          >
+                            Cancelar
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => handleSendManagerReview('question')}
+                            disabled={isSubmittingReview || !managerQuestionText.trim()}
+                            className="bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold gap-1.5 h-8 shadow-xs"
+                          >
+                            {isSubmittingReview ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Send className="w-3.5 h-3.5" />
+                            )}
+                            Enviar Questionamento
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleApprove}
-                  disabled={actionLoading}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1 shrink-0"
-                >
-                  <CheckCheck className="w-3.5 h-3.5" />
-                  Aprovar e Concluir
-                </Button>
-              </div>
-            )}
+              )}
 
             <DialogFooter className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>

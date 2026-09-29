@@ -7,20 +7,22 @@ import { Button } from '@/components/ui/button'
 import {
   Radar,
   CopyCheck,
-  X,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
   Volume2,
+  X,
   Clock,
   Sparkles,
   ArrowRight,
   ShieldAlert,
-  CheckCircle2,
-  XCircle,
+  ExternalLink,
   HelpCircle,
 } from 'lucide-react'
 import type { TaskRadarAlertItem } from '@/types'
 
 export const TaskRadarAlertListener: React.FC = () => {
-  const { currentUser } = useAuth()
+  const { currentUser, openTaskById } = useAuth()
   const [activeAlerts, setActiveAlerts] = useState<TaskRadarAlertItem[]>([])
 
   // Escutar alertas em tempo real na coleção task_radar_alerts
@@ -340,6 +342,27 @@ export const TaskRadarAlertListener: React.FC = () => {
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                     </button>
+
+                    {/* Botão Ver Tarefa quando houver task_id associado */}
+                    {(alert.new_task || alert.new_task_id) && (
+                      <Button
+                        size="sm"
+                        type="button"
+                        onClick={() => {
+                          const targetTaskId = alert.new_task || alert.new_task_id
+                          if (targetTaskId) {
+                            openTaskById(targetTaskId)
+                            dismissAlert(alert.id)
+                          }
+                        }}
+                        className="h-6 px-2.5 text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg gap-1 shadow-xs"
+                        title="Abrir detalhes desta tarefa"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        Ver Tarefa
+                      </Button>
+                    )}
+
                     <Button
                       size="sm"
                       variant="ghost"
