@@ -251,8 +251,43 @@ export const taskService = {
     return updated
   },
 
-  // Gestor aprova e conclui definitivamente a tarefa
-  async approveAndComplete(taskId: string): Promise<TaskRecord> {
+  // Concluir tarefa com descrição obrigatória e avaliação por Agente de IA
+  async completeWithComplexity(data: { taskId: string; completionDescription: string }): Promise<{
+    success: boolean
+    task: Partial<TaskRecord>
+  }> {
+    return await pb.send('/backend/v1/tasks/complete', {
+      method: 'POST',
+      body: data,
+    })
+  },
+
+  // Gestor revisa e questiona ou ajusta a pontuação da tarefa
+  async reviewTaskComplexity(data: {
+    taskId: string
+    action: 'maintain' | 'adjust' | 'question'
+    newScore?: number
+    notes?: string
+    question?: string
+  }): Promise<{
+    success: boolean
+    task: Partial<TaskRecord>
+  }> {
+    return await pb.send('/backend/v1/tasks/manager-review', {
+      method: 'POST',
+      body: data,
+    })
+  },
+
+  // Gestor aprova e conclui definitivamente a tarefa (usando fluxo com descrição padrão ou mantendo)
+  async approveAndComplete(taskId: string, description?: string): Promise<TaskRecord> {
+    if (description && description.trim().length >= 20) {
+      await this.completeWithComplexity({
+        taskId,
+        completionDescription: description.trim(),
+      })
+      return await this.getById(taskId)
+    }
     return await this.update(taskId, {
       status: 'Concluído',
       requested_action: '',

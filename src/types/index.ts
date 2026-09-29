@@ -57,6 +57,27 @@ export interface TaskChecklistItem {
   attachments?: string[]
 }
 
+export type TaskComplexityLevel = 'baixa' | 'media' | 'alta' | 'muito_alta'
+export type TaskManagerReviewStatus = 'pendente' | 'mantido' | 'ajustado' | 'questionado'
+
+export interface TaskCompletionHistoryEntry {
+  action: string
+  timestamp: string
+  user_id?: string
+  user_name?: string
+  user_role?: string
+  completion_description?: string
+  complexity_score?: number
+  complexity_level?: TaskComplexityLevel
+  complexity_reason?: string
+  is_suspicious?: boolean
+  suspicion_flags?: string[]
+  old_score?: number
+  new_score?: number
+  notes?: string
+  question?: string
+}
+
 export interface TaskRecord {
   id: string
   collectionId: string
@@ -68,6 +89,8 @@ export interface TaskRecord {
   assignee?: string
   expand?: {
     assignee?: UserRecord
+    completed_by?: UserRecord
+    reviewed_by?: UserRecord
   }
   deadline?: string
   status: TaskStatus
@@ -76,6 +99,23 @@ export interface TaskRecord {
   checklist?: TaskChecklistItem[]
   requested_action?: string
   attachments?: string[]
+
+  // Novos campos do sistema de complexidade, conclusão e auditoria
+  completion_description?: string
+  completion_history?: TaskCompletionHistoryEntry[]
+  completed_at?: string
+  completed_by?: string
+  complexity_level?: TaskComplexityLevel
+  complexity_score?: number
+  complexity_reason?: string
+  is_suspicious?: boolean
+  suspicion_flags?: string[]
+  suspicion_reason?: string
+  manager_review_status?: TaskManagerReviewStatus
+  manager_question?: string
+  manager_review_notes?: string
+  reviewed_by?: string
+  reviewed_at?: string
 }
 
 export type AppointmentUrgency = 'Pouco Urgente' | 'Urgente' | 'Extremamente Urgente'
@@ -336,6 +376,9 @@ export interface TaskRadarAlertItem {
     | 'rejected'
     | 'duplicate_detected'
     | 'review_requested'
+    | 'task_suspicious'
+    | 'task_questioned'
+    | 'task_audited'
   new_task_title: string
   new_task_sector?: string
   created_by?: string

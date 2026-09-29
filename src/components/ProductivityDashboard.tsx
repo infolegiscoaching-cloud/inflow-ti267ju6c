@@ -14,6 +14,8 @@ import {
   RefreshCw,
   Sparkles,
   CalendarDays,
+  Award,
+  ShieldAlert,
   ListTodo,
   CheckSquare,
   Activity,
@@ -312,6 +314,14 @@ export const ProductivityDashboard: React.FC = () => {
         (t) => t.status === 'A Fazer' && (!t.deadline || t.deadline.substring(0, 10) >= today),
       ).length
 
+      // Pontuação por complexidade acumulada pelo colaborador
+      const totalComplexityPoints = userKanbanTasks
+        .filter((t) => t.status === 'Concluído' && typeof t.complexity_score === 'number')
+        .reduce((sum, t) => sum + (t.complexity_score || 0), 0)
+
+      // Contagem de tarefas suspeitas do colaborador
+      const suspiciousCount = userKanbanTasks.filter((t) => t.is_suspicious === true).length
+
       return {
         id: user.id,
         name: user.name.split(' ')[0] + ' ' + (user.name.split(' ')[1]?.[0] || '') + '.',
@@ -322,6 +332,8 @@ export const ProductivityDashboard: React.FC = () => {
         atrasadas,
         aFazer,
         total: concluidas + emAndamento + atrasadas + aFazer,
+        totalComplexityPoints,
+        suspiciousCount,
       }
     })
   }, [visibleUsers, visibleTasks, visibleChecklistItems])
@@ -1107,6 +1119,37 @@ export const ProductivityDashboard: React.FC = () => {
                           {collab.concluidas} tarefas
                         </span>
                       </div>
+
+                      {/* Pontuação por Complexidade das Tarefas */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-indigo-900 font-semibold flex items-center gap-1">
+                          <Sparkles className="w-3 h-3 text-indigo-600" />
+                          Pontos por Complexidade:
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-[11px]"
+                        >
+                          <Award className="w-3 h-3 mr-0.5 text-indigo-600" />
+                          {collab.totalComplexityPoints} pts
+                        </Badge>
+                      </div>
+
+                      {/* Indicador de Suspeitas Anti-inchaço */}
+                      {collab.suspiciousCount > 0 && (
+                        <div className="flex items-center justify-between bg-amber-50 p-1.5 rounded-lg border border-amber-200 text-amber-900">
+                          <span className="font-semibold flex items-center gap-1 text-[11px]">
+                            <ShieldAlert className="w-3 h-3 text-amber-600" />
+                            Sinalizadas para revisão:
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="bg-amber-100 text-amber-800 border-amber-300 font-bold text-[10px]"
+                          >
+                            {collab.suspiciousCount}
+                          </Badge>
+                        </div>
+                      )}
 
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500">Em andamento:</span>

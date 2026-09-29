@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
 import { TaskCard } from '@/components/TaskCard'
 import { TaskModal } from '@/components/TaskModal'
+import { TaskCompletionModal } from '@/components/TaskCompletionModal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -26,6 +27,7 @@ import type { TaskRecord, TaskStatus, PendingTaskRecord } from '@/types'
 import { CollaboratorCardView } from '@/components/CollaboratorCardView'
 import { AvailableTasksView } from '@/components/AvailableTasksView'
 import { PendingTasksManagerView } from '@/components/PendingTasksManagerView'
+import { SuspiciousTasksReviewView } from '@/components/SuspiciousTasksReviewView'
 
 const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bgHeader: string }[] =
   [
@@ -69,11 +71,13 @@ export const TaskBoard: React.FC = () => {
   const [taskToEdit, setTaskToEdit] = useState<TaskRecord | null>(null)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null)
+  const [taskToComplete, setTaskToComplete] = useState<TaskRecord | null>(null)
+  const [isCompletionModalOpen, setIsCompletionModalOpen] = useState<boolean>(false)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
 
-  // Sub-tabs in Task Board: "kanban" | "collaborators" | "available" | "pending_review"
+  // Sub-tabs in Task Board: "kanban" | "collaborators" | "available" | "pending_review" | "suspicious_review"
   const [activeSubTab, setActiveSubTab] = useState<
-    'kanban' | 'collaborators' | 'available' | 'pending_review'
+    'kanban' | 'collaborators' | 'available' | 'pending_review' | 'suspicious_review'
   >('kanban')
 
   const [pendingTasks, setPendingTasks] = useState<PendingTaskRecord[]>([])
@@ -148,6 +152,16 @@ export const TaskBoard: React.FC = () => {
     return p.created_by === currentUser?.id
   }).length
 
+  // Tarefas suspeitas sinalizadas pela IA anti-inchaço
+  const suspiciousTasksCount = tasks.filter(
+    (t) =>
+      t.is_suspicious === true ||
+      t.manager_review_status === 'questionado' ||
+      (t.status === 'Concluído' &&
+        Array.isArray(t.suspicion_flags) &&
+        t.suspicion_flags.length > 0),
+  ).length
+
   // Filter for kanban columns (exclude unassigned 'Disponível' from regular Kanban to keep it dedicated)
   const kanbanTasks = tasks.filter((t) => {
     if (t.status === 'Disponível') return false
@@ -196,6 +210,15 @@ export const TaskBoard: React.FC = () => {
         variant: 'destructive',
       })
       setDraggedTaskId(null)
+      return
+    }
+
+    // REGRA 1 & 2: Se o destino for "Concluído", não basta marcar ou arrastar!
+    // Exigir a descrição obrigatória do que foi feito e resultado obtido via modal
+    if (targetStatus === 'Concluído') {
+      setDraggedTaskId(null)
+      setTaskToComplete(taskToMove)
+      setIsCompletionModalOpen(true)
       return
     }
 
@@ -332,6 +355,26 @@ export const TaskBoard: React.FC = () => {
                 </span>
               )}
             </button>
+
+            {/* Sub-tab 5: Auditoria Anti-Inchaço (Tarefas Suspeitas) */}
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('suspicious_review')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
+                activeSubTab === 'suspicious_review'
+                  ? 'bg-white text-amber-700 shadow-xs font-bold'
+                  : 'hover:text-slate-900'
+              }`}
+              title="Auditoria de tarefas suspeitas de fragmentação e pontuação"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+              <span>Auditoria Anti-Inchaço</span>
+              {suspiciousTasksCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                  {suspiciousTasksCount}
+                </span>
+              )}
+            </button>
           </div>
 
           <Button
@@ -439,6 +482,10 @@ export const TaskBoard: React.FC = () => {
                           allUsers={allUsers}
                           onDragStart={handleDragStart}
                           onClick={() => handleEditTask(task)}
+                          onComplete={() => {
+                            setTaskToComplete(task)
+                            setIsCompletionModalOpen(true)
+                          }}
                         />
                       ))
                     ) : (
@@ -495,6 +542,20 @@ export const TaskBoard: React.FC = () => {
         />
       )}
 
+      {/* VIEW 5: AUDITORIA DE TAREFAS SUSPEITAS E PONTUAÇÃO DE COMPLEXIDADE */}
+      {activeSubTab === 'suspicious_review' && (
+        <SuspiciousTasksReviewView
+          tasks={tasks}
+          isGestor={Boolean(isGestor)}
+          onTaskUpdated={() => {
+            fetchTasks()
+          }}
+          onOpenTaskDetails={(task) => {
+            handleEditTask(task)
+          }}
+        />
+      )}
+
       {/* Task Creation & Edit Modal */}
       <TaskModal
         isOpen={isModalOpen}
@@ -509,6 +570,22 @@ export const TaskBoard: React.FC = () => {
         initialStatus={selectedColumnForNew}
         initialAssigneeId={initialAssigneeForNew}
         taskToEdit={taskToEdit}
+      />
+
+      {/* Modal de Conclusão Obrigatória com Avaliação do Agente de IA */}
+      <TaskCompletionModal
+        isOpen={isCompletionModalOpen}
+        onClose={() => {
+          setIsCompletionModalOpen(false)
+          setTaskToComplete(null)
+        }}
+        task={taskToComplete}
+        onSuccess={() => {
+          fetchTasks()
+          fetchPendingTasks()
+          setIsCompletionModalOpen(false)
+          setTaskToComplete(null)
+        }}
       />
     </div>
   )

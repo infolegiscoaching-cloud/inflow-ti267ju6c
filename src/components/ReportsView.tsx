@@ -24,6 +24,7 @@ import {
   PhoneCall,
   CalendarDays,
   CheckSquare,
+  Award,
 } from 'lucide-react'
 import {
   BarChart,
@@ -306,6 +307,13 @@ export const ReportsView: React.FC = () => {
 
         const taxaConclusao = criadas > 0 ? Math.round((concluidas / criadas) * 100) : 0
 
+        // Pontuação total por complexidade e contagem de tarefas suspeitas do colaborador
+        const pontosComplexidade = concluidasTasks
+          .filter((t) => typeof t.complexity_score === 'number')
+          .reduce((sum, t) => sum + (t.complexity_score || 0), 0)
+
+        const tarefasSuspeitas = userTasks.filter((t) => t.is_suspicious === true).length
+
         return {
           userId: user.id,
           userName: user.name,
@@ -318,6 +326,8 @@ export const ReportsView: React.FC = () => {
           avgHours: Math.round(avgHours * 10) / 10,
           tempoMedioTexto,
           taxaConclusao,
+          pontosComplexidade,
+          tarefasSuspeitas,
         }
       })
       .sort((a, b) => b.criadas - a.criadas)
@@ -1082,11 +1092,11 @@ export const ReportsView: React.FC = () => {
               <thead className="bg-slate-950 text-slate-400 font-semibold border-b border-slate-800">
                 <tr>
                   <th className="py-2.5 px-3">Colaborador</th>
-                  <th className="py-2.5 px-2 text-center">Criadas</th>
                   <th className="py-2.5 px-2 text-center">Concluídas</th>
-                  <th className="py-2.5 px-2 text-center">Atrasadas</th>
-                  <th className="py-2.5 px-2 text-center">Tempo Médio</th>
-                  <th className="py-2.5 px-3 text-right">Taxa</th>
+                  <th className="py-2.5 px-2 text-center">Pontos Complex.</th>
+                  <th className="py-2.5 px-2 text-center">Suspeitas</th>
+                  <th className="py-2.5 px-2 text-center">Taxa</th>
+                  <th className="py-2.5 px-3 text-right">Tempo Médio</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
@@ -1108,34 +1118,36 @@ export const ReportsView: React.FC = () => {
                             fallbackClassName="text-[10px]"
                           />
                           <div className="min-w-0">
-                            <span className="font-semibold text-white block truncate max-w-[130px]">
+                            <span className="font-semibold text-white block truncate max-w-[120px]">
                               {u.userName}
                             </span>
                             <span className="text-[10px] text-slate-500 block">{u.userSector}</span>
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-2 text-center font-medium text-slate-300">
-                        {u.criadas}
-                      </td>
                       <td className="py-2.5 px-2 text-center font-semibold text-emerald-400">
-                        {u.concluidas}
+                        {u.concluidas}/{u.criadas}
                       </td>
                       <td className="py-2.5 px-2 text-center">
-                        <span
-                          className={`font-semibold ${
-                            u.emAtraso > 0 ? 'text-rose-400' : 'text-slate-500'
-                          }`}
-                        >
-                          {u.emAtraso}
+                        <span className="inline-flex items-center gap-1 font-extrabold text-indigo-300 bg-indigo-950/60 border border-indigo-700/60 px-2 py-0.5 rounded-md text-[11px]">
+                          <Award className="w-3 h-3 text-amber-400" />
+                          {u.pontosComplexidade} pts
                         </span>
                       </td>
-                      <td className="py-2.5 px-2 text-center text-slate-400">
-                        {u.tempoMedioTexto}
+                      <td className="py-2.5 px-2 text-center">
+                        {u.tarefasSuspeitas > 0 ? (
+                          <span className="inline-flex items-center gap-1 font-bold text-amber-300 bg-amber-950/60 border border-amber-700/60 px-2 py-0.5 rounded-md text-[10px] animate-pulse">
+                            <ShieldAlert className="w-2.5 h-2.5 text-amber-400" />
+                            {u.tarefasSuspeitas}
+                          </span>
+                        ) : (
+                          <span className="text-slate-600 text-xs">0</span>
+                        )}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-indigo-300">
+                      <td className="py-2.5 px-2 text-center font-bold text-slate-300">
                         {u.taxaConclusao}%
                       </td>
+                      <td className="py-2.5 px-3 text-right text-slate-400">{u.tempoMedioTexto}</td>
                     </tr>
                   ))
                 )}

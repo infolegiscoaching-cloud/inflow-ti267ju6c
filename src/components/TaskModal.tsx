@@ -26,6 +26,7 @@ import pb from '@/lib/pocketbase/client'
 import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus, TaskChecklistItem, TaskAttachmentRecord } from '@/types'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
+import { TaskCompletionModal } from '@/components/TaskCompletionModal'
 import {
   Loader2,
   Trash2,
@@ -39,6 +40,12 @@ import {
   FileIcon,
   X,
   ExternalLink,
+  Sparkles,
+  ShieldAlert,
+  Clock,
+  History,
+  HelpCircle,
+  Award,
 } from 'lucide-react'
 
 import {
@@ -103,6 +110,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   // Action note state (e.g. solicitação de devolução pelo colaborador)
   const [requestNote, setRequestNote] = useState('')
   const [showRequestActionInput, setShowRequestActionInput] = useState(false)
+
+  // Completion modal state
+  const [isCompletionModalOpen, setIsCompletionModalOpen] = useState(false)
 
   // Available assignees based on current user's role
   const eligibleAssignees = allUsers.filter((u) => {
@@ -613,13 +623,145 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             <DialogDescription className="text-xs text-slate-500">
               {isEditing
                 ? isGestor
-                  ? 'Controle total da tarefa: editar campos, reatribuir, alterar status e excluir.'
+                  ? 'Controle total da tarefa: editar campos, reatribuir, alterar status e auditoria de complexidade.'
                   : isAssignee
-                    ? 'Você é o responsável por esta tarefa: edite título, descrição, prazo e marque pontos do checklist.'
+                    ? 'Você é o responsável por esta tarefa: execute os pontos e descreva a entrega para conclusão com pontuação justa.'
                     : 'Modo somente leitura: tarefa atribuída a outro membro da equipe.'
                 : 'Preencha os dados e anexe os passos do checklist predefinidos pelo gestor.'}
             </DialogDescription>
           </DialogHeader>
+
+          {/* PAINEL DE COMPLEXIDADE E AUDITORIA (Se a tarefa foi concluída ou avaliada) */}
+          {taskToEdit && (taskToEdit.status === 'Concluído' || taskToEdit.complexity_score) && (
+            <div className="rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-white to-purple-50/70 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="p-1.5 rounded-lg bg-indigo-600 text-white shadow-2xs">
+                    <Sparkles className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h5 className="text-xs font-bold text-slate-900">
+                      Avaliação de Complexidade (Agente IA)
+                    </h5>
+                    <span className="text-[10px] text-slate-500">
+                      Ponderação inteligente e combate a inchaço de atividades
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="outline"
+                    className="bg-indigo-600 text-white font-black text-xs px-2.5 py-0.5 border-none shadow-xs"
+                  >
+                    <Award className="w-3.5 h-3.5 mr-1 text-amber-300" />
+                    {taskToEdit.complexity_score ?? 0} PONTOS
+                  </Badge>
+
+                  {taskToEdit.complexity_level && (
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-semibold uppercase bg-white text-indigo-700 border-indigo-300"
+                    >
+                      Nível {taskToEdit.complexity_level.replace('_', ' ')}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
+              {/* Justificativa transparente da IA */}
+              {taskToEdit.complexity_reason && (
+                <div className="bg-white/90 border border-indigo-100 rounded-lg p-2.5 text-xs text-slate-700">
+                  <span className="font-bold text-indigo-950 block text-[11px] mb-0.5">
+                    Por que valeu estes pontos:
+                  </span>
+                  <p className="leading-relaxed text-slate-600">{taskToEdit.complexity_reason}</p>
+                </div>
+              )}
+
+              {/* Alerta de tarefa suspeita de inchaço */}
+              {taskToEdit.is_suspicious && (
+                <div className="bg-amber-50 border border-amber-300 rounded-lg p-2.5 flex items-start gap-2 text-xs text-amber-900">
+                  <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold block">Sinalização de Suspeita de Inchaço:</span>
+                    <p className="mt-0.5 text-amber-800">
+                      {taskToEdit.suspicion_reason ||
+                        'Tarefa com indício de tempo curto, fragmentação ou similaridade que requer validação do gestor.'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Questionamento do Gestor */}
+              {taskToEdit.manager_question && (
+                <div className="bg-purple-50 border border-purple-200 rounded-lg p-2.5 text-xs text-purple-950 space-y-1">
+                  <span className="font-bold flex items-center gap-1.5 text-purple-900">
+                    <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
+                    Questionamento do Gestor:
+                  </span>
+                  <p className="text-purple-800 italic">"{taskToEdit.manager_question}"</p>
+                  {taskToEdit.manager_review_notes && (
+                    <p className="text-[11px] text-slate-600">
+                      Obs: {taskToEdit.manager_review_notes}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Descrição obrigatória da entrega realizada */}
+              {taskToEdit.completion_description && (
+                <div className="pt-1 border-t border-indigo-100/80">
+                  <span className="text-[11px] font-bold text-slate-700 block">
+                    O que foi feito e resultado obtido (Relatado pelo colaborador):
+                  </span>
+                  <p className="text-xs text-slate-700 bg-white/70 p-2 rounded-md border border-slate-200 mt-1">
+                    {taskToEdit.completion_description}
+                  </p>
+                </div>
+              )}
+
+              {/* Histórico transparente */}
+              {Array.isArray(taskToEdit.completion_history) &&
+                taskToEdit.completion_history.length > 0 && (
+                  <div className="pt-1 text-[10px] text-slate-500">
+                    <span className="font-semibold text-slate-600 flex items-center gap-1 mb-1">
+                      <History className="w-3 h-3 text-slate-400" />
+                      Histórico de Conclusão e Auditoria:
+                    </span>
+                    <div className="space-y-1 max-h-24 overflow-y-auto">
+                      {taskToEdit.completion_history.map((hist, idx) => (
+                        <div
+                          key={idx}
+                          className="bg-white/80 p-1.5 rounded border border-slate-100 flex items-center justify-between"
+                        >
+                          <span>
+                            <strong className="text-slate-700">
+                              {hist.user_name || 'Usuário'}
+                            </strong>
+                            :{' '}
+                            {hist.action === 'completed'
+                              ? 'Concluiu a tarefa'
+                              : hist.action === 'manager_maintain'
+                                ? 'Manteve pontuação'
+                                : hist.action === 'manager_adjust'
+                                  ? `Ajustou pontos para ${hist.new_score} pts`
+                                  : hist.action === 'manager_question'
+                                    ? 'Questionou descrição'
+                                    : hist.action}
+                          </span>
+                          <span className="text-slate-400 ml-2">
+                            {hist.timestamp
+                              ? hist.timestamp.substring(0, 16).replace('T', ' ')
+                              : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+            </div>
+          )}
 
           {/* Alert if there is a pending requested action */}
           {taskToEdit?.requested_action && (
@@ -954,16 +1096,29 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {taskToEdit.status !== 'Concluído' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setIsCompletionModalOpen(true)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 shadow-xs font-semibold"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Concluir Tarefa com Avaliação de Complexidade
+                    </Button>
+                  )}
+
                   {taskToEdit.status !== 'Em Revisão' && taskToEdit.status !== 'Concluído' && (
                     <Button
                       type="button"
                       size="sm"
+                      variant="outline"
                       onClick={handleSendForReview}
                       disabled={actionLoading}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1.5 shadow-xs"
+                      className="text-xs border-indigo-200 text-indigo-700 hover:bg-indigo-50 gap-1.5"
                     >
-                      <CheckCheck className="w-3.5 h-3.5" />
-                      Concluir e Enviar para Revisão do Gestor
+                      <CheckCheck className="w-3.5 h-3.5 text-indigo-600" />
+                      Enviar para Revisão do Gestor
                     </Button>
                   )}
 
@@ -1049,6 +1204,21 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
 
               <div className="flex items-center gap-2 justify-end">
+                {isEditing &&
+                  taskToEdit &&
+                  taskToEdit.status !== 'Concluído' &&
+                  (isGestor || isAssignee) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setIsCompletionModalOpen(true)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Concluir Tarefa
+                    </Button>
+                  )}
+
                 <Button
                   type="button"
                   variant="outline"
@@ -1105,6 +1275,18 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Modal de Conclusão Obrigatória com Avaliação do Agente de IA */}
+      <TaskCompletionModal
+        isOpen={isCompletionModalOpen}
+        onClose={() => setIsCompletionModalOpen(false)}
+        task={taskToEdit}
+        onSuccess={() => {
+          setIsCompletionModalOpen(false)
+          onSuccess()
+          onClose()
+        }}
+      />
     </>
   )
 }

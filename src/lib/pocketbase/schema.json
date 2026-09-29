@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-29T02:44:07.642Z",
+  "generatedAt": "2026-09-29T03:08:45.732Z",
   "collections": [
     {
       "name": "users",
@@ -153,6 +153,100 @@
         {
           "name": "attachments",
           "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "completion_description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "completion_history",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "completed_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "completed_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "complexity_level",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["baixa", "media", "alta", "muito_alta"]
+        },
+        {
+          "name": "complexity_score",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "complexity_reason",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "is_suspicious",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "suspicion_flags",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "suspicion_reason",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "manager_review_status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pendente", "mantido", "ajustado", "questionado"]
+        },
+        {
+          "name": "manager_question",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "manager_review_notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reviewed_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "reviewed_at",
+          "type": "date",
           "required": false,
           "system": false
         }

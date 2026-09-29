@@ -11,6 +11,8 @@ import {
   Clock,
   ListChecks,
   AlertTriangle,
+  Award,
+  ShieldAlert,
 } from 'lucide-react'
 import type { TaskRecord, UserRecord } from '@/types'
 import { formatDeadline, getSectorColor } from '@/lib/formatters'
@@ -19,11 +21,17 @@ import { UserAvatar } from '@/components/UserAvatar'
 interface TaskCardProps {
   task: TaskRecord
   allUsers: UserRecord[]
-  onDragStart: (e: React.DragEvent, taskId: string) => void
-  onClick?: () => void
+  onDragStart: (e: React.DragEvent, id: string) => void
+  onClick: () => void
+  onComplete?: () => void
 }
-
-export const TaskCard: React.FC<TaskCardProps> = ({ task, allUsers, onDragStart, onClick }) => {
+export const TaskCard: React.FC<TaskCardProps> = ({
+  task,
+  allUsers,
+  onDragStart,
+  onClick,
+  onComplete,
+}) => {
   const assigneeUser = task.expand?.assignee || allUsers.find((u) => u.id === task.assignee)
   const deadlineInfo = formatDeadline(task.deadline)
 
@@ -153,34 +161,75 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, allUsers, onDragStart,
           )}
         </div>
 
-        {/* Deadline Badge */}
-        {deadlineInfo ? (
-          <div
-            title={`Prazo: ${deadlineInfo.fullDate}`}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium shrink-0 transition-colors ${
-              task.status === 'Concluído'
-                ? 'bg-slate-100 text-slate-600'
-                : deadlineInfo.isOverdue
-                  ? 'bg-rose-100 text-rose-700 font-semibold'
-                  : deadlineInfo.isToday
-                    ? 'bg-amber-100 text-amber-800 font-semibold'
-                    : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            {deadlineInfo.isOverdue && task.status !== 'Concluído' ? (
-              <AlertCircle className="w-3 h-3 text-rose-600 animate-pulse" />
-            ) : (
-              <Calendar className="w-3 h-3" />
-            )}
-            <span>
-              {deadlineInfo.isOverdue && task.status !== 'Concluído'
-                ? `Atrasado (${deadlineInfo.formatted})`
-                : deadlineInfo.formatted}
-            </span>
-          </div>
-        ) : (
-          <span className="text-[11px] text-slate-400">Sem prazo</span>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Badge de Pontuação de Complexidade se concluída */}
+          {task.status === 'Concluído' && typeof task.complexity_score === 'number' && (
+            <Badge
+              variant="outline"
+              title={`Avaliação IA: ${task.complexity_score} pontos (${task.complexity_level || 'regular'}). ${task.complexity_reason || ''}`}
+              className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-bold px-1.5 py-0 gap-0.5"
+            >
+              <Award className="w-2.5 h-2.5 text-indigo-500" />
+              {task.complexity_score} pts
+            </Badge>
+          )}
+
+          {/* Alerta de tarefa suspeita de inchaço */}
+          {task.is_suspicious && (
+            <Badge
+              variant="outline"
+              title={`Sinalização de suspeita de inchaço: ${task.suspicion_reason || 'Requer validação do gestor'}`}
+              className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] font-bold px-1.5 py-0 gap-0.5"
+            >
+              <ShieldAlert className="w-2.5 h-2.5 text-amber-600" />
+              Suspeita
+            </Badge>
+          )}
+
+          {/* Deadline Badge */}
+          {deadlineInfo ? (
+            <div
+              title={`Prazo: ${deadlineInfo.fullDate}`}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium shrink-0 transition-colors ${
+                task.status === 'Concluído'
+                  ? 'bg-slate-100 text-slate-600'
+                  : deadlineInfo.isOverdue
+                    ? 'bg-rose-100 text-rose-700 font-semibold'
+                    : deadlineInfo.isToday
+                      ? 'bg-amber-100 text-amber-800 font-semibold'
+                      : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {deadlineInfo.isOverdue && task.status !== 'Concluído' ? (
+                <AlertCircle className="w-3 h-3 text-rose-600 animate-pulse" />
+              ) : (
+                <Calendar className="w-3 h-3" />
+              )}
+              <span>
+                {deadlineInfo.isOverdue && task.status !== 'Concluído'
+                  ? `Atrasado (${deadlineInfo.formatted})`
+                  : deadlineInfo.formatted}
+              </span>
+            </div>
+          ) : (
+            <span className="text-[11px] text-slate-400">Sem prazo</span>
+          )}
+
+          {/* Botão rápido para concluir se a tarefa estiver em andamento */}
+          {task.status !== 'Concluído' && onComplete && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onComplete()
+              }}
+              title="Concluir tarefa com descrição obrigatória e avaliação de complexidade"
+              className="p-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors ml-0.5"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

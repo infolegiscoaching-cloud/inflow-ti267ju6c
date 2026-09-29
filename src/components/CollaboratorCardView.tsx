@@ -16,6 +16,9 @@ import {
   Layers,
   ChevronRight,
   ExternalLink,
+  Sparkles,
+  Award,
+  ShieldAlert,
 } from 'lucide-react'
 
 interface CollaboratorCardViewProps {
@@ -102,6 +105,20 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
             const activeTasks = userTasks.filter((t) => t.status !== 'Concluído')
             const completedTasks = userTasks.filter((t) => t.status === 'Concluído')
 
+            // Pontos de complexidade acumulados
+            const totalComplexityPoints = completedTasks
+              .filter((t) => typeof t.complexity_score === 'number')
+              .reduce((sum, t) => sum + (t.complexity_score || 0), 0)
+
+            // Percentual de tarefas concluídas pelo colaborador
+            const completionPercent =
+              userTasks.length > 0
+                ? Math.round((completedTasks.length / userTasks.length) * 100)
+                : 0
+
+            // Tarefas suspeitas do colaborador
+            const suspiciousCount = userTasks.filter((t) => t.is_suspicious === true).length
+
             // Total checklist items assigned to this user across all tasks
             let totalChecklistItems = 0
             let completedChecklistItems = 0
@@ -170,16 +187,42 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                     </div>
                   </CardHeader>
 
-                  {/* Summary progress bar for checklist completion */}
-                  <div className="p-4 py-3 bg-indigo-50/40 border-b border-indigo-100/60 space-y-1.5">
+                  {/* Summary progress bar & Complexity Points */}
+                  <div className="p-4 py-3 bg-indigo-50/40 border-b border-indigo-100/60 space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-700 font-semibold flex items-center gap-1">
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                        Complexidade Acumulada:
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className="bg-indigo-600 text-white font-extrabold text-[11px] px-2 py-0 border-none shadow-xs"
+                      >
+                        <Award className="w-3 h-3 mr-1 text-amber-300" />
+                        {totalComplexityPoints} pts
+                      </Badge>
+                    </div>
+
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-slate-600 font-medium flex items-center gap-1">
-                        <CheckSquare2 className="w-3.5 h-3.5 text-indigo-600" />
-                        Progresso dos Checklists ({completedChecklistItems}/{totalChecklistItems})
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        Conclusão de Tarefas ({completedTasks.length}/{userTasks.length})
                       </span>
-                      <span className="font-bold text-indigo-700">{overallChecklistPercent}%</span>
+                      <span className="font-bold text-emerald-700">{completionPercent}%</span>
                     </div>
-                    <Progress value={overallChecklistPercent} className="h-2 bg-slate-200" />
+                    <Progress value={completionPercent} className="h-2 bg-slate-200" />
+
+                    {suspiciousCount > 0 && (
+                      <div className="flex items-center justify-between bg-amber-100/70 border border-amber-300/80 px-2 py-1 rounded-md text-[10px] text-amber-900 font-semibold">
+                        <span className="flex items-center gap-1">
+                          <ShieldAlert className="w-3 h-3 text-amber-600" />
+                          Tarefas para revisão anti-inchaço:
+                        </span>
+                        <span className="bg-amber-500 text-white font-black px-1.5 py-0.2 rounded-full">
+                          {suspiciousCount}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Task list inside this collaborator card */}
@@ -212,18 +255,29 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                               <span className="text-xs font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors leading-tight line-clamp-1">
                                 {t.title}
                               </span>
-                              <Badge
-                                variant="outline"
-                                className={`text-[9px] px-1.5 py-0 shrink-0 font-medium ${
-                                  t.status === 'Concluído'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                    : t.status === 'Em Revisão'
-                                      ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                      : 'bg-slate-50 text-slate-700 border-slate-200'
-                                }`}
-                              >
-                                {t.status}
-                              </Badge>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {t.status === 'Concluído' &&
+                                  typeof t.complexity_score === 'number' && (
+                                    <Badge
+                                      variant="outline"
+                                      className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[9px] font-bold px-1.5 py-0"
+                                    >
+                                      {t.complexity_score} pts
+                                    </Badge>
+                                  )}
+                                <Badge
+                                  variant="outline"
+                                  className={`text-[9px] px-1.5 py-0 font-medium ${
+                                    t.status === 'Concluído'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : t.status === 'Em Revisão'
+                                        ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                        : 'bg-slate-50 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {t.status}
+                                </Badge>
+                              </div>
                             </div>
 
                             {/* Checklist mini progress inside task */}
