@@ -35,6 +35,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onDragStart,
   onClick,
   onComplete,
+  onPostpone,
 }) => {
   const assigneeUser = task.expand?.assignee || allUsers.find((u) => u.id === task.assignee)
   const deadlineInfo = formatDeadline(task.deadline)
