@@ -125,6 +125,21 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     scrollToBottom(false)
   }, [conversation.id, messages.length])
 
+  // Manter foco no campo ao alternar ou carregar conversa
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      textareaRef.current?.focus()
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [conversation.id])
+
+  const focusInput = () => {
+    // Mantém o foco no textarea mesmo após atualizações de estado ou re-renders
+    if (textareaRef.current) {
+      textareaRef.current.focus()
+    }
+  }
+
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     if ((!inputText.trim() && selectedFiles.length === 0) || isSending) return
@@ -135,6 +150,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     setInputText('')
     setSelectedFiles([])
     setIsSending(true)
+
+    // Garantir foco imediato logo após limpar o texto
+    focusInput()
 
     try {
       await onSendMessage(textToSend, filesToSend)
@@ -150,6 +168,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       setSelectedFiles(filesToSend)
     } finally {
       setIsSending(false)
+      // Restaurar o foco no campo após a conclusão do envio
+      // usando requestAnimationFrame + setTimeout para cobrir updates de microtask e da lista em tempo real
+      requestAnimationFrame(() => {
+        focusInput()
+      })
+      setTimeout(() => {
+        focusInput()
+      }, 50)
+      setTimeout(() => {
+        focusInput()
+      }, 150)
     }
   }
 
@@ -610,7 +639,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     ? `Participar ou enviar mensagem nesta conversa...`
                     : `Enviar mensagem para ${partner?.name || 'colega'}...`
               }
-              disabled={isSending}
               style={{ overflowY: 'hidden' }}
               className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-slate-400 custom-scrollbar"
             />

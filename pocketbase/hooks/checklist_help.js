@@ -41,7 +41,8 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
     const routineId = (body.routine_id || '').trim()
     const routineTitle = (body.routine_title || '').trim()
 
-    // 1. Buscar itens relevantes na Base de Conhecimento (knowledge_base) por setor ou rotina
+    // 1. Buscar itens na Base de Conhecimento (knowledge_base)
+    // Prioriza itens do setor ou da rotina; se não houver, busca itens gerais ativos
     let kbContext = ''
     try {
       const filters = []
@@ -53,10 +54,30 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
       }
       const filterExpr = filters.length > 0 ? filters.join(' || ') : ''
 
-      const kbRecords = $app.findRecordsByFilter('knowledge_base', filterExpr, '-created', 10, 0)
+      let kbRecords = []
+      if (filterExpr) {
+        kbRecords = $app.findRecordsByFilter('knowledge_base', filterExpr, '-created', 10, 0)
+      }
+
+      // Se nenhum item específico foi encontrado ou temos poucos, complementa com itens gerais
+      if (!kbRecords || kbRecords.length === 0) {
+        kbRecords = $app.findRecordsByFilter('knowledge_base', 'is_active = true', '-created', 6, 0)
+      }
+
+      // Extração de palavras-chave da dúvida e da atividade para recorte de trechos relevantes
+      const fullSearchQuery = `${question} ${activityTitle} ${activityDescription}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+
+      const queryWords = fullSearchQuery
+        .split(/\s+/)
+        .filter((w) => w.length >= 3)
+        .slice(0, 15)
 
       if (kbRecords && kbRecords.length > 0) {
-        kbContext = '--- ITENS ENCONTRADOS NA BASE DE CONHECIMENTO OFICIAL ---\n'
+        kbContext = '--- ITENS ENCONTRADOS NA BASE DE CONHECIMENTO OFICIAL COM CONTEÚDO REAL ---\n'
         for (let i = 0; i < kbRecords.length; i++) {
           const r = kbRecords[i]
           const t = r.getString('title')
@@ -65,10 +86,85 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
           const file = r.getString('file')
           const desc = r.getString('description')
           const sec = r.getString('sector')
+          const indexedStatus = r.getString('indexed_status')
+          const rawIndexedContent = (r.getString('indexed_content') || '').trim()
+
           kbContext += `[Item ${i + 1}] Título: "${t}" | Tipo: ${type} | Setor: ${sec || 'Geral'}\n`
-          if (desc) kbContext += `Instruções/Descrição: ${desc}\n`
-          if (url) kbContext += `Link/URL de acesso: ${url}\n`
+          if (desc) kbContext += `Instruções/Descrição cadastrada: ${desc}\n`
+          if (url) kbContext += `Link/URL de acesso oficial: ${url}\n`
           if (file) kbContext += `Arquivo/Documento anexado no Inflow: ${file}\n`
+
+          // Injeção do Conteúdo Real Indexado com recorte inteligente
+          if (rawIndexedContent) {
+            let snippet = ''
+
+            // Se o conteúdo for relativamente curto (até ~3.500 caracteres), envia completo
+            if (rawIndexedContent.length <= 3500) {
+              snippet = rawIndexedContent
+            } else {
+              // Quando o conteúdo for grande, selecionar os trechos mais relevantes por busca simples de palavras-chave
+              const paragraphs = rawIndexedContent.split(/\n\s*\n/)
+              const scored = []
+
+              for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+                const para = paragraphs[pIdx].trim()
+                if (!para) continue
+
+                const normPara = para
+                  .toLowerCase()
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+
+                let score = 0
+                for (let wIdx = 0; wIdx < queryWords.length; wIdx++) {
+                  if (normPara.indexOf(queryWords[wIdx]) >= 0) {
+                    score += 2
+                  }
+                }
+                // Valoriza primeiros parágrafos se nenhum teve match alto
+                if (pIdx === 0) score += 1
+
+                scored.push({ text: para, score: score, index: pIdx })
+              }
+
+              // Ordenar por score decrescente
+              scored.sort((a, b) => b.score - a.score)
+
+              // Pegar os melhores parágrafos mantendo a leitura clara até ~3.000 caracteres
+              const chosen = []
+              let totalLen = 0
+              for (let sIdx = 0; sIdx < scored.length; sIdx++) {
+                const item = scored[sIdx]
+                if (totalLen + item.text.length > 3000) break
+                chosen.push(item)
+                totalLen += item.text.length
+              }
+
+              // Reordenar por ordem de aparição no documento
+              chosen.sort((a, b) => a.index - b.index)
+
+              if (chosen.length > 0) {
+                snippet = chosen.map((c) => c.text).join('\n\n')
+                if (snippet.length < rawIndexedContent.length) {
+                  snippet += '\n\n[... Trecho selecionado por relevância do documento original ...]'
+                }
+              } else {
+                // Fallback: primeiros 3.000 caracteres
+                snippet =
+                  rawIndexedContent.substring(0, 3000) +
+                  '\n\n[... Conteúdo truncado para otimização de IA ...]'
+              }
+            }
+
+            kbContext += `CONTEÚDO REAL INDEXADO (FONTE: ${type.toUpperCase()}):\n${snippet}\n`
+          } else if (indexedStatus === 'falha') {
+            const errDetail =
+              r.getString('indexed_error') || 'Não foi possível extrair o texto automaticamente'
+            kbContext += `Aviso de Indexação: ${errDetail}. (Oriente o colaborador com base na descrição e título acima e forneça o link/arquivo para consulta manual).\n`
+          } else {
+            kbContext += `Aviso de Indexação: Conteúdo em indexação ou pendente. Use a descrição e link/arquivo acima.\n`
+          }
+
           kbContext += '\n'
         }
         kbContext += '--- FIM DA BASE DE CONHECIMENTO ---\n\n'
@@ -86,11 +182,13 @@ Setor da Atividade: "${activitySector || 'Geral'}"
 Rotina Associada: "${routineTitle || 'Rotina mensal padrão'}"
 
 ${kbContext}Instruções obrigatórias para sua resposta:
-1. Responda diretamente à dúvida de "${userName}", mostrando o passo a passo claro e prático de como executar a atividade "${activityTitle}".
-2. Use a Base de Conhecimento fornecida acima como fonte principal e oficial. Se houver links ou documentos citados, forneça-os claramente na resposta.
-3. Não use asteriscos (evite completamente asteriscos duplos ** e simples *). Utilize traços (-), listas numéricas (1., 2.) e títulos limpos.
-4. Jamais exponha códigos internos, IDs de registros ou jargões de desenvolvimento.
-5. Seja prestativo, claro, encorajador e didático.]\n\n`
+1. Responda diretamente à dúvida de "${userName}", mostrando o passo a passo claro, prático e detalhado de como executar a atividade "${activityTitle}".
+2. Use o CONTEÚDO REAL INDEXADO acima (de links e documentos anexados) como fonte principal e oficial de conhecimento.
+3. Se a informação ou procedimento vier de um link web cadastrado ou de um documento anexado, cite expressamente a fonte (ex: "Conforme o documento X anexado..." ou "De acordo com as orientações do sistema no link Y...").
+4. Se o item de conhecimento não tiver conteúdo indexado ou a extração falhou, utilize a descrição cadastrada e boas práticas do setor, orientando o colaborador a abrir o link ou arquivo anexado.
+5. NUNCA use asteriscos (evite completamente asteriscos duplos ** e simples *). Utilize traços (-), listas numéricas (1., 2.), dois pontos e títulos limpos para destacar termos.
+6. Jamais exponha códigos internos, IDs de registros ou jargões de desenvolvimento.
+7. Seja prestativo, claro, encorajador e didático.]\n\n`
 
     const fullMessage = `${systemEnrichment}Dúvida do colaborador: ${question}`
 

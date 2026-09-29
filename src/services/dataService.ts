@@ -1563,6 +1563,21 @@ export const knowledgeBaseService = {
     if (!targetFile) return ''
     return pb.files.getURL(record, targetFile)
   },
+
+  async reindex(id: string): Promise<{
+    success: boolean
+    id: string
+    title: string
+    type: string
+    status: import('@/types').KnowledgeIndexedStatus
+    error?: string
+    content_length: number
+  }> {
+    return await pb.send('/backend/v1/knowledge/reindex', {
+      method: 'POST',
+      body: { id },
+    })
+  },
 }
 
 export const knowledgeService = {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-29T13:09:34.100Z",
+  "generatedAt": "2026-09-29T15:11:41.883Z",
   "collections": [
     {
       "name": "users",
@@ -2214,6 +2214,31 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "indexed_content",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "indexed_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "indexed_status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pendente", "indexado", "falha"]
+        },
+        {
+          "name": "indexed_error",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

@@ -17,6 +17,11 @@ import {
   AlertCircle,
   HelpCircle,
   Sparkles,
+  RefreshCw,
+  FileCheck,
+  AlertTriangle,
+  Loader2,
+  Clock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -57,6 +62,7 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<KnowledgeBaseRecord | null>(null)
   const [saving, setSaving] = useState(false)
+  const [reindexingId, setReindexingId] = useState<string | null>(null)
 
   // Form fields
   const [formTitle, setFormTitle] = useState('')
@@ -216,6 +222,34 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
         description: err.message || 'Falha ao remover item.',
         variant: 'destructive',
       })
+    }
+  }
+
+  const handleReindex = async (item: KnowledgeBaseRecord) => {
+    setReindexingId(item.id)
+    try {
+      const res = await knowledgeBaseService.reindex(item.id)
+      if (res.status === 'indexado') {
+        toast({
+          title: 'Conteúdo indexado com sucesso',
+          description: `Extraídos ${res.content_length} caracteres do ${res.type === 'link' ? 'link' : 'documento'} para consulta da IA.`,
+        })
+      } else {
+        toast({
+          title: 'Indexação concluída com aviso',
+          description: res.error || 'Não foi possível extrair o texto completo.',
+          variant: 'destructive',
+        })
+      }
+      await loadData()
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao indexar conteúdo',
+        description: err.message || 'Falha ao comunicar com o serviço de indexação.',
+        variant: 'destructive',
+      })
+    } finally {
+      setReindexingId(null)
     }
   }
 
@@ -452,11 +486,48 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
                               Setor {item.sector}
                             </Badge>
                           )}
+                          {/* Selo de Conteúdo Indexado */}
+                          {item.indexed_status === 'indexado' ? (
+                            <Badge className="text-[10px] px-1.5 py-0 bg-emerald-100/90 text-emerald-800 border-emerald-300 flex items-center gap-1">
+                              <FileCheck className="w-3 h-3 text-emerald-600" />
+                              <span>Conteúdo indexado</span>
+                            </Badge>
+                          ) : item.indexed_status === 'falha' ? (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 bg-rose-50 text-rose-700 border-rose-200 flex items-center gap-1"
+                              title={item.indexed_error || 'Falha ao extrair texto'}
+                            >
+                              <AlertTriangle className="w-3 h-3 text-rose-500" />
+                              <span>Indexação com pendência</span>
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 bg-amber-50 text-amber-700 border-amber-200 flex items-center gap-1"
+                            >
+                              <Clock className="w-3 h-3 text-amber-500" />
+                              <span>Aguardando indexação</span>
+                            </Badge>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleReindex(item)}
+                        disabled={reindexingId === item.id}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-50"
+                        title="Reindexar conteúdo para o Agente de IA"
+                      >
+                        {reindexingId === item.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                        ) : (
+                          <RefreshCw className="w-3.5 h-3.5" />
+                        )}
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(item)}

@@ -606,6 +606,8 @@ export interface InfolegisKnowledgeRecord {
 
 export type KnowledgeItemType = 'link' | 'documento'
 
+export type KnowledgeIndexedStatus = 'pendente' | 'indexado' | 'falha'
+
 export interface KnowledgeBaseRecord {
   id: string
   collectionId: string
@@ -620,6 +622,10 @@ export interface KnowledgeBaseRecord {
   sector?: string
   checklist_routine?: string
   is_active?: boolean
+  indexed_content?: string
+  indexed_at?: string
+  indexed_status?: KnowledgeIndexedStatus
+  indexed_error?: string
   expand?: {
     checklist_routine?: SectorRoutineRecord
   }
