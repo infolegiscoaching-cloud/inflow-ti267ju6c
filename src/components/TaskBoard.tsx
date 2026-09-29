@@ -359,25 +359,27 @@ export const TaskBoard: React.FC = () => {
               )}
             </button>
 
-            {/* Sub-tab 5: Auditoria Anti-Inchaço (Tarefas Suspeitas) */}
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('suspicious_review')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
-                activeSubTab === 'suspicious_review'
-                  ? 'bg-white text-amber-700 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
-              }`}
-              title="Auditoria de tarefas suspeitas de fragmentação e pontuação"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-              <span>Auditoria Anti-Inchaço</span>
-              {suspiciousTasksCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
-                  {suspiciousTasksCount}
-                </span>
-              )}
-            </button>
+            {/* Sub-tab 5: Auditoria Anti-Inchaço (Tarefas Suspeitas) - Exclusivo para Gestor */}
+            {isGestor && (
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('suspicious_review')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
+                  activeSubTab === 'suspicious_review'
+                    ? 'bg-white text-amber-700 shadow-xs font-bold'
+                    : 'hover:text-slate-900'
+                }`}
+                title="Auditoria de tarefas suspeitas de fragmentação e pontuação"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+                <span>Auditoria Anti-Inchaço</span>
+                {suspiciousTasksCount > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                    {suspiciousTasksCount}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
 
           <Button
@@ -549,8 +551,8 @@ export const TaskBoard: React.FC = () => {
         />
       )}
 
-      {/* VIEW 5: AUDITORIA DE TAREFAS SUSPEITAS E PONTUAÇÃO DE COMPLEXIDADE */}
-      {activeSubTab === 'suspicious_review' && (
+      {/* VIEW 5: AUDITORIA DE TAREFAS SUSPEITAS E PONTUAÇÃO DE COMPLEXIDADE (Apenas Gestor) */}
+      {isGestor && activeSubTab === 'suspicious_review' && (
         <SuspiciousTasksReviewView
           tasks={tasks}
           isGestor={Boolean(isGestor)}
