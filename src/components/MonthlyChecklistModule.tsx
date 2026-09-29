@@ -53,6 +53,7 @@ import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { RoutineModal } from '@/components/RoutineModal'
 import { CustomChecklistItemModal } from '@/components/CustomChecklistItemModal'
+import { InfolegisHelpModal } from '@/components/InfolegisHelpModal'
 import { CollaboratorStatsPanel } from '@/components/CollaboratorStatsPanel'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 
@@ -90,6 +91,14 @@ export const MonthlyChecklistModule: React.FC = () => {
   const [isRoutineModalOpen, setIsRoutineModalOpen] = useState<boolean>(false)
   const [routineToEdit, setRoutineToEdit] = useState<SectorRoutineRecord | null>(null)
   const [isCustomItemModalOpen, setIsCustomItemModalOpen] = useState<boolean>(false)
+  const [helpModalOpen, setHelpModalOpen] = useState<boolean>(false)
+  const [helpActivity, setHelpActivity] = useState<{
+    title: string
+    description?: string
+    sector?: string
+    routineId?: string
+    routineTitle?: string
+  } | null>(null)
 
   // Data states
   const [currentChecklist, setCurrentChecklist] = useState<MonthlyChecklistRecord | null>(null)
@@ -654,7 +663,11 @@ export const MonthlyChecklistModule: React.FC = () => {
               const formattedTime = formatCompletedAt(item.completed_at)
               return {
                 id: item.id,
-                text: item.title + (item.description ? ` — ${item.description}` : ''),
+                text: item.title,
+                description: item.description,
+                sector: selectedSector,
+                routineId: item.routine,
+                routineTitle: item.expand?.routine?.title,
                 completed: item.completed,
                 completed_at: item.completed_at,
                 completed_by: item.completed_by,
@@ -666,6 +679,16 @@ export const MonthlyChecklistModule: React.FC = () => {
               }
             })}
             isGestor={isGestor}
+            onOpenHelp={(unifiedItem) => {
+              setHelpActivity({
+                title: unifiedItem.text,
+                description: unifiedItem.description,
+                sector: unifiedItem.sector || selectedSector,
+                routineId: unifiedItem.routineId,
+                routineTitle: unifiedItem.routineTitle,
+              })
+              setHelpModalOpen(true)
+            }}
             onToggleItem={(unifiedItem) => {
               const originalItem = checklistItems.find((i) => i.id === unifiedItem.id)
               if (originalItem) {
@@ -831,14 +854,35 @@ export const MonthlyChecklistModule: React.FC = () => {
                               {formatCompletedAt(item.completed_at) || '—'}
                             </td>
                             <td className="p-3.5 pr-4 text-right">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleToggleItem(item)}
-                                className="h-7 px-2 text-xs text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
-                              >
-                                {item.completed ? 'Desmarcar' : 'Marcar'}
-                              </Button>
+                              <div className="flex items-center justify-end gap-1.5">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setHelpActivity({
+                                      title: item.title,
+                                      description: item.description,
+                                      sector: selectedSector,
+                                      routineId: item.routine,
+                                      routineTitle: item.expand?.routine?.title,
+                                    })
+                                    setHelpModalOpen(true)
+                                  }}
+                                  className="h-7 px-2 text-xs font-semibold text-indigo-700 border-indigo-200 hover:bg-indigo-50 gap-1"
+                                  title="Pedir ajuda à IA Infolegis"
+                                >
+                                  <Sparkles className="w-3 h-3 text-indigo-600" />
+                                  <span>Ajuda</span>
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleToggleItem(item)}
+                                  className="h-7 px-2 text-xs text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
+                                >
+                                  {item.completed ? 'Desmarcar' : 'Marcar'}
+                                </Button>
+                              </div>
                             </td>
                           </tr>
                         )
@@ -974,6 +1018,22 @@ export const MonthlyChecklistModule: React.FC = () => {
           checklistId={currentChecklist.id}
           sector={selectedSector}
           yearMonth={selectedYearMonth}
+        />
+      )}
+
+      {/* Modal do Agente de Ajuda Infolegis para atividades do Checklist */}
+      {helpActivity && (
+        <InfolegisHelpModal
+          isOpen={helpModalOpen}
+          onClose={() => {
+            setHelpModalOpen(false)
+            setHelpActivity(null)
+          }}
+          activityTitle={helpActivity.title}
+          activityDescription={helpActivity.description}
+          activitySector={helpActivity.sector}
+          routineId={helpActivity.routineId}
+          routineTitle={helpActivity.routineTitle}
         />
       )}
     </div>

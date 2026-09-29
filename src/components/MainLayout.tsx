@@ -18,6 +18,7 @@ import {
   LogOut,
   PhoneCall,
   FileText,
+  BookOpen,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { OperatorManagementModal } from '@/components/OperatorManagementModal'
@@ -40,6 +41,7 @@ export type ActiveTabType =
   | 'chat'
   | 'sector_rules'
   | 'reports'
+  | 'knowledge_base'
 interface LayoutProps {
   children: React.ReactNode
   activeTab: ActiveTabType
@@ -342,6 +344,38 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 {activeTab === 'reports' && <ChevronRight className="w-4 h-4 text-white" />}
               </button>
             )}
+
+            {/* Módulo 8: Base de Conhecimento - APENAS GESTOR */}
+            {isGestor && (
+              <button
+                onClick={() => setActiveTab('knowledge_base')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                  activeTab === 'knowledge_base'
+                    ? 'bg-gradient-to-r from-indigo-600 to-emerald-600 text-white shadow-md shadow-indigo-600/30 ring-1 ring-white/20'
+                    : 'text-emerald-300/90 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20'
+                }`}
+              >
+                <BookOpen
+                  className={`w-4 h-4 ${activeTab === 'knowledge_base' ? 'text-white' : 'text-emerald-400'}`}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <span className="block leading-tight font-semibold">Base de Conhecimento</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 uppercase tracking-wider bg-emerald-500/20 text-emerald-300 rounded border border-emerald-400/30">
+                      Gestor
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[11px] ${
+                      activeTab === 'knowledge_base' ? 'text-emerald-100' : 'text-slate-400'
+                    }`}
+                  >
+                    Links, Manuais & IA
+                  </span>
+                </div>
+                {activeTab === 'knowledge_base' && <ChevronRight className="w-4 h-4 text-white" />}
+              </button>
+            )}
           </div>
         </div>
 
@@ -438,9 +472,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                               ? 'Módulo de Governança • Administração'
                               : activeTab === 'reports'
                                 ? 'Painel do Gestor • Relatórios & Desempenho'
-                                : activeTab === 'agent'
-                                  ? 'Assistente Executiva • Secretária Oficial'
-                                  : 'Módulo 5 • Comunicação & Chat'}
+                                : activeTab === 'knowledge_base'
+                                  ? 'Painel do Gestor • Base de Conhecimento & IA'
+                                  : activeTab === 'agent'
+                                    ? 'Assistente Executiva • Secretária Oficial'
+                                    : 'Módulo 5 • Comunicação & Chat'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
@@ -457,9 +493,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                               ? 'Regras de Setor • Gestão de Departamentos & Membros'
                               : activeTab === 'reports'
                                 ? 'Relatórios de Gestão • Produtividade & Comportamento'
-                                : activeTab === 'agent'
-                                  ? 'Secretária Infolegis • Consulta & Criação de Dados'
-                                  : 'Chat Interno & Comunicação da Equipe'}
+                                : activeTab === 'knowledge_base'
+                                  ? 'Base de Conhecimento • Manuais, Links & Treinamento'
+                                  : activeTab === 'agent'
+                                    ? 'Secretária Infolegis • Consulta & Criação de Dados'
+                                    : 'Chat Interno & Comunicação da Equipe'}
                 </h1>
               </div>
             </div>
@@ -679,6 +717,18 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               >
                 <FileText className="w-5 h-5 shrink-0 text-cyan-400" />
                 <span className="truncate">Relatórios</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('knowledge_base')}
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[72px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+                  activeTab === 'knowledge_base'
+                    ? 'bg-emerald-600/20 text-emerald-400 font-bold border border-emerald-500/30'
+                    : 'text-emerald-300/80 hover:text-emerald-200'
+                }`}
+              >
+                <BookOpen className="w-5 h-5 shrink-0 text-emerald-400" />
+                <span className="truncate">Conhecimento</span>
               </button>
             </>
           )}

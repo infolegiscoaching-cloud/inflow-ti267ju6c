@@ -604,6 +604,27 @@ export interface InfolegisKnowledgeRecord {
   is_active?: boolean
 }
 
+export type KnowledgeItemType = 'link' | 'documento'
+
+export interface KnowledgeBaseRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  title: string
+  type: KnowledgeItemType
+  url?: string
+  file?: string
+  description?: string
+  sector?: string
+  checklist_routine?: string
+  is_active?: boolean
+  expand?: {
+    checklist_routine?: SectorRoutineRecord
+  }
+}
+
 export interface WhatsAppNotificationItem {
   id: string
   messageId: string

@@ -28,6 +28,10 @@ export interface UnifiedChecklistItem {
   completed_by_name?: string
   badgeLabel?: string
   attachments?: TaskAttachmentRecord[]
+  description?: string
+  sector?: string
+  routineId?: string
+  routineTitle?: string
 }
 
 interface UnifiedChecklistViewProps {
@@ -45,6 +49,7 @@ interface UnifiedChecklistViewProps {
   loading?: boolean
   emptyMessage?: string
   className?: string
+  onOpenHelp?: (item: UnifiedChecklistItem) => void
 }
 
 export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
@@ -62,6 +67,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
   loading = false,
   emptyMessage = 'Nenhum ponto adicionado a este checklist.',
   className = '',
+  onOpenHelp,
 }) => {
   const [newItemText, setNewItemText] = useState('')
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null)
@@ -223,6 +229,25 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                   </button>
 
                   <div className="flex items-center gap-1 shrink-0 self-center">
+                    {/* Botão de Ajuda Infolegis */}
+                    {onOpenHelp && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpenHelp(item)
+                        }}
+                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-gradient-to-r from-purple-50 via-indigo-50 to-purple-50 hover:from-purple-100 hover:to-indigo-100 text-indigo-700 hover:text-indigo-900 border border-indigo-200/80 shadow-2xs text-[11px] font-semibold transition-all group/help"
+                        title="Dúvida nesta atividade? Pedir ajuda à IA Infolegis"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-600 group-hover/help:rotate-12 transition-transform" />
+                        <span className="font-bold">Infolegis</span>
+                        <span className="text-[10px] text-indigo-500 font-medium hidden sm:inline">
+                          Ajuda
+                        </span>
+                      </button>
+                    )}
+
                     {/* Botão de Anexar Arquivo no Item do Checklist */}
                     {canAttach && onAttachFiles && (
                       <label

@@ -28,6 +28,7 @@ import type { TaskRecord, TaskStatus, TaskChecklistItem, TaskAttachmentRecord } 
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 import { TaskCompletionModal } from '@/components/TaskCompletionModal'
 import { TaskPostponeModal } from '@/components/TaskPostponeModal'
+import { InfolegisHelpModal } from '@/components/InfolegisHelpModal'
 import {
   Loader2,
   Trash2,
@@ -128,6 +129,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
   // Completion modal state
   const [isCompletionModalOpen, setIsCompletionModalOpen] = useState(false)
+
+  // Help Modal state
+  const [helpModalOpen, setHelpModalOpen] = useState(false)
+  const [helpActivity, setHelpActivity] = useState<{
+    title: string
+    description?: string
+    sector?: string
+  } | null>(null)
 
   // Available assignees based on current user's role
   const eligibleAssignees = allUsers.filter((u) => {
@@ -1344,6 +1353,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               items={checklist.map((c) => ({
                 id: c.id,
                 text: c.text,
+                sector: sector,
                 completed: c.completed,
                 completed_at: c.completed_at,
                 completed_by: c.completed_by,
@@ -1358,6 +1368,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               onAttachFiles={handleUploadChecklistFiles}
               onRemoveAttachment={handleDeleteAttachment}
               onGetAttachmentUrl={taskService.getAttachmentUrl}
+              onOpenHelp={(unifiedItem) => {
+                setHelpActivity({
+                  title: unifiedItem.text,
+                  description: `Atividade parte da tarefa "${title}": ${description || ''}`,
+                  sector: sector,
+                })
+                setHelpModalOpen(true)
+              }}
               emptyMessage="Nenhum ponto adicionado ao checklist desta tarefa."
             />
 
@@ -1593,6 +1611,20 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           onSuccess()
         }}
       />
+
+      {/* Modal de Ajuda Infolegis para os pontos do checklist da tarefa */}
+      {helpActivity && (
+        <InfolegisHelpModal
+          isOpen={helpModalOpen}
+          onClose={() => {
+            setHelpModalOpen(false)
+            setHelpActivity(null)
+          }}
+          activityTitle={helpActivity.title}
+          activityDescription={helpActivity.description}
+          activitySector={helpActivity.sector}
+        />
+      )}
     </>
   )
 }

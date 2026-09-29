@@ -1492,6 +1492,79 @@ export const whatsappService = {
 // ---------------------------------------------------------
 // 13. Base de Conhecimento da Infolegis (infolegis_knowledge)
 // ---------------------------------------------------------
+// ---------------------------------------------------------
+// 12.1 Base de Conhecimento Geral/Setorial Inflow (knowledge_base)
+// ---------------------------------------------------------
+export const knowledgeBaseService = {
+  async getAll(): Promise<import('@/types').KnowledgeBaseRecord[]> {
+    return await pb
+      .collection('knowledge_base')
+      .getFullList<import('@/types').KnowledgeBaseRecord>({
+        sort: '-created',
+        expand: 'checklist_routine',
+      })
+  },
+
+  async getById(id: string): Promise<import('@/types').KnowledgeBaseRecord> {
+    return await pb.collection('knowledge_base').getOne<import('@/types').KnowledgeBaseRecord>(id, {
+      expand: 'checklist_routine',
+    })
+  },
+
+  async getBySectorOrRoutine(params: {
+    sector?: string
+    routineId?: string
+  }): Promise<import('@/types').KnowledgeBaseRecord[]> {
+    const filters: string[] = []
+    if (params.sector) {
+      filters.push(`sector = "${params.sector}"`)
+    }
+    if (params.routineId) {
+      filters.push(`checklist_routine = "${params.routineId}"`)
+    }
+    const filter = filters.length > 0 ? filters.join(' || ') : ''
+
+    return await pb
+      .collection('knowledge_base')
+      .getFullList<import('@/types').KnowledgeBaseRecord>({
+        filter,
+        sort: '-created',
+        expand: 'checklist_routine',
+      })
+  },
+
+  async create(
+    data: FormData | Partial<import('@/types').KnowledgeBaseRecord>,
+  ): Promise<import('@/types').KnowledgeBaseRecord> {
+    return await pb
+      .collection('knowledge_base')
+      .create<import('@/types').KnowledgeBaseRecord>(data, {
+        expand: 'checklist_routine',
+      })
+  },
+
+  async update(
+    id: string,
+    data: FormData | Partial<import('@/types').KnowledgeBaseRecord>,
+  ): Promise<import('@/types').KnowledgeBaseRecord> {
+    return await pb
+      .collection('knowledge_base')
+      .update<import('@/types').KnowledgeBaseRecord>(id, data, {
+        expand: 'checklist_routine',
+      })
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('knowledge_base').delete(id)
+  },
+
+  getFileUrl(record: import('@/types').KnowledgeBaseRecord, filename?: string): string {
+    const targetFile = filename || record.file
+    if (!targetFile) return ''
+    return pb.files.getURL(record, targetFile)
+  },
+}
+
 export const knowledgeService = {
   async getAll(): Promise<import('@/types').InfolegisKnowledgeRecord[]> {
     return await pb

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-29T03:37:56.613Z",
+  "generatedAt": "2026-09-29T03:51:42.697Z",
   "collections": [
     {
       "name": "users",
@@ -2138,6 +2138,88 @@
         "CREATE INDEX idx_ig_messages_sender ON instagram_messages (sender_id)",
         "CREATE INDEX idx_ig_messages_mid ON instagram_messages (mid)",
         "CREATE INDEX idx_ig_messages_created ON instagram_messages (created DESC)"
+      ]
+    },
+    {
+      "name": "knowledge_base",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.id != \"\" && @request.auth.role = \"gestor\"",
+        "update": "@request.auth.id != \"\" && @request.auth.role = \"gestor\"",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["link", "documento"]
+        },
+        {
+          "name": "url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "file",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "checklist_routine",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "sector_routines"
+        },
+        {
+          "name": "is_active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_kb_sector ON knowledge_base (sector)",
+        "CREATE INDEX idx_kb_type ON knowledge_base (type)",
+        "CREATE INDEX idx_kb_routine ON knowledge_base (checklist_routine)"
       ]
     }
   ]
