@@ -9,6 +9,7 @@ import { AgentChatModule } from '@/components/chat/AgentChatModule'
 import { WhatsAppModule } from '@/components/whatsapp/WhatsAppModule'
 import { CommercialModule } from '@/components/commercial/CommercialModule'
 import { SectorManagementView } from '@/components/SectorManagementView'
+import { ReportsView } from '@/components/ReportsView'
 import { LoginPage } from '@/pages/LoginPage'
 import { useAuth } from '@/context/AuthContext'
 import { Loader2 } from 'lucide-react'
@@ -67,6 +68,7 @@ export function Index() {
       {activeTab === 'chat' && <ChatModule />}
       {activeTab === 'agent' && <AgentChatModule />}
       {activeTab === 'sector_rules' && <SectorManagementView />}
+      {activeTab === 'reports' && <ReportsView />}
     </MainLayout>
   )
 }

@@ -17,6 +17,7 @@ import {
   Info,
   LogOut,
   PhoneCall,
+  FileText,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { OperatorManagementModal } from '@/components/OperatorManagementModal'
@@ -38,6 +39,7 @@ export type ActiveTabType =
   | 'agent'
   | 'chat'
   | 'sector_rules'
+  | 'reports'
 interface LayoutProps {
   children: React.ReactNode
   activeTab: ActiveTabType
@@ -308,24 +310,38 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 {activeTab === 'sector_rules' && <ChevronRight className="w-4 h-4 text-white" />}
               </button>
             )}
-          </div>
 
-          {/* Sector & Permissions Information Box */}
-          <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs space-y-2">
-            <div className="flex items-center justify-between text-slate-300 font-semibold">
-              <span className="flex items-center gap-1.5 text-indigo-400">
-                <Shield className="w-3.5 h-3.5" />
-                Regras de Setor
-              </span>
-              <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
-                {userRole}
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              {isGestor
-                ? 'Como Gestor, você tem acesso ao menu "Regras de Setor" para gerenciar setores, alocar colaboradores e visualizar todo o fluxo da empresa.'
-                : `Como colaborador do setor ${userSector}, você visualiza exclusivamente seu próprio espaço e rotinas do seu setor.`}
-            </p>
+            {/* Módulo 7: Relatórios de Gestão - APENAS GESTOR */}
+            {isGestor && (
+              <button
+                onClick={() => setActiveTab('reports')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                  activeTab === 'reports'
+                    ? 'bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-md shadow-indigo-600/30 ring-1 ring-white/20'
+                    : 'text-cyan-300/90 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20'
+                }`}
+              >
+                <FileText
+                  className={`w-4 h-4 ${activeTab === 'reports' ? 'text-white' : 'text-cyan-400'}`}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <span className="block leading-tight font-semibold">Relatórios</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 uppercase tracking-wider bg-cyan-500/20 text-cyan-300 rounded border border-cyan-400/30">
+                      Gestor
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[11px] ${
+                      activeTab === 'reports' ? 'text-cyan-100' : 'text-slate-400'
+                    }`}
+                  >
+                    Dashboard & Desempenho
+                  </span>
+                </div>
+                {activeTab === 'reports' && <ChevronRight className="w-4 h-4 text-white" />}
+              </button>
+            )}
           </div>
         </div>
 
@@ -420,9 +436,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                             ? 'Operação Comercial • Atendimento & Vendas'
                             : activeTab === 'sector_rules'
                               ? 'Módulo de Governança • Administração'
-                              : activeTab === 'agent'
-                                ? 'Assistente Executiva • Secretária Oficial'
-                                : 'Módulo 5 • Comunicação & Chat'}
+                              : activeTab === 'reports'
+                                ? 'Painel do Gestor • Relatórios & Desempenho'
+                                : activeTab === 'agent'
+                                  ? 'Assistente Executiva • Secretária Oficial'
+                                  : 'Módulo 5 • Comunicação & Chat'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
@@ -437,9 +455,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                             ? 'Comercial • Atendimentos, Leads, Vendas & Canais'
                             : activeTab === 'sector_rules'
                               ? 'Regras de Setor • Gestão de Departamentos & Membros'
-                              : activeTab === 'agent'
-                                ? 'Secretária Infolegis • Consulta & Criação de Dados'
-                                : 'Chat Interno & Comunicação da Equipe'}
+                              : activeTab === 'reports'
+                                ? 'Relatórios de Gestão • Produtividade & Comportamento'
+                                : activeTab === 'agent'
+                                  ? 'Secretária Infolegis • Consulta & Criação de Dados'
+                                  : 'Chat Interno & Comunicação da Equipe'}
                 </h1>
               </div>
             </div>
@@ -635,18 +655,32 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           </button>
 
           {isGestor && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('sector_rules')}
-              className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
-                activeTab === 'sector_rules'
-                  ? 'bg-amber-600/20 text-amber-400 font-bold border border-amber-500/30'
-                  : 'text-amber-300/80 hover:text-amber-200'
-              }`}
-            >
-              <ShieldCheck className="w-5 h-5 shrink-0 text-amber-400" />
-              <span className="truncate">Setores</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('sector_rules')}
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+                  activeTab === 'sector_rules'
+                    ? 'bg-amber-600/20 text-amber-400 font-bold border border-amber-500/30'
+                    : 'text-amber-300/80 hover:text-amber-200'
+                }`}
+              >
+                <ShieldCheck className="w-5 h-5 shrink-0 text-amber-400" />
+                <span className="truncate">Setores</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('reports')}
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+                  activeTab === 'reports'
+                    ? 'bg-cyan-600/20 text-cyan-400 font-bold border border-cyan-500/30'
+                    : 'text-cyan-300/80 hover:text-cyan-200'
+                }`}
+              >
+                <FileText className="w-5 h-5 shrink-0 text-cyan-400" />
+                <span className="truncate">Relatórios</span>
+              </button>
+            </>
           )}
         </div>
       </nav>
