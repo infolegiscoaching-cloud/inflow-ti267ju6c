@@ -209,17 +209,42 @@ ${kbContext}Instruções obrigatórias para sua resposta:
       question.substring(0, 40),
     )
 
-    let result = $ai.agent('infolegis-help-agent').chat({
-      user_id: userId,
-      conversation_id: conv.id,
-      message: fullMessage,
-      stream: false,
-    })
+    let result = null
+    let content = ''
+    let citations = []
 
-    let content = (result && result.content ? result.content : '').trim()
-    let citations = (result && result.citations) || []
+    // Tentar chamada ao agente com retry automático caso ocorra erro transitório
+    try {
+      result = $ai.agent('infolegis-help-agent').chat({
+        user_id: userId,
+        conversation_id: conv.id,
+        message: fullMessage,
+        stream: false,
+      })
+      content = (result && result.content ? result.content : '').trim()
+      citations = (result && result.citations) || []
+    } catch (firstAttemptErr) {
+      console.log(
+        '[checklist_help] Falha na primeira tentativa:',
+        firstAttemptErr.message,
+        '- executando retry automático...',
+      )
+      try {
+        result = $ai.agent('infolegis-help-agent').chat({
+          user_id: userId,
+          conversation_id: conv.id,
+          message: fullMessage,
+          stream: false,
+        })
+        content = (result && result.content ? result.content : '').trim()
+        citations = (result && result.citations) || []
+      } catch (secondAttemptErr) {
+        console.log('[checklist_help] Retry também falhou:', secondAttemptErr.message)
+        throw secondAttemptErr
+      }
+    }
 
-    // Retry uma vez se o modelo terminou sem texto
+    // Se o modelo concluiu mas gerou conteúdo vazio, relança com prompt reforçado
     if (!content) {
       console.log('[checklist_help] Resposta inicial vazia. Relançando...')
       const retryPrompt =
@@ -239,7 +264,7 @@ ${kbContext}Instruções obrigatórias para sua resposta:
           }
         }
       } catch (retryErr) {
-        console.log('[checklist_help] Erro no retry:', retryErr.message)
+        console.log('[checklist_help] Erro no retry de prompt vazio:', retryErr.message)
       }
     }
 

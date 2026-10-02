@@ -62,6 +62,7 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
   const userName = currentUser?.name || 'Colaborador'
 
   const [question, setQuestion] = useState('')
+  const [lastQuestion, setLastQuestion] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(false)
   const [conversationId, setConversationId] = useState<string | null>(null)
@@ -84,6 +85,7 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
     if (isOpen) {
       setMessages([])
       setQuestion('')
+      setLastQuestion('')
       setConversationId(null)
 
       // Carregar prévia de itens da Base de Conhecimento associados
@@ -112,6 +114,8 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
   const handleSend = async (customPrompt?: string) => {
     const textToSend = (customPrompt || question).trim()
     if (!textToSend || loading) return
+
+    setLastQuestion(textToSend)
 
     const userMsgId = `user_${Date.now()}`
     const agentMsgId = `agent_${Date.now()}`
@@ -174,20 +178,27 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
         ),
       )
     } catch (err: any) {
+      // Em caso de falha, manter a pergunta original no campo também para conveniência
+      setQuestion(textToSend)
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === agentMsgId
             ? {
                 ...msg,
-                text:
-                  err.message ||
-                  'Desculpe, ocorreu uma instabilidade momentânea ao consultar a Base de Conhecimento da Infolegis. Por favor, tente novamente.',
+                text: '', // Deixa vazio para renderizar o alerta e o botão de retry via FormattedAgentMessage
               }
             : msg,
         ),
       )
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleRetry = (questionToRetry?: string) => {
+    const targetQuestion = questionToRetry || lastQuestion || question
+    if (targetQuestion) {
+      handleSend(targetQuestion)
     }
   }
 
@@ -200,7 +211,7 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl sm:max-w-3xl h-[88vh] max-h-[780px] p-0 flex flex-col overflow-hidden bg-slate-900 text-slate-100 border-slate-800">
+      <DialogContent className="w-[96vw] max-w-[1400px] h-[94vh] max-h-[960px] p-0 flex flex-col overflow-hidden bg-slate-900 text-slate-100 border-slate-800 sm:rounded-2xl shadow-2xl">
         {/* Header estilo Infolegis com gradiente e identificação visual */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border-b border-indigo-900/40 shrink-0">
           <div className="flex items-start justify-between gap-3">
@@ -359,7 +370,19 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
                     {isUser ? (
                       <p className="whitespace-pre-wrap">{msg.text}</p>
                     ) : (
-                      <FormattedAgentMessage content={msg.text} />
+                      <FormattedAgentMessage
+                        content={msg.text}
+                        onRetry={() => {
+                          // Localizar a pergunta do usuário anterior a esta resposta do agente
+                          const msgIndex = messages.findIndex((m) => m.id === msg.id)
+                          let userQuestion = lastQuestion
+                          if (msgIndex > 0 && messages[msgIndex - 1]?.sender === 'user') {
+                            userQuestion = messages[msgIndex - 1].text
+                          }
+                          handleRetry(userQuestion)
+                        }}
+                        isRetrying={loading}
+                      />
                     )}
 
                     {/* Exibir citações da base se houver */}
