@@ -19,6 +19,7 @@ import {
   PhoneCall,
   FileText,
   BookOpen,
+  Youtube,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { OperatorManagementModal } from '@/components/OperatorManagementModal'
@@ -42,6 +43,7 @@ export type ActiveTabType =
   | 'sector_rules'
   | 'reports'
   | 'knowledge_base'
+  | 'youtube'
 interface LayoutProps {
   children: React.ReactNode
   activeTab: ActiveTabType
@@ -376,6 +378,36 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                 {activeTab === 'knowledge_base' && <ChevronRight className="w-4 h-4 text-white" />}
               </button>
             )}
+
+            {/* Módulo YouTube: Extração de Vídeos & Transcrições (visível para gestores e colaboradores) */}
+            <button
+              onClick={() => setActiveTab('youtube')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
+                activeTab === 'youtube'
+                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/30 ring-1 ring-white/20'
+                  : 'text-rose-300/90 hover:bg-slate-900 hover:text-white'
+              }`}
+            >
+              <Youtube
+                className={`w-4 h-4 ${activeTab === 'youtube' ? 'text-white' : 'text-rose-500'}`}
+              />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="block leading-tight font-semibold">YouTube</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.2 bg-rose-500/30 text-rose-200 rounded border border-rose-400/30 uppercase">
+                    Extração
+                  </span>
+                </div>
+                <span
+                  className={`text-[11px] ${
+                    activeTab === 'youtube' ? 'text-rose-100' : 'text-slate-400'
+                  }`}
+                >
+                  Vídeos, Legendas & .TXT
+                </span>
+              </div>
+              {activeTab === 'youtube' && <ChevronRight className="w-4 h-4 text-white" />}
+            </button>
           </div>
         </div>
 
@@ -476,7 +508,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                                   ? 'Painel do Gestor • Base de Conhecimento & IA'
                                   : activeTab === 'agent'
                                     ? 'Assistente Executiva • Secretária Oficial'
-                                    : 'Módulo 5 • Comunicação & Chat'}
+                                    : activeTab === 'youtube'
+                                      ? 'Módulo YouTube • Extração de Conteúdo & Legendas'
+                                      : 'Módulo 5 • Comunicação & Chat'}
                 </span>
                 <h1 className="text-lg font-bold text-white">
                   {activeTab === 'tasks'
@@ -497,7 +531,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                                   ? 'Base de Conhecimento • Manuais, Links & Treinamento'
                                   : activeTab === 'agent'
                                     ? 'Secretária Infolegis • Consulta & Criação de Dados'
-                                    : 'Chat Interno & Comunicação da Equipe'}
+                                    : activeTab === 'youtube'
+                                      ? 'YouTube • Extração de Vídeos, Transcrições & .TXT'
+                                      : 'Chat Interno & Comunicação da Equipe'}
                 </h1>
               </div>
             </div>
@@ -732,6 +768,19 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </button>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('youtube')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-3 min-w-[68px] rounded-xl text-[11px] font-medium transition-all shrink-0 ${
+              activeTab === 'youtube'
+                ? 'bg-red-600/20 text-red-400 font-bold border border-red-500/30'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Youtube className="w-5 h-5 shrink-0 text-red-500" />
+            <span className="truncate">YouTube</span>
+          </button>
         </div>
       </nav>
     </div>
