@@ -57,13 +57,21 @@ export const FormattedAgentMessage: React.FC<{
   content: string
   className?: string
   isStreaming?: boolean
+  isError?: boolean
   onRetry?: () => void
   isRetrying?: boolean
-}> = ({ content, className = '', isStreaming = false, onRetry, isRetrying = false }) => {
+}> = ({ content, className = '', isStreaming = false, isError, onRetry, isRetrying = false }) => {
   const cleaned = cleanAgentRawText(content)
 
   if (!cleaned) {
-    if (isStreaming) return null
+    // Se está em streaming ou reenviando, nunca deve exibir mensagem de falha!
+    if (isStreaming || isRetrying) return null
+
+    // A mensagem de falha só deve aparecer quando for expressamente um erro real e final,
+    // ou se onRetry foi fornecido e NÃO estiver em retry
+    const shouldShowError = isError === true || (isError === undefined && Boolean(onRetry))
+    if (!shouldShowError) return null
+
     return (
       <div className="space-y-2.5">
         <span className="text-amber-800 bg-amber-50/90 border border-amber-200/70 rounded-lg px-3 py-2 block text-xs leading-relaxed font-medium">

@@ -41,43 +41,202 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
     const routineId = (body.routine_id || '').trim()
     const routineTitle = (body.routine_title || '').trim()
 
+    // 0. Classificar a intenção da dúvida: PROCESSO (passo a passo) vs ERRO (problema/rejeição/correção)
+    const normalizedQuestion = question
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+
+    const errorKeywords = [
+      'erro',
+      'erros',
+      'falha',
+      'falhas',
+      'rejeicao',
+      'rejeicoes',
+      'rejeitado',
+      'invalido',
+      'invalida',
+      'incorreto',
+      'corrigir',
+      'consertar',
+      'solucionar',
+      'solucao',
+      'resolver erro',
+      'codigo de erro',
+      'mensagem de erro',
+      'nao valida',
+      'deu problema',
+      'travou',
+      'advertencia',
+      'inconsistencia',
+      'alerta de erro',
+    ]
+
+    let isErrorIntent = false
+    for (let k = 0; k < errorKeywords.length; k++) {
+      const kw = errorKeywords[k]
+      // Checa palavra inteira ou limite de palavra
+      const regex = new RegExp(`(^|[^a-z0-9])${kw}([^a-z0-9]|$)`)
+      if (regex.test(normalizedQuestion)) {
+        isErrorIntent = true
+        break
+      }
+    }
+
+    const intentType = isErrorIntent ? 'ERRO' : 'PROCESSO'
+
     // 1. Buscar itens na Base de Conhecimento (knowledge_base)
-    // Prioriza itens do setor ou da rotina; se não houver, busca itens gerais ativos
+    // Prioriza itens vinculados à rotina, ao setor da atividade e correspondentes ao tipo de intenção
     let kbContext = ''
     try {
-      const filters = []
-      if (activitySector) {
-        filters.push(`sector = "${activitySector}"`)
-      }
-      if (routineId) {
-        filters.push(`checklist_routine = "${routineId}"`)
-      }
-      const filterExpr = filters.length > 0 ? filters.join(' || ') : ''
+      // Carregar registros ativos da base de conhecimento
+      const allKbRecords =
+        $app.findRecordsByFilter('knowledge_base', 'is_active = true', '-created', 40, 0) || []
 
-      let kbRecords = []
-      if (filterExpr) {
-        kbRecords = $app.findRecordsByFilter('knowledge_base', filterExpr, '-created', 10, 0)
-      }
-
-      // Se nenhum item específico foi encontrado ou temos poucos, complementa com itens gerais
-      if (!kbRecords || kbRecords.length === 0) {
-        kbRecords = $app.findRecordsByFilter('knowledge_base', 'is_active = true', '-created', 6, 0)
-      }
-
-      // Extração de palavras-chave da dúvida e da atividade para recorte de trechos relevantes
-      const fullSearchQuery = `${question} ${activityTitle} ${activityDescription}`
+      // Extração de palavras-chave da atividade e da dúvida
+      const normActivity = `${activityTitle} ${activityDescription}`
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9\s]/g, ' ')
 
-      const queryWords = fullSearchQuery
+      const activityWords = normActivity
         .split(/\s+/)
-        .filter((w) => w.length >= 3)
-        .slice(0, 15)
+        .filter(
+          (w) =>
+            w.length >= 3 && !['para', 'com', 'sem', 'que', 'uma', 'como', 'fazer'].includes(w),
+        )
+
+      const queryWords = normalizedQuestion
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(
+          (w) =>
+            w.length >= 3 &&
+            !['qual', 'como', 'passo', 'para', 'fazer', 'onde', 'existe'].includes(w),
+        )
+
+      // Palavras discriminatórias de arquivo/título de ERRO vs PROCESSO
+      const errorIndicators = [
+        'erro',
+        'erros',
+        'rejeicao',
+        'rejeicoes',
+        'solucao de erro',
+        'inconsistencia',
+      ]
+      const processIndicators = [
+        'passo a passo',
+        'processo',
+        'processos',
+        'como fazer',
+        'rotina',
+        'guia',
+        'manual',
+        'procedimento',
+        'etapa',
+      ]
+
+      // Sistema de pontuação para ordenar e selecionar os registros da Base de Conhecimento mais assertivos
+      const scoredRecords = []
+
+      for (let i = 0; i < allKbRecords.length; i++) {
+        const r = allKbRecords[i]
+        const rTitle = r.getString('title') || ''
+        const rFile = r.getString('file') || ''
+        const rDesc = r.getString('description') || ''
+        const rSector = r.getString('sector') || ''
+        const rRoutine = r.getString('checklist_routine') || ''
+        const rContent = (r.getString('indexed_content') || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+
+        const metaText = `${rTitle} ${rFile} ${rDesc}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+
+        let score = 0
+
+        // Correspondência de rotina específica
+        if (routineId && rRoutine === routineId) {
+          score += 40
+        }
+
+        // Correspondência de setor
+        if (
+          activitySector &&
+          rSector &&
+          (rSector.toLowerCase() === activitySector.toLowerCase() ||
+            activitySector.toLowerCase().includes(rSector.toLowerCase()))
+        ) {
+          score += 25
+        }
+
+        // Discriminação estrita: se a dúvida é de PROCESSO, despenalizar fortemente documentos de ERRO puro
+        const isErrorDoc = errorIndicators.some((ei) => metaText.includes(ei))
+        const isProcessDoc = processIndicators.some((pi) => metaText.includes(pi))
+
+        if (intentType === 'PROCESSO') {
+          if (isErrorDoc && !isProcessDoc) {
+            // Documento puramente de erro perde muita prioridade em pergunta de processo
+            score -= 60
+          }
+          if (isProcessDoc) {
+            score += 30
+          }
+        } else {
+          // Dúvida de ERRO: prioriza documentos com foco em erros/soluções
+          if (isErrorDoc) {
+            score += 35
+          }
+        }
+
+        // Correspondência com palavras da atividade (ex: admissão, rescisão, férias, nota, simples)
+        for (let awIdx = 0; awIdx < activityWords.length; awIdx++) {
+          const w = activityWords[awIdx]
+          if (metaText.includes(w)) {
+            score += 35
+          } else if (rContent.includes(w)) {
+            score += 15
+          }
+        }
+
+        // Correspondência com palavras da pergunta do usuário
+        for (let qwIdx = 0; qwIdx < queryWords.length; qwIdx++) {
+          const qw = queryWords[qwIdx]
+          if (metaText.includes(qw)) {
+            score += 20
+          } else if (rContent.includes(qw)) {
+            score += 10
+          }
+        }
+
+        // Itens com conteúdo indexado com sucesso ganham bônus
+        if (r.getString('indexed_status') === 'indexado' && rContent.length > 50) {
+          score += 10
+        }
+
+        scoredRecords.push({ record: r, score: score, meta: metaText, content: rContent })
+      }
+
+      // Ordenar do maior score para o menor
+      scoredRecords.sort((a, b) => b.score - a.score)
+
+      // Filtrar para pegar até 5 itens mais relevantes.
+      // Se for dúvida de PROCESSO, garantir que itens com score muito negativo (documentos de erro puros) fiquem de fora
+      const selectedRecords = scoredRecords
+        .filter((item) => (intentType === 'PROCESSO' ? item.score > -20 : true))
+        .slice(0, 5)
+        .map((item) => item.record)
+
+      // Se nenhum sobrou pelo filtro rigoroso, pegar os 3 primeiros gerais
+      const kbRecords = selectedRecords.length > 0 ? selectedRecords : allKbRecords.slice(0, 3)
 
       if (kbRecords && kbRecords.length > 0) {
-        kbContext = '--- ITENS ENCONTRADOS NA BASE DE CONHECIMENTO OFICIAL COM CONTEÚDO REAL ---\n'
+        kbContext = `--- ITENS SELECIONADOS NA BASE DE CONHECIMENTO OFICIAL (CLASSIFICAÇÃO: ${intentType}) ---\n`
         for (let i = 0; i < kbRecords.length; i++) {
           const r = kbRecords[i]
           const t = r.getString('title')
@@ -94,17 +253,17 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
           if (url) kbContext += `Link/URL de acesso oficial: ${url}\n`
           if (file) kbContext += `Arquivo/Documento anexado no Inflow: ${file}\n`
 
-          // Injeção do Conteúdo Real Indexado com recorte inteligente
+          // Injeção do Conteúdo Real Indexado com recorte inteligente priorizando parágrafos do tema
           if (rawIndexedContent) {
             let snippet = ''
 
-            // Se o conteúdo for relativamente curto (até ~3.500 caracteres), envia completo
             if (rawIndexedContent.length <= 3500) {
               snippet = rawIndexedContent
             } else {
-              // Quando o conteúdo for grande, selecionar os trechos mais relevantes por busca simples de palavras-chave
               const paragraphs = rawIndexedContent.split(/\n\s*\n/)
-              const scored = []
+              const scoredParas = []
+
+              const targetKeywords = [...activityWords, ...queryWords]
 
               for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
                 const para = paragraphs[pIdx].trim()
@@ -115,32 +274,66 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
                   .normalize('NFD')
                   .replace(/[\u0300-\u036f]/g, '')
 
-                let score = 0
-                for (let wIdx = 0; wIdx < queryWords.length; wIdx++) {
-                  if (normPara.indexOf(queryWords[wIdx]) >= 0) {
-                    score += 2
+                let paraScore = 0
+
+                // Discriminação de parágrafos: em pergunta de PROCESSO, parágrafos que contêm "passo a passo", "etapa", "procedimento" ou palavras da atividade ganham muito ponto
+                if (intentType === 'PROCESSO') {
+                  if (
+                    normPara.includes('passo') ||
+                    normPara.includes('etapa') ||
+                    normPara.includes('como fazer') ||
+                    normPara.includes('procedimento')
+                  ) {
+                    paraScore += 5
+                  }
+                  // Penalizar parágrafos de erro eSocial se a intenção for processo
+                  if (
+                    normPara.includes('rejeicao') ||
+                    normPara.includes('codigo do erro') ||
+                    normPara.includes('erro esocial') ||
+                    normPara.includes('erro retornado')
+                  ) {
+                    paraScore -= 6
+                  }
+                } else {
+                  // Pergunta de erro
+                  if (
+                    normPara.includes('erro') ||
+                    normPara.includes('rejeicao') ||
+                    normPara.includes('solucao')
+                  ) {
+                    paraScore += 5
                   }
                 }
-                // Valoriza primeiros parágrafos se nenhum teve match alto
-                if (pIdx === 0) score += 1
 
-                scored.push({ text: para, score: score, index: pIdx })
+                for (let kwIdx = 0; kwIdx < targetKeywords.length; kwIdx++) {
+                  if (normPara.indexOf(targetKeywords[kwIdx]) >= 0) {
+                    paraScore += 3
+                  }
+                }
+
+                // Primeiro parágrafo / cabeçalho do documento recebe ponto moderado
+                if (pIdx === 0) paraScore += 1
+
+                scoredParas.push({ text: para, score: paraScore, index: pIdx })
               }
 
-              // Ordenar por score decrescente
-              scored.sort((a, b) => b.score - a.score)
+              // Ordenar por relevância
+              scoredParas.sort((a, b) => b.score - a.score)
 
-              // Pegar os melhores parágrafos mantendo a leitura clara até ~3.000 caracteres
               const chosen = []
               let totalLen = 0
-              for (let sIdx = 0; sIdx < scored.length; sIdx++) {
-                const item = scored[sIdx]
-                if (totalLen + item.text.length > 3000) break
-                chosen.push(item)
-                totalLen += item.text.length
+              for (let sIdx = 0; sIdx < scoredParas.length; sIdx++) {
+                const item = scoredParas[sIdx]
+                if (totalLen + item.text.length > 3200) break
+                // Só inclui parágrafos com score aceitável
+                if (item.score >= 0 || chosen.length === 0) {
+                  chosen.push(item)
+                  totalLen += item.text.length
+                }
               }
 
-              // Reordenar por ordem de aparição no documento
+              // Reordenar por ordem no documento
               chosen.sort((a, b) => a.index - b.index)
 
               if (chosen.length > 0) {
@@ -149,7 +342,6 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
                   snippet += '\n\n[... Trecho selecionado por relevância do documento original ...]'
                 }
               } else {
-                // Fallback: primeiros 3.000 caracteres
                 snippet =
                   rawIndexedContent.substring(0, 3000) +
                   '\n\n[... Conteúdo truncado para otimização de IA ...]'
@@ -173,7 +365,20 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
       console.log('[checklist_help] Aviso ao buscar knowledge_base:', errKb.message)
     }
 
-    // 2. Construir o prompt enriquecido com instruções e contexto
+    // 2. Construir o prompt enriquecido com instruções e contexto de classificação
+    const isProcessQuestion = intentType === 'PROCESSO'
+
+    const classificationGuideline = isProcessQuestion
+      ? `DIRETRIZ DE CLASSIFICAÇÃO IDENTIFICADA: DÚVIDA DE PROCESSO (COMO EXECUTAR / PASSO A PASSO).
+- A pergunta de "${userName}" é sobre COMO EXECUTAR a atividade "${activityTitle}".
+- NUNCA responda com conteúdo de erro, solução de erro ou rejeição de eSocial/SEFIP/DCTFWeb quando o usuário perguntar o processo ou passo a passo.
+- Responda OBRIGATORIAMENTE com as etapas ordenadas e claras (1. Primeiro passo..., 2. Segundo passo..., etc.) do fluxo operacional normal da atividade.
+- Se a base possuir manuais de passo a passo (como 'Folha de Pagamento - Passo a Passo' ou manuais do setor), use-os integralmente.`
+      : `DIRETRIZ DE CLASSIFICAÇÃO IDENTIFICADA: DÚVIDA DE ERRO / RESOLUÇÃO DE PROBLEMA.
+- A pergunta de "${userName}" é sobre um ERRO ou problema específico ocorrido ao executar "${activityTitle}".
+- Foque diretamente na causa do erro e na solução prática para corrigi-lo.
+- Não apresente apenas o fluxo básico de processo se a dúvida for sobre correção de rejeição ou falha.`
+
     const systemEnrichment = `[Contexto da Atividade de Checklist no Inflow:
 Colaborador Autenticado: "${userName}" (${userRole})
 Atividade do Checklist: "${activityTitle}"
@@ -181,14 +386,17 @@ Descrição da Atividade: "${activityDescription || 'Sem descrição cadastrada'
 Setor da Atividade: "${activitySector || 'Geral'}"
 Rotina Associada: "${routineTitle || 'Rotina mensal padrão'}"
 
+${classificationGuideline}
+
 ${kbContext}Instruções obrigatórias para sua resposta:
-1. Responda diretamente à dúvida de "${userName}", mostrando o passo a passo claro, prático e detalhado de como executar a atividade "${activityTitle}".
-2. Use o CONTEÚDO REAL INDEXADO acima (de links e documentos anexados) como fonte principal e oficial de conhecimento.
-3. Se a informação ou procedimento vier de um link web cadastrado ou de um documento anexado, cite expressamente a fonte (ex: "Conforme o documento X anexado..." ou "De acordo com as orientações do sistema no link Y...").
-4. Se o item de conhecimento não tiver conteúdo indexado ou a extração falhou, utilize a descrição cadastrada e boas práticas do setor, orientando o colaborador a abrir o link ou arquivo anexado.
-5. NUNCA use asteriscos (evite completamente asteriscos duplos ** e simples *). Utilize traços (-), listas numéricas (1., 2.), dois pontos e títulos limpos para destacar termos.
-6. Jamais exponha códigos internos, IDs de registros ou jargões de desenvolvimento.
-7. Seja prestativo, claro, encorajador e didático.]\n\n`
+1. Responda diretamente à dúvida de "${userName}", respeitando estritamente a classificação acima (${intentType}).
+2. Para perguntas de processo (${activityTitle}), apresente o passo a passo prático, didático e objetivo da execução. Nunca misture com telas de erro de eSocial ou códigos de rejeição.
+3. Use o CONTEÚDO REAL INDEXADO acima (de links e documentos anexados) como fonte principal e oficial de conhecimento.
+4. Se a informação ou procedimento vier de um link web cadastrado ou de um documento anexado, cite expressamente a fonte (ex: "Conforme o documento X anexado..." ou "De acordo com as orientações do sistema no link Y...").
+5. Se o item de conhecimento não tiver conteúdo indexado ou a extração falhou, utilize a descrição cadastrada e boas práticas do setor, orientando o colaborador a abrir o link ou arquivo anexado.
+6. NUNCA use asteriscos (evite completamente asteriscos duplos ** e simples *). Utilize traços (-), listas numéricas (1., 2.), dois pontos e títulos limpos para destacar termos.
+7. Jamais exponha códigos internos, IDs de registros ou jargões de desenvolvimento.
+8. Seja prestativo, claro, encorajador e didático.]\n\n`
 
     const fullMessage = `${systemEnrichment}Dúvida do colaborador: ${question}`
 

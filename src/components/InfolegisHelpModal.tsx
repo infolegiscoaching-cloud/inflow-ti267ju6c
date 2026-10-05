@@ -47,6 +47,7 @@ interface ChatMessage {
   text: string
   citations?: AgentCitation[]
   createdAt: Date
+  isError?: boolean
 }
 
 export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
@@ -120,18 +121,15 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
     const userMsgId = `user_${Date.now()}`
     const agentMsgId = `agent_${Date.now()}`
 
+    // Se a última mensagem era um balão de erro não respondido, limpamos esse balão anterior para não duplicar
+    const cleanedMessages = messages.filter((m) => !(m.sender === 'agent' && m.isError))
+
     const newMessages: ChatMessage[] = [
-      ...messages,
+      ...cleanedMessages,
       {
         id: userMsgId,
         sender: 'user',
         text: textToSend,
-        createdAt: new Date(),
-      },
-      {
-        id: agentMsgId,
-        sender: 'agent',
-        text: '',
         createdAt: new Date(),
       },
     ]
@@ -141,6 +139,9 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
     setLoading(true)
 
     try {
+      let currentAgentText = ''
+      let currentCitations: AgentCitation[] = []
+
       const result = await agentChatService.askChecklistHelp({
         question: textToSend,
         userName,
@@ -151,11 +152,26 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
         routineTitle,
         conversationId,
         onChunk: (_delta, accumulated) => {
-          setMessages((prev) =>
-            prev.map((msg) => (msg.id === agentMsgId ? { ...msg, text: accumulated } : msg)),
-          )
+          currentAgentText = accumulated
+          setMessages((prev) => {
+            const hasAgentMsg = prev.some((msg) => msg.id === agentMsgId)
+            if (!hasAgentMsg) {
+              return [
+                ...prev,
+                {
+                  id: agentMsgId,
+                  sender: 'agent',
+                  text: accumulated,
+                  citations: currentCitations,
+                  createdAt: new Date(),
+                },
+              ]
+            }
+            return prev.map((msg) => (msg.id === agentMsgId ? { ...msg, text: accumulated } : msg))
+          })
         },
         onCitations: (citations) => {
+          currentCitations = citations
           setMessages((prev) =>
             prev.map((msg) => (msg.id === agentMsgId ? { ...msg, citations } : msg)),
           )
@@ -166,30 +182,64 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
         setConversationId(result.conversationId)
       }
 
-      setMessages((prev) =>
-        prev.map((msg) =>
+      const finalContent = result.content || currentAgentText
+
+      if (!finalContent) {
+        throw new Error('A resposta do agente veio vazia.')
+      }
+
+      setMessages((prev) => {
+        const hasAgentMsg = prev.some((msg) => msg.id === agentMsgId)
+        if (!hasAgentMsg) {
+          return [
+            ...prev,
+            {
+              id: agentMsgId,
+              sender: 'agent',
+              text: finalContent,
+              citations: result.citations || currentCitations,
+              createdAt: new Date(),
+              isError: false,
+            },
+          ]
+        }
+        return prev.map((msg) =>
           msg.id === agentMsgId
             ? {
                 ...msg,
-                text: result.content || msg.text || 'Orientação processada com sucesso.',
+                text: finalContent,
                 citations: result.citations || msg.citations,
+                isError: false,
               }
             : msg,
-        ),
-      )
+        )
+      })
     } catch (err: any) {
-      // Em caso de falha, manter a pergunta original no campo também para conveniência
-      setQuestion(textToSend)
-      setMessages((prev) =>
-        prev.map((msg) =>
+      // Em caso de falha real e final, adicionamos/atualizamos a mensagem como erro definitivo
+      setMessages((prev) => {
+        const hasAgentMsg = prev.some((msg) => msg.id === agentMsgId)
+        if (!hasAgentMsg) {
+          return [
+            ...prev,
+            {
+              id: agentMsgId,
+              sender: 'agent',
+              text: '',
+              createdAt: new Date(),
+              isError: true,
+            },
+          ]
+        }
+        return prev.map((msg) =>
           msg.id === agentMsgId
             ? {
                 ...msg,
-                text: '', // Deixa vazio para renderizar o alerta e o botão de retry via FormattedAgentMessage
+                text: '',
+                isError: true,
               }
             : msg,
-        ),
-      )
+        )
+      })
     } finally {
       setLoading(false)
     }
@@ -211,7 +261,10 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[96vw] max-w-[1400px] h-[94vh] max-h-[960px] p-0 flex flex-col overflow-hidden bg-slate-900 text-slate-100 border-slate-800 sm:rounded-2xl shadow-2xl">
+      <DialogContent
+        hideDefaultClose
+        className="w-[96vw] max-w-[1400px] h-[94vh] max-h-[960px] p-0 flex flex-col overflow-hidden bg-slate-900 text-slate-100 border-slate-800 sm:rounded-2xl shadow-2xl"
+      >
         {/* Header estilo Infolegis com gradiente e identificação visual */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border-b border-indigo-900/40 shrink-0">
           <div className="flex items-start justify-between gap-3">
@@ -248,7 +301,7 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
               title="Fechar"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -372,6 +425,7 @@ export const InfolegisHelpModal: React.FC<InfolegisHelpModalProps> = ({
                     ) : (
                       <FormattedAgentMessage
                         content={msg.text}
+                        isError={msg.isError}
                         onRetry={() => {
                           // Localizar a pergunta do usuário anterior a esta resposta do agente
                           const msgIndex = messages.findIndex((m) => m.id === msg.id)
