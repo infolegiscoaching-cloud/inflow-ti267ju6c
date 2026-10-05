@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { whatsappService, instagramService } from '@/services/dataService'
+import { AtendimentosPorAtendente } from '@/components/commercial/AtendimentosPorAtendente'
 import { InstagramDirectModal } from '@/components/commercial/InstagramDirectModal'
 import type {
   WhatsAppNumberRecord,
@@ -448,6 +449,9 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
           </Button>
         </div>
       </div>
+
+      {/* Painel: Atendimentos por Colaborador */}
+      <AtendimentosPorAtendente />
 
       {/* Lista de Atendimentos */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">

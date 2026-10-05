@@ -29,6 +29,8 @@ import {
   Server,
   Bot,
   ExternalLink,
+  QrCode,
+  Loader2,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
@@ -62,6 +64,44 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
   const [phoneNumberId, setPhoneNumberId] = useState('')
   const [accessToken, setAccessToken] = useState('')
   const [wabaId, setWabaId] = useState('')
+
+  const [qrCarregando, setQrCarregando] = useState(false)
+  const [qrImg, setQrImg] = useState('')
+  const [qrPairingCode, setQrPairingCode] = useState('')
+
+  // Cria/obtém a instância na Evolution e mostra o QR para parear o chip do setor
+  const handleConectarQr = async () => {
+    if (!numberRecord) return
+    setQrCarregando(true)
+    setQrImg('')
+    setQrPairingCode('')
+    try {
+      const res = await whatsappService.obterQrConexao(numberRecord.id)
+      if (res.success) {
+        setQrImg(res.qr || '')
+        setQrPairingCode(res.pairingCode || '')
+        if (res.status === 'conectado') {
+          toast({ title: '✅ Número já conectado!', description: `Instância ${res.instance_name}` })
+        } else if (!res.qr && !res.pairingCode) {
+          toast({
+            title: 'QR não disponível',
+            description: 'Tente novamente em alguns segundos.',
+            variant: 'destructive',
+          })
+        }
+      } else {
+        toast({ title: 'Erro ao conectar', description: res.error, variant: 'destructive' })
+      }
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao conectar',
+        description: err?.response?.message || err?.message || String(err),
+        variant: 'destructive',
+      })
+    } finally {
+      setQrCarregando(false)
+    }
+  }
 
   const [isSaving, setIsSaving] = useState(false)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
@@ -284,12 +324,55 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                 <Label className="text-xs font-semibold text-slate-700">
                   Nome da Instância (Instance Name)
                 </Label>
-                <Input
-                  placeholder={`Ex: infolegis_${numberRecord?.sector.toLowerCase()}`}
-                  value={evolutionInstanceName}
-                  onChange={(e) => setEvolutionInstanceName(e.target.value)}
-                  className="font-mono text-xs h-9 bg-white"
-                />
+                <div className="flex gap-2">
+                  <Input
+                    placeholder={`Ex: inflow_${numberRecord?.sector.toLowerCase()}`}
+                    value={evolutionInstanceName}
+                    onChange={(e) => setEvolutionInstanceName(e.target.value)}
+                    className="font-mono text-xs h-9 bg-white"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={qrCarregando}
+                    onClick={handleConectarQr}
+                    className="h-9 shrink-0 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                    title="Cria a instância na Evolution API e mostra o QR para escanear com o chip deste setor"
+                  >
+                    {qrCarregando ? (
+                      <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                    ) : (
+                      <QrCode className="h-3.5 w-3.5 mr-1" />
+                    )}
+                    Conectar via QR
+                  </Button>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  Deixe vazio para usar automático (inflow_setor) — ou clique em{' '}
+                  <strong>Conectar via QR</strong> para criar a instância e escanear o chip na hora,
+                  sem preencher credenciais manualmente.
+                </span>
+                {qrImg && (
+                  <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-center">
+                    <img
+                      src={qrImg}
+                      alt="QR Code WhatsApp"
+                      className="mx-auto rounded-lg bg-white p-2"
+                    />
+                    {qrPairingCode && (
+                      <div className="mt-2 rounded-lg bg-white border p-2">
+                        <p className="text-[11px] text-slate-500">Ou digite no celular:</p>
+                        <p className="text-base font-bold tracking-widest text-emerald-700">
+                          {qrPairingCode}
+                        </p>
+                      </div>
+                    )}
+                    <p className="text-[11px] text-slate-500 mt-1.5">
+                      WhatsApp → Aparelhos conectados → Conectar aparelho. O QR expira em ~1 min —
+                      clique em Conectar via QR de novo para renovar.
+                    </p>
+                  </div>
+                )}
                 <span className="text-[11px] text-slate-400">
                   Nome da instância criada na Evolution API para este número
                 </span>

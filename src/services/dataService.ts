@@ -1487,6 +1487,54 @@ export const whatsappService = {
       })
     }
   },
+
+  // Conexão Evolution via QR (gera/obtém instância, QR e pairing code)
+  async obterQrConexao(numberId: string): Promise<{
+    success: boolean
+    instance_name?: string
+    status?: string
+    qr?: string
+    pairingCode?: string
+    error?: string
+  }> {
+    return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/connect`, { method: 'GET' })
+  },
+
+  async sincronizarStatusConexao(
+    numberId: string,
+  ): Promise<{ success: boolean; status?: string; instance_name?: string; aviso?: string }> {
+    return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/status`, { method: 'GET' })
+  },
+
+  async desconectarInstancia(
+    numberId: string,
+  ): Promise<{ success: boolean; message?: string; error?: string }> {
+    return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/connect`, { method: 'DELETE' })
+  },
+
+  // Painel de atendimentos por atendente (CRM)
+  async atendimentosPorAtendente(params?: { dias?: number; setor?: string }): Promise<{
+    success: boolean
+    periodo_dias: number
+    setor: string
+    total_mensagens: number
+    total_conversas: number
+    atendentes: {
+      operator_name: string
+      is_ai: boolean
+      setor: string
+      mensagens_enviadas: number
+      conversas_atendidas: number
+      primeira_resposta_media_min: number
+    }[]
+    error?: string
+  }> {
+    const qs = new URLSearchParams()
+    if (params?.dias) qs.set('dias', String(params.dias))
+    if (params?.setor) qs.set('setor', params.setor)
+    const query = qs.toString() ? `?${qs.toString()}` : ''
+    return await pb.send(`/backend/v1/whatsapp/atendentes${query}`, { method: 'GET' })
+  },
 }
 
 // ---------------------------------------------------------
