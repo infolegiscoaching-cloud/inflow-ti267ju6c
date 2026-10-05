@@ -20,6 +20,8 @@ import {
   FileIcon,
   Sparkles,
   ArrowLeft,
+  UploadCloud,
+  FileUp,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -57,10 +59,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const [searchInChat, setSearchInChat] = useState('')
   const [showSearch, setShowSearch] = useState(false)
   const [selectedImagePreview, setSelectedImagePreview] = useState<string | null>(null)
+  const [isDraggingOver, setIsDraggingOver] = useState(false)
+  const [filePreviews, setFilePreviews] = useState<Record<string, string>>({})
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const dragCounterRef = useRef<number>(0)
 
   // Auto-resize textarea to fit content comfortably up to max height without premature scrollbar
   useEffect(() => {
@@ -84,6 +89,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     currentUser &&
     conversation.participants.includes(currentUser.id),
   )
+
+  const isSectorChannel =
+    isChannel && Boolean(conversation.sector && conversation.sector.toLowerCase() !== 'geral')
+  const isGeneralChannel =
+    isChannel &&
+    (!conversation.sector ||
+      conversation.sector.toLowerCase() === 'geral' ||
+      (conversation.title || '').toLowerCase().includes('geral'))
 
   const partner: UserRecord | null = !isChannel
     ? allUsers.find((u) => {
@@ -189,27 +202,228 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     }
   }
 
+  const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10MB
+  const MAX_TOTAL_FILES = 5
+
+  // Extensões de arquivos permitidos no chat do Inflow
+  const ALLOWED_EXTENSIONS = [
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'svg',
+    'bmp',
+    'pdf',
+    'doc',
+    'docx',
+    'xls',
+    'xlsx',
+    'csv',
+    'txt',
+    'zip',
+    'rar',
+    '7z',
+    'ppt',
+    'pptx',
+  ]
+
+  const isFileAllowed = (file: File) => {
+    if (file.type.startsWith('image/')) return true
+    const ext = file.name.split('.').pop()?.toLowerCase() || ''
+    return ALLOWED_EXTENSIONS.includes(ext)
+  }
+
+  // Gerencia criação e liberação de Object URLs para prévia imediata de imagens selecionadas
+  useEffect(() => {
+    const urls: Record<string, string> = {}
+    selectedFiles.forEach((file) => {
+      if (file.type.startsWith('image/')) {
+        const key = `${file.name}_${file.size}_${file.lastModified}`
+        urls[key] = URL.createObjectURL(file)
+      }
+    })
+    setFilePreviews(urls)
+
+    return () => {
+      Object.values(urls).forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [selectedFiles])
+
+  // Função centralizada para validar e adicionar arquivos (botão do clipe, colar e arrastar/soltar)
+  const addFiles = (filesToAdd: File[]) => {
+    if (!filesToAdd || filesToAdd.length === 0) return
+
+    const validFiles: File[] = []
+
+    for (const file of filesToAdd) {
+      if (!isFileAllowed(file)) {
+        toast({
+          title: 'Tipo de arquivo não suportado',
+          description: `"${file.name}" não é um formato de arquivo suportado.`,
+          variant: 'destructive',
+        })
+        continue
+      }
+
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        toast({
+          title: 'Arquivo muito grande',
+          description: `"${file.name}" excede o limite permitido de 10MB.`,
+          variant: 'destructive',
+        })
+        continue
+      }
+
+      validFiles.push(file)
+    }
+
+    if (validFiles.length === 0) return
+
+    setSelectedFiles((prev) => {
+      const remainingSlots = MAX_TOTAL_FILES - prev.length
+      if (remainingSlots <= 0) {
+        toast({
+          title: 'Limite de anexos atingido',
+          description: `Você pode anexar no máximo ${MAX_TOTAL_FILES} arquivos por mensagem.`,
+          variant: 'destructive',
+        })
+        return prev
+      }
+
+      if (validFiles.length > remainingSlots) {
+        toast({
+          title: 'Limite parcial de anexos',
+          description: `Apenas os primeiros ${remainingSlots} arquivo(s) foram adicionados. Limite de ${MAX_TOTAL_FILES} por mensagem.`,
+        })
+      }
+
+      const filesToAppend = validFiles.slice(0, remainingSlots)
+      return [...prev, ...filesToAppend]
+    })
+  }
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return
     const filesArray = Array.from(e.target.files)
-    // Check max size 10MB per file
-    const validFiles = filesArray.filter((file) => {
-      if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: 'Arquivo muito grande',
-          description: `${file.name} excede o limite de 10MB.`,
-          variant: 'destructive',
-        })
-        return false
-      }
-      return true
-    })
-    setSelectedFiles((prev) => [...prev, ...validFiles].slice(0, 5))
+    addFiles(filesArray)
     e.target.value = ''
   }
 
   const removeFile = (index: number) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  // Tratamento do evento colar (Paste: Ctrl+V / Cmd+V)
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const clipboardData = e.clipboardData
+    if (!clipboardData) return
+
+    const filesFromItems: File[] = []
+
+    // 1. Verificar itens do clipboard (especialmente útil para capturas de tela/imagens da memória)
+    if (clipboardData.items && clipboardData.items.length > 0) {
+      for (let i = 0; i < clipboardData.items.length; i++) {
+        const item = clipboardData.items[i]
+        if (item.kind === 'file') {
+          const file = item.getAsFile()
+          if (file) {
+            // Se for screenshot sem nome específico, dar nome legível
+            if (file.type.startsWith('image/') && (!file.name || file.name === 'image.png')) {
+              const extension = file.type.split('/')[1] || 'png'
+              const renamedFile = new File([file], `imagem_colada_${Date.now()}.${extension}`, {
+                type: file.type,
+                lastModified: Date.now(),
+              })
+              filesFromItems.push(renamedFile)
+            } else {
+              filesFromItems.push(file)
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Se não pegou por items mas tem em clipboardData.files
+    if (filesFromItems.length === 0 && clipboardData.files && clipboardData.files.length > 0) {
+      filesFromItems.push(...Array.from(clipboardData.files))
+    }
+
+    // Se encontrou arquivo(s) colados, anexa e não deixa o texto sujar ou duplicar caso seja binário
+    if (filesFromItems.length > 0) {
+      // Se colou arquivo/imagem, prevenimos o comportamento padrão se não houver texto intencional digitado
+      const hasPlainText = clipboardData.getData('text/plain')
+      if (!hasPlainText || !hasPlainText.trim()) {
+        e.preventDefault()
+      }
+      addFiles(filesFromItems)
+      toast({
+        title: 'Anexo adicionado da área de transferência',
+        description: `${filesFromItems.length} arquivo(s) pronto(s) para visualização e envio.`,
+      })
+    }
+  }
+
+  // Handlers para Drag & Drop (arrastar e soltar do sistema operacional)
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    // Apenas acionar se houver arquivos sendo arrastados
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+      dragCounterRef.current += 1
+      if (!isDraggingOver) {
+        setIsDraggingOver(true)
+      }
+    }
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = 'copy'
+    }
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current -= 1
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0
+      setIsDraggingOver(false)
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current = 0
+    setIsDraggingOver(false)
+
+    if (!e.dataTransfer) return
+
+    const droppedFiles: File[] = []
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      droppedFiles.push(...Array.from(e.dataTransfer.files))
+    } else if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+      for (let i = 0; i < e.dataTransfer.items.length; i++) {
+        const item = e.dataTransfer.items[i]
+        if (item.kind === 'file') {
+          const file = item.getAsFile()
+          if (file) droppedFiles.push(file)
+        }
+      }
+    }
+
+    if (droppedFiles.length > 0) {
+      addFiles(droppedFiles)
+      toast({
+        title: 'Arquivo(s) adicionado(s)',
+        description: `${droppedFiles.length} arquivo(s) pronto(s) para envio.`,
+      })
+      focusInput()
+    }
   }
 
   const handleSelectEmoji = (emoji: string) => {
@@ -245,7 +459,32 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 w-full bg-slate-50 relative min-w-0 overflow-hidden">
+    <div
+      className="flex flex-col h-full min-h-0 w-full bg-slate-50 relative min-w-0 overflow-hidden"
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {/* Overlay Drag and Drop com Identidade Visual Inflow (Tema escuro e destaque roxo/índigo) */}
+      {isDraggingOver && (
+        <div className="absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center select-none animate-in fade-in-50 duration-150 pointer-events-none">
+          <div className="w-20 h-20 rounded-3xl bg-indigo-600/20 border-2 border-dashed border-indigo-400 flex items-center justify-center text-indigo-400 mb-4 shadow-xl shadow-indigo-600/20 animate-bounce">
+            <UploadCloud className="w-10 h-10 text-indigo-400" />
+          </div>
+          <h3 className="text-xl font-bold text-white tracking-tight mb-1">
+            Solte os arquivos para anexar
+          </h3>
+          <p className="text-sm text-indigo-200/80 max-w-sm">
+            Arraste imagens ou documentos (até 10MB por arquivo, máximo de 5 anexos)
+          </p>
+          <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-950/80 border border-indigo-700/50 text-indigo-300 text-xs">
+            <FileUp className="w-3.5 h-3.5" />
+            <span>Compatível com fotos, PDFs, documentos e planilhas</span>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs shrink-0 w-full">
         <div className="flex items-center gap-3 min-w-0">
@@ -565,32 +804,69 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Selected Files Preview Bar */}
+      {/* Selected Files Preview Bar with Immediate Thumbnail for Images */}
       {selectedFiles.length > 0 && (
-        <div className="px-4 py-2 bg-indigo-50 border-t border-indigo-100 flex items-center gap-2 overflow-x-auto shrink-0">
-          <span className="text-[11px] font-bold text-indigo-900 shrink-0">
-            Anexos ({selectedFiles.length}):
-          </span>
-          {selectedFiles.map((file, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-white border border-indigo-200 rounded-lg text-xs text-slate-700 shrink-0 shadow-xs"
-            >
-              {file.type.startsWith('image/') ? (
-                <ImageIcon className="w-3.5 h-3.5 text-indigo-500" />
-              ) : (
-                <FileText className="w-3.5 h-3.5 text-indigo-500" />
-              )}
-              <span className="truncate max-w-[120px]">{file.name}</span>
-              <button
-                type="button"
-                onClick={() => removeFile(idx)}
-                className="text-slate-400 hover:text-rose-500 ml-1"
+        <div className="px-3 sm:px-4 py-2.5 bg-indigo-50/90 border-t border-indigo-100 flex items-center gap-2.5 overflow-x-auto shrink-0 custom-scrollbar">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-900 shrink-0 select-none">
+            <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Anexos ({selectedFiles.length}/5):</span>
+          </div>
+
+          {selectedFiles.map((file, idx) => {
+            const isImg = file.type.startsWith('image/')
+            const previewKey = `${file.name}_${file.size}_${file.lastModified}`
+            const previewUrl = filePreviews[previewKey]
+
+            return (
+              <div
+                key={idx}
+                className="group relative flex items-center gap-2 pl-1.5 pr-2 py-1 bg-white border border-indigo-200/90 rounded-xl text-xs text-slate-700 shrink-0 shadow-2xs hover:shadow-xs transition-all"
               >
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-          ))}
+                {isImg && previewUrl ? (
+                  <div
+                    className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-indigo-100 cursor-pointer group/img"
+                    onClick={() => setSelectedImagePreview(previewUrl)}
+                    title="Clique para visualizar a imagem"
+                  >
+                    <img
+                      src={previewUrl}
+                      alt={file.name}
+                      className="w-full h-full object-cover group-hover/img:scale-110 transition-transform"
+                    />
+                  </div>
+                ) : isImg ? (
+                  <div className="w-7 h-7 rounded-lg bg-indigo-100/70 text-indigo-600 flex items-center justify-center shrink-0">
+                    <ImageIcon className="w-4 h-4" />
+                  </div>
+                ) : (
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 text-indigo-600 flex items-center justify-center shrink-0">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                )}
+
+                <div className="flex flex-col min-w-0 pr-1">
+                  <span
+                    className="truncate max-w-[130px] font-medium text-slate-800 text-[11px]"
+                    title={file.name}
+                  >
+                    {file.name}
+                  </span>
+                  <span className="text-[9px] text-slate-400">
+                    {(file.size / 1024 / 1024).toFixed(2)} MB
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => removeFile(idx)}
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-0.5"
+                  title="Remover anexo"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )
+          })}
         </div>
       )}
 
@@ -632,12 +908,15 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
               placeholder={
-                isChannel
-                  ? `Enviar mensagem no canal #${conversation.title || conversation.sector}...`
-                  : isGestorObserving
-                    ? `Participar ou enviar mensagem nesta conversa...`
-                    : `Enviar mensagem para ${partner?.name || 'colega'}...`
+                isGeneralChannel
+                  ? `Mensagem no canal Geral (cole Ctrl+V ou arraste arquivos)...`
+                  : isSectorChannel
+                    ? `Mensagem no canal do setor ${conversation.sector} (cole Ctrl+V ou arraste arquivos)...`
+                    : isGestorObserving
+                      ? `Participar desta conversa (cole Ctrl+V ou arraste arquivos)...`
+                      : `Mensagem para ${partner?.name || 'colega'} (cole Ctrl+V ou arraste arquivos)...`
               }
               style={{ overflowY: 'hidden' }}
               className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-slate-400 custom-scrollbar"
