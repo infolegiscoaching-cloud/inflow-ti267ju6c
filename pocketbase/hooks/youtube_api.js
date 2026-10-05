@@ -361,7 +361,12 @@ routerAdd('POST', '/backend/v1/youtube/query', (e) => {
     const videos = rawVideos.map((rv) => {
       const capVal = captionMap[rv.id] || 'false'
       return {
-        ...rv,
+        id: rv.id,
+        title: rv.title,
+        description: rv.description,
+        publishedAt: rv.publishedAt,
+        thumbnail: rv.thumbnail,
+        url: rv.url,
         caption: capVal,
         hasCaption: capVal === 'true',
       }

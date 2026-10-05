@@ -263,7 +263,7 @@ routerAdd('POST', '/backend/v1/checklist-help', (e) => {
               const paragraphs = rawIndexedContent.split(/\n\s*\n/)
               const scoredParas = []
 
-              const targetKeywords = [...activityWords, ...queryWords]
+              const targetKeywords = activityWords.concat(queryWords)
 
               for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
                 const para = paragraphs[pIdx].trim()
