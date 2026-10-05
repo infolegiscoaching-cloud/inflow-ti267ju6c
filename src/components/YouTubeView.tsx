@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   Youtube,
   Search,
@@ -16,6 +16,9 @@ import {
   Sparkles,
   Info,
   Tv,
+  Filter,
+  ArrowUpDown,
+  Captions,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,6 +45,12 @@ export const YouTubeView: React.FC = () => {
   const [missingKeyError, setMissingKeyError] = useState(false)
   const [lastQueryType, setLastQueryType] = useState<'channel' | 'video' | null>(null)
   const [previewVideo, setPreviewVideo] = useState<YouTubeVideoExtractedItem | null>(null)
+
+  // Filtros e ordenação da listagem
+  const [captionFilter, setCaptionFilter] = useState<'all' | 'with_caption' | 'without_caption'>(
+    'all',
+  )
+  const [sortBy, setSortBy] = useState<'default' | 'caption_first' | 'newest'>('default')
 
   // Submissão da pesquisa (canal ou vídeo específico)
   const handleSearch = async (e?: React.FormEvent) => {
@@ -154,7 +163,80 @@ export const YouTubeView: React.FC = () => {
     })
   }
 
-  // Selecionar todos ou desselecionar todos
+  // Lista de vídeos filtrada e ordenada para exibição na grade
+  const displayedVideos = useMemo(() => {
+    let list = [...videoList]
+
+    // 1. Filtro por legenda
+    if (captionFilter === 'with_caption') {
+      list = list.filter((v) => v.caption === 'true' || v.hasCaption === true)
+    } else if (captionFilter === 'without_caption') {
+      list = list.filter((v) => v.caption !== 'true' && v.hasCaption !== true)
+    }
+
+    // 2. Ordenação
+    if (sortBy === 'caption_first') {
+      list.sort((a, b) => {
+        const aHas = a.caption === 'true' || a.hasCaption === true ? 1 : 0
+        const bHas = b.caption === 'true' || b.hasCaption === true ? 1 : 0
+        return bHas - aHas
+      })
+    } else if (sortBy === 'newest') {
+      list.sort((a, b) => {
+        const timeA = a.publishedAt ? new Date(a.publishedAt).getTime() : 0
+        const timeB = b.publishedAt ? new Date(b.publishedAt).getTime() : 0
+        return timeB - timeA
+      })
+    }
+
+    return list
+  }, [videoList, captionFilter, sortBy])
+
+  // Contagens rápidas de legendas na lista carregada
+  const totalWithCaption = useMemo(() => {
+    return videoList.filter((v) => v.caption === 'true' || v.hasCaption === true).length
+  }, [videoList])
+
+  const totalWithoutCaption = useMemo(() => {
+    return videoList.length - totalWithCaption
+  }, [videoList, totalWithCaption])
+
+  // Selecionar todos os vídeos visíveis ou desselecionar
+  const handleSelectAllDisplayed = () => {
+    const displayedIds = displayedVideos.map((v) => v.id)
+    const allDisplayedSelected =
+      displayedIds.length > 0 && displayedIds.every((id) => selectedIds.has(id))
+
+    if (allDisplayedSelected) {
+      // Remove da seleção apenas os visíveis
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        displayedIds.forEach((id) => next.delete(id))
+        return next
+      })
+    } else {
+      // Adiciona todos os visíveis à seleção
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        displayedIds.forEach((id) => next.add(id))
+        return next
+      })
+    }
+  }
+
+  // Ação rápida: selecionar apenas os vídeos que têm legenda
+  const handleSelectOnlyWithCaptions = () => {
+    const withCapIds = videoList
+      .filter((v) => v.caption === 'true' || v.hasCaption === true)
+      .map((v) => v.id)
+    setSelectedIds(new Set(withCapIds))
+    toast({
+      title: 'Seleção atualizada',
+      description: `${withCapIds.length} vídeos com legenda foram selecionados.`,
+    })
+  }
+
+  // Selecionar todos ou desselecionar todos (lista completa)
   const handleSelectAll = () => {
     if (selectedIds.size === videoList.length) {
       setSelectedIds(new Set())
@@ -436,28 +518,45 @@ export const YouTubeView: React.FC = () => {
         <div className="space-y-4 animate-fade-in">
           {/* Barra de Ações em Lote */}
           <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={handleSelectAll}
+                onClick={captionFilter !== 'all' ? handleSelectAllDisplayed : handleSelectAll}
                 className="text-xs font-medium border-slate-300"
               >
-                {selectedIds.size === videoList.length ? (
+                {displayedVideos.length > 0 &&
+                displayedVideos.every((v) => selectedIds.has(v.id)) ? (
                   <>
                     <CheckSquare className="w-3.5 h-3.5 mr-1.5 text-rose-600" />
-                    Desmarcar Todos
+                    {captionFilter !== 'all' ? 'Desmarcar Visíveis' : 'Desmarcar Todos'}
                   </>
                 ) : (
                   <>
                     <Square className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
-                    Selecionar Todos ({videoList.length})
+                    {captionFilter !== 'all'
+                      ? `Selecionar Visíveis (${displayedVideos.length})`
+                      : `Selecionar Todos (${videoList.length})`}
                   </>
                 )}
               </Button>
 
-              <span className="text-xs text-slate-500">
+              {totalWithCaption > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSelectOnlyWithCaptions}
+                  className="text-xs font-medium border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  title="Selecionar somente vídeos com indicador de legenda disponível"
+                >
+                  <Captions className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
+                  Marcar só com Legenda ({totalWithCaption})
+                </Button>
+              )}
+
+              <span className="text-xs text-slate-500 ml-1">
                 <strong className="font-semibold text-slate-800">{selectedIds.size}</strong> de{' '}
                 <strong className="font-semibold text-slate-800">{videoList.length}</strong>{' '}
                 selecionados
@@ -514,125 +613,216 @@ export const YouTubeView: React.FC = () => {
             </div>
           </div>
 
-          {/* Grade de Vídeos */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {videoList.map((video) => {
-              const isSelected = selectedIds.has(video.id)
-              const extractedData = extractedResults.find((r) => r.id === video.id)
-
-              return (
-                <div
-                  key={video.id}
-                  onClick={() => toggleSelectVideo(video.id)}
-                  className={`group relative rounded-xl border p-3 cursor-pointer transition-all duration-150 flex flex-col justify-between ${
-                    isSelected
-                      ? 'bg-rose-50/50 border-rose-300 shadow-xs ring-1 ring-rose-400/30'
-                      : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs'
+          {/* Barra de Filtro e Ordenação por Legenda */}
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 text-slate-600 font-semibold shrink-0">
+                <Filter className="w-3.5 h-3.5 text-rose-600" />
+                <span>Filtrar por legenda:</span>
+              </div>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setCaptionFilter('all')}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    captionFilter === 'all'
+                      ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <div className="space-y-2.5">
-                    {/* Thumbnail com indicador de seleção */}
-                    <div className="relative aspect-video rounded-lg overflow-hidden bg-slate-900">
-                      {video.thumbnail ? (
-                        <img
-                          src={video.thumbnail}
-                          alt={video.title}
-                          className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-200"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-slate-600">
-                          <Youtube className="w-8 h-8" />
-                        </div>
-                      )}
+                  Todos ({videoList.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCaptionFilter('with_caption')}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors inline-flex items-center gap-1 ${
+                    captionFilter === 'with_caption'
+                      ? 'bg-emerald-600 text-white shadow-xs font-semibold'
+                      : 'text-emerald-700 hover:text-emerald-800'
+                  }`}
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  Com legenda ({totalWithCaption})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCaptionFilter('without_caption')}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors inline-flex items-center gap-1 ${
+                    captionFilter === 'without_caption'
+                      ? 'bg-amber-600 text-white shadow-xs font-semibold'
+                      : 'text-amber-700 hover:text-amber-800'
+                  }`}
+                >
+                  <AlertCircle className="w-3 h-3" />
+                  Sem legenda ({totalWithoutCaption})
+                </button>
+              </div>
+            </div>
 
-                      {/* Checkbox sobreposto */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          toggleSelectVideo(video.id)
-                        }}
-                        className={`absolute top-2 left-2 w-6 h-6 rounded-md flex items-center justify-center transition-all ${
-                          isSelected
-                            ? 'bg-rose-600 text-white shadow-md'
-                            : 'bg-black/60 text-white/70 hover:bg-black/80'
-                        }`}
-                        title={isSelected ? 'Desmarcar' : 'Selecionar'}
-                      >
-                        {isSelected ? (
-                          <CheckSquare className="w-4 h-4" />
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 text-slate-600 font-semibold">
+                <ArrowUpDown className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Ordenar:</span>
+              </div>
+              <select
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(e.target.value as 'default' | 'caption_first' | 'newest')
+                }
+                className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-rose-500"
+              >
+                <option value="default">Padrão da lista</option>
+                <option value="caption_first">Com legenda primeiro</option>
+                <option value="newest">Mais recentes</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Grade de Vídeos */}
+          {displayedVideos.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 bg-white p-8 text-center text-slate-500 text-xs">
+              Nenhum vídeo encontrado com o filtro selecionado. Alterne o filtro para ver os vídeos.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {displayedVideos.map((video) => {
+                const isSelected = selectedIds.has(video.id)
+                const extractedData = extractedResults.find((r) => r.id === video.id)
+                // Indicador prévio da listagem (baseado na flag contentDetails.caption da Data API)
+                const apiHasCaption = video.caption === 'true' || video.hasCaption === true
+
+                return (
+                  <div
+                    key={video.id}
+                    onClick={() => toggleSelectVideo(video.id)}
+                    className={`group relative rounded-xl border p-3 cursor-pointer transition-all duration-150 flex flex-col justify-between ${
+                      isSelected
+                        ? 'bg-rose-50/50 border-rose-300 shadow-xs ring-1 ring-rose-400/30'
+                        : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      {/* Thumbnail com indicador de seleção e selo de legenda */}
+                      <div className="relative aspect-video rounded-lg overflow-hidden bg-slate-900">
+                        {video.thumbnail ? (
+                          <img
+                            src={video.thumbnail}
+                            alt={video.title}
+                            className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-200"
+                          />
                         ) : (
-                          <Square className="w-4 h-4" />
+                          <div className="w-full h-full flex items-center justify-center text-slate-600">
+                            <Youtube className="w-8 h-8" />
+                          </div>
                         )}
-                      </button>
 
-                      {/* Status de extração pós-processamento */}
-                      {extractedData && (
+                        {/* Checkbox sobreposto */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleSelectVideo(video.id)
+                          }}
+                          className={`absolute top-2 left-2 w-6 h-6 rounded-md flex items-center justify-center transition-all ${
+                            isSelected
+                              ? 'bg-rose-600 text-white shadow-md'
+                              : 'bg-black/60 text-white/70 hover:bg-black/80'
+                          }`}
+                          title={isSelected ? 'Desmarcar' : 'Selecionar'}
+                        >
+                          {isSelected ? (
+                            <CheckSquare className="w-4 h-4" />
+                          ) : (
+                            <Square className="w-4 h-4" />
+                          )}
+                        </button>
+
+                        {/* Selo de legenda no canto inferior direito:
+                            - Pós-extração: prevalece o status definitivo (busca real da transcrição)
+                            - Na listagem pré-extração: usa o flag contentDetails.caption retornado pela API */}
                         <div className="absolute bottom-2 right-2">
-                          {extractedData.hasCaptions ? (
-                            <Badge className="bg-emerald-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1">
+                          {extractedData ? (
+                            extractedData.hasCaptions ? (
+                              <Badge className="bg-emerald-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1 font-semibold">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Legenda disponível
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-amber-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1 font-semibold">
+                                <AlertCircle className="w-3 h-3" />
+                                Sem legenda
+                              </Badge>
+                            )
+                          ) : apiHasCaption ? (
+                            <Badge
+                              className="bg-emerald-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1 font-semibold"
+                              title="Indicador da API do YouTube: vídeo possui legenda cadastrada"
+                            >
                               <CheckCircle2 className="w-3 h-3" />
                               Legenda disponível
                             </Badge>
                           ) : (
-                            <Badge className="bg-amber-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1">
+                            <Badge
+                              className="bg-amber-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1 font-semibold"
+                              title="Indicador da API do YouTube: vídeo sem legenda identificada"
+                            >
                               <AlertCircle className="w-3 h-3" />
                               Sem legenda
                             </Badge>
                           )}
                         </div>
-                      )}
+                      </div>
+
+                      {/* Título & Detalhes */}
+                      <div>
+                        <h4 className="font-semibold text-slate-900 text-xs sm:text-sm line-clamp-2 group-hover:text-rose-700 transition-colors leading-snug">
+                          {video.title}
+                        </h4>
+                        {video.publishedAt && (
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1.5">
+                            <Calendar className="w-3 h-3 text-slate-400" />
+                            <span>{formatDate(video.publishedAt)}</span>
+                          </div>
+                        )}
+                        {video.description && (
+                          <p className="text-[11px] text-slate-500 line-clamp-2 mt-1">
+                            {video.description}
+                          </p>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Título & Detalhes */}
-                    <div>
-                      <h4 className="font-semibold text-slate-900 text-xs sm:text-sm line-clamp-2 group-hover:text-rose-700 transition-colors leading-snug">
-                        {video.title}
-                      </h4>
-                      {video.publishedAt && (
-                        <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1.5">
-                          <Calendar className="w-3 h-3 text-slate-400" />
-                          <span>{formatDate(video.publishedAt)}</span>
-                        </div>
-                      )}
-                      {video.description && (
-                        <p className="text-[11px] text-slate-500 line-clamp-2 mt-1">
-                          {video.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Rodapé do cartão com links rápidos */}
-                  <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                    <a
-                      href={video.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-slate-500 hover:text-rose-600 inline-flex items-center gap-1 font-medium transition-colors"
-                    >
-                      <span>Ver no YouTube</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-
-                    {extractedData && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setPreviewVideo(extractedData)
-                        }}
-                        className="text-indigo-600 hover:text-indigo-800 font-semibold"
+                    {/* Rodapé do cartão com links rápidos */}
+                    <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                      <a
+                        href={video.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-slate-500 hover:text-rose-600 inline-flex items-center gap-1 font-medium transition-colors"
                       >
-                        Ver conteúdo
-                      </button>
-                    )}
+                        <span>Ver no YouTube</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+
+                      {extractedData && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setPreviewVideo(extractedData)
+                          }}
+                          className="text-indigo-600 hover:text-indigo-800 font-semibold"
+                        >
+                          Ver conteúdo
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
 
           {/* Botão de carregar mais (se houver paginação do canal) */}
           {nextPageToken && (

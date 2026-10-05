@@ -9,6 +9,8 @@ export interface YouTubeVideoItem {
   thumbnail?: string
   channelTitle?: string
   channelId?: string
+  caption?: string // 'true' | 'false' retornado pela API
+  hasCaption?: boolean // boolean derivado de caption === 'true'
 }
 
 export interface YouTubeChannelInfo {

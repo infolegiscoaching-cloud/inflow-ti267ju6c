@@ -76,6 +76,8 @@ routerAdd('POST', '/backend/v1/youtube/query', (e) => {
 
       const item = items[0]
       const snip = item.snippet || {}
+      const cDetails = item.contentDetails || {}
+      const hasCaptionFlag = cDetails.caption === 'true'
       const vResult = {
         id: videoId,
         title: decodeHtml(snip.title || ''),
@@ -83,6 +85,8 @@ routerAdd('POST', '/backend/v1/youtube/query', (e) => {
         publishedAt: snip.publishedAt || '',
         channelTitle: snip.channelTitle || '',
         channelId: snip.channelId || '',
+        caption: cDetails.caption || 'false',
+        hasCaption: hasCaptionFlag,
         thumbnail:
           (
             (snip.thumbnails &&
@@ -301,7 +305,8 @@ routerAdd('POST', '/backend/v1/youtube/query', (e) => {
 
     const plJson = plRes.json || {}
     const plItems = plJson.items || []
-    const videos = []
+    const rawVideos = []
+    const videoIdsToFetch = []
 
     for (let i = 0; i < plItems.length; i++) {
       const pItem = plItems[i]
@@ -311,7 +316,7 @@ routerAdd('POST', '/backend/v1/youtube/query', (e) => {
         (pSnip.resourceId && pSnip.resourceId.videoId)
       if (!vid) continue
 
-      videos.push({
+      rawVideos.push({
         id: vid,
         title: decodeHtml(pSnip.title || ''),
         description: pSnip.description || '',
@@ -324,7 +329,43 @@ routerAdd('POST', '/backend/v1/youtube/query', (e) => {
           ).url || '',
         url: `https://www.youtube.com/watch?v=${vid}`,
       })
+      videoIdsToFetch.push(vid)
     }
+
+    // Buscar contentDetails.caption em lote (videos?part=contentDetails&id=vid1,vid2,... - consome 1 unidade de cota para até 50 vídeos)
+    const captionMap = {}
+    if (videoIdsToFetch.length > 0) {
+      try {
+        const vBatchRes = $http.send({
+          url: `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(videoIdsToFetch.join(','))}&maxResults=50&key=${encodeURIComponent(apiKey)}`,
+          method: 'GET',
+          timeout: 15,
+        })
+        if (vBatchRes.statusCode === 200 && vBatchRes.json && Array.isArray(vBatchRes.json.items)) {
+          const vItems = vBatchRes.json.items
+          for (let vi = 0; vi < vItems.length; vi++) {
+            const vEntry = vItems[vi]
+            const vId = vEntry.id
+            const vCd = vEntry.contentDetails || {}
+            captionMap[vId] = vCd.caption || 'false'
+          }
+        }
+      } catch (batchErr) {
+        console.log(
+          '[youtube_query] Falha ao buscar contentDetails dos vídeos em lote:',
+          batchErr.message,
+        )
+      }
+    }
+
+    const videos = rawVideos.map((rv) => {
+      const capVal = captionMap[rv.id] || 'false'
+      return {
+        ...rv,
+        caption: capVal,
+        hasCaption: capVal === 'true',
+      }
+    })
 
     return e.json(200, {
       type: 'channel',
