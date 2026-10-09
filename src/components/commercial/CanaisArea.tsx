@@ -19,6 +19,10 @@ import {
   Server,
   Copy,
   Check,
+  QrCode,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +31,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
 import { WhatsAppConfigModal } from '@/components/whatsapp/WhatsAppConfigModal'
+import { WhatsAppQrModal } from '@/components/whatsapp/WhatsAppQrModal'
 import { WhatsAppAssignModal } from '@/components/whatsapp/WhatsAppAssignModal'
 import { WhatsAppChatView } from '@/components/whatsapp/WhatsAppChatView'
 import { InstagramConfigModal } from '@/components/commercial/InstagramConfigModal'
@@ -68,7 +73,9 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   const [configModalNumber, setConfigModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [assignModalNumber, setAssignModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [historyModalNumber, setHistoryModalNumber] = useState<WhatsAppNumberRecord | null>(null)
+  const [qrModalNumber, setQrModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
+  const [showGuia, setShowGuia] = useState(false)
 
   // Instagram channels state
   const [igChannels, setIgChannels] = useState<InstagramChannelRecord[]>([])
@@ -231,9 +238,99 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
           </div>
         )}
       </div>
-
       {activeChannelTab === 'whatsapp' ? (
         <div className="space-y-5">
+          {/* GUIA PASSO A PASSO (conectável) */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowGuia(!showGuia)}
+              className="w-full p-3.5 flex items-center justify-between gap-3 text-left"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-slate-900 block">
+                    Guia: conectar o WhatsApp de um setor em 2 minutos
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Passo a passo para o time configurar sozinho — QR code, teste e IA
+                  </span>
+                </div>
+              </div>
+              {showGuia ? (
+                <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+              )}
+            </button>
+
+            {showGuia && (
+              <div className="px-4 pb-4 pt-1 border-t border-slate-100">
+                <ol className="mt-3 space-y-2.5">
+                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
+                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      1
+                    </span>
+                    <span>
+                      <strong className="text-slate-800">Escolha o setor</strong> no seletor abaixo
+                      (Administrativo, Cursos ou Contábil). Cada setor tem seu próprio número e sua
+                      própria instância.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
+                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      2
+                    </span>
+                    <span>
+                      <strong className="text-slate-800">Clique em "Conectar QR"</strong> no card do
+                      setor. O sistema cria a instância na Evolution API e mostra o QR code — não
+                      precisa preencher credenciais manualmente.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
+                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      3
+                    </span>
+                    <span>
+                      <strong className="text-slate-800">Pareie o chip</strong>: no celular, abra o
+                      WhatsApp → <em>Aparelhos conectados</em> → <em>Conectar aparelho</em> → aponte
+                      para o QR. Sem camera? Use o código de pareamento que aparece abaixo do QR.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
+                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      4
+                    </span>
+                    <span>
+                      <strong className="text-slate-800">Teste de ponta a ponta</strong>: de outro
+                      celular, mande uma mensagem para o número do setor. Em segundos ela deve
+                      aparecer na Fila Central (Atendimentos). Se o Agente IA estiver ativo, ele
+                      responde automaticamente.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
+                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      5
+                    </span>
+                    <span>
+                      <strong className="text-slate-800">Aloque a equipe</strong>: em "Alocar
+                      Colaborador", defina quem atende por este número — as mensagens saem com o
+                      nome do atendente ([Nome]: mensagem).
+                    </span>
+                  </li>
+                </ol>
+                <div className="mt-3 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+                  <strong>Importante:</strong> para "deslogar" um chip, faça pelo celular (Aparelhos
+                  conectados → Desconectar). O botão "Desconectar" aqui remove a instância inteira
+                  da Evolution API — use só para trocar de chip.
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Caixa de Informação do Webhook da Evolution API com Botão de Copiar */}
           <div className="p-3.5 rounded-2xl bg-slate-900 text-slate-200 border border-slate-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -335,6 +432,17 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => setQrModalNumber(selectedNumber)}
+                    className="text-xs h-8 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 gap-1.5 font-semibold"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    Conectar QR
+                  </Button>
+                )}
+                {isGestor && (
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => setConfigModalNumber(selectedNumber)}
                     className="text-xs h-8 border-slate-300 gap-1.5 font-medium"
                   >
@@ -349,7 +457,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   {isGestor ? 'Alocar Colaborador' : 'Assumir Atendimento'}
-                </Button>
+                </Button>{' '}
               </div>
             )}
           </div>
@@ -567,6 +675,17 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         <UserPlus className="w-3.5 h-3.5" />
                         {isGestor ? 'Alocar' : 'Assumir'}
                       </Button>
+
+                      {isGestor && (
+                        <button
+                          type="button"
+                          title="Conectar WhatsApp via QR code"
+                          onClick={() => setQrModalNumber(num)}
+                          className="p-2 rounded-lg text-emerald-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                        >
+                          <QrCode className="w-4 h-4" />
+                        </button>
+                      )}
 
                       {isGestor && (
                         <button
@@ -812,7 +931,6 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
           </div>
         </div>
       )}
-
       {/* Modal de Configuração de Credenciais Meta API (Gestor) */}
       <WhatsAppConfigModal
         isOpen={Boolean(configModalNumber)}
@@ -820,8 +938,14 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         numberRecord={configModalNumber}
         onSaved={onReload}
       />
-
-      {/* Modal de Configuração do Instagram (Gestor) */}
+      {/* Modal de Conexão por QR Code (padrão Financeiro) */}
+      <WhatsAppQrModal
+        isOpen={Boolean(qrModalNumber)}
+        onClose={() => setQrModalNumber(null)}
+        numberRecord={qrModalNumber}
+        onStatusChange={onReload}
+      />
+      {/* Modal de Configuração do Instagram (Gestor) */}{' '}
       <InstagramConfigModal
         isOpen={Boolean(configModalIg)}
         onClose={() => setConfigModalIg(null)}
@@ -831,7 +955,6 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
           await onReload()
         }}
       />
-
       {/* Modal de Alocação / Assumir Atendimento */}
       <WhatsAppAssignModal
         isOpen={Boolean(assignModalNumber)}
@@ -842,7 +965,6 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         isGestor={isGestor}
         onSuccess={onReload}
       />
-
       {/* Modal de Histórico de Atendentes do Número */}
       {historyModalNumber && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">

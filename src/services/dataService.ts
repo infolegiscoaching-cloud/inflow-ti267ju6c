@@ -1186,6 +1186,37 @@ export const dealService = {
   },
 }
 
+export const clientService = {
+  async getAll(): Promise<ClientRecord[]> {
+    return await pb.collection('clients').getFullList<ClientRecord>({
+      sort: 'name',
+      expand: 'origin_lead,origin_deal,created_by',
+    })
+  },
+
+  async getById(id: string): Promise<ClientRecord> {
+    return await pb.collection('clients').getOne<ClientRecord>(id, {
+      expand: 'origin_lead,origin_deal,created_by',
+    })
+  },
+
+  async create(data: Partial<ClientRecord>): Promise<ClientRecord> {
+    return await pb.collection('clients').create<ClientRecord>(data, {
+      expand: 'origin_lead,origin_deal,created_by',
+    })
+  },
+
+  async update(id: string, data: Partial<ClientRecord>): Promise<ClientRecord> {
+    return await pb.collection('clients').update<ClientRecord>(id, data, {
+      expand: 'origin_lead,origin_deal,created_by',
+    })
+  },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('clients').delete(id)
+  },
+}
+
 export const prospectionService = {
   async getAll(): Promise<SdrProspectionRecord[]> {
     return await pb.collection('sdr_prospections').getFullList<SdrProspectionRecord>({

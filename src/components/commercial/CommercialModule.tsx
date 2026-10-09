@@ -21,6 +21,7 @@ import { whatsappService } from '@/services/dataService'
 import { AtendimentosArea } from './AtendimentosArea'
 import { LeadsArea } from './LeadsArea'
 import { VendasArea } from './VendasArea'
+import { ClientsArea } from './ClientsArea'
 import { CanaisArea } from './CanaisArea'
 import { SdrArea } from './SdrArea'
 import { KnowledgeBaseArea } from './KnowledgeBaseArea'
@@ -36,6 +37,7 @@ export type CommercialSubArea =
   | 'sdr'
   | 'leads'
   | 'vendas'
+  | 'clientes'
   | 'canais'
   | 'conhecimento'
 
@@ -73,6 +75,13 @@ const COMMERCIAL_AREAS: CommercialSubAreaConfig[] = [
     label: 'Vendas',
     icon: TrendingUp,
     description: 'Pipeline de oportunidades em Kanban e fechamentos em andamento',
+  },
+  {
+    id: 'clientes',
+    label: 'Clientes',
+    icon: Building2,
+    badgeText: 'Carteira',
+    description: 'Carteira de empresas clientes — entra aqui quando a venda é Ganha',
   },
   {
     id: 'canais',
@@ -179,7 +188,7 @@ export const CommercialModule: React.FC = () => {
 
       {/* Navegação Extensível por Áreas da Operação Comercial */}
       <div className="bg-white p-2 rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
           {COMMERCIAL_AREAS.map((area) => {
             const Icon = area.icon
             const isActive = activeArea === area.id
@@ -262,6 +271,10 @@ export const CommercialModule: React.FC = () => {
 
       {activeArea === 'vendas' && (
         <VendasArea currentUser={currentUser} allUsers={allUsers} isGestor={isGestor} />
+      )}
+
+      {activeArea === 'clientes' && (
+        <ClientsArea currentUser={currentUser} allUsers={allUsers} isGestor={isGestor} />
       )}
 
       {activeArea === 'canais' && (

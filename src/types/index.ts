@@ -322,6 +322,33 @@ export type DealStage =
   | 'Ganha'
   | 'Perdida'
 
+export type ClientStatus = 'ativo' | 'onboarding' | 'prospect' | 'inativo'
+
+export interface ClientRecord {
+  id: string
+  collectionId: string
+  collectionName: string
+  created: string
+  updated: string
+  name: string
+  contact_name?: string
+  phone?: string
+  email?: string
+  document?: string
+  sector?: string
+  status?: ClientStatus
+  monthly_value?: number
+  notes?: string
+  origin_lead?: string
+  origin_deal?: string
+  created_by?: string
+  expand?: {
+    origin_lead?: LeadRecord
+    origin_deal?: ComercialDealRecord
+    created_by?: UserRecord
+  }
+}
+
 export interface ComercialDealRecord {
   id: string
   collectionId: string
@@ -332,6 +359,7 @@ export interface ComercialDealRecord {
   customer_name: string
   customer_contact?: string
   lead?: string
+  client?: string
   stage: DealStage
   value?: number
   channel?: LeadChannel
@@ -341,6 +369,7 @@ export interface ComercialDealRecord {
   notes?: string
   expand?: {
     lead?: LeadRecord
+    client?: ClientRecord
     assignee?: UserRecord
   }
 }
