@@ -89,9 +89,14 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
       })
       if (!criacao.ok) {
         var msgErro =
+          criacao.erro ||
           (criacao.data && criacao.data.response && criacao.data.response.message) ||
           (criacao.data && criacao.data.message) ||
           'Falha ao criar instância na Evolution (HTTP ' + criacao.status + ')'
+        if (criacao.status === 0) {
+          msgErro =
+            'Evolution API não configurada ou inacessível a partir do servidor. Verifique os segredos EVOLUTION_API_URL e EVOLUTION_API_KEY no painel do Skip Cloud e se a URL da Evolution está no ar.'
+        }
         return e.json(502, { success: false, error: msgErro })
       }
     }
