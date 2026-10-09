@@ -13,6 +13,7 @@ import type {
   ChatMessageRecord,
   LeadRecord,
   ComercialDealRecord,
+  ClientRecord,
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
   WhatsAppMessageRecord,
