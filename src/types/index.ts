@@ -559,6 +559,17 @@ export interface WhatsAppNumberRecord {
   evolution_server_url?: string
   evolution_api_key?: string
   ai_auto_reply?: boolean
+  evolution_status?: string
+  evolution_number?: string
+  evolution_webhook_status?: 'configurado' | 'falha' | 'pendente' | string
+  evolution_webhook_url?: string
+  evolution_webhook_error?: string
+}
+
+export interface WhatsAppWebhookInfo {
+  status: 'configurado' | 'falha' | 'pendente' | string
+  url: string
+  error?: string
 }
 
 export interface WhatsAppAssignmentRecord {

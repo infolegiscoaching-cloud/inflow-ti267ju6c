@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-09T21:09:52.159Z",
+  "generatedAt": "2026-10-10T20:33:51.451Z",
   "collections": [
     {
       "name": "users",
@@ -1448,6 +1448,24 @@
         },
         {
           "name": "evolution_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "evolution_webhook_status",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "evolution_webhook_url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "evolution_webhook_error",
           "type": "text",
           "required": false,
           "system": false

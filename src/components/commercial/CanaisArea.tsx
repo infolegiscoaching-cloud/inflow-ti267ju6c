@@ -23,6 +23,7 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
+  ShieldAlert,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -94,8 +95,9 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
     }
   }
 
-  const webhookUrl = `${window.location.origin}/backend/v1/whatsapp/webhook`
-  const instagramWebhookUrl = `${window.location.origin}/backend/v1/instagram/webhook`
+  const backendBase = (import.meta.env.VITE_POCKETBASE_URL || '').replace(/\/$/, '')
+  const webhookUrl = `${backendBase}/backend/v1/whatsapp/webhook`
+  const instagramWebhookUrl = `${backendBase}/backend/v1/instagram/webhook`
 
   const handleCopyWebhookUrl = () => {
     navigator.clipboard.writeText(webhookUrl)
@@ -559,6 +561,42 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         <p className="text-[11px] text-slate-400 mt-2 line-clamp-2 leading-relaxed">
                           {num.notes}
                         </p>
+                      )}
+
+                      {/* Status do Webhook MESSAGES_UPSERT no Card */}
+                      {num.status === 'conectado' && (
+                        <div className="mt-2.5 pt-2 border-t border-slate-200/70">
+                          {num.evolution_webhook_status === 'falha' ? (
+                            <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-semibold flex items-center gap-1 text-amber-800">
+                                  <ShieldAlert className="w-3 h-3 text-amber-600" /> Webhook
+                                  pendente
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={handleCopyWebhookUrl}
+                                  className="text-[10px] font-semibold text-amber-700 hover:text-amber-900 underline"
+                                >
+                                  Copiar Webhook
+                                </button>
+                              </div>
+                              <p className="text-[10px] text-amber-700 leading-tight">
+                                Cadastre manualmente o evento MESSAGES_UPSERT na Evolution.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                              <span className="flex items-center gap-1 text-emerald-700 font-medium">
+                                <Check className="w-3 h-3 text-emerald-600" /> Webhook
+                                MESSAGES_UPSERT ativo
+                              </span>
+                              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[9px] px-1 py-0">
+                                Automático
+                              </Badge>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
 

@@ -1528,13 +1528,18 @@ export const whatsappService = {
     qr?: string
     pairingCode?: string
     error?: string
+    webhook?: import('@/types').WhatsAppWebhookInfo
   }> {
     return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/connect`, { method: 'GET' })
   },
 
-  async sincronizarStatusConexao(
-    numberId: string,
-  ): Promise<{ success: boolean; status?: string; instance_name?: string; aviso?: string }> {
+  async sincronizarStatusConexao(numberId: string): Promise<{
+    success: boolean
+    status?: string
+    instance_name?: string
+    aviso?: string
+    webhook?: import('@/types').WhatsAppWebhookInfo
+  }> {
     return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/status`, { method: 'GET' })
   },
 

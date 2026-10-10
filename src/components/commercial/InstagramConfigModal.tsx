@@ -76,7 +76,8 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
     }
   }, [channelRecord])
 
-  const webhookUrl = `${window.location.origin}/backend/v1/instagram/webhook`
+  const backendBase = (import.meta.env.VITE_POCKETBASE_URL || '').replace(/\/$/, '')
+  const webhookUrl = `${backendBase}/backend/v1/instagram/webhook`
 
   const handleCopyWebhook = () => {
     navigator.clipboard.writeText(webhookUrl)

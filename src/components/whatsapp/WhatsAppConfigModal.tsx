@@ -107,7 +107,8 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
   const [copiedWebhook, setCopiedWebhook] = useState(false)
 
   // Webhook oficial do Inflow para a Evolution API
-  const webhookUrl = `${window.location.origin}/backend/v1/whatsapp/webhook`
+  const backendBase = (import.meta.env.VITE_POCKETBASE_URL || '').replace(/\/$/, '')
+  const webhookUrl = `${backendBase}/backend/v1/whatsapp/webhook`
 
   useEffect(() => {
     if (numberRecord) {
