@@ -1,11 +1,7 @@
 // ============================================================
-// WORKER da ponte (INFLOW): quando youtube_transcripts ganha
-// registro novo 'pendente', enfileira comando na VPS (ponte do
-// Skip 56661) com yt-dlp (cookies+deno) + Whisper, e guarda o
-// id do comando para o coletor buscar o resultado depois.
-// Coletor: cron a cada 20s procura registros 'transcrevendo'
-// cujo comando já terminou, lê o resultado na fila do 56661 e
-// atualiza o registro (transcript / erro).
+// WORKER da ponte (INFLOW): youtube_transcripts 'pendente' →
+// enfileira transcrição na VPS (ponte do 56661). Coletores cron
+// (5 campos, 1 min) buscam resultado e atualizam o registro.
 // Tudo inline (regra JSVM). Sem $ai — só HTTP.
 // ============================================================
 
@@ -83,7 +79,8 @@ onRecordAfterCreateSuccess('youtube_transcripts', (e) => {
   }
 })
 
-cronAdd('youtube_collect', '*/20 * * * * *', () => {
+// Coletor 1: 'transcrevendo' → ver se o comando terminou na VPS
+cronAdd('youtube_collect', '*/1 * * * *', () => {
   try {
     const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
     const BASE = ($secrets.get('FINANCEIRO_BACKEND_URL') || '').replace(/\/$/, '')
@@ -129,16 +126,8 @@ cronAdd('youtube_collect', '*/20 * * * * *', () => {
       const st = j.status || ''
       if (st !== 'concluido' && st !== 'erro') continue
 
-      // comando terminou na VPS — buscar o texto transcrito
-      let txt = ''
-      let errOut = String(j.stderr || '').slice(0, 500)
-
-      // o comando de transcrição salva o texto em /tmp/yt_<id>.txt na VPS.
-      // Coletar via comando de leitura enfileirado é assíncrono; para simplificar,
-      // usamos um segundo comando síncrono curto? A ponte é assíncrona. Então:
-      // marcamos como 'coletando' e um próximo ciclo lê o arquivo via fila.
       rec.set('status', 'coletando')
-      rec.set('error', errOut)
+      rec.set('error', String(j.stderr || '').slice(0, 500))
       $app.save(rec)
     }
   } catch (err) {
@@ -146,7 +135,8 @@ cronAdd('youtube_collect', '*/20 * * * * *', () => {
   }
 })
 
-cronAdd('youtube_collect2', '*/20 * * * * *', () => {
+// Coletor 2: 'coletando' → enfileira leitura do arquivo transcrito
+cronAdd('youtube_collect2', '*/1 * * * *', () => {
   try {
     const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
     const BASE = ($secrets.get('FINANCEIRO_BACKEND_URL') || '').replace(/\/$/, '')
@@ -168,9 +158,11 @@ cronAdd('youtube_collect2', '*/20 * * * * *', () => {
 
     for (let i = 0; i < coletando.length; i++) {
       const rec = coletando[i]
+      const title = rec.getString('title') || ''
+      // guarda: só enfileira se ainda não temos leitura em andamento
+      if (title.indexOf('read:') === 0) continue
       const videoId = rec.getString('video_id')
 
-      // enfileira leitura do arquivo transcrito
       let res
       try {
         res = $http.send({
@@ -204,7 +196,8 @@ cronAdd('youtube_collect2', '*/20 * * * * *', () => {
   }
 })
 
-cronAdd('youtube_collect3', '*/20 * * * * *', () => {
+// Coletor 3: 'coletando' com read:<id> → lê resultado e finaliza
+cronAdd('youtube_collect3', '*/1 * * * *', () => {
   try {
     const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
     const BASE = ($secrets.get('FINANCEIRO_BACKEND_URL') || '').replace(/\/$/, '')
