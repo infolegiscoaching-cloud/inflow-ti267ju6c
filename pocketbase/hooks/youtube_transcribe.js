@@ -1,0 +1,96 @@
+// ============================================================
+// YOUTUBE TRANSCREVER (sem legenda) — via Whisper na VPS
+// Coleção youtube_transcripts: { url, video_id, title, status,
+//   transcript, error, created_by, created, updated }
+// Fluxo: POST /backend/v1/youtube/transcribe {url} cria registro
+// 'pendente' → hook afterCreate enfileira comando na ponte VPS
+// (Skip 56661, fila vps_commands) → frontend faz polling GET
+// /backend/v1/youtube/transcripts → quando status 'concluido',
+// botão salva na knowledge_base.
+// ============================================================
+
+routerAdd(
+  'POST',
+  '/backend/v1/youtube/transcribe',
+  (e) => {
+    try {
+      const auth = e.auth
+      if (!auth) return e.unauthorizedError('Autenticação necessária.')
+
+      const body = e.requestInfo().body || {}
+      const rawUrl = (body.url || '').trim()
+      const m = rawUrl.match(
+        /(?:watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+      )
+      const videoId = m ? m[1] : /^[a-zA-Z0-9_-]{11}$/.test(rawUrl) ? rawUrl : ''
+      if (!videoId) {
+        return e.badRequestError('Informe uma URL válida de vídeo do YouTube.')
+      }
+
+      // duplicado pendente/concluído? devolve o existente
+      let existing = null
+      try {
+        const recs = $app.findRecordsByFilter(
+          'youtube_transcripts',
+          'video_id = "' + videoId + '"',
+          '-created',
+          1,
+          0,
+        )
+        if (recs && recs.length > 0) existing = recs[0]
+      } catch (_) {}
+
+      if (existing) {
+        return e.json(200, {
+          ok: true,
+          id: existing.id,
+          status: existing.getString('status'),
+          title: existing.getString('title'),
+          transcript: existing.getString('transcript'),
+          existed: true,
+        })
+      }
+
+      const col = $app.findCollectionByNameOrId('youtube_transcripts')
+      const rec = new Record(col)
+      rec.set('url', 'https://www.youtube.com/watch?v=' + videoId)
+      rec.set('video_id', videoId)
+      rec.set('status', 'pendente')
+      rec.set('created_by', auth.id)
+      $app.save(rec)
+      return e.json(200, { ok: true, id: rec.id, status: 'pendente', existed: false })
+    } catch (err) {
+      return e.json(500, { ok: false, error: err.message || 'Erro ao solicitar transcrição.' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+routerAdd(
+  'GET',
+  '/backend/v1/youtube/transcripts',
+  (e) => {
+    try {
+      if (!e.auth) return e.unauthorizedError('Autenticação necessária.')
+      const recs = $app.findRecordsByFilter('youtube_transcripts', '', '-created', 50, 0)
+      const out = []
+      for (let i = 0; i < recs.length; i++) {
+        const r = recs[i]
+        out.push({
+          id: r.id,
+          url: r.getString('url'),
+          video_id: r.getString('video_id'),
+          title: r.getString('title'),
+          status: r.getString('status'),
+          transcript: r.getString('transcript'),
+          error: r.getString('error'),
+          created: r.getString('created'),
+        })
+      }
+      return e.json(200, { ok: true, items: out })
+    } catch (err) {
+      return e.json(500, { ok: false, error: err.message || 'Erro ao listar transcrições.' })
+    }
+  },
+  $apis.requireAuth(),
+)
