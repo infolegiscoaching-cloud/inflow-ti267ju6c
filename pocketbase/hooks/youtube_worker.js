@@ -1,10 +1,12 @@
 // ============================================================
-// WORKER da ponte (INFLOW) — v4:
-// kick (cron 1min): pega 'pendente', título via oEmbed, enfileira
-// comando na VPS. O comando: se /tmp/yt_<id>.txt JÁ EXISTE (retry
-// ou cache), pula download; senão yt-dlp com cookies (cópia do
-// master) + fallback client TV sem cookies; depois Whisper.
-// collect/collect2/collect3: coleta em 3 etapas. Tudo inline.
+// WORKER da ponte (INFLOW) — v5:
+// kick (cron 1min): pega 'pendente' + 'erro' (auto-cura 1x,
+// marcada com ERRO_FINAL pra não loopar). Título via oEmbed.
+// Comando VPS: WARP (socks5 127.0.0.1:1080) no yt-dlp; pula
+// download se txt já existe; Whisper só se txt vazio (timeout
+// 1800s p/ vídeos longos); TRANSCRIBE_OK só com txt real.
+// collect3: lê j.resultado (API da ponte), não j.stdout.
+// Tudo inline (regra JSVM).
 // ============================================================
 
 cronAdd('youtube_kick', '*/1 * * * *', () => {
@@ -16,9 +18,9 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       return
     }
 
-    let pendentes = []
+    let alvos = []
     try {
-      pendentes = $app.findRecordsByFilter(
+      alvos = $app.findRecordsByFilter(
         'youtube_transcripts',
         "status = 'pendente'",
         '-created',
@@ -26,16 +28,35 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
         0,
       )
     } catch (fErr) {
-      console.error('[youtube_kick] filtro falhou: ' + fErr.message)
-      return
+      console.error('[youtube_kick] filtro pendente falhou: ' + fErr.message)
+      alvos = []
     }
-    if (!pendentes.length) return
+    // auto-cura: erros sem marca ERRO_FINAL ganham 1 nova chance
+    try {
+      const erros = $app.findRecordsByFilter(
+        'youtube_transcripts',
+        "status = 'erro' && error !~ 'ERRO_FINAL'",
+        '-created',
+        5,
+        0,
+      )
+      alvos = alvos.concat(erros)
+    } catch (_) {}
 
-    for (let i = 0; i < pendentes.length; i++) {
-      const rec = pendentes[i]
+    if (!alvos.length) return
+
+    for (let i = 0; i < alvos.length; i++) {
+      const rec = alvos[i]
       const videoId = rec.getString('video_id')
+      if (!videoId) continue
 
-      if (!rec.getString('title')) {
+      // preserva título real (pode estar no formato cmd:|titulo)
+      let tituloReal = rec.getString('title') || ''
+      if (tituloReal.indexOf('cmd:') === 0 || tituloReal.indexOf('read:') === 0) {
+        tituloReal = tituloReal.split('|')[1] || ''
+      }
+
+      if (!tituloReal) {
         try {
           const oRes = $http.send({
             url:
@@ -46,19 +67,20 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
             timeout: 10,
           })
           if (oRes.statusCode === 200 && oRes.json && oRes.json.title) {
-            rec.set('title', String(oRes.json.title).slice(0, 190))
+            tituloReal = String(oRes.json.title).slice(0, 190)
           }
         } catch (_) {}
       }
 
-      // Comando VPS: pula download se txt já existe (cache/retry); senão baixa com cookies
-      // (cópia fresca do master, yt-dlp pode reescrever a cópia) e fallback client TV.
+      // Comando VPS (WARP + cache + whisper longo):
       const cmd =
         "nohup sh -c 'if [ -s /tmp/yt_" +
         videoId +
         '.txt ]; then echo CACHE_HIT >> /tmp/yt_' +
         videoId +
-        '.log; else chattr -i /root/yt_cookies.txt 2>/dev/null; cp /root/yt_cookies_master.txt /root/yt_cookies.txt 2>/dev/null; yt-dlp --cookies /root/yt_cookies.txt --extractor-args "youtube:player_client=web_embedded,default" -f bestaudio -x --audio-format mp3 -o /tmp/yt_' +
+        '.log; else chattr -i /root/yt_cookies.txt 2>/dev/null; cp /root/yt_cookies_master.txt /root/yt_cookies.txt 2>/dev/null; if [ ! -f /tmp/yt_' +
+        videoId +
+        '.mp3 ]; then yt-dlp --proxy socks5://127.0.0.1:1080 --cookies /root/yt_cookies.txt --extractor-args "youtube:player_client=web_embedded,default" -f bestaudio -x --audio-format mp3 -o /tmp/yt_' +
         videoId +
         '.mp3 --force-overwrites "https://www.youtube.com/watch?v=' +
         videoId +
@@ -66,7 +88,7 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
         videoId +
         '.log 2>&1; if [ ! -f /tmp/yt_' +
         videoId +
-        '.mp3 ]; then yt-dlp --extractor-args "youtube:player_client=tv,mweb" -f bestaudio -x --audio-format mp3 -o /tmp/yt_' +
+        '.mp3 ]; then yt-dlp --proxy socks5://127.0.0.1:1080 --extractor-args "youtube:player_client=tv,mweb" -f bestaudio -x --audio-format mp3 -o /tmp/yt_' +
         videoId +
         '.mp3 --force-overwrites "https://www.youtube.com/watch?v=' +
         videoId +
@@ -74,11 +96,15 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
         videoId +
         '.log 2>&1; fi; fi; if [ -f /tmp/yt_' +
         videoId +
-        '.mp3 ]; then curl -s -m 300 http://127.0.0.1:9000/asr -F "audio_file=@/tmp/yt_' +
+        '.mp3 ] && [ ! -s /tmp/yt_' +
+        videoId +
+        '.txt ]; then curl -s -m 1800 http://127.0.0.1:9000/asr -F "audio_file=@/tmp/yt_' +
         videoId +
         '.mp3" -F task=transcribe -F language=pt > /tmp/yt_' +
         videoId +
-        '.txt 2>/dev/null; echo TRANSCRIBE_OK >> /tmp/yt_' +
+        '.txt 2>/dev/null; fi; fi; if [ -s /tmp/yt_' +
+        videoId +
+        '.txt ]; then echo TRANSCRIBE_OK >> /tmp/yt_' +
         videoId +
         '.log; else echo TRANSCRIBE_FAIL >> /tmp/yt_' +
         videoId +
@@ -108,15 +134,19 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       if (res.statusCode >= 200 && res.statusCode < 300 && j.id) {
         rec.set('status', 'transcrevendo')
         rec.set('error', '')
-        rec.set('title', 'cmd:' + j.id + '|' + (rec.getString('title') || ''))
+        rec.set('title', 'cmd:' + j.id + '|' + (tituloReal || ''))
         $app.save(rec)
         console.log('[youtube_kick] enfileirado ' + videoId + ' → cmd ' + j.id)
       } else {
         rec.set('status', 'erro')
         rec.set(
           'error',
-          'Ponte recusou (' + res.statusCode + '): ' + String(j.erro || '').slice(0, 300),
+          'ERRO_FINAL|Ponte recusou (' +
+            res.statusCode +
+            '): ' +
+            String(j.erro || '').slice(0, 250),
         )
+        rec.set('title', tituloReal || rec.getString('title'))
         $app.save(rec)
         console.error('[youtube_kick] ponte recusou p/ ' + videoId)
       }
@@ -168,7 +198,6 @@ cronAdd('youtube_collect', '*/1 * * * *', () => {
       const st = j.status || ''
       if (st !== 'concluido' && st !== 'erro') continue
       rec.set('status', 'coletando')
-      rec.set('error', String(j.stderr || '').slice(0, 500))
       $app.save(rec)
     }
   } catch (err) {
@@ -231,7 +260,7 @@ cronAdd('youtube_collect2', '*/1 * * * *', () => {
   }
 })
 
-// Coletor 3: 'coletando' com read:<id> → finaliza
+// Coletor 3: 'coletando' com read:<id> → finaliza (lê j.resultado!)
 cronAdd('youtube_collect3', '*/1 * * * *', () => {
   try {
     const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
@@ -274,7 +303,8 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
       const st = j.status || ''
       if (st !== 'concluido' && st !== 'erro') continue
 
-      const stdout = String(j.stdout || '')
+      // A ponte retorna o campo 'resultado' (não stdout)
+      const stdout = String(j.resultado || '')
       const endIdx = stdout.indexOf('__END__')
       const txt = endIdx >= 0 ? stdout.slice(0, endIdx).trim() : ''
       const logTail = endIdx >= 0 ? stdout.slice(endIdx + 7).trim() : ''
@@ -283,28 +313,12 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
         rec.set('transcript', txt)
         rec.set('status', 'concluido')
         rec.set('error', '')
-        if (tituloReal) rec.set('title', tituloReal)
-        else {
-          try {
-            const oRes = $http.send({
-              url:
-                'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' +
-                rec.getString('video_id') +
-                '&format=json',
-              method: 'GET',
-              timeout: 10,
-            })
-            if (oRes.statusCode === 200 && oRes.json && oRes.json.title) {
-              rec.set('title', String(oRes.json.title).slice(0, 190))
-            }
-          } catch (_) {}
-        }
+        rec.set('title', tituloReal || rec.getString('title'))
       } else {
         rec.set('status', 'erro')
         rec.set(
           'error',
-          'Transcrição vazia (YouTube bloqueou o download na VPS). Log: ' +
-            (logTail || String(j.stderr || '').slice(0, 200)),
+          'ERRO_FINAL|Transcrição vazia. Log: ' + (logTail || String(j.erro || '').slice(0, 200)),
         )
         if (tituloReal) rec.set('title', tituloReal)
       }
