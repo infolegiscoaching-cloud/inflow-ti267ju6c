@@ -40,11 +40,13 @@ routerAdd(
         if (recs && recs.length > 0) existing = recs[0]
       } catch (_) {}
 
+      const force = body.force === true || body.force === 'true'
       if (existing) {
         const st = existing.getString('status')
-        if (st === 'erro') {
+        if (st === 'erro' || (force && st === 'concluido')) {
           existing.set('status', 'pendente')
           existing.set('error', '')
+          existing.set('transcript', '')
           $app.save(existing)
           return e.json(200, { ok: true, id: existing.id, status: 'pendente', existed: false })
         }

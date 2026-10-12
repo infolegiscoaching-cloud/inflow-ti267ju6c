@@ -52,6 +52,36 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       alvos = alvos.concat(tempo)
     } catch (_) {}
 
+    // STALE-GUARD (à prova de falha): qualquer registro não-concluido
+    // parado há mais de 60 min volta pra pendente — o cache do txt na
+    // VPS faz a recuperação ser rápida. Cobre QUALQUER estado travado.
+    try {
+      const todos = $app.findRecordsByFilter(
+        'youtube_transcripts',
+        "status != 'concluido'",
+        '-created',
+        20,
+        0,
+      )
+      const limite = Date.now() - 60 * 60 * 1000
+      for (let s = 0; s < todos.length; s++) {
+        const r = todos[s]
+        let up = 0
+        try {
+          up = new Date(String(r.getString('updated')).replace(' ', 'T')).getTime()
+        } catch (_) {
+          up = 0
+        }
+        if (up > 0 && up < limite) {
+          r.set('status', 'pendente')
+          r.set('error', '')
+          $app.save(r)
+          alvos.push(r)
+          console.log('[youtube_kick] stale recuperado: ' + r.getString('video_id'))
+        }
+      }
+    } catch (_) {}
+
     if (!alvos.length) return
 
     for (let i = 0; i < alvos.length; i++) {
@@ -370,7 +400,7 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
       } else {
         // Whisper ainda processando — contador de espera (15 ciclos ~30min)
         const prevWait = parseInt(String(rec.getString('error') || '').split('WAIT#')[1], 10) || 0
-        if (prevWait >= 15) {
+        if (prevWait >= 40) {
           rec.set('status', 'erro')
           rec.set(
             'error',

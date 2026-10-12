@@ -355,9 +355,9 @@ export const YouTubeTranscribeView: React.FC = () => {
                   try {
                     await pb.send('/backend/v1/youtube/transcribe', {
                       method: 'POST',
-                      body: { url: item.url },
+                      body: { url: item.url, force: true },
                     })
-                    toast({ title: 'Reenviado!', description: 'Tentando novamente na VPS…' })
+                    toast({ title: 'Reenviado!', description: 'Transcrevendo novamente na VPS…' })
                     load()
                   } catch (err2: unknown) {
                     const e2 = err2 as { data?: { error?: string }; message?: string }
