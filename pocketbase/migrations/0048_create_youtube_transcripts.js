@@ -20,7 +20,9 @@ migrate(
           values: ['pendente', 'transcrevendo', 'coletando', 'concluido', 'erro'],
           maxSelect: 1,
         },
-        { name: 'transcript', type: 'text', required: false, maxSize: 2000000 },
+        { name: 'transcript', type: 'text', required: false, maxSize: 2000000, system: false },
+        // NOTA: maxSize 2MB; o limite real do PocketBase para text é alto — se ainda falhar,
+        // a coleta trunca em 5000 abaixo. Preferimos manter o campo grande para textos longos.
         { name: 'error', type: 'text', required: false, max: 1000 },
         {
           name: 'created_by',

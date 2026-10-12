@@ -327,7 +327,13 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
         rec.set('status', 'concluido')
         rec.set('error', '')
         rec.set('title', tituloReal || rec.getString('title'))
-        $app.save(rec)
+        try {
+          $app.save(rec)
+        } catch (svErr) {
+          // campo menor que o texto (migração ainda não aplicada): salva truncado
+          rec.set('transcript', txt.slice(0, 4500) + '\n\n[... texto truncado ...]')
+          $app.save(rec)
+        }
       } else if (logTail.indexOf('TRANSCRIBE_FAIL') >= 0) {
         rec.set('status', 'erro')
         rec.set(

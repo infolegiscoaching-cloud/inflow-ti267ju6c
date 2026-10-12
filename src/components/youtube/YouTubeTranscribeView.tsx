@@ -10,6 +10,7 @@ import {
   Sparkles,
   ListMusic,
   RefreshCw,
+  Square,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,6 +43,14 @@ const STATUS_COLOR: Record<string, string> = {
   coletando: 'bg-blue-50 text-blue-700 border-blue-200',
   concluido: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   erro: 'bg-red-50 text-red-700 border-red-200',
+}
+
+const displayTitle = (item: TranscriptItem) => {
+  const t = item.title || ''
+  if (/^(cmd:|read:|wait\||coleta\|)/.test(t)) {
+    return t.split('|')[1] || 'Vídeo ' + item.video_id
+  }
+  return t || 'Vídeo ' + item.video_id
 }
 
 export const YouTubeTranscribeView: React.FC = () => {
@@ -218,12 +227,45 @@ export const YouTubeTranscribeView: React.FC = () => {
                   rel="noreferrer"
                   className="text-sm font-medium text-slate-800 hover:text-indigo-600 truncate"
                 >
-                  {item.title && !item.title.startsWith('cmd:') && !item.title.startsWith('read:')
-                    ? item.title
-                    : 'Vídeo ' + item.video_id}
+                  {displayTitle(item)}
                 </a>
               </div>
               <div className="flex gap-2">
+                {(item.status === 'pendente' ||
+                  item.status === 'transcrevendo' ||
+                  item.status === 'coletando') && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={sending}
+                    className="border-red-200 text-red-600 hover:bg-red-50"
+                    onClick={async () => {
+                      setSending(true)
+                      try {
+                        await pb.send('/backend/v1/youtube/transcripts/' + item.id + '/cancel', {
+                          method: 'POST',
+                          body: {},
+                        })
+                        toast({
+                          title: 'Cancelado',
+                          description: 'A transcrição foi interrompida.',
+                        })
+                        load()
+                      } catch (err2: unknown) {
+                        const e2 = err2 as { data?: { error?: string }; message?: string }
+                        toast({
+                          title: 'Erro',
+                          description: e2?.data?.error || 'Falha ao cancelar.',
+                          variant: 'destructive',
+                        })
+                      } finally {
+                        setSending(false)
+                      }
+                    }}
+                  >
+                    <Square className="w-3 h-3" /> Parar
+                  </Button>
+                )}
                 {item.status === 'concluido' && (
                   <>
                     <Button size="sm" variant="outline" onClick={() => downloadTxt(item)}>

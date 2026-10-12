@@ -101,3 +101,68 @@ routerAdd(
   },
   $apis.requireAuth(),
 )
+
+// PARAR: cancela uma transcrição em andamento (marca ERRO_FINAL e
+// mata os processos do vídeo na VPS por melhor esforço)
+routerAdd(
+  'POST',
+  '/backend/v1/youtube/transcripts/{id}/cancel',
+  (e) => {
+    try {
+      const auth = e.auth
+      if (!auth) return e.unauthorizedError('Autenticação necessária.')
+      const id = e.request.pathValue('id')
+      let rec
+      try {
+        rec = $app.findRecordById('youtube_transcripts', id)
+      } catch (_) {
+        return e.notFoundError('Transcrição não encontrada.')
+      }
+      const st = rec.getString('status')
+      if (st === 'concluido') {
+        return e.badRequestError('Já concluído — nada para parar.')
+      }
+
+      let tituloReal = rec.getString('title') || ''
+      if (
+        tituloReal.indexOf('cmd:') === 0 ||
+        tituloReal.indexOf('read:') === 0 ||
+        tituloReal.indexOf('wait|') === 0 ||
+        tituloReal.indexOf('coleta|') === 0
+      ) {
+        tituloReal = tituloReal.split('|')[1] || ''
+      }
+      rec.set('status', 'erro')
+      rec.set('error', 'ERRO_FINAL|Cancelado por você.')
+      if (tituloReal) rec.set('title', tituloReal)
+      $app.save(rec)
+
+      // melhor esforço: matar os processos deste vídeo na VPS
+      try {
+        const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
+        const BASE = ($secrets.get('FINANCEIRO_BACKEND_URL') || '').replace(/\/$/, '')
+        if (TOKEN && BASE) {
+          $http.send({
+            url: BASE + '/backend/v1/vps/queue',
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Bridge-Token': TOKEN },
+            body: JSON.stringify({
+              comando:
+                "pkill -f 'yt_" +
+                rec.getString('video_id') +
+                "' 2>/dev/null; pkill -f 'watch?v=" +
+                rec.getString('video_id') +
+                "' 2>/dev/null; echo CANCELADO",
+            }),
+            timeout: 15,
+          })
+        }
+      } catch (_) {}
+
+      return e.json(200, { ok: true, id: rec.id, status: 'erro' })
+    } catch (err) {
+      return e.json(500, { ok: false, error: err.message || 'Erro ao cancelar.' })
+    }
+  },
+  $apis.requireAuth(),
+)
