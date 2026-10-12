@@ -11,6 +11,7 @@ import {
   ListMusic,
   RefreshCw,
   Square,
+  Download,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -200,13 +201,65 @@ export const YouTubeTranscribeView: React.FC = () => {
             </p>
           </div>
         )}
+        {items.length > 0 && items.some((i) => i.status === 'concluido') && (
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              className="bg-emerald-600 hover:bg-emerald-700"
+              onClick={() => {
+                const prontos = items.filter((i) => i.status === 'concluido' && i.transcript)
+                if (prontos.length === 0) return
+                const div = '='.repeat(80)
+                const blocks: string[] = []
+                blocks.push(div)
+                blocks.push('INFLOW - TRANSCRIÇÕES YOUTUBE (IA Whisper)')
+                blocks.push(`Data: ${new Date().toLocaleString('pt-BR')}`)
+                blocks.push(`Total: ${prontos.length} vídeo(s)`)
+                blocks.push(div)
+                blocks.push('')
+                prontos.forEach((p, idx) => {
+                  blocks.push(`[VÍDEO ${idx + 1} DE ${prontos.length}]`)
+                  blocks.push(`TÍTULO: ${displayTitle(p)}`)
+                  blocks.push(`LINK: ${p.url}`)
+                  blocks.push('')
+                  blocks.push('TRANSCRIÇÃO:')
+                  blocks.push(p.transcript)
+                  blocks.push('')
+                  blocks.push('-'.repeat(80))
+                  blocks.push('')
+                })
+                const blob = new Blob([blocks.join('\n')], { type: 'text/plain;charset=utf-8' })
+                const a = document.createElement('a')
+                a.href = URL.createObjectURL(blob)
+                a.download = `inflow-transcricoes-lote-${new Date().toISOString().slice(0, 10)}.txt`
+                a.click()
+                URL.revokeObjectURL(a.href)
+                toast({
+                  title: 'Download em lote iniciado',
+                  description: `${prontos.length} transcrições num único .TXT.`,
+                })
+              }}
+            >
+              <Download className="w-3 h-3" /> Baixar todas (
+              {items.filter((i) => i.status === 'concluido').length})
+            </Button>
+          </div>
+        )}
         {items.map((item) => (
           <div
             key={item.id}
             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={`https://i.ytimg.com/vi/${item.video_id}/mqdefault.jpg`}
+                  alt={displayTitle(item)}
+                  className="w-16 h-9 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100"
+                  onError={(e) => {
+                    ;(e.target as HTMLImageElement).style.display = 'none'
+                  }}
+                />
                 <Badge
                   className={
                     STATUS_COLOR[item.status] || 'bg-slate-50 text-slate-700 border-slate-200'

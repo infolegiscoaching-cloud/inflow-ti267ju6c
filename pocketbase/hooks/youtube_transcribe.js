@@ -73,6 +73,42 @@ routerAdd(
   $apis.requireAuth(),
 )
 
+// RESET interno (só com token da ponte): volta um registro pra 'pendente'
+// limpo — usado para re-transcrever em PT quando saiu em idioma errado
+routerAdd('POST', '/backend/v1/youtube/transcripts/reset-by-video', (e) => {
+  const info = e.requestInfo()
+  const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
+  const hs = info.headers || {}
+  let tk = ''
+  for (const k in hs) {
+    if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
+      tk = hs[k]
+      break
+    }
+  }
+  if (!TOKEN || tk !== TOKEN) return e.json(403, { ok: false, error: 'token inválido' })
+  const body = info.body || {}
+  const vid = (body.video_id || '').trim()
+  if (!vid) return e.badRequestError('video_id obrigatório.')
+  let rec = null
+  try {
+    const recs = $app.findRecordsByFilter(
+      'youtube_transcripts',
+      'video_id = "' + vid + '"',
+      '-created',
+      1,
+      0,
+    )
+    if (recs && recs.length > 0) rec = recs[0]
+  } catch (_) {}
+  if (!rec) return e.notFoundError('Registro não encontrado.')
+  rec.set('transcript', '')
+  rec.set('status', 'pendente')
+  rec.set('error', '')
+  $app.save(rec)
+  return e.json(200, { ok: true, id: rec.id, status: 'pendente' })
+})
+
 routerAdd(
   'GET',
   '/backend/v1/youtube/transcripts',

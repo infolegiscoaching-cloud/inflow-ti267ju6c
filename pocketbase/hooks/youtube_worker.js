@@ -110,9 +110,9 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
         videoId +
         '.mp3 ] && [ ! -s /tmp/yt_' +
         videoId +
-        '.txt ]; then curl -s -m 1800 http://127.0.0.1:9000/asr -F "audio_file=@/tmp/yt_' +
+        '.txt ]; then curl -s -m 1800 "http://127.0.0.1:9000/asr?task=transcribe&language=pt&beam_size=1&condition_on_previous_text=false" -F "audio_file=@/tmp/yt_' +
         videoId +
-        '.mp3" -F task=transcribe -F language=pt > /tmp/yt_' +
+        '.mp3" > /tmp/yt_' +
         videoId +
         '.txt 2>/dev/null; fi; if [ -s /tmp/yt_' +
         videoId +
