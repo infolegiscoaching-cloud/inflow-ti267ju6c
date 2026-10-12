@@ -39,6 +39,18 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       )
       alvos = alvos.concat(erros)
     } catch (_) {}
+    // auto-cura também do "Tempo excedido" (Whisper demorou mais que o contador):
+    // se o txt já existe na VPS, a próxima rodada coleta via cache
+    try {
+      const tempo = $app.findRecordsByFilter(
+        'youtube_transcripts',
+        "status = 'erro' && error ~ 'Tempo excedido'",
+        '-created',
+        5,
+        0,
+      )
+      alvos = alvos.concat(tempo)
+    } catch (_) {}
 
     if (!alvos.length) return
 
