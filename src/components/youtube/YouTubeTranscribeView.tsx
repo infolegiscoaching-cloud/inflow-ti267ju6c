@@ -11,7 +11,6 @@ import {
   ListMusic,
   RefreshCw,
   Square,
-  Download,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,8 +31,8 @@ interface TranscriptItem {
 
 const STATUS_LABEL: Record<string, string> = {
   pendente: 'Na fila',
-  transcrevendo: 'Transcrevendo…',
-  coletando: 'Buscando resultado…',
+  transcrevendo: 'Baixando áudio na VPS…',
+  coletando: 'Finalizando… (vídeos longos levam ~20-30 min)',
   concluido: 'Pronto',
   erro: 'Erro',
 }
