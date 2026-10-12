@@ -59,7 +59,9 @@ export const YouTubeTranscribeView: React.FC = () => {
         { method: 'GET' },
       )
       setItems(res.items || [])
-    } catch (_) {}
+    } catch (_) {
+      // silencioso: polling recupera no próximo ciclo
+    }
   }
 
   useEffect(() => {
