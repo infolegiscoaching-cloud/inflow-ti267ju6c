@@ -1,28 +1,10 @@
 // ============================================================
-// WORKER da ponte (INFLOW) — v2 ROBUSTO:
+// WORKER da ponte (INFLOW) — v3 ROBUSTO (tudo inline, regra JSVM):
 // youtube_kick (cron 1min): pega 'pendente', busca título real
 // via oEmbed, enfileira na ponte VPS (56661), marca 'transcrevendo'.
 // collect/collect2/collect3: coletam resultado em 3 etapas.
-// Toda falha logada com console.error (visível nos hooks logs).
+// Falhas logadas com console.error (visíveis nos hooks logs).
 // ============================================================
-
-function ytFetchTitle(videoId) {
-  // Título real sem chave de API (oEmbed público do YouTube)
-  try {
-    const res = $http.send({
-      url:
-        'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' +
-        videoId +
-        '&format=json',
-      method: 'GET',
-      timeout: 10,
-    })
-    if (res.statusCode === 200 && res.json && res.json.title) {
-      return String(res.json.title).slice(0, 190)
-    }
-  } catch (_) {}
-  return ''
-}
 
 cronAdd('youtube_kick', '*/1 * * * *', () => {
   try {
@@ -52,11 +34,20 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       const rec = pendentes[i]
       const videoId = rec.getString('video_id')
 
-      // título real (se ainda não tem)
+      // título real (oEmbed público, sem chave) — se ainda não tem
       if (!rec.getString('title')) {
         try {
-          const t = ytFetchTitle(videoId)
-          if (t) rec.set('title', t)
+          const oRes = $http.send({
+            url:
+              'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' +
+              videoId +
+              '&format=json',
+            method: 'GET',
+            timeout: 10,
+          })
+          if (oRes.statusCode === 200 && oRes.json && oRes.json.title) {
+            rec.set('title', String(oRes.json.title).slice(0, 190))
+          }
         } catch (_) {}
       }
 
@@ -293,11 +284,21 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
         rec.set('transcript', txt)
         rec.set('status', 'concluido')
         rec.set('error', '')
-        if (tituloReal) rec.set('title', tituloReal)
-        else {
+        if (tituloReal) {
+          rec.set('title', tituloReal)
+        } else {
           try {
-            const t = ytFetchTitle(rec.getString('video_id'))
-            if (t) rec.set('title', t)
+            const oRes = $http.send({
+              url:
+                'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' +
+                rec.getString('video_id') +
+                '&format=json',
+              method: 'GET',
+              timeout: 10,
+            })
+            if (oRes.statusCode === 200 && oRes.json && oRes.json.title) {
+              rec.set('title', String(oRes.json.title).slice(0, 190))
+            }
           } catch (_) {}
         }
       } else {
