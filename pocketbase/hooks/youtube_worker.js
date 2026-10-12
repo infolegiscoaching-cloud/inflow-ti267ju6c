@@ -376,6 +376,14 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
           rec.set('transcript', txt.slice(0, 4500) + '\n\n[... texto truncado ...]')
           $app.save(rec)
         }
+      } else if (logTail.indexOf('TRANSCRIBE_OK') >= 0) {
+        // txt vazio mas log diz OK: execução concorrente sobrescreveu o
+        // arquivo. Reexecuta o pipeline (mp3 em cache → só re-transcreve)
+        rec.set('status', 'pendente')
+        rec.set('error', '')
+        rec.set('title', tituloReal || rec.getString('title'))
+        $app.save(rec)
+        console.log('[youtube_collect3] txt clobbered, reexecutando ' + rec.getString('video_id'))
       } else if (logTail.indexOf('TRANSCRIBE_FAIL') >= 0) {
         // erro RETRY#n (auto-curável pelo kick até 3 tentativas); só vira ERRO_FINAL depois
         const prevRetry = parseInt(String(rec.getString('error') || '').split('RETRY#')[1], 10) || 0
