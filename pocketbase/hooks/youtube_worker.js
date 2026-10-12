@@ -226,7 +226,7 @@ cronAdd('youtube_collect2', '*/1 * * * *', () => {
     for (let i = 0; i < itens.length; i++) {
       const rec = itens[i]
       const title = rec.getString('title') || ''
-      if (title.indexOf('read:') === 0) continue
+      if (title.indexOf('read:') === 0 || title.indexOf('wait|') === 0) continue
       const videoId = rec.getString('video_id')
       let res
       try {
@@ -284,10 +284,20 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
       if (title.indexOf('read:') !== 0) continue
       const cmdId = title.slice(5).split('|')[0]
       const tituloReal = title.split('|')[1] || ''
+      const isWait = title.indexOf('wait|') === 0
+      // 'wait|<titulo>' não tem id de leitura — re-agendar leitura
+      const readId = isWait ? '' : cmdId
+      // 'wait|<titulo>' = aguardando Whisper; volta pro fluxo de leitura
+      if (isWait) {
+        // volta pra 'coletando' sem prefixo read: → collect2 re-agenda a leitura
+        rec.set('title', 'coleta|' + tituloReal)
+        $app.save(rec)
+        continue
+      }
       let res
       try {
         res = $http.send({
-          url: BASE + '/backend/v1/vps/result/' + cmdId,
+          url: BASE + '/backend/v1/vps/result/' + readId,
           method: 'GET',
           headers: { 'X-Bridge-Token': TOKEN },
           timeout: 20,
@@ -314,15 +324,20 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
         rec.set('status', 'concluido')
         rec.set('error', '')
         rec.set('title', tituloReal || rec.getString('title'))
-      } else {
+      } else if (logTail.indexOf('TRANSCRIBE_FAIL') >= 0) {
         rec.set('status', 'erro')
         rec.set(
           'error',
           'ERRO_FINAL|Transcrição vazia. Log: ' + (logTail || String(j.erro || '').slice(0, 200)),
         )
         if (tituloReal) rec.set('title', tituloReal)
+        $app.save(rec)
+      } else {
+        // Whisper ainda processando na VPS (vídeos longos demoram) —
+        // mantém 'coletando' e volta a ler no próximo ciclo
+        rec.set('title', 'wait|' + (tituloReal || ''))
+        $app.save(rec)
       }
-      $app.save(rec)
     }
   } catch (err) {
     console.error('[youtube_collect3] erro: ' + err.message)
