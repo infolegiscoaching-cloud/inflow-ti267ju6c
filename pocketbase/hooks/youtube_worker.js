@@ -1,81 +1,123 @@
 // ============================================================
-// WORKER da ponte (INFLOW): youtube_transcripts 'pendente' →
-// enfileira transcrição na VPS (ponte do 56661). Coletores cron
-// (5 campos, 1 min) buscam resultado e atualizam o registro.
-// Tudo inline (regra JSVM). Sem $ai — só HTTP.
+// WORKER da ponte (INFLOW) — v2 ROBUSTO:
+// youtube_kick (cron 1min): pega 'pendente', busca título real
+// via oEmbed, enfileira na ponte VPS (56661), marca 'transcrevendo'.
+// collect/collect2/collect3: coletam resultado em 3 etapas.
+// Toda falha logada com console.error (visível nos hooks logs).
 // ============================================================
 
-onRecordAfterCreateSuccess('youtube_transcripts', (e) => {
+function ytFetchTitle(videoId) {
+  // Título real sem chave de API (oEmbed público do YouTube)
   try {
-    const rec = e.record
-    if (rec.getString('status') !== 'pendente') return
-    const videoId = rec.getString('video_id')
-    if (!videoId) return
+    const res = $http.send({
+      url:
+        'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' +
+        videoId +
+        '&format=json',
+      method: 'GET',
+      timeout: 10,
+    })
+    if (res.statusCode === 200 && res.json && res.json.title) {
+      return String(res.json.title).slice(0, 190)
+    }
+  } catch (_) {}
+  return ''
+}
 
+cronAdd('youtube_kick', '*/1 * * * *', () => {
+  try {
     const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
     const BASE = ($secrets.get('FINANCEIRO_BACKEND_URL') || '').replace(/\/$/, '')
     if (!TOKEN || !BASE) {
-      rec.set('status', 'erro')
-      rec.set('error', 'Ponte não configurada (BRIDGE_TOKEN/FINANCEIRO_BACKEND_URL).')
-      $app.save(rec)
+      console.error('[youtube_kick] secrets ausentes: BRIDGE_TOKEN ou FINANCEIRO_BACKEND_URL')
       return
     }
 
-    const cmd =
-      'nohup sh -c \'yt-dlp --cookies /root/yt_cookies.txt --extractor-args "youtube:player_client=web_embedded,default" -f bestaudio -x --audio-format mp3 -o /tmp/yt_' +
-      videoId +
-      '.mp3 --force-overwrites "https://www.youtube.com/watch?v=' +
-      videoId +
-      '" > /tmp/yt_' +
-      videoId +
-      '.log 2>&1; if [ -f /tmp/yt_' +
-      videoId +
-      '.mp3 ]; then curl -s -m 300 http://127.0.0.1:9000/asr -F "audio_file=@/tmp/yt_' +
-      videoId +
-      '.mp3" -F task=transcribe -F language=pt > /tmp/yt_' +
-      videoId +
-      '.txt 2>/dev/null; echo TRANSCRIBE_OK >> /tmp/yt_' +
-      videoId +
-      '.log; else echo TRANSCRIBE_FAIL >> /tmp/yt_' +
-      videoId +
-      ".log; fi' >/dev/null 2>&1 & echo ENFILEIRADO_" +
-      videoId
-
-    let res
+    let pendentes = []
     try {
-      res = $http.send({
-        url: BASE + '/backend/v1/vps/queue',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Bridge-Token': TOKEN },
-        body: JSON.stringify({ comando: cmd }),
-        timeout: 25,
-      })
-    } catch (netErr) {
-      rec.set('status', 'erro')
-      rec.set('error', 'Falha ao falar com a ponte: ' + (netErr.message || 'rede'))
-      $app.save(rec)
-      return
-    }
-
-    let j = {}
-    try {
-      j = res.json || {}
-    } catch (_) {}
-    if (res.statusCode >= 200 && res.statusCode < 300 && j.id) {
-      rec.set('status', 'transcrevendo')
-      rec.set('error', '')
-      rec.set('title', 'cmd:' + j.id)
-      $app.save(rec)
-    } else {
-      rec.set('status', 'erro')
-      rec.set(
-        'error',
-        'Ponte recusou o comando (' + res.statusCode + '): ' + String(j.erro || '').slice(0, 300),
+      pendentes = $app.findRecordsByFilter(
+        'youtube_transcripts',
+        "status = 'pendente'",
+        '-created',
+        10,
+        0,
       )
-      $app.save(rec)
+    } catch (fErr) {
+      console.error('[youtube_kick] findRecordsByFilter falhou: ' + fErr.message)
+      return
+    }
+    if (!pendentes.length) return
+
+    for (let i = 0; i < pendentes.length; i++) {
+      const rec = pendentes[i]
+      const videoId = rec.getString('video_id')
+
+      // título real (se ainda não tem)
+      if (!rec.getString('title')) {
+        try {
+          const t = ytFetchTitle(videoId)
+          if (t) rec.set('title', t)
+        } catch (_) {}
+      }
+
+      const cmd =
+        'nohup sh -c \'yt-dlp --cookies /root/yt_cookies.txt --extractor-args "youtube:player_client=web_embedded,default" -f bestaudio -x --audio-format mp3 -o /tmp/yt_' +
+        videoId +
+        '.mp3 --force-overwrites "https://www.youtube.com/watch?v=' +
+        videoId +
+        '" > /tmp/yt_' +
+        videoId +
+        '.log 2>&1; if [ -f /tmp/yt_' +
+        videoId +
+        '.mp3 ]; then curl -s -m 300 http://127.0.0.1:9000/asr -F "audio_file=@/tmp/yt_' +
+        videoId +
+        '.mp3" -F task=transcribe -F language=pt > /tmp/yt_' +
+        videoId +
+        '.txt 2>/dev/null; echo TRANSCRIBE_OK >> /tmp/yt_' +
+        videoId +
+        '.log; else echo TRANSCRIBE_FAIL >> /tmp/yt_' +
+        videoId +
+        ".log; fi' >/dev/null 2>&1 & echo ENFILEIRADO_" +
+        videoId
+
+      let res
+      try {
+        res = $http.send({
+          url: BASE + '/backend/v1/vps/queue',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Bridge-Token': TOKEN },
+          body: JSON.stringify({ comando: cmd }),
+          timeout: 25,
+        })
+      } catch (netErr) {
+        console.error(
+          '[youtube_kick] HTTP falhou p/ ' + videoId + ': ' + (netErr.message || 'rede'),
+        )
+        continue
+      }
+
+      let j = {}
+      try {
+        j = res.json || {}
+      } catch (_) {}
+      if (res.statusCode >= 200 && res.statusCode < 300 && j.id) {
+        rec.set('status', 'transcrevendo')
+        rec.set('error', '')
+        rec.set('title', 'cmd:' + j.id + '|' + (rec.getString('title') || ''))
+        $app.save(rec)
+        console.log('[youtube_kick] enfileirado ' + videoId + ' → cmd ' + j.id)
+      } else {
+        rec.set('status', 'erro')
+        rec.set(
+          'error',
+          'Ponte recusou (' + res.statusCode + '): ' + String(j.erro || '').slice(0, 300),
+        )
+        $app.save(rec)
+        console.error('[youtube_kick] ponte recusou p/ ' + videoId + ': ' + res.statusCode)
+      }
     }
   } catch (err) {
-    console.log('[youtube_worker] erro:', err.message)
+    console.error('[youtube_kick] erro geral: ' + err.message)
   }
 })
 
@@ -104,7 +146,7 @@ cronAdd('youtube_collect', '*/1 * * * *', () => {
       const rec = pendentes[i]
       const title = rec.getString('title') || ''
       if (title.indexOf('cmd:') !== 0) continue
-      const cmdId = title.slice(4)
+      const cmdId = title.slice(4).split('|')[0]
 
       let res
       try {
@@ -131,7 +173,7 @@ cronAdd('youtube_collect', '*/1 * * * *', () => {
       $app.save(rec)
     }
   } catch (err) {
-    console.log('[youtube_collect] erro:', err.message)
+    console.error('[youtube_collect] erro: ' + err.message)
   }
 })
 
@@ -159,7 +201,6 @@ cronAdd('youtube_collect2', '*/1 * * * *', () => {
     for (let i = 0; i < coletando.length; i++) {
       const rec = coletando[i]
       const title = rec.getString('title') || ''
-      // guarda: só enfileira se ainda não temos leitura em andamento
       if (title.indexOf('read:') === 0) continue
       const videoId = rec.getString('video_id')
 
@@ -188,11 +229,11 @@ cronAdd('youtube_collect2', '*/1 * * * *', () => {
       } catch (_) {}
       if (!(res.statusCode === 200 && j.id)) continue
 
-      rec.set('title', 'read:' + j.id)
+      rec.set('title', 'read:' + j.id + '|' + (title.split('|')[1] || ''))
       $app.save(rec)
     }
   } catch (err) {
-    console.log('[youtube_collect2] erro:', err.message)
+    console.error('[youtube_collect2] erro: ' + err.message)
   }
 })
 
@@ -221,7 +262,8 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
       const rec = lendo[i]
       const title = rec.getString('title') || ''
       if (title.indexOf('read:') !== 0) continue
-      const cmdId = title.slice(5)
+      const cmdId = title.slice(5).split('|')[0]
+      const tituloReal = title.split('|')[1] || ''
 
       let res
       try {
@@ -251,16 +293,24 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
         rec.set('transcript', txt)
         rec.set('status', 'concluido')
         rec.set('error', '')
+        if (tituloReal) rec.set('title', tituloReal)
+        else {
+          try {
+            const t = ytFetchTitle(rec.getString('video_id'))
+            if (t) rec.set('title', t)
+          } catch (_) {}
+        }
       } else {
         rec.set('status', 'erro')
         rec.set(
           'error',
           'Transcrição vazia. Log: ' + (logTail || String(j.stderr || '').slice(0, 300)),
         )
+        if (tituloReal) rec.set('title', tituloReal)
       }
       $app.save(rec)
     }
   } catch (err) {
-    console.log('[youtube_collect3] erro:', err.message)
+    console.error('[youtube_collect3] erro: ' + err.message)
   }
 })
