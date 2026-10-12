@@ -9,6 +9,7 @@ import {
   BookPlus,
   Sparkles,
   ListMusic,
+  RefreshCw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -249,6 +250,35 @@ export const YouTubeTranscribeView: React.FC = () => {
               <p className="text-xs text-red-600 bg-red-50 rounded-lg p-2">
                 {item.error.slice(0, 300)}
               </p>
+            )}
+            {item.status === 'erro' && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={sending}
+                onClick={async () => {
+                  setSending(true)
+                  try {
+                    await pb.send('/backend/v1/youtube/transcribe', {
+                      method: 'POST',
+                      body: { url: item.url },
+                    })
+                    toast({ title: 'Reenviado!', description: 'Tentando novamente na VPS…' })
+                    load()
+                  } catch (err2: unknown) {
+                    const e2 = err2 as { data?: { error?: string }; message?: string }
+                    toast({
+                      title: 'Erro',
+                      description: e2?.data?.error || 'Falha.',
+                      variant: 'destructive',
+                    })
+                  } finally {
+                    setSending(false)
+                  }
+                }}
+              >
+                <RefreshCw className="w-3 h-3" /> Tentar de novo
+              </Button>
             )}
             {item.status === 'concluido' && (
               <>

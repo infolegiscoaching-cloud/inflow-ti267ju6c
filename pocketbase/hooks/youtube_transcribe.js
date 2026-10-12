@@ -27,7 +27,7 @@ routerAdd(
         return e.badRequestError('Informe uma URL válida de vídeo do YouTube.')
       }
 
-      // duplicado pendente/concluído? devolve o existente
+      // duplicado? devolve o existente (e se estiver em erro, REENVIA: reseta pra pendente)
       let existing = null
       try {
         const recs = $app.findRecordsByFilter(
@@ -41,10 +41,17 @@ routerAdd(
       } catch (_) {}
 
       if (existing) {
+        const st = existing.getString('status')
+        if (st === 'erro') {
+          existing.set('status', 'pendente')
+          existing.set('error', '')
+          $app.save(existing)
+          return e.json(200, { ok: true, id: existing.id, status: 'pendente', existed: false })
+        }
         return e.json(200, {
           ok: true,
           id: existing.id,
-          status: existing.getString('status'),
+          status: st,
           title: existing.getString('title'),
           transcript: existing.getString('transcript'),
           existed: true,
