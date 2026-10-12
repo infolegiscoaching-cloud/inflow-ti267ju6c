@@ -39,12 +39,12 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       )
       alvos = alvos.concat(erros)
     } catch (_) {}
-    // auto-cura também do "Tempo excedido" (Whisper demorou mais que o contador):
-    // se o txt já existe na VPS, a próxima rodada coleta via cache
+    // auto-cura também de "Tempo excedido" e do ERRO_FINAL antigo "Transcrição vazia"
+    // (o txt pode já existir na VPS — a próxima rodada coleta via cache)
     try {
       const tempo = $app.findRecordsByFilter(
         'youtube_transcripts',
-        "status = 'erro' && error ~ 'Tempo excedido'",
+        "status = 'erro' && (error ~ 'Tempo excedido' || error ~ 'Transcrição vazia')",
         '-created',
         5,
         0,
@@ -347,11 +347,24 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
           $app.save(rec)
         }
       } else if (logTail.indexOf('TRANSCRIBE_FAIL') >= 0) {
+        // erro RETRY#n (auto-curável pelo kick até 3 tentativas); só vira ERRO_FINAL depois
+        const prevRetry = parseInt(String(rec.getString('error') || '').split('RETRY#')[1], 10) || 0
         rec.set('status', 'erro')
-        rec.set(
-          'error',
-          'ERRO_FINAL|Transcrição vazia. Log: ' + (logTail || String(j.erro || '').slice(0, 200)),
-        )
+        if (prevRetry >= 3) {
+          rec.set(
+            'error',
+            'ERRO_FINAL|Transcrição vazia após 3 tentativas. Log: ' +
+              (logTail || String(j.erro || '').slice(0, 200)),
+          )
+        } else {
+          rec.set(
+            'error',
+            'RETRY#' +
+              (prevRetry + 1) +
+              '|Transcrição vazia. Log: ' +
+              (logTail || String(j.erro || '').slice(0, 200)),
+          )
+        }
         if (tituloReal) rec.set('title', tituloReal)
         $app.save(rec)
       } else {
