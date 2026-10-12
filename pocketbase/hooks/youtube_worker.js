@@ -1,12 +1,10 @@
 // ============================================================
-// WORKER da ponte (INFLOW) — v5:
-// kick (cron 1min): pega 'pendente' + 'erro' (auto-cura 1x,
-// marcada com ERRO_FINAL pra não loopar). Título via oEmbed.
-// Comando VPS: WARP (socks5 127.0.0.1:1080) no yt-dlp; pula
-// download se txt já existe; Whisper só se txt vazio (timeout
-// 1800s p/ vídeos longos); TRANSCRIBE_OK só com txt real.
-// collect3: lê j.resultado (API da ponte), não j.stdout.
-// Tudo inline (regra JSVM).
+// WORKER da ponte (INFLOW) — v6:
+// kick (1min): pendentes + auto-cura de erros sem ERRO_FINAL.
+// collect2: re-agenda leitura para wait|/coleta| (corrige deadlock).
+// collect3: trata wait/coleta ANTES do guard read:; contador de
+// espera WAIT#n (15 ciclos ~30min → erro tempo excedido).
+// Lê j.resultado (API da ponte). Tudo inline (regra JSVM).
 // ============================================================
 
 cronAdd('youtube_kick', '*/1 * * * *', () => {
@@ -31,7 +29,6 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       console.error('[youtube_kick] filtro pendente falhou: ' + fErr.message)
       alvos = []
     }
-    // auto-cura: erros sem marca ERRO_FINAL ganham 1 nova chance
     try {
       const erros = $app.findRecordsByFilter(
         'youtube_transcripts',
@@ -50,9 +47,13 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       const videoId = rec.getString('video_id')
       if (!videoId) continue
 
-      // preserva título real (pode estar no formato cmd:|titulo)
       let tituloReal = rec.getString('title') || ''
-      if (tituloReal.indexOf('cmd:') === 0 || tituloReal.indexOf('read:') === 0) {
+      if (
+        tituloReal.indexOf('cmd:') === 0 ||
+        tituloReal.indexOf('read:') === 0 ||
+        tituloReal.indexOf('wait|') === 0 ||
+        tituloReal.indexOf('coleta|') === 0
+      ) {
         tituloReal = tituloReal.split('|')[1] || ''
       }
 
@@ -72,7 +73,6 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
         } catch (_) {}
       }
 
-      // Comando VPS (WARP + cache + whisper longo):
       const cmd =
         "nohup sh -c 'if [ -s /tmp/yt_" +
         videoId +
@@ -94,7 +94,7 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
         videoId +
         '" >> /tmp/yt_' +
         videoId +
-        '.log 2>&1; fi; fi; if [ -f /tmp/yt_' +
+        '.log 2>&1; fi; fi; fi; if [ -f /tmp/yt_' +
         videoId +
         '.mp3 ] && [ ! -s /tmp/yt_' +
         videoId +
@@ -102,7 +102,7 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
         videoId +
         '.mp3" -F task=transcribe -F language=pt > /tmp/yt_' +
         videoId +
-        '.txt 2>/dev/null; fi; fi; if [ -s /tmp/yt_' +
+        '.txt 2>/dev/null; fi; if [ -s /tmp/yt_' +
         videoId +
         '.txt ]; then echo TRANSCRIBE_OK >> /tmp/yt_' +
         videoId +
@@ -133,7 +133,10 @@ cronAdd('youtube_kick', '*/1 * * * *', () => {
       } catch (_) {}
       if (res.statusCode >= 200 && res.statusCode < 300 && j.id) {
         rec.set('status', 'transcrevendo')
-        rec.set('error', '')
+        rec.set(
+          'error',
+          rec.getString('error').indexOf('WAIT#') === 0 ? rec.getString('error') : '',
+        )
         rec.set('title', 'cmd:' + j.id + '|' + (tituloReal || ''))
         $app.save(rec)
         console.log('[youtube_kick] enfileirado ' + videoId + ' → cmd ' + j.id)
@@ -205,7 +208,7 @@ cronAdd('youtube_collect', '*/1 * * * *', () => {
   }
 })
 
-// Coletor 2: 'coletando' → enfileira leitura do txt
+// Coletor 2: 'coletando' → enfileira leitura do txt (wait|/coleta| também!)
 cronAdd('youtube_collect2', '*/1 * * * *', () => {
   try {
     const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
@@ -226,7 +229,7 @@ cronAdd('youtube_collect2', '*/1 * * * *', () => {
     for (let i = 0; i < itens.length; i++) {
       const rec = itens[i]
       const title = rec.getString('title') || ''
-      if (title.indexOf('read:') === 0 || title.indexOf('wait|') === 0) continue
+      if (title.indexOf('read:') === 0) continue
       const videoId = rec.getString('video_id')
       let res
       try {
@@ -260,7 +263,7 @@ cronAdd('youtube_collect2', '*/1 * * * *', () => {
   }
 })
 
-// Coletor 3: 'coletando' com read:<id> → finaliza (lê j.resultado!)
+// Coletor 3: 'coletando' → finaliza (lê j.resultado; trata wait/coleta)
 cronAdd('youtube_collect3', '*/1 * * * *', () => {
   try {
     const TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
@@ -281,23 +284,24 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
     for (let i = 0; i < itens.length; i++) {
       const rec = itens[i]
       const title = rec.getString('title') || ''
-      if (title.indexOf('read:') !== 0) continue
-      const cmdId = title.slice(5).split('|')[0]
       const tituloReal = title.split('|')[1] || ''
+      const isRead = title.indexOf('read:') === 0
       const isWait = title.indexOf('wait|') === 0
-      // 'wait|<titulo>' não tem id de leitura — re-agendar leitura
-      const readId = isWait ? '' : cmdId
-      // 'wait|<titulo>' = aguardando Whisper; volta pro fluxo de leitura
-      if (isWait) {
-        // volta pra 'coletando' sem prefixo read: → collect2 re-agenda a leitura
+      const isRequeue = title.indexOf('coleta|') === 0
+
+      if (isWait || isRequeue) {
+        // devolve pro collect2 re-agendar a leitura (Whisper pode ter terminado)
         rec.set('title', 'coleta|' + tituloReal)
         $app.save(rec)
         continue
       }
+      if (!isRead) continue
+
+      const cmdId = title.slice(5).split('|')[0]
       let res
       try {
         res = $http.send({
-          url: BASE + '/backend/v1/vps/result/' + readId,
+          url: BASE + '/backend/v1/vps/result/' + cmdId,
           method: 'GET',
           headers: { 'X-Bridge-Token': TOKEN },
           timeout: 20,
@@ -313,7 +317,6 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
       const st = j.status || ''
       if (st !== 'concluido' && st !== 'erro') continue
 
-      // A ponte retorna o campo 'resultado' (não stdout)
       const stdout = String(j.resultado || '')
       const endIdx = stdout.indexOf('__END__')
       const txt = endIdx >= 0 ? stdout.slice(0, endIdx).trim() : ''
@@ -324,6 +327,7 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
         rec.set('status', 'concluido')
         rec.set('error', '')
         rec.set('title', tituloReal || rec.getString('title'))
+        $app.save(rec)
       } else if (logTail.indexOf('TRANSCRIBE_FAIL') >= 0) {
         rec.set('status', 'erro')
         rec.set(
@@ -333,9 +337,19 @@ cronAdd('youtube_collect3', '*/1 * * * *', () => {
         if (tituloReal) rec.set('title', tituloReal)
         $app.save(rec)
       } else {
-        // Whisper ainda processando na VPS (vídeos longos demoram) —
-        // mantém 'coletando' e volta a ler no próximo ciclo
-        rec.set('title', 'wait|' + (tituloReal || ''))
+        // Whisper ainda processando — contador de espera (15 ciclos ~30min)
+        const prevWait = parseInt(String(rec.getString('error') || '').split('WAIT#')[1], 10) || 0
+        if (prevWait >= 15) {
+          rec.set('status', 'erro')
+          rec.set(
+            'error',
+            'ERRO_FINAL|Tempo excedido: o Whisper demorou mais de ~30 min. Clique em Tentar de novo.',
+          )
+          if (tituloReal) rec.set('title', tituloReal)
+        } else {
+          rec.set('error', 'WAIT#' + (prevWait + 1))
+          rec.set('title', 'wait|' + tituloReal)
+        }
         $app.save(rec)
       }
     }
