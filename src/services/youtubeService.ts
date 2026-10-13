@@ -270,4 +270,60 @@ export const youtubeService = {
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
   },
+
+  // Exclui item individual da fila do Whisper e seu registro na base de conhecimento
+  async deleteWhisperTranscript(
+    id: string,
+  ): Promise<{ ok: boolean; id: string; deleted: boolean }> {
+    try {
+      const response = await pb.send<{ ok: boolean; id: string; deleted: boolean }>(
+        `/backend/v1/youtube/transcripts/${id}`,
+        {
+          method: 'DELETE',
+        },
+      )
+      return response
+    } catch (err: unknown) {
+      const pbErr = err as {
+        data?: { error?: string; message?: string }
+        message?: string
+      }
+      const msg =
+        pbErr.data?.error ||
+        pbErr.data?.message ||
+        pbErr.message ||
+        'Falha ao excluir item da fila.'
+      throw new Error(msg)
+    }
+  },
+
+  // Exclui múltiplos itens em lote da fila do Whisper e seus registros na base de conhecimento
+  async batchDeleteWhisperTranscripts(
+    ids: string[],
+  ): Promise<{ ok: boolean; deletedCount: number }> {
+    if (!ids || ids.length === 0) {
+      return { ok: true, deletedCount: 0 }
+    }
+    try {
+      const response = await pb.send<{ ok: boolean; deletedCount: number }>(
+        '/backend/v1/youtube/transcripts/batch-delete',
+        {
+          method: 'POST',
+          body: { ids },
+        },
+      )
+      return response
+    } catch (err: unknown) {
+      const pbErr = err as {
+        data?: { error?: string; message?: string }
+        message?: string
+      }
+      const msg =
+        pbErr.data?.error ||
+        pbErr.data?.message ||
+        pbErr.message ||
+        'Falha ao excluir lote de itens.'
+      throw new Error(msg)
+    }
+  },
 }

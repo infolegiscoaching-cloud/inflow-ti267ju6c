@@ -21,11 +21,22 @@ import {
   Tv,
   Info,
   Clock,
+  Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { useToast } from '@/hooks/use-toast'
 import pb from '@/lib/pocketbase/client'
 import {
@@ -80,6 +91,13 @@ export const YouTubeTranscribeView: React.FC = () => {
   const [savingId, setSavingId] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  // Seleção e exclusão na Fila Whisper
+  const [selectedQueueIds, setSelectedQueueIds] = useState<Set<string>>(new Set())
+  const [itemToDelete, setItemToDelete] = useState<TranscriptItem | null>(null)
+  const [isDeletingBatch, setIsDeletingBatch] = useState(false)
+  const [showBatchDeleteDialog, setShowBatchDeleteDialog] = useState(false)
+  const [isDeletingSingle, setIsDeletingSingle] = useState(false)
 
   // Estado para listagem de canal/playlist
   const [channelInfo, setChannelInfo] = useState<YouTubeChannelInfo | null>(null)
@@ -139,63 +157,76 @@ export const YouTubeTranscribeView: React.FC = () => {
 
     const isChannel = youtubeService.isChannelOrPlaylistUrl(clean)
 
-    if (isChannel) {
-      // Carregar canal/playlist com a mesma experiência da aba Extrair com Legenda
-      setIsSearchingChannel(true)
-      try {
-        const queryRes = await youtubeService.query(clean)
-        if (queryRes.type === 'video' && queryRes.videos.length === 1) {
-          // Se na verdade era um link de vídeo detectado pela API
-          await transcribeSingleVideo(queryRes.videos[0].url, queryRes.videos[0].title)
+    // Sempre consulta via youtubeService.query para obter metadados (se tem legenda, título, canal, etc.)
+    setIsSearchingChannel(true)
+    try {
+      const queryRes = await youtubeService.query(clean)
+
+      if (queryRes.type === 'video' && queryRes.videos.length === 1) {
+        const vid = queryRes.videos[0]
+        setChannelInfo(null)
+        setChannelVideos([vid])
+        setSelectedVideoIds(new Set([vid.id]))
+        setNextPageToken(null)
+
+        const hasCap = vid.caption === 'true' || vid.hasCaption === true
+        toast({
+          title: 'Vídeo identificado!',
+          description: hasCap
+            ? 'Este vídeo possui legenda oficial (sugerido: Extrair com Legenda ou Roteamento Inteligente).'
+            : 'Este vídeo não possui legenda oficial (sugerido: Transcrever via Whisper VPS).',
+        })
+        return
+      }
+
+      setChannelInfo(queryRes.channel || null)
+      setChannelVideos(queryRes.videos || [])
+      setNextPageToken(queryRes.nextPageToken || null)
+
+      // Seleciona até o limite sugerido de 10 por padrão para conveniência
+      const initialSelected = new Set(queryRes.videos.slice(0, BATCH_LIMIT).map((v) => v.id))
+      setSelectedVideoIds(initialSelected)
+
+      if (queryRes.videos.length === 0) {
+        toast({
+          title: 'Nenhum vídeo público encontrado',
+          description: 'O canal ou playlist não possui vídeos acessíveis.',
+        })
+      } else {
+        toast({
+          title: 'Vídeos listados!',
+          description: `${queryRes.videos.length} vídeos encontrados. Identificamos legendas para direcionar a rota ideal.`,
+        })
+      }
+    } catch (err: unknown) {
+      // Se a query falhar (ex: chave de API ausente ou link direto não reconhecido na API),
+      // faz fallback direto para o envio Whisper se for link de vídeo
+      if (!isChannel) {
+        setSending(true)
+        try {
+          await transcribeSingleVideo(clean)
           setUrl('')
-          return
-        }
-
-        setChannelInfo(queryRes.channel || null)
-        setChannelVideos(queryRes.videos || [])
-        setNextPageToken(queryRes.nextPageToken || null)
-
-        // Seleciona até o limite sugerido de 10 por padrão para conveniência
-        const initialSelected = new Set(queryRes.videos.slice(0, BATCH_LIMIT).map((v) => v.id))
-        setSelectedVideoIds(initialSelected)
-
-        if (queryRes.videos.length === 0) {
+        } catch (singleErr: unknown) {
+          const msg =
+            singleErr instanceof Error ? singleErr.message : 'Falha ao solicitar transcrição.'
           toast({
-            title: 'Nenhum vídeo público encontrado',
-            description: 'O canal ou playlist não possui vídeos acessíveis.',
+            title: 'Erro',
+            description: msg,
+            variant: 'destructive',
           })
-        } else {
-          toast({
-            title: 'Vídeos do canal listados!',
-            description: `${queryRes.videos.length} vídeos encontrados. Selecione até 10 para enfileirar a IA Whisper.`,
-          })
+        } finally {
+          setSending(false)
         }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Falha ao buscar canal no YouTube.'
+      } else {
+        const msg = err instanceof Error ? err.message : 'Falha ao consultar YouTube.'
         toast({
           title: 'Erro ao consultar canal',
           description: msg,
           variant: 'destructive',
         })
-      } finally {
-        setIsSearchingChannel(false)
       }
-    } else {
-      // Vídeo individual direto
-      setSending(true)
-      try {
-        await transcribeSingleVideo(clean)
-        setUrl('')
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Falha ao solicitar transcrição.'
-        toast({
-          title: 'Erro',
-          description: msg,
-          variant: 'destructive',
-        })
-      } finally {
-        setSending(false)
-      }
+    } finally {
+      setIsSearchingChannel(false)
     }
   }
 
@@ -219,14 +250,9 @@ export const YouTubeTranscribeView: React.FC = () => {
     load()
   }
 
-  // Enfileirar transcrição em lote para vídeos selecionados do canal
-  const handleBatchTranscribe = async (mode: 'selected' | 'all') => {
-    let targets: YouTubeVideoItem[] = []
-    if (mode === 'selected') {
-      targets = channelVideos.filter((v) => selectedVideoIds.has(v.id))
-    } else {
-      targets = channelVideos
-    }
+  // Enfileirar transcrição em lote para vídeos selecionados do canal (ou vídeos específicos)
+  const handleBatchTranscribe = async (targetsList?: YouTubeVideoItem[]) => {
+    const targets = targetsList || channelVideos.filter((v) => selectedVideoIds.has(v.id))
 
     if (targets.length === 0) {
       toast({
@@ -241,7 +267,7 @@ export const YouTubeTranscribeView: React.FC = () => {
     if (targets.length > BATCH_LIMIT) {
       toast({
         title: 'Limite sugerido excedido',
-        description: `Selecione no máximo ${BATCH_LIMIT} vídeos por vez (${targets.length} selecionados). Isso evita sobrecarregar a VPS de transcrição.`,
+        description: `Selecione no máximo ${BATCH_LIMIT} vídeos para Whisper por vez (${targets.length} selecionados). Isso evita sobrecarregar a VPS de transcrição.`,
         variant: 'destructive',
       })
       return
@@ -259,8 +285,8 @@ export const YouTubeTranscribeView: React.FC = () => {
 
       const count = res.count || targets.length
       toast({
-        title: 'Lote enfileirado com sucesso!',
-        description: `${count} vídeo(s) foram enviados para a fila do Whisper na VPS. Acompanhe o progresso abaixo.`,
+        title: 'Lote enfileirado no Whisper!',
+        description: `${count} vídeo(s) enviados para a fila do Whisper na VPS. Acompanhe o progresso abaixo.`,
       })
       load()
     } catch (err: unknown) {
@@ -272,6 +298,188 @@ export const YouTubeTranscribeView: React.FC = () => {
       })
     } finally {
       setSending(false)
+    }
+  }
+
+  // ROTEAMENTO INTELIGENTE / MISTO:
+  // Separa os vídeos selecionados entre COM LEGENDA (API YouTube direta) e SEM LEGENDA (Whisper VPS)
+  const [isRoutingMixed, setIsRoutingMixed] = useState(false)
+  const [mixedResults, setMixedResults] = useState<{
+    captionExtracted: number
+    whisperEnqueued: number
+    captionFailed: number
+  } | null>(null)
+
+  const handleSmartRouteSelected = async () => {
+    const selectedVideos = channelVideos.filter((v) => selectedVideoIds.has(v.id))
+    if (selectedVideos.length === 0) {
+      toast({
+        title: 'Nenhum vídeo selecionado',
+        description: 'Selecione vídeos para processar pelo fluxo inteligente.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const withCaptions = selectedVideos.filter((v) => v.caption === 'true' || v.hasCaption === true)
+    const withoutCaptions = selectedVideos.filter(
+      (v) => v.caption !== 'true' && v.hasCaption !== true,
+    )
+
+    if (withoutCaptions.length > BATCH_LIMIT) {
+      toast({
+        title: 'Limite de Whisper excedido',
+        description: `Dos vídeos selecionados, ${withoutCaptions.length} não têm legenda e precisam de Whisper (limite máximo de ${BATCH_LIMIT} por lote). Desmarque alguns antes de continuar.`,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setIsRoutingMixed(true)
+    setMixedResults(null)
+
+    let captionSuccessCount = 0
+    let captionFailCount = 0
+    let whisperCount = 0
+
+    try {
+      // 1. Extrai com legenda via YouTube Data API (rápido)
+      if (withCaptions.length > 0) {
+        toast({
+          title: 'Extraindo vídeos com legenda…',
+          description: `Processando ${withCaptions.length} vídeo(s) via API oficial do YouTube.`,
+        })
+        try {
+          const extRes = await youtubeService.extract(withCaptions)
+          captionSuccessCount = extRes.extractedCount || 0
+          captionFailCount = extRes.withoutCaptionsCount || 0
+
+          // Baixa automaticamente o .txt consolidado das legendas extraídas
+          if (extRes.results && extRes.results.length > 0) {
+            youtubeService.downloadTranscriptTxt(
+              extRes.results,
+              `inflow-legenda-${(channelInfo?.title || 'canal').slice(0, 20)}`,
+            )
+          }
+        } catch (cErr: unknown) {
+          const cMsg = cErr instanceof Error ? cErr.message : 'Falha na extração de legendas.'
+          toast({
+            title: 'Aviso nas legendas oficiais',
+            description: cMsg,
+            variant: 'destructive',
+          })
+        }
+      }
+
+      // 2. Enfileira sem legenda na fila do Whisper (VPS)
+      if (withoutCaptions.length > 0) {
+        toast({
+          title: 'Enfileirando vídeos sem legenda…',
+          description: `Enviando ${withoutCaptions.length} vídeo(s) para o Whisper na VPS.`,
+        })
+        const payload = withoutCaptions.map((v) => ({
+          url: v.url || `https://www.youtube.com/watch?v=${v.id}`,
+          title: v.title,
+          id: v.id,
+        }))
+        const wRes = await youtubeService.enqueueWhisper({ videos: payload })
+        whisperCount = wRes.count || withoutCaptions.length
+        load()
+      }
+
+      setMixedResults({
+        captionExtracted: captionSuccessCount,
+        whisperEnqueued: whisperCount,
+        captionFailed: captionFailCount,
+      })
+
+      toast({
+        title: 'Roteamento concluído com sucesso!',
+        description: `${withCaptions.length} com legenda extraídos via API e ${withoutCaptions.length} sem legenda enfileirados no Whisper VPS.`,
+      })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Falha no roteamento misto.'
+      toast({
+        title: 'Erro no roteamento',
+        description: msg,
+        variant: 'destructive',
+      })
+    } finally {
+      setIsRoutingMixed(false)
+    }
+  }
+
+  // Ações de Exclusão da Fila Whisper
+  const toggleSelectQueueItem = (id: string) => {
+    setSelectedQueueIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  const handleSelectAllQueue = () => {
+    if (selectedQueueIds.size === items.length) {
+      setSelectedQueueIds(new Set())
+    } else {
+      setSelectedQueueIds(new Set(items.map((i) => i.id)))
+    }
+  }
+
+  const handleConfirmSingleDelete = async () => {
+    if (!itemToDelete) return
+    setIsDeletingSingle(true)
+    try {
+      await youtubeService.deleteWhisperTranscript(itemToDelete.id)
+      toast({
+        title: 'Item excluído',
+        description: 'O vídeo foi removido da fila e seu registro na base foi limpo.',
+      })
+      setSelectedQueueIds((prev) => {
+        const next = new Set(prev)
+        next.delete(itemToDelete.id)
+        return next
+      })
+      setItemToDelete(null)
+      load()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Falha ao excluir item.'
+      toast({
+        title: 'Erro ao excluir',
+        description: msg,
+        variant: 'destructive',
+      })
+    } finally {
+      setIsDeletingSingle(false)
+    }
+  }
+
+  const handleConfirmBatchDelete = async () => {
+    if (selectedQueueIds.size === 0) return
+    setIsDeletingBatch(true)
+    try {
+      const ids = Array.from(selectedQueueIds)
+      const res = await youtubeService.batchDeleteWhisperTranscripts(ids)
+      toast({
+        title: 'Exclusão em lote concluída',
+        description: `${res.deletedCount || ids.length} vídeo(s) foram removidos da fila e da base.`,
+      })
+      setSelectedQueueIds(new Set())
+      setShowBatchDeleteDialog(false)
+      load()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Falha ao excluir itens.'
+      toast({
+        title: 'Erro na exclusão em lote',
+        description: msg,
+        variant: 'destructive',
+      })
+    } finally {
+      setIsDeletingBatch(false)
     }
   }
 
@@ -509,10 +717,10 @@ export const YouTubeTranscribeView: React.FC = () => {
         <CardHeader className="pb-3">
           <CardTitle className="text-base sm:text-lg flex items-center gap-2 text-slate-900">
             <Search className="w-4 h-4 text-indigo-600" />
-            Link de Canal, Playlist ou Vídeo do YouTube
+            Fluxo Unificado: Canal, Playlist ou Vídeo do YouTube
           </CardTitle>
           <CardDescription className="text-xs sm:text-sm text-slate-500">
-            Aceita{' '}
+            Cole qualquer link de canal (
             <code className="bg-slate-100 text-slate-700 px-1 py-0.5 rounded text-[11px]">
               youtube.com/@handle
             </code>
@@ -520,11 +728,8 @@ export const YouTubeTranscribeView: React.FC = () => {
             <code className="bg-slate-100 text-slate-700 px-1 py-0.5 rounded text-[11px]">
               youtube.com/channel/UC...
             </code>
-            ,{' '}
-            <code className="bg-slate-100 text-slate-700 px-1 py-0.5 rounded text-[11px]">
-              youtube.com/playlist?list=...
-            </code>{' '}
-            ou o link direto de um vídeo individual.
+            ), playlist ou vídeo individual. O sistema identifica se há legenda oficial e sugere a
+            rota certa em cada cartão.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -534,7 +739,7 @@ export const YouTubeTranscribeView: React.FC = () => {
               <Input
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="Cole o link ou @handle do canal, ou a URL do vídeo..."
+                placeholder="Cole a URL do vídeo, canal (@handle) ou playlist..."
                 className="pl-10 h-11 text-sm bg-slate-50 border-slate-200 focus-visible:ring-indigo-500 focus-visible:border-indigo-500"
                 disabled={sending || isSearchingChannel}
               />
@@ -547,14 +752,14 @@ export const YouTubeTranscribeView: React.FC = () => {
               {sending || isSearchingChannel ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {isSearchingChannel ? 'Buscando canal…' : 'Enviando…'}
+                  {isSearchingChannel ? 'Identificando vídeos…' : 'Processando…'}
                 </>
               ) : (
                 <>
-                  <FileText className="w-4 h-4 mr-2" />
+                  <Sparkles className="w-4 h-4 mr-2" />
                   {youtubeService.isChannelOrPlaylistUrl(url)
-                    ? 'Listar Vídeos do Canal'
-                    : 'Transcrever Vídeo'}
+                    ? 'Identificar Vídeos do Canal'
+                    : 'Identificar e Rotear Vídeo'}
                 </>
               )}
             </Button>
@@ -564,8 +769,8 @@ export const YouTubeTranscribeView: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
               <span>
-                <strong>Dica:</strong> Se colar URL de canal (@handle), você verá a grade com
-                seleção por checkbox para enviar até 10 transcrições em lote.
+                <strong>Fluxo Inteligente:</strong> COM legenda → extrai via API oficial; SEM
+                legenda → transcreve via Whisper VPS. Você pode marcar seleção mista!
               </span>
             </div>
             <span className="text-slate-400">Fidelidade total: nunca inventa textos.</span>
@@ -656,33 +861,70 @@ export const YouTubeTranscribeView: React.FC = () => {
                 <strong className="font-semibold text-slate-900">{selectedVideoIds.size}</strong> de{' '}
                 <strong className="font-semibold text-slate-900">{channelVideos.length}</strong>{' '}
                 selecionados
-                <span className="ml-1 text-[11px] text-indigo-700 font-medium">
-                  (sugestão: até {BATCH_LIMIT} por lote)
-                </span>
               </span>
             </div>
 
+            {/* Ações em lote: Roteamento inteligente misto ou envio direto para Whisper */}
             <div className="flex items-center gap-2 flex-wrap">
+              {/* Botão de Fluxo Unificado Inteligente */}
               <Button
                 type="button"
-                onClick={() => handleBatchTranscribe('selected')}
-                disabled={sending || selectedVideoIds.size === 0}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold h-9 shadow-xs"
+                onClick={handleSmartRouteSelected}
+                disabled={sending || isRoutingMixed || selectedVideoIds.size === 0}
+                className="bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-700 hover:to-indigo-700 text-white text-xs font-semibold h-9 shadow-xs"
+                title="Roteia automaticamente cada vídeo selecionado: COM legenda → API rápida; SEM legenda → Whisper na VPS"
               >
-                {sending ? (
+                {isRoutingMixed ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    Enfileirando ({selectedVideoIds.size})…
+                    Roteando ({selectedVideoIds.size})…
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                    Enfileirar Whisper ({selectedVideoIds.size})
+                    Processar com Roteamento Inteligente ({selectedVideoIds.size})
                   </>
+                )}
+              </Button>
+
+              {/* Botão de Whisper para todos os selecionados */}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleBatchTranscribe()}
+                disabled={sending || isRoutingMixed || selectedVideoIds.size === 0}
+                className="border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold h-9 bg-white"
+                title="Envia todos os vídeos selecionados para a IA Whisper na VPS (máx 10 por lote)"
+              >
+                {sending ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                    Enfileirando…
+                  </>
+                ) : (
+                  <>Só Whisper na VPS ({selectedVideoIds.size})</>
                 )}
               </Button>
             </div>
           </div>
+
+          {/* Banner explicativo do Roteamento Inteligente & Aviso pós-roteamento */}
+          {mixedResults && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950 flex items-start gap-2.5 animate-fade-in">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold text-emerald-900">Roteamento Inteligente Processado:</p>
+                <p>
+                  • <strong>{mixedResults.captionExtracted} vídeo(s) com legenda</strong> foram
+                  extraídos instantaneamente pela API e o arquivo .txt foi baixado no seu navegador.
+                </p>
+                <p>
+                  • <strong>{mixedResults.whisperEnqueued} vídeo(s) sem legenda</strong> foram
+                  enviados para a fila do Whisper na VPS (acompanhe o progresso logo abaixo).
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Filtros e Ordenação */}
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
@@ -836,15 +1078,15 @@ export const YouTubeTranscribeView: React.FC = () => {
                           {apiHasCaption ? (
                             <Badge
                               className="bg-emerald-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1 font-semibold"
-                              title="Indicador da API: possui legenda no YouTube"
+                              title="Possui legenda no YouTube (sugestão: extrair via API)"
                             >
                               <CheckCircle2 className="w-3 h-3" />
-                              Legenda disponível
+                              Com legenda
                             </Badge>
                           ) : (
                             <Badge
                               className="bg-amber-600 text-white border-0 text-[10px] shadow-sm flex items-center gap-1 font-semibold"
-                              title="Sem legenda oficial — ideal para IA Whisper"
+                              title="Sem legenda oficial (sugestão: transcrever via Whisper na VPS)"
                             >
                               <AlertCircle className="w-3 h-3" />
                               Sem legenda
@@ -858,6 +1100,22 @@ export const YouTubeTranscribeView: React.FC = () => {
                         <h4 className="font-semibold text-slate-900 text-xs sm:text-sm line-clamp-2 group-hover:text-indigo-700 transition-colors leading-snug">
                           {video.title}
                         </h4>
+
+                        {/* Sugestão de rota adequada para este vídeo */}
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
+                          {apiHasCaption ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Sugerido: Extrair com Legenda (API rápida)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-indigo-700 font-medium bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
+                              <Sparkles className="w-3 h-3" />
+                              Sugerido: Transcrever via Whisper VPS
+                            </span>
+                          )}
+                        </div>
+
                         {video.publishedAt && (
                           <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1.5">
                             <Calendar className="w-3 h-3 text-slate-400" />
@@ -885,32 +1143,67 @@ export const YouTubeTranscribeView: React.FC = () => {
                         <ExternalLink className="w-3 h-3" />
                       </a>
 
-                      {whisperItem ? (
-                        <span className="text-[11px] text-indigo-600 font-semibold">
-                          {whisperItem.status === 'concluido'
-                            ? 'Transcrito'
-                            : STATUS_LABEL[whisperItem.status] || whisperItem.status}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={async (e) => {
-                            e.stopPropagation()
-                            setSending(true)
-                            try {
-                              await transcribeSingleVideo(video.url, video.title)
-                            } catch (err2: unknown) {
-                              const m = err2 instanceof Error ? err2.message : 'Falha'
-                              toast({ title: 'Erro', description: m, variant: 'destructive' })
-                            } finally {
-                              setSending(false)
-                            }
-                          }}
-                          className="text-indigo-600 hover:text-indigo-800 font-semibold"
-                        >
-                          Transcrever este
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {apiHasCaption && (
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation()
+                              try {
+                                const ext = await youtubeService.extract([video])
+                                if (ext.results && ext.results.length > 0) {
+                                  youtubeService.downloadTranscriptTxt(
+                                    ext.results,
+                                    `inflow-legenda-${video.id}`,
+                                  )
+                                  toast({
+                                    title: 'Legenda extraída!',
+                                    description: 'Arquivo .txt baixado com sucesso.',
+                                  })
+                                }
+                              } catch (err2: unknown) {
+                                const m = err2 instanceof Error ? err2.message : 'Falha'
+                                toast({
+                                  title: 'Erro na extração',
+                                  description: m,
+                                  variant: 'destructive',
+                                })
+                              }
+                            }}
+                            className="text-emerald-700 hover:text-emerald-900 font-semibold"
+                            title="Extrair legenda diretamente via API do YouTube"
+                          >
+                            Extrair legenda
+                          </button>
+                        )}
+
+                        {whisperItem ? (
+                          <span className="text-[11px] text-indigo-600 font-semibold">
+                            {whisperItem.status === 'concluido'
+                              ? 'Na fila (Pronto)'
+                              : STATUS_LABEL[whisperItem.status] || whisperItem.status}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation()
+                              setSending(true)
+                              try {
+                                await transcribeSingleVideo(video.url, video.title)
+                              } catch (err2: unknown) {
+                                const m = err2 instanceof Error ? err2.message : 'Falha'
+                                toast({ title: 'Erro', description: m, variant: 'destructive' })
+                              } finally {
+                                setSending(false)
+                              }
+                            }}
+                            className="text-indigo-600 hover:text-indigo-800 font-semibold"
+                          >
+                            Whisper VPS
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )
@@ -952,13 +1245,51 @@ export const YouTubeTranscribeView: React.FC = () => {
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Clock className="w-4 h-4 text-indigo-600" />
               Fila de Transcrição Whisper na VPS
+              {items.length > 0 && (
+                <span className="text-xs font-normal text-slate-500">
+                  ({items.length} {items.length === 1 ? 'item' : 'itens'})
+                </span>
+              )}
             </h3>
             <p className="text-xs text-slate-500">
               Acompanhamento de status por vídeo em tempo real (atualiza sozinho a cada 6 segundos).
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {items.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleSelectAllQueue}
+                className="text-xs border-slate-200 text-slate-700 hover:bg-slate-50"
+              >
+                {selectedQueueIds.size === items.length ? (
+                  <>
+                    <CheckSquare className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
+                    Desmarcar todos
+                  </>
+                ) : (
+                  <>
+                    <Square className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
+                    Selecionar todos
+                  </>
+                )}
+              </Button>
+            )}
+
+            {selectedQueueIds.size > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowBatchDeleteDialog(true)}
+                className="border-red-300 text-red-600 hover:bg-red-50 text-xs font-medium"
+              >
+                <Trash2 className="w-3.5 h-3.5 mr-1.5 text-red-600" />
+                Excluir selecionados ({selectedQueueIds.size})
+              </Button>
+            )}
+
             <Button
               size="sm"
               variant="outline"
@@ -994,174 +1325,337 @@ export const YouTubeTranscribeView: React.FC = () => {
           </div>
         )}
 
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src={`https://i.ytimg.com/vi/${item.video_id}/mqdefault.jpg`}
-                  alt={displayTitle(item)}
-                  className="w-16 h-9 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100"
-                  onError={(e) => {
-                    ;(e.target as HTMLImageElement).style.display = 'none'
-                  }}
-                />
-                <Badge
-                  className={
-                    STATUS_COLOR[item.status] || 'bg-slate-50 text-slate-700 border-slate-200'
-                  }
-                >
-                  {(item.status === 'transcrevendo' ||
-                    item.status === 'coletando' ||
-                    item.status === 'pendente') && (
-                    <Loader2 className="w-3 h-3 animate-spin mr-1 inline" />
-                  )}
-                  {item.status === 'concluido' && <CheckCircle2 className="w-3 h-3 mr-1 inline" />}
-                  {item.status === 'erro' && <AlertCircle className="w-3 h-3 mr-1 inline" />}
-                  {STATUS_LABEL[item.status] || item.status}
-                </Badge>
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm font-medium text-slate-800 hover:text-indigo-600 truncate max-w-md"
-                  title={displayTitle(item)}
-                >
-                  {displayTitle(item)}
-                </a>
-              </div>
+        {/* Lista de cartões altos e legíveis (Thumbnail >= 160px, título em 2 linhas, status abaixo do título e ações à direita) */}
+        <div className="space-y-3.5">
+          {items.map((item) => {
+            const isSelected = selectedQueueIds.has(item.id)
+            const titleText = displayTitle(item)
 
-              <div className="flex gap-2">
-                {(item.status === 'pendente' ||
-                  item.status === 'transcrevendo' ||
-                  item.status === 'coletando') && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={sending}
-                    className="border-red-200 text-red-600 hover:bg-red-50 text-xs"
-                    onClick={async () => {
-                      setSending(true)
-                      try {
-                        await pb.send('/backend/v1/youtube/transcripts/' + item.id + '/cancel', {
-                          method: 'POST',
-                          body: {},
-                        })
-                        toast({
-                          title: 'Cancelado',
-                          description: 'A transcrição foi interrompida.',
-                        })
-                        load()
-                      } catch (err2: unknown) {
-                        const e2 = err2 as { data?: { error?: string }; message?: string }
-                        toast({
-                          title: 'Erro',
-                          description: e2?.data?.error || 'Falha ao cancelar.',
-                          variant: 'destructive',
-                        })
-                      } finally {
-                        setSending(false)
-                      }
-                    }}
-                  >
-                    <Square className="w-3 h-3 mr-1" /> Parar
-                  </Button>
-                )}
+            return (
+              <div
+                key={item.id}
+                className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-xs transition-all duration-150 space-y-3 ${
+                  isSelected
+                    ? 'border-indigo-300 bg-indigo-50/20 ring-1 ring-indigo-400/20'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                {/* Linha principal: em telas pequenas empilha em bloco vertical; em sm/md fica horizontal com miniatura >= 160px */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  {/* Bloco Esquerdo: Checkbox + Miniatura Grande + Informações */}
+                  <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                    {/* Checkbox de seleção para lote */}
+                    <button
+                      type="button"
+                      onClick={() => toggleSelectQueueItem(item.id)}
+                      className={`w-5 h-5 rounded flex items-center justify-center shrink-0 mt-1 sm:mt-0 transition-colors ${
+                        isSelected
+                          ? 'bg-indigo-600 text-white'
+                          : 'border border-slate-300 hover:border-indigo-400 text-transparent'
+                      }`}
+                      title={isSelected ? 'Desmarcar' : 'Selecionar'}
+                    >
+                      <CheckSquare className="w-4 h-4" />
+                    </button>
 
-                {item.status === 'concluido' && (
-                  <>
+                    {/* Miniatura maior: mínimo ~160px de largura */}
+                    <div className="relative w-40 sm:w-44 md:w-48 aspect-video rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200 shadow-xs">
+                      <img
+                        src={`https://i.ytimg.com/vi/${item.video_id}/mqdefault.jpg`}
+                        alt={titleText}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          ;(e.target as HTMLImageElement).style.display = 'none'
+                        }}
+                      />
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="absolute inset-0 bg-black/0 hover:bg-black/30 transition-colors flex items-center justify-center text-transparent hover:text-white"
+                        title="Abrir no YouTube"
+                      >
+                        <ExternalLink className="w-5 h-5 drop-shadow-md" />
+                      </a>
+                    </div>
+
+                    {/* Informações: Título completo em até 2 linhas e status do Whisper visível abaixo do título */}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-sm sm:text-base text-slate-900 hover:text-indigo-600 line-clamp-2 leading-snug transition-colors"
+                        title={titleText}
+                      >
+                        {titleText}
+                      </a>
+
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge
+                          className={`text-xs px-2.5 py-1 font-semibold border ${
+                            STATUS_COLOR[item.status] ||
+                            'bg-slate-50 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {(item.status === 'transcrevendo' ||
+                            item.status === 'coletando' ||
+                            item.status === 'pendente') && (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5 inline" />
+                          )}
+                          {item.status === 'concluido' && (
+                            <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 inline" />
+                          )}
+                          {item.status === 'erro' && (
+                            <AlertCircle className="w-3.5 h-3.5 mr-1.5 inline" />
+                          )}
+                          Whisper: {STATUS_LABEL[item.status] || item.status}
+                        </Badge>
+
+                        {item.created && (
+                          <span className="text-[11px] text-slate-400">
+                            Enviado em {formatDate(item.created)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bloco Direito: Ações (Parar, Baixar, Salvar, Excluir) alinhadas à direita */}
+                  <div className="flex items-center justify-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 flex-wrap">
+                    {(item.status === 'pendente' ||
+                      item.status === 'transcrevendo' ||
+                      item.status === 'coletando') && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={sending}
+                        className="border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold h-9"
+                        onClick={async () => {
+                          setSending(true)
+                          try {
+                            await pb.send(
+                              '/backend/v1/youtube/transcripts/' + item.id + '/cancel',
+                              {
+                                method: 'POST',
+                                body: {},
+                              },
+                            )
+                            toast({
+                              title: 'Cancelado',
+                              description: 'A transcrição foi interrompida.',
+                            })
+                            load()
+                          } catch (err2: unknown) {
+                            const e2 = err2 as { data?: { error?: string }; message?: string }
+                            toast({
+                              title: 'Erro',
+                              description: e2?.data?.error || 'Falha ao cancelar.',
+                              variant: 'destructive',
+                            })
+                          } finally {
+                            setSending(false)
+                          }
+                        }}
+                      >
+                        <Square className="w-3.5 h-3.5 mr-1.5 text-red-600" /> Parar
+                      </Button>
+                    )}
+
+                    {item.status === 'erro' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={sending}
+                        className="text-xs h-9"
+                        onClick={async () => {
+                          setSending(true)
+                          try {
+                            await pb.send('/backend/v1/youtube/transcribe', {
+                              method: 'POST',
+                              body: { url: item.url, force: true },
+                            })
+                            toast({
+                              title: 'Reenviado!',
+                              description: 'Transcrevendo novamente na VPS…',
+                            })
+                            load()
+                          } catch (err2: unknown) {
+                            const e2 = err2 as { data?: { error?: string }; message?: string }
+                            toast({
+                              title: 'Erro',
+                              description: e2?.data?.error || 'Falha.',
+                              variant: 'destructive',
+                            })
+                          } finally {
+                            setSending(false)
+                          }
+                        }}
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Tentar de novo
+                      </Button>
+                    )}
+
+                    {item.status === 'concluido' && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-xs h-9 border-slate-300"
+                          onClick={() => downloadTxt(item)}
+                        >
+                          <Download className="w-3.5 h-3.5 mr-1.5 text-slate-600" /> Baixar .txt
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-xs text-white font-semibold h-9 shadow-xs"
+                          disabled={savingId === item.id}
+                          onClick={() => saveToKnowledge(item)}
+                        >
+                          {savingId === item.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                          ) : (
+                            <BookPlus className="w-3.5 h-3.5 mr-1.5" />
+                          )}
+                          Salvar na Base
+                        </Button>
+                      </>
+                    )}
+
+                    {/* Botão Excluir individual */}
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs"
-                      onClick={() => downloadTxt(item)}
+                      className="border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 hover:border-red-200 text-xs h-9 transition-colors"
+                      onClick={() => setItemToDelete(item)}
+                      title="Excluir este vídeo da fila e remover transcrição salva"
                     >
-                      <Download className="w-3 h-3 mr-1" /> Baixar .txt
+                      <Trash2 className="w-3.5 h-3.5 mr-1" />
+                      Excluir
                     </Button>
-                    <Button
-                      size="sm"
-                      className="bg-emerald-600 hover:bg-emerald-700 text-xs text-white"
-                      disabled={savingId === item.id}
-                      onClick={() => saveToKnowledge(item)}
+                  </div>
+                </div>
+
+                {/* Mensagem de Erro (se houver) */}
+                {item.status === 'erro' && item.error && (
+                  <p className="text-xs text-red-600 bg-red-50 rounded-lg p-2.5 font-mono border border-red-200">
+                    {item.error.slice(0, 300)}
+                  </p>
+                )}
+
+                {/* Prévia expansível da transcrição concluída */}
+                {item.status === 'concluido' && (
+                  <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
+                      className="text-xs text-indigo-600 hover:underline font-semibold inline-flex items-center gap-1"
                     >
-                      {savingId === item.id ? (
-                        <Loader2 className="w-3 h-3 animate-spin mr-1" />
-                      ) : (
-                        <BookPlus className="w-3 h-3 mr-1" />
-                      )}
-                      Salvar na Base
-                    </Button>
-                  </>
+                      {expandedId === item.id ? 'Ocultar transcrição' : 'Ver transcrição do vídeo'}
+                    </button>
+                    <pre
+                      className={`text-xs text-slate-600 bg-slate-50/80 rounded-xl p-3.5 overflow-auto whitespace-pre-wrap font-sans leading-relaxed border border-slate-200/80 ${
+                        expandedId === item.id ? 'max-h-96' : 'max-h-24'
+                      }`}
+                    >
+                      {item.transcript
+                        ? item.transcript.slice(0, expandedId === item.id ? 5000 : 300)
+                        : '(Sem transcrição disponível)'}
+                      {item.transcript &&
+                      item.transcript.length > (expandedId === item.id ? 5000 : 300)
+                        ? '…'
+                        : ''}
+                    </pre>
+                  </div>
                 )}
               </div>
-            </div>
-
-            {item.status === 'erro' && item.error && (
-              <p className="text-xs text-red-600 bg-red-50 rounded-lg p-2 font-mono">
-                {item.error.slice(0, 300)}
-              </p>
-            )}
-
-            {item.status === 'erro' && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={sending}
-                className="text-xs"
-                onClick={async () => {
-                  setSending(true)
-                  try {
-                    await pb.send('/backend/v1/youtube/transcribe', {
-                      method: 'POST',
-                      body: { url: item.url, force: true },
-                    })
-                    toast({ title: 'Reenviado!', description: 'Transcrevendo novamente na VPS…' })
-                    load()
-                  } catch (err2: unknown) {
-                    const e2 = err2 as { data?: { error?: string }; message?: string }
-                    toast({
-                      title: 'Erro',
-                      description: e2?.data?.error || 'Falha.',
-                      variant: 'destructive',
-                    })
-                  } finally {
-                    setSending(false)
-                  }
-                }}
-              >
-                <RefreshCw className="w-3 h-3 mr-1" /> Tentar de novo
-              </Button>
-            )}
-
-            {item.status === 'concluido' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                  className="text-xs text-indigo-600 hover:underline font-medium"
-                >
-                  {expandedId === item.id ? 'Ocultar texto' : 'Ver texto completo'}
-                </button>
-                <pre
-                  className={`text-xs text-slate-600 bg-slate-50 rounded-lg p-3 overflow-auto whitespace-pre-wrap font-sans leading-relaxed ${
-                    expandedId === item.id ? 'max-h-96' : 'max-h-24'
-                  }`}
-                >
-                  {item.transcript
-                    ? item.transcript.slice(0, expandedId === item.id ? 5000 : 300)
-                    : '(Sem transcrição disponível)'}
-                  {item.transcript && item.transcript.length > (expandedId === item.id ? 5000 : 300)
-                    ? '…'
-                    : ''}
-                </pre>
-              </>
-            )}
-          </div>
-        ))}
+            )
+          })}
+        </div>
       </div>
+
+      {/* Modal de Confirmação de Exclusão Individual */}
+      <AlertDialog
+        open={Boolean(itemToDelete)}
+        onOpenChange={(open) => !open && setItemToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-slate-900">
+              Excluir vídeo da fila de transcrição?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600 text-sm space-y-2">
+              <p>
+                Você está prestes a excluir{' '}
+                <strong className="text-slate-900">
+                  {itemToDelete ? displayTitle(itemToDelete) : 'este vídeo'}
+                </strong>
+                .
+              </p>
+              <p className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                Esta ação removerá o item da fila do Whisper e também o registro do texto transcrito
+                salvo na Base de Conhecimento.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeletingSingle}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmSingleDelete}
+              disabled={isDeletingSingle}
+              className="bg-red-600 hover:bg-red-700 text-white font-semibold"
+            >
+              {isDeletingSingle ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Excluindo…
+                </>
+              ) : (
+                'Sim, excluir'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Modal de Confirmação de Exclusão em Lote */}
+      <AlertDialog open={showBatchDeleteDialog} onOpenChange={setShowBatchDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-slate-900">
+              Excluir {selectedQueueIds.size} vídeo(s) selecionados?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600 text-sm space-y-2">
+              <p>
+                Todos os{' '}
+                <strong className="text-slate-900">
+                  {selectedQueueIds.size} itens selecionados
+                </strong>{' '}
+                serão removidos da fila do Whisper e qualquer texto transcrito vinculado a eles na
+                Base de Conhecimento será apagado.
+              </p>
+              <p className="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                Esta ação é irreversível. Deseja prosseguir com a exclusão em lote?
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeletingBatch}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmBatchDelete}
+              disabled={isDeletingBatch}
+              className="bg-red-600 hover:bg-red-700 text-white font-semibold"
+            >
+              {isDeletingBatch ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Excluindo lote…
+                </>
+              ) : (
+                `Excluir ${selectedQueueIds.size} item(ns)`
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

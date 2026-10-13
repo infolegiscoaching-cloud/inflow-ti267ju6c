@@ -309,3 +309,177 @@ routerAdd(
   },
   $apis.requireAuth(),
 )
+
+// EXCLUIR INDIVIDUAL: Remove o registro da fila de transcrição e
+// também qualquer registro correspondente salvo na Base de Conhecimento (knowledge_base),
+// além de tentar matar processos da VPS se ainda estivesse ativo.
+routerAdd(
+  'DELETE',
+  '/backend/v1/youtube/transcripts/{id}',
+  (e) => {
+    try {
+      var auth = e.auth
+      if (!auth) return e.unauthorizedError('Autenticação necessária.')
+      var id = e.request.pathValue('id')
+      var rec
+      try {
+        rec = $app.findRecordById('youtube_transcripts', id)
+      } catch (_) {
+        return e.notFoundError('Transcrição não encontrada.')
+      }
+
+      var videoId = rec.getString('video_id')
+      var videoUrl = rec.getString('url')
+      var st = rec.getString('status')
+
+      // 1. Se estava em andamento, tenta parar processos na VPS (melhor esforço)
+      if (st === 'pendente' || st === 'transcrevendo' || st === 'coletando') {
+        try {
+          var TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
+          var BASE = ($secrets.get('FINANCEIRO_BACKEND_URL') || '').replace(/\/$/, '')
+          if (TOKEN && BASE && videoId) {
+            $http.send({
+              url: BASE + '/backend/v1/vps/queue',
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Bridge-Token': TOKEN },
+              body: JSON.stringify({
+                comando:
+                  "pkill -f 'yt_" +
+                  videoId +
+                  "' 2>/dev/null; pkill -f 'watch?v=" +
+                  videoId +
+                  "' 2>/dev/null; rm -f /tmp/yt_" +
+                  videoId +
+                  '.mp3 /tmp/yt_' +
+                  videoId +
+                  '.txt /tmp/yt_' +
+                  videoId +
+                  '.log; echo CANCELADO_E_LIMPO',
+              }),
+              timeout: 15,
+            })
+          }
+        } catch (_) {}
+      }
+
+      // 2. Remove registro(s) da knowledge_base vinculados a este vídeo (pela URL)
+      try {
+        if (videoUrl) {
+          var kbRecs = $app.findRecordsByFilter(
+            'knowledge_base',
+            'url = "' + videoUrl + '"',
+            '-created',
+            50,
+            0,
+          )
+          for (var k = 0; k < kbRecs.length; k++) {
+            try {
+              $app.delete(kbRecs[k])
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+
+      // 3. Exclui o próprio registro de youtube_transcripts
+      $app.delete(rec)
+
+      return e.json(200, { ok: true, id: id, deleted: true })
+    } catch (err) {
+      return e.json(500, { ok: false, error: err.message || 'Erro ao excluir transcrição.' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+// EXCLUIR EM LOTE: Remove múltiplos itens da fila e seus registros salvos na base
+routerAdd(
+  'POST',
+  '/backend/v1/youtube/transcripts/batch-delete',
+  (e) => {
+    try {
+      var auth = e.auth
+      if (!auth) return e.unauthorizedError('Autenticação necessária.')
+      var body = e.requestInfo().body || {}
+      var ids = Array.isArray(body.ids) ? body.ids : []
+      if (!ids || ids.length === 0) {
+        return e.badRequestError('Nenhum id informado para exclusão.')
+      }
+
+      var deletedCount = 0
+      var TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
+      var BASE = ($secrets.get('FINANCEIRO_BACKEND_URL') || '').replace(/\/$/, '')
+
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i]
+        if (!id) continue
+        var rec = null
+        try {
+          rec = $app.findRecordById('youtube_transcripts', id)
+        } catch (_) {
+          continue
+        }
+
+        var videoId = rec.getString('video_id')
+        var videoUrl = rec.getString('url')
+        var st = rec.getString('status')
+
+        // Mata processo da VPS se estiver ativo
+        if (st === 'pendente' || st === 'transcrevendo' || st === 'coletando') {
+          try {
+            if (TOKEN && BASE && videoId) {
+              $http.send({
+                url: BASE + '/backend/v1/vps/queue',
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Bridge-Token': TOKEN },
+                body: JSON.stringify({
+                  comando:
+                    "pkill -f 'yt_" +
+                    videoId +
+                    "' 2>/dev/null; pkill -f 'watch?v=" +
+                    videoId +
+                    "' 2>/dev/null; rm -f /tmp/yt_" +
+                    videoId +
+                    '.mp3 /tmp/yt_' +
+                    videoId +
+                    '.txt /tmp/yt_' +
+                    videoId +
+                    '.log; echo CANCELADO_E_LIMPO',
+                }),
+                timeout: 10,
+              })
+            }
+          } catch (_) {}
+        }
+
+        // Remove da knowledge_base se salvo
+        try {
+          if (videoUrl) {
+            var kbRecs = $app.findRecordsByFilter(
+              'knowledge_base',
+              'url = "' + videoUrl + '"',
+              '-created',
+              50,
+              0,
+            )
+            for (var k = 0; k < kbRecs.length; k++) {
+              try {
+                $app.delete(kbRecs[k])
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
+
+        // Exclui youtube_transcripts
+        try {
+          $app.delete(rec)
+          deletedCount++
+        } catch (_) {}
+      }
+
+      return e.json(200, { ok: true, deletedCount: deletedCount })
+    } catch (err) {
+      return e.json(500, { ok: false, error: err.message || 'Erro ao excluir lote.' })
+    }
+  },
+  $apis.requireAuth(),
+)
