@@ -1,97 +1,13 @@
 // ============================================================
 // LMS gamificado — endpoints nativos (INFLOW 54517)
+// REGRA JSVM (aprendida): helpers NÃO podem ficar no topo —
+// todo o código vai INLINE dentro de cada callback.
 // POST /backend/v1/lms/submit-lesson  {lesson_id, answers: [0,2,...]}
 //   → corrige o quiz NO BACKEND (à prova de trapaça); acerto >= 70%
 //     conclui a lição, dá pontos e concede conquistas
 // GET  /backend/v1/lms/quiz/{lessonId} → perguntas do quiz (SEM gabarito)
 // GET  /backend/v1/lms/ranking → placar geral (top 20)
 // ============================================================
-
-const LMS_PASS_SCORE = 70
-
-function lmsGrant(app, userId, trackId, type, label, emoji, bonus, granted) {
-  let f = 'user = "' + userId + '" && type = "' + type + '"'
-  if (trackId) f = f + ' && track = "' + trackId + '"'
-  let exists = false
-  try {
-    exists = app.countRecords('lms_achievements', f) > 0
-  } catch (_) {
-    exists = false
-  }
-  if (exists) return
-  const col = app.findCollectionByNameOrId('lms_achievements')
-  const r = new Record(col)
-  r.set('user', userId)
-  if (trackId) r.set('track', trackId)
-  r.set('type', type)
-  r.set('label', label)
-  r.set('emoji', emoji)
-  r.set('points_bonus', bonus)
-  app.save(r)
-  granted.push(emoji + ' ' + label + ' (+' + bonus + ' pts bônus)')
-}
-
-function lmsAwardAchievements(app, userId, trackId, trackTitle, score, passed) {
-  const granted = []
-  try {
-    lmsGrant(app, userId, '', 'primeira_licao', 'Primeira Lição Concluída', '🥇', 25, granted)
-    if (passed && score === 100) {
-      lmsGrant(app, userId, '', 'nota_maxima', 'Nota Máxima — 100% no Quiz', '🎯', 30, granted)
-    }
-    if (passed && trackId) {
-      // trilha concluída: TODAS as lições ativas da trilha estão concluídas
-      const lessons = app.findRecordsByFilter(
-        'lms_lessons',
-        'track = "' + trackId + '" && status = "ativa"',
-        'order',
-        100,
-        0,
-      )
-      let allDone = lessons.length > 0
-      for (let i = 0; i < lessons.length; i++) {
-        const n = app.countRecords(
-          'lms_progress',
-          'user = "' + userId + '" && lesson = "' + lessons[i].id + '" && status = "concluida"',
-        )
-        if (n === 0) {
-          allDone = false
-          break
-        }
-      }
-      if (allDone) {
-        lmsGrant(
-          app,
-          userId,
-          trackId,
-          'trilha_concluida',
-          'Trilha Concluída: ' + (trackTitle || ''),
-          '🏆',
-          100,
-          granted,
-        )
-      }
-    }
-    if (passed) {
-      const nConc = app.countRecords(
-        'lms_progress',
-        'user = "' + userId + '" && status = "concluida"',
-      )
-      if (nConc >= 7) {
-        lmsGrant(
-          app,
-          userId,
-          '',
-          'imparavel_7',
-          'Imparável — 7 lições concluídas',
-          '🔥',
-          50,
-          granted,
-        )
-      }
-    }
-  } catch (_) {}
-  return granted
-}
 
 routerAdd(
   'POST',
@@ -132,7 +48,16 @@ routerAdd(
       const resultado = []
       for (let i = 0; i < qs.length; i++) {
         const q = qs[i]
-        const opts = q.getStringSlice('options')
+        let opts = []
+        try {
+          opts = q.getStringSlice('options')
+        } catch (_) {
+          try {
+            opts = JSON.parse(q.getString('options') || '[]')
+          } catch (_2) {
+            opts = []
+          }
+        }
         const gi = q.getInt('correct_index')
         const ua = Number(answers[i])
         const ok = ua === gi && ua >= 0
@@ -147,7 +72,7 @@ routerAdd(
       }
       const total = qs.length
       const score = Math.round((acertos / total) * 100)
-      const passed = score >= LMS_PASS_SCORE
+      const passed = score >= 70
 
       // progresso (upsert por user+lesson)
       let rec = null
@@ -177,9 +102,113 @@ routerAdd(
       rec.set('points_earned', passed && !alreadyPassed ? lesson.getInt('points') : prevPoints)
       $app.save(rec)
 
-      const conquistas = passed
-        ? lmsAwardAchievements($app, auth.id, trackId, trackTitle, score, passed)
-        : []
+      // conquistas — inline (JSVM: sem helpers externos)
+      const conquistas = []
+      if (passed) {
+        try {
+          const achCol = $app.findCollectionByNameOrId('lms_achievements')
+          // 🥇 primeira lição
+          if (
+            $app.countRecords(
+              'lms_achievements',
+              'user = "' + auth.id + '" && type = "primeira_licao"',
+            ) === 0
+          ) {
+            const r1 = new Record(achCol)
+            r1.set('user', auth.id)
+            r1.set('type', 'primeira_licao')
+            r1.set('label', 'Primeira Lição Concluída')
+            r1.set('emoji', '🥇')
+            r1.set('points_bonus', 25)
+            $app.save(r1)
+            conquistas.push('🥇 Primeira Lição Concluída (+25 pts bônus)')
+          }
+          // 🎯 nota máxima
+          if (
+            score === 100 &&
+            $app.countRecords(
+              'lms_achievements',
+              'user = "' + auth.id + '" && type = "nota_maxima"',
+            ) === 0
+          ) {
+            const r2 = new Record(achCol)
+            r2.set('user', auth.id)
+            r2.set('type', 'nota_maxima')
+            r2.set('label', 'Nota Máxima — 100% no Quiz')
+            r2.set('emoji', '🎯')
+            r2.set('points_bonus', 30)
+            $app.save(r2)
+            conquistas.push('🎯 Nota Máxima — 100% no Quiz (+30 pts bônus)')
+          }
+          // 🔥 imparável (7 lições)
+          const nConc = $app.countRecords(
+            'lms_progress',
+            'user = "' + auth.id + '" && status = "concluida"',
+          )
+          if (
+            nConc >= 7 &&
+            $app.countRecords(
+              'lms_achievements',
+              'user = "' + auth.id + '" && type = "imparavel_7"',
+            ) === 0
+          ) {
+            const r3 = new Record(achCol)
+            r3.set('user', auth.id)
+            r3.set('type', 'imparavel_7')
+            r3.set('label', 'Imparável — 7 lições concluídas')
+            r3.set('emoji', '🔥')
+            r3.set('points_bonus', 50)
+            $app.save(r3)
+            conquistas.push('🔥 Imparável — 7 lições concluídas (+50 pts bônus)')
+          }
+          // 🏆 trilha concluída (todas as lições ativas feitas)
+          if (trackId) {
+            const lessons = $app.findRecordsByFilter(
+              'lms_lessons',
+              'track = "' + trackId + '" && status = "ativa"',
+              'order',
+              100,
+              0,
+            )
+            let allDone = lessons.length > 0
+            for (let li = 0; li < lessons.length; li++) {
+              const n = $app.countRecords(
+                'lms_progress',
+                'user = "' +
+                  auth.id +
+                  '" && lesson = "' +
+                  lessons[li].id +
+                  '" && status = "concluida"',
+              )
+              if (n === 0) {
+                allDone = false
+                break
+              }
+            }
+            if (
+              allDone &&
+              $app.countRecords(
+                'lms_achievements',
+                'user = "' +
+                  auth.id +
+                  '" && type = "trilha_concluida" && track = "' +
+                  trackId +
+                  '"',
+              ) === 0
+            ) {
+              const r4 = new Record(achCol)
+              r4.set('user', auth.id)
+              r4.set('track', trackId)
+              r4.set('type', 'trilha_concluida')
+              r4.set('label', 'Trilha Concluída: ' + (trackTitle || ''))
+              r4.set('emoji', '🏆')
+              r4.set('points_bonus', 100)
+              $app.save(r4)
+              conquistas.push('🏆 ' + (trackTitle || 'Trilha') + ' concluída (+100 pts bônus)')
+            }
+          }
+        } catch (_) {}
+      }
 
       return e.json(200, {
         ok: true,
@@ -215,10 +244,20 @@ routerAdd(
       )
       const out = []
       for (let i = 0; i < qs.length; i++) {
+        let opts = []
+        try {
+          opts = qs[i].getStringSlice('options')
+        } catch (_) {
+          try {
+            opts = JSON.parse(qs[i].getString('options') || '[]')
+          } catch (_2) {
+            opts = []
+          }
+        }
         out.push({
           index: i,
           question: qs[i].getString('question'),
-          options: qs[i].getStringSlice('options'),
+          options: opts,
         })
       }
       return e.json(200, { ok: true, items: out })

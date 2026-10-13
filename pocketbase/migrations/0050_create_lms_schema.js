@@ -85,7 +85,7 @@ migrate(
       viewRule: '@request.auth.id != ""',
       createRule: '@request.auth.role = "gestor"',
       updateRule: '@request.auth.role = "gestor"',
-      deleteRule: '@question = null && @request.auth.role = "gestor"',
+      deleteRule: '@request.auth.role = "gestor"',
       fields: [
         { name: 'lesson', type: 'relation', collectionId: lessonsId, required: true, maxSelect: 1 },
         { name: 'question', type: 'text', required: true, max: 1000 },

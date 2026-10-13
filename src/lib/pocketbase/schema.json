@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-13T00:17:42.538Z",
+  "generatedAt": "2026-10-13T04:58:48.186Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "role",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["gestor", "colaborador"]
+          "selectValues": [
+            "gestor",
+            "colaborador"
+          ]
         },
         {
           "name": "sector",
@@ -110,7 +118,13 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["Disponível", "A Fazer", "Em Andamento", "Em Revisão", "Concluído"]
+          "selectValues": [
+            "Disponível",
+            "A Fazer",
+            "Em Andamento",
+            "Em Revisão",
+            "Concluído"
+          ]
         },
         {
           "name": "sector",
@@ -129,14 +143,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "checklist",
@@ -186,7 +205,12 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["baixa", "media", "alta", "muito_alta"]
+          "selectValues": [
+            "baixa",
+            "media",
+            "alta",
+            "muito_alta"
+          ]
         },
         {
           "name": "complexity_score",
@@ -223,7 +247,12 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["pendente", "mantido", "ajustado", "questionado"]
+          "selectValues": [
+            "pendente",
+            "mantido",
+            "ajustado",
+            "questionado"
+          ]
         },
         {
           "name": "manager_question",
@@ -311,7 +340,10 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["pendente", "resolvido"]
+          "selectValues": [
+            "pendente",
+            "resolvido"
+          ]
         },
         {
           "name": "dependency_history",
@@ -379,7 +411,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["Pouco Urgente", "Urgente", "Extremamente Urgente"]
+          "selectValues": [
+            "Pouco Urgente",
+            "Urgente",
+            "Extremamente Urgente"
+          ]
         },
         {
           "name": "sector",
@@ -392,21 +428,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "item_type",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["compromisso", "lembrete"]
+          "selectValues": [
+            "compromisso",
+            "lembrete"
+          ]
         },
         {
           "name": "created_by",
@@ -420,7 +464,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["Pendente", "Finalizado", "Adiado"]
+          "selectValues": [
+            "Pendente",
+            "Finalizado",
+            "Adiado"
+          ]
         }
       ],
       "indexes": [
@@ -476,14 +524,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "steps",
@@ -525,7 +578,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["Em andamento", "Concluído"]
+          "selectValues": [
+            "Em andamento",
+            "Concluído"
+          ]
         },
         {
           "name": "completed_at",
@@ -550,14 +606,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -644,14 +705,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "steps",
@@ -689,7 +755,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["direct", "channel"]
+          "selectValues": [
+            "direct",
+            "channel"
+          ]
         },
         {
           "name": "title",
@@ -740,14 +809,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -804,14 +878,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -853,17 +932,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_sectors_name ON sectors (name)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_sectors_name ON sectors (name)"
+      ]
     },
     {
       "name": "leads",
@@ -944,14 +1030,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "channel",
@@ -1078,14 +1169,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1161,14 +1257,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "pending_task",
@@ -1184,7 +1285,9 @@
           "system": false
         }
       ],
-      "indexes": ["CREATE INDEX idx_task_radar_created ON task_radar_alerts (created DESC)"]
+      "indexes": [
+        "CREATE INDEX idx_task_radar_created ON task_radar_alerts (created DESC)"
+      ]
     },
     {
       "name": "pending_tasks",
@@ -1227,7 +1330,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["em_analise", "aprovada", "reprovada"]
+          "selectValues": [
+            "em_analise",
+            "aprovada",
+            "reprovada"
+          ]
         },
         {
           "name": "target_status",
@@ -1320,14 +1427,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1394,7 +1506,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["aguardando_credenciais", "conectado", "inativo"]
+          "selectValues": [
+            "aguardando_credenciais",
+            "conectado",
+            "inativo"
+          ]
         },
         {
           "name": "notes",
@@ -1407,14 +1523,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "evolution_instance_name",
@@ -1471,7 +1592,9 @@
           "system": false
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_whatsapp_numbers_sector ON whatsapp_numbers (sector)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_whatsapp_numbers_sector ON whatsapp_numbers (sector)"
+      ]
     },
     {
       "name": "whatsapp_assignments",
@@ -1546,14 +1669,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1591,7 +1719,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["inbound", "outbound"]
+          "selectValues": [
+            "inbound",
+            "outbound"
+          ]
         },
         {
           "name": "contact_number",
@@ -1635,7 +1766,13 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["sent", "delivered", "read", "failed", "received"]
+          "selectValues": [
+            "sent",
+            "delivered",
+            "read",
+            "failed",
+            "received"
+          ]
         },
         {
           "name": "error_message",
@@ -1648,14 +1785,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "is_ai_response",
@@ -1784,14 +1926,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "client",
@@ -1841,7 +1988,13 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["a prospectar", "em contato", "agendado", "convertido", "descartado"]
+          "selectValues": [
+            "a prospectar",
+            "em contato",
+            "agendado",
+            "convertido",
+            "descartado"
+          ]
         },
         {
           "name": "date",
@@ -1880,14 +2033,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1957,14 +2115,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -2036,7 +2199,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["aguardando_credenciais", "conectado", "inativo"]
+          "selectValues": [
+            "aguardando_credenciais",
+            "conectado",
+            "inativo"
+          ]
         },
         {
           "name": "sector",
@@ -2055,14 +2222,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -2092,7 +2264,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["inbound", "outbound"]
+          "selectValues": [
+            "inbound",
+            "outbound"
+          ]
         },
         {
           "name": "sender_id",
@@ -2142,7 +2317,13 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["sent", "delivered", "read", "failed", "received"]
+          "selectValues": [
+            "sent",
+            "delivered",
+            "read",
+            "failed",
+            "received"
+          ]
         },
         {
           "name": "sector",
@@ -2161,14 +2342,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -2199,7 +2385,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["link", "documento"]
+          "selectValues": [
+            "link",
+            "documento"
+          ]
         },
         {
           "name": "url",
@@ -2243,14 +2432,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "indexed_content",
@@ -2269,7 +2463,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["pendente", "indexado", "falha"]
+          "selectValues": [
+            "pendente",
+            "indexado",
+            "falha"
+          ]
         },
         {
           "name": "indexed_error",
@@ -2338,7 +2536,12 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["aberta", "em_atendimento", "aguardando_cliente", "finalizada"]
+          "selectValues": [
+            "aberta",
+            "em_atendimento",
+            "aguardando_cliente",
+            "finalizada"
+          ]
         },
         {
           "name": "last_message_at",
@@ -2375,14 +2578,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -2443,7 +2651,12 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ativo", "onboarding", "prospect", "inativo"]
+          "selectValues": [
+            "ativo",
+            "onboarding",
+            "prospect",
+            "inativo"
+          ]
         },
         {
           "name": "monthly_value",
@@ -2483,14 +2696,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -2533,7 +2751,13 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["pendente", "transcrevendo", "coletando", "concluido", "erro"]
+          "selectValues": [
+            "pendente",
+            "transcrevendo",
+            "coletando",
+            "concluido",
+            "erro"
+          ]
         },
         {
           "name": "transcript",
@@ -2559,19 +2783,447 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
         "CREATE INDEX idx_yt_tr_video ON youtube_transcripts (video_id)",
         "CREATE INDEX idx_yt_tr_status ON youtube_transcripts (status)"
+      ]
+    },
+    {
+      "name": "lms_tracks",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.role = \"gestor\"",
+        "update": "@request.auth.role = \"gestor\"",
+        "delete": "@request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "emoji",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "color",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "indigo",
+            "emerald",
+            "rose",
+            "amber",
+            "sky",
+            "violet"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "ativa",
+            "inativa"
+          ]
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_lms_tracks_status ON lms_tracks (status)"
+      ]
+    },
+    {
+      "name": "lms_lessons",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.role = \"gestor\"",
+        "update": "@request.auth.role = \"gestor\"",
+        "delete": "@request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "track",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "lms_tracks"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "video_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "video_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "material",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "order",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "points",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "ativa",
+            "inativa"
+          ]
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_lms_lessons_track ON lms_lessons (track)"
+      ]
+    },
+    {
+      "name": "lms_quizzes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.role = \"gestor\"",
+        "update": "@request.auth.role = \"gestor\"",
+        "delete": "@request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "lesson",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "lms_lessons"
+        },
+        {
+          "name": "question",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "options",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "correct_index",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "explanation",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_lms_q_lesson ON lms_quizzes (lesson)"
+      ]
+    },
+    {
+      "name": "lms_progress",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || user = @request.auth.id)",
+        "view": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || user = @request.auth.id)",
+        "create": "@request.auth.id != \"\" && user = @request.auth.id",
+        "update": "@request.auth.id != \"\" && user = @request.auth.id",
+        "delete": "@request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "lesson",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "lms_lessons"
+        },
+        {
+          "name": "track",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "lms_tracks"
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "iniciada",
+            "concluida",
+            "reprovada"
+          ]
+        },
+        {
+          "name": "quiz_score",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quiz_total",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "attempts",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "points_earned",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "completed_at",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_lms_prog_uniq ON lms_progress (user, lesson)",
+        "CREATE INDEX idx_lms_prog_user ON lms_progress (user)"
+      ]
+    },
+    {
+      "name": "lms_achievements",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": null,
+        "update": null,
+        "delete": "@request.auth.role = \"gestor\""
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "track",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "lms_tracks"
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "primeira_licao",
+            "trilha_concluida",
+            "nota_maxima",
+            "imparavel_7",
+            "velocista"
+          ]
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "emoji",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "points_bonus",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_lms_ach_user ON lms_achievements (user)"
       ]
     }
   ]
