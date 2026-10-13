@@ -171,7 +171,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
         })
         toast({
           title: 'Registro adicionado',
-          description: 'Novo conhecimento cadastrado para o Agente Comercial.',
+          description: 'Novo conhecimento cadastrado para a Natasha (Atendente Virtual).',
         })
       }
       setModalOpen(false)
@@ -219,7 +219,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
 
   return (
     <div className="space-y-5">
-      {/* Banner Explicativo sobre o Agente de IA */}
+      {/* Banner Explicativo sobre a Natasha */}
       <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white shadow-xs border border-indigo-700/40">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -229,16 +229,16 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-white">
-                  Base de Conhecimento do Agente de IA • Infolegis
+                  Base de Conhecimento da Natasha • Atendente Virtual
                 </h3>
                 <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/30 text-[10px]">
                   Treinamento Ativo
                 </Badge>
               </div>
               <p className="text-xs text-indigo-200 mt-1 leading-relaxed max-w-2xl">
-                O Agente Comercial nativo consulta esta base para atender os clientes no WhatsApp em
-                tempo real. Preencha e personalize as informações sobre o que a Infolegis faz,
-                serviços, cursos, contatos e o script de vendas. O agente nunca inventará
+                A Natasha (Atendente Virtual) consulta esta base para atender os clientes no
+                WhatsApp em tempo real. Preencha e personalize as informações sobre o que a
+                Infolegis faz, serviços, cursos, contatos e o script de vendas. Ela nunca inventará
                 informações fora desta base.
               </p>
             </div>
@@ -296,8 +296,8 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
           <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
           <p className="font-semibold text-slate-700 text-sm">Nenhum tópico encontrado</p>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Cadastre os tópicos institucionais e comerciais da Infolegis para que o Agente de IA
-            possa orientar os clientes de forma precisa.
+            Cadastre os tópicos institucionais e comerciais da Infolegis para que a Natasha
+            (Atendente Virtual) possa orientar os clientes de forma precisa.
           </p>
           {isGestor && (
             <Button
@@ -406,8 +406,8 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
               {editingItem ? 'Editar Conhecimento da Infolegis' : 'Novo Conhecimento da Infolegis'}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Essas informações alimentam o Agente de IA para responder clientes no WhatsApp com
-              fidelidade e sem alucinações.
+              Essas informações alimentam a Natasha (Atendente Virtual) para responder clientes no
+              WhatsApp com fidelidade e sem alucinações.
             </DialogDescription>
           </DialogHeader>
 
@@ -491,7 +491,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
                 htmlFor="kb_active"
                 className="text-xs font-medium text-slate-700 cursor-pointer"
               >
-                Tópico ativo (visível e utilizado pelo Agente de IA)
+                Tópico ativo (visível e utilizado pela Natasha)
               </label>
             </div>
 

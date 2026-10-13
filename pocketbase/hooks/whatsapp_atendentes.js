@@ -25,7 +25,7 @@ routerAdd('GET', '/backend/v1/whatsapp/atendentes', (e) => {
     for (var i = 0; i < mensagens.length; i++) {
       var m = mensagens[i]
       var isAi = m.getBool('is_ai_response') || false
-      var nome = isAi ? '🤖 Agente IA' : m.getString('operator_name') || 'Sem registro'
+      var nome = isAi ? '🤖 Natasha' : m.getString('operator_name') || 'Sem registro'
       var setor = m.getString('sector') || 'Geral'
 
       if (setorFiltro !== 'Todos' && setor !== setorFiltro) continue

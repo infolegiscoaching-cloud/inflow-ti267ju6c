@@ -539,7 +539,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                       ) : item.isAiResponse ? (
                         <span className="flex items-center gap-1 text-emerald-700 font-medium">
                           <Bot className="w-3 h-3 text-emerald-600" />
-                          Atendente Virtual: IA Infolegis
+                          Atendente Virtual: Natasha
                         </span>
                       ) : null}
                       {item.contactNumber && (

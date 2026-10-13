@@ -526,7 +526,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                 msg.is_ai_response ? (
                                   <>
                                     <Bot className="w-3 h-3 text-emerald-200" />
-                                    <span>Atendente Virtual (IA Infolegis)</span>
+                                    <span>Atendente Virtual — Natasha</span>
                                   </>
                                 ) : (
                                   <>

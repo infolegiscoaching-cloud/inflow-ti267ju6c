@@ -212,7 +212,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
                 Conexão do número da empresa via Evolution API v2 com suporte a múltiplos números e
-                Agente de IA da Infolegis
+                Atendente Virtual Natasha
               </DialogDescription>
             </div>
           </div>
@@ -408,7 +408,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                   htmlFor="ai_switch"
                   className="text-xs font-bold text-slate-800 cursor-pointer"
                 >
-                  Resposta Automática com Agente de IA (Infolegis)
+                  Resposta automática — Natasha
                 </Label>
                 <input
                   type="checkbox"
@@ -419,7 +419,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                 />
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Quando ativado, o agente nativo responde automaticamente mensagens de clientes novos
+                Quando ativado, a Natasha responde automaticamente mensagens de clientes novos
                 apresentando a Infolegis, serviços e cursos. Ao detectar interesse comercial
                 (valores, orçamento, contratação), sinaliza para a equipe humana e suspende o
                 automático para aquele contato.
