@@ -381,36 +381,6 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               </button>
             )}
 
-            {/* Módulo Trilha de Aprendizagem gamificada (todos) */}
-            <button
-              onClick={() => setActiveTab('learning')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-left ${
-                activeTab === 'learning'
-                  ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-600/30 ring-1 ring-white/20'
-                  : 'text-amber-300/90 hover:bg-slate-900 hover:text-white'
-              }`}
-            >
-              <GraduationCap
-                className={`w-4 h-4 ${activeTab === 'learning' ? 'text-white' : 'text-amber-500'}`}
-              />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <span className="block leading-tight font-semibold">Trilha de Aprendizagem</span>
-                  <span className="text-[9px] font-bold px-1.5 py-0.2 bg-amber-500/30 text-amber-200 rounded border border-amber-400/30 uppercase">
-                    Cursos
-                  </span>
-                </div>
-                <span
-                  className={`text-[11px] ${
-                    activeTab === 'learning' ? 'text-amber-100' : 'text-slate-400'
-                  }`}
-                >
-                  Quiz, pontos & ranking
-                </span>
-              </div>
-              {activeTab === 'learning' && <ChevronRight className="w-4 h-4 text-white" />}
-            </button>
-
             {/* Módulo YouTube: Extração de Vídeos & Transcrições (visível para gestores e colaboradores) */}
             <button
               onClick={() => setActiveTab('youtube')}

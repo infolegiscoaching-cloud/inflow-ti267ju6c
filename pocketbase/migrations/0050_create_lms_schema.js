@@ -89,8 +89,9 @@ migrate(
       fields: [
         { name: 'lesson', type: 'relation', collectionId: lessonsId, required: true, maxSelect: 1 },
         { name: 'question', type: 'text', required: true, max: 1000 },
-        // opções do quiz (até 5)
-        { name: 'options', type: 'text', required: true, max: 500, maxSelect: 5 },
+        // opções do quiz (até 5) — json: text não aceita lista (maxSelect só vale
+        // para select/file/relation; em text o array virava vazio = "Cannot be blank")
+        { name: 'options', type: 'json', required: true, maxSize: 100000 },
         { name: 'correct_index', type: 'number', required: true },
         { name: 'explanation', type: 'text', required: false, max: 1000 },
         { name: 'created', type: 'autodate', onCreate: true, onUpdate: false },
