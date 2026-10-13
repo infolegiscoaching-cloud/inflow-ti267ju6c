@@ -59,6 +59,35 @@ export interface YouTubeExtractResult {
 }
 
 export const youtubeService = {
+  // Identifica se uma string de entrada é URL de canal/playlist ou vídeo individual
+  isChannelOrPlaylistUrl(input: string): boolean {
+    const trimmed = (input || '').trim()
+    if (!trimmed) return false
+
+    // Se tiver padrão explícito de vídeo e não for canal/playlist
+    const isChannelPattern =
+      trimmed.includes('/@') ||
+      trimmed.startsWith('@') ||
+      trimmed.includes('/channel/') ||
+      trimmed.includes('/c/') ||
+      trimmed.includes('/user/') ||
+      trimmed.includes('/playlist?') ||
+      trimmed.includes('list=')
+
+    if (isChannelPattern) return true
+
+    // Se é vídeo individual (watch?v=, youtu.be, shorts/, etc.)
+    const isDirectVideo =
+      /(?:watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/.test(
+        trimmed,
+      ) || /^[a-zA-Z0-9_-]{11}$/.test(trimmed)
+
+    if (isDirectVideo) return false
+
+    // Qualquer outro formato que contenha texto/busca/handle sem formato de vídeo direto trata como canal
+    return true
+  },
+
   // Consulta um canal ou link de vídeo específico
   async query(input: string, pageToken?: string): Promise<YouTubeQueryResult> {
     const trimmed = input.trim()
@@ -88,6 +117,62 @@ export const youtubeService = {
         throw new Error(pbErr.message)
       }
       throw new Error('Falha ao consultar o YouTube.')
+    }
+  },
+
+  // Enfileira transcrição Whisper na VPS (vídeo individual ou lote)
+  async enqueueWhisper(
+    target:
+      | { url: string; title?: string; force?: boolean }
+      | { videos: Array<{ url: string; title?: string; id?: string }> },
+  ): Promise<{
+    ok: boolean
+    id?: string
+    status?: string
+    existed?: boolean
+    batch?: boolean
+    count?: number
+    items?: Array<{
+      id: string
+      video_id: string
+      status: string
+      existed: boolean
+      title?: string
+      transcript?: string
+    }>
+  }> {
+    try {
+      const response = await pb.send('/backend/v1/youtube/transcribe', {
+        method: 'POST',
+        body: target,
+      })
+      return response as {
+        ok: boolean
+        id?: string
+        status?: string
+        existed?: boolean
+        batch?: boolean
+        count?: number
+        items?: Array<{
+          id: string
+          video_id: string
+          status: string
+          existed: boolean
+          title?: string
+          transcript?: string
+        }>
+      }
+    } catch (err: unknown) {
+      const pbErr = err as {
+        data?: { error?: string; message?: string }
+        message?: string
+      }
+      const msg =
+        pbErr.data?.error ||
+        pbErr.data?.message ||
+        pbErr.message ||
+        'Falha ao solicitar transcrição.'
+      throw new Error(msg)
     }
   },
 

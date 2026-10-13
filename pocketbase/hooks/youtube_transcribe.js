@@ -18,7 +18,107 @@ routerAdd(
       if (!auth) return e.unauthorizedError('Autenticação necessária.')
 
       const body = e.requestInfo().body || {}
+      const col = $app.findCollectionByNameOrId('youtube_transcripts')
+
+      // Suporte a lote: se enviado body.items ou body.videos (array)
+      const batchItems = Array.isArray(body.items)
+        ? body.items
+        : Array.isArray(body.videos)
+          ? body.videos
+          : null
+
+      if (batchItems && batchItems.length > 0) {
+        // Limite de segurança de 10 por lote
+        if (batchItems.length > 10) {
+          return e.badRequestError(
+            'Limite sugerido excedido: envie no máximo 10 vídeos por lote para não sobrecarregar a VPS.',
+          )
+        }
+
+        const outList = []
+        for (let i = 0; i < batchItems.length; i++) {
+          const item = batchItems[i] || {}
+          const itemUrl = (typeof item === 'string' ? item : item.url || item.id || '').trim()
+          const itemTitle = (
+            typeof item === 'object' && item.title ? String(item.title) : ''
+          ).trim()
+
+          const mMatch = itemUrl.match(
+            /(?:watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+          )
+          const vidId = mMatch ? mMatch[1] : /^[a-zA-Z0-9_-]{11}$/.test(itemUrl) ? itemUrl : ''
+          if (!vidId) continue
+
+          let ex = null
+          try {
+            const foundRecs = $app.findRecordsByFilter(
+              'youtube_transcripts',
+              'video_id = "' + vidId + '"',
+              '-created',
+              1,
+              0,
+            )
+            if (foundRecs && foundRecs.length > 0) ex = foundRecs[0]
+          } catch (_) {}
+
+          if (ex) {
+            const st = ex.getString('status')
+            if (st === 'erro') {
+              ex.set('status', 'pendente')
+              ex.set('error', '')
+              ex.set('transcript', '')
+              if (itemTitle && !ex.getString('title')) {
+                ex.set('title', itemTitle.slice(0, 200))
+              }
+              $app.save(ex)
+              outList.push({
+                id: ex.id,
+                video_id: vidId,
+                status: 'pendente',
+                existed: false,
+                title: ex.getString('title'),
+              })
+            } else {
+              outList.push({
+                id: ex.id,
+                video_id: vidId,
+                status: st,
+                existed: true,
+                title: ex.getString('title'),
+                transcript: ex.getString('transcript'),
+              })
+            }
+          } else {
+            const newRec = new Record(col)
+            newRec.set('url', 'https://www.youtube.com/watch?v=' + vidId)
+            newRec.set('video_id', vidId)
+            newRec.set('status', 'pendente')
+            newRec.set('created_by', auth.id)
+            if (itemTitle) {
+              newRec.set('title', itemTitle.slice(0, 200))
+            }
+            $app.save(newRec)
+            outList.push({
+              id: newRec.id,
+              video_id: vidId,
+              status: 'pendente',
+              existed: false,
+              title: itemTitle || 'Vídeo ' + vidId,
+            })
+          }
+        }
+
+        return e.json(200, {
+          ok: true,
+          batch: true,
+          count: outList.length,
+          items: outList,
+        })
+      }
+
+      // Vídeo individual
       const rawUrl = (body.url || '').trim()
+      const givenTitle = (body.title || '').trim()
       const m = rawUrl.match(
         /(?:watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
       )
@@ -47,6 +147,9 @@ routerAdd(
           existing.set('status', 'pendente')
           existing.set('error', '')
           existing.set('transcript', '')
+          if (givenTitle && !existing.getString('title')) {
+            existing.set('title', givenTitle.slice(0, 200))
+          }
           $app.save(existing)
           return e.json(200, { ok: true, id: existing.id, status: 'pendente', existed: false })
         }
@@ -60,12 +163,14 @@ routerAdd(
         })
       }
 
-      const col = $app.findCollectionByNameOrId('youtube_transcripts')
       const rec = new Record(col)
       rec.set('url', 'https://www.youtube.com/watch?v=' + videoId)
       rec.set('video_id', videoId)
       rec.set('status', 'pendente')
       rec.set('created_by', auth.id)
+      if (givenTitle) {
+        rec.set('title', givenTitle.slice(0, 200))
+      }
       $app.save(rec)
       return e.json(200, { ok: true, id: rec.id, status: 'pendente', existed: false })
     } catch (err) {
