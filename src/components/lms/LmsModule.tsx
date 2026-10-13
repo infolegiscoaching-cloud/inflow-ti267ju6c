@@ -21,6 +21,9 @@ import {
   Medal,
   Award,
 } from 'lucide-react'
+// ARQUIVO DESCARTADO: substituído pelo LearningModule unificado (agente Skip). Não importado — remoção segura.
+// @ts-nocheck
+export {}
 
 // ---------- tipos ----------
 interface Quiz {

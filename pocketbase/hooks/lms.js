@@ -1,6 +1,13 @@
 // ============================================================
-// LMS gamificado — correção de quiz NO SERVIDOR (à prova de
-// trapaça), pontos, conquistas e ranking por trilha
+// LMS gamificado — BACKEND (contrato do LearningModule/lmsService)
+// Endpoints:
+//   GET  /backend/v1/lms/quiz/{lessonId}  → {items:[{index,question,options}]} (sem gabarito!)
+//   POST /backend/v1/lms/submit-lesson    → corrige no servidor, progresso, pontos,
+//                                          conquistas → QuizResult {passed, score, acertos,
+//                                          total, points_earned, conquistas[], resultado[]}
+//   GET  /backend/v1/lms/ranking          → {ranking:[{user_id,name,role,points,lessons}]}
+// Regra de cumprimento: quiz com >= 70% de acerto = lição CUMPRIDA.
+// Pontos só creditam 1x por lição (re-take não empilha).
 // ============================================================
 
 function sumPoints(userId) {
@@ -37,11 +44,41 @@ function grantAchievement(userId, trackId, type, label, emoji, bonus) {
   }
 }
 
-// SUBMETER QUIZ: corrige no servidor, decide cumprida/reprovada (>= 70%),
-// credita pontos e concede conquistas
+// GET quiz sem gabarito (anti-trapaça)
+routerAdd(
+  'GET',
+  '/backend/v1/lms/quiz/{lessonId}',
+  (e) => {
+    try {
+      if (!e.auth) return e.unauthorizedError('Autenticação necessária.')
+      const lessonId = e.request.pathValue('lessonId')
+      const qs = $app.findRecordsByFilter(
+        'lms_quizzes',
+        'lesson = "' + lessonId + '"',
+        'created',
+        50,
+        0,
+      )
+      const items = []
+      for (let i = 0; i < qs.length; i++) {
+        items.push({
+          index: i,
+          question: qs[i].getString('question'),
+          options: qs[i].getStringSlice('options'),
+        })
+      }
+      return e.json(200, { ok: true, items: items })
+    } catch (err) {
+      return e.json(500, { ok: false, error: (err && err.message) || 'Erro no quiz.' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+// SUBMETER: correção no servidor
 routerAdd(
   'POST',
-  '/backend/v1/lms/quiz-submit',
+  '/backend/v1/lms/submit-lesson',
   (e) => {
     try {
       const auth = e.auth
@@ -65,19 +102,33 @@ routerAdd(
         0,
       )
       if (!qs.length) return e.badRequestError('Esta lição não tem quiz cadastrado.')
-      let score = 0
+
+      let acertos = 0
+      const resultado = []
       for (let i = 0; i < qs.length; i++) {
         let given = -1
         if (typeof answers[i] === 'number') given = answers[i]
         else given = parseInt(String(answers[i] || ''), 10)
-        if (!isNaN(given) && given === qs[i].getInt('correct_index')) score++
+        const correctIdx = qs[i].getInt('correct_index')
+        const opts = qs[i].getStringSlice('options')
+        const correctAnswer = correctIdx >= 0 && correctIdx < opts.length ? opts[correctIdx] : ''
+        const userAnswer = given >= 0 && given < opts.length ? opts[given] : ''
+        const ok = given === correctIdx
+        if (ok) acertos++
+        resultado.push({
+          question: qs[i].getString('question'),
+          user_answer: userAnswer,
+          correct: ok,
+          correct_answer: correctAnswer,
+          explanation: qs[i].getString('explanation'),
+        })
       }
       const total = qs.length
-      const percent = Math.round((score / total) * 100)
+      const percent = Math.round((acertos / total) * 100)
       const passed = percent >= 70
       const lessonPoints = lesson.getInt('points') || 0
 
-      // progresso (upsert por user+lesson — índice único)
+      // progresso (upsert por user+lesson)
       const col = $app.findCollectionByNameOrId('lms_progress')
       let prog = null
       try {
@@ -94,23 +145,24 @@ routerAdd(
       prog.set('user', auth.id)
       prog.set('lesson', lessonId)
       prog.set('track', trackId)
-      prog.set('quiz_score', score)
+      prog.set('quiz_score', acertos)
       prog.set('quiz_total', total)
       const prevAttempts = prog.getInt('attempts') || 0
       prog.set('attempts', prevAttempts + 1)
+      let pontosEfetivos = 0
       if (passed) {
         prog.set('status', 'concluida')
-        // re-take não empilha ponto
         const already = prog.getInt('points_earned') || 0
-        prog.set('points_earned', already > 0 ? already : lessonPoints)
+        pontosEfetivos = already > 0 ? already : lessonPoints
+        prog.set('points_earned', pontosEfetivos)
       } else {
         prog.set('status', 'reprovada')
         prog.set('points_earned', 0)
       }
       $app.save(prog)
 
-      // conquistas
-      const novos = []
+      // conquistas (labels em string[], como o frontend espera)
+      const conquistas = []
       if (passed) {
         const a1 = grantAchievement(
           auth.id,
@@ -120,12 +172,7 @@ routerAdd(
           '🎯',
           50,
         )
-        if (a1)
-          novos.push({
-            label: a1.getString('label'),
-            emoji: a1.getString('emoji'),
-            bonus: a1.getInt('points_bonus'),
-          })
+        if (a1) conquistas.push('🎯 Primeira lição concluída (+50)')
         if (percent === 100 && total >= 3) {
           const a2 = grantAchievement(
             auth.id,
@@ -135,14 +182,8 @@ routerAdd(
             '💯',
             25,
           )
-          if (a2)
-            novos.push({
-              label: a2.getString('label'),
-              emoji: a2.getString('emoji'),
-              bonus: a2.getInt('points_bonus'),
-            })
+          if (a2) conquistas.push('💯 Nota máxima no quiz (+25)')
         }
-        // trilha concluída: todas as lições ativas concluídas por este usuário
         try {
           const ls = $app.findRecordsByFilter(
             'lms_lessons',
@@ -171,15 +212,9 @@ routerAdd(
               '🏆',
               100,
             )
-            if (a3)
-              novos.push({
-                label: a3.getString('label'),
-                emoji: a3.getString('emoji'),
-                bonus: a3.getInt('points_bonus'),
-              })
+            if (a3) conquistas.push('🏆 Trilha concluída (+100)')
           }
         } catch (_) {}
-        // imparavel: 7 lições concluídas no total
         try {
           const allDone = $app.findRecordsByFilter(
             'lms_progress',
@@ -197,25 +232,21 @@ routerAdd(
               '🔥',
               75,
             )
-            if (a4)
-              novos.push({
-                label: a4.getString('label'),
-                emoji: a4.getString('emoji'),
-                bonus: a4.getInt('points_bonus'),
-              })
+            if (a4) conquistas.push('🔥 Imparável — 7 lições (+75)')
           }
         } catch (_) {}
       }
 
       return e.json(200, {
         ok: true,
-        score: score,
-        total: total,
-        percent: percent,
         passed: passed,
-        points: passed ? prog.getInt('points_earned') || 0 : 0,
+        score: percent,
+        acertos: acertos,
+        total: total,
+        points_earned: pontosEfetivos,
         total_points: sumPoints(auth.id),
-        new_achievements: novos,
+        conquistas: conquistas,
+        resultado: resultado,
       })
     } catch (err) {
       return e.json(500, { ok: false, error: (err && err.message) || 'Erro ao corrigir o quiz.' })
@@ -224,34 +255,43 @@ routerAdd(
   $apis.requireAuth(),
 )
 
-// RANKING por trilha (ou geral, sem ?track=)
+// RANKING geral ( Bronze/Prata/Ouro calculado aqui também — extra )
 routerAdd(
   'GET',
   '/backend/v1/lms/ranking',
   (e) => {
     try {
       if (!e.auth) return e.unauthorizedError('Autenticação necessária.')
-      const q = e.requestInfo().query || {}
-      const trackId = String(q.track || '')
-      let filter = ''
-      if (trackId) filter = 'track = "' + trackId + '"'
-      const ps = $app.findRecordsByFilter('lms_progress', filter, '', 1000, 0)
+      const ps = $app.findRecordsByFilter('lms_progress', '', '', 2000, 0)
       const byUser = {}
       for (let i = 0; i < ps.length; i++) {
         const uid = ps[i].getString('user')
-        if (!byUser[uid]) byUser[uid] = { user: uid, points: 0, lessons: 0 }
+        if (!byUser[uid]) byUser[uid] = { points: 0, lessons: 0 }
         byUser[uid].points += ps[i].getInt('points_earned') || 0
         if (ps[i].getString('status') === 'concluida') byUser[uid].lessons++
       }
+      // bônus de conquistas entram no placar
+      try {
+        const as = $app.findRecordsByFilter('lms_achievements', '', '', 2000, 0)
+        for (let i = 0; i < as.length; i++) {
+          const uid = as[i].getString('user')
+          if (!byUser[uid]) byUser[uid] = { points: 0, lessons: 0 }
+          byUser[uid].points += as[i].getInt('points_bonus') || 0
+        }
+      } catch (_) {}
       const rows = []
       for (const uid in byUser) {
         let name = 'Colaborador'
+        let role = 'operador'
         try {
-          name = $app.findRecordById('users', uid).getString('name')
+          const u = $app.findRecordById('users', uid)
+          name = u.getString('name')
+          role = u.getString('role')
         } catch (_) {}
         rows.push({
-          user: uid,
+          user_id: uid,
           name: name,
+          role: role,
           points: byUser[uid].points,
           lessons: byUser[uid].lessons,
         })
@@ -260,11 +300,11 @@ routerAdd(
         return b.points - a.points
       })
       for (let i = 0; i < rows.length; i++) {
+        rows[i].position = i + 1
         const p = rows[i].points
         rows[i].level = p >= 250 ? 'Ouro' : p >= 100 ? 'Prata' : 'Bronze'
-        rows[i].position = i + 1
       }
-      return e.json(200, { ok: true, items: rows.slice(0, 20) })
+      return e.json(200, { ok: true, ranking: rows.slice(0, 20) })
     } catch (err) {
       return e.json(500, { ok: false, error: (err && err.message) || 'Erro no ranking.' })
     }
