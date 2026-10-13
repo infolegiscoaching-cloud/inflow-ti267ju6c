@@ -117,8 +117,8 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         ai_auto_reply: nextState,
       })
       toast({
-        title: nextState ? 'Natasha ativada' : 'Natasha pausada',
-        description: `Resposta automática — Natasha para o setor ${num.sector} ${
+        title: nextState ? 'Íris ativada' : 'Íris pausada',
+        description: `Resposta automática — Íris para o setor ${num.sector} ${
           nextState ? 'ligada' : 'desligada'
         }.`,
       })
@@ -309,8 +309,8 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     <span>
                       <strong className="text-slate-800">Teste de ponta a ponta</strong>: de outro
                       celular, mande uma mensagem para o número do setor. Em segundos ela deve
-                      aparecer na Fila Central (Atendimentos). Se a Natasha estiver ativa, ela
-                      responde automaticamente.
+                      aparecer na Fila Central (Atendimentos). Se a Íris estiver ativa, ela responde
+                      automaticamente.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5 text-xs text-slate-600">
@@ -320,7 +320,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     <span>
                       <strong className="text-slate-800">Aloque a equipe</strong>: em "Alocar
                       Colaborador", defina quem atende por este número — as mensagens saem com o
-                      nome do atendente ([Nome]: mensagem).
+                      nome do atendente em negrito (<strong>Nome:</strong> mensagem).
                     </span>
                   </li>
                 </ol>
@@ -418,9 +418,9 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                             ? 'bg-emerald-500 text-white'
                             : 'bg-emerald-100 text-emerald-800'
                         }`}
-                        title="Resposta automática — Natasha ativa"
+                        title="Resposta automática — Íris ativa"
                       >
-                        Natasha
+                        Íris
                       </span>
                     )}
                   </button>
@@ -529,7 +529,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         <div className="flex items-center gap-1.5">
                           <Bot className="w-3.5 h-3.5 text-emerald-600" />
                           <span className="text-xs font-semibold text-slate-700">
-                            Resposta automática — Natasha:
+                            Resposta automática — Íris:
                           </span>
                           <span
                             className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${

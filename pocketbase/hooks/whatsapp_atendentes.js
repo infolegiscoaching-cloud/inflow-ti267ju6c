@@ -25,7 +25,19 @@ routerAdd('GET', '/backend/v1/whatsapp/atendentes', (e) => {
     for (var i = 0; i < mensagens.length; i++) {
       var m = mensagens[i]
       var isAi = m.getBool('is_ai_response') || false
-      var nome = isAi ? '🤖 Natasha' : m.getString('operator_name') || 'Sem registro'
+      var rawOpName = m.getString('operator_name') || ''
+      if (
+        !isAi &&
+        rawOpName &&
+        (rawOpName.toLowerCase() === 'natasha' ||
+          rawOpName.toLowerCase() === 'íris' ||
+          rawOpName.toLowerCase() === 'iris' ||
+          rawOpName.toLowerCase().indexOf('secretária ia') >= 0 ||
+          rawOpName.toLowerCase().indexOf('ia infolegis') >= 0)
+      ) {
+        isAi = true
+      }
+      var nome = isAi ? '🤖 Íris' : rawOpName || 'Sem registro'
       var setor = m.getString('sector') || 'Geral'
 
       if (setorFiltro !== 'Todos' && setor !== setorFiltro) continue

@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { InstagramMessageRecord, UserRecord, InstagramChannelRecord } from '@/types'
 import { instagramService } from '@/services/dataService'
 import { useToast } from '@/hooks/use-toast'
+import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
 import {
   Instagram,
   Send,
@@ -64,7 +65,7 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
     )
     .sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime())
 
-  const operatorDisplayName = currentUser?.name || 'Colaborador Comercial'
+  const operatorDisplayName = normalizeOperatorName(currentUser?.name || 'Colaborador Comercial')
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -87,7 +88,7 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
       if (res.success) {
         toast({
           title: 'Mensagem enviada no Instagram Direct!',
-          description: `Identificada como enviada por [${operatorDisplayName}].`,
+          description: `Identificada como enviada por ${operatorDisplayName}.`,
         })
         setReplyText('')
         await onMessageSent()
@@ -114,7 +115,7 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
         })
         toast({
           title: 'Resposta registrada com sucesso!',
-          description: `Identificada no histórico como [${operatorDisplayName}].`,
+          description: `Identificada no histórico como ${operatorDisplayName}.`,
         })
         setReplyText('')
         await onMessageSent()
@@ -156,7 +157,7 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
 
           <div className="text-right text-xs text-white/90 hidden sm:block">
             <span className="text-[11px] block text-pink-100">Atendendo agora:</span>
-            <strong className="font-semibold text-white">[{operatorDisplayName}]</strong>
+            <strong className="font-bold text-white">{operatorDisplayName}</strong>
           </div>
         </div>
 
@@ -191,7 +192,26 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
                       </span>
                     )}
 
-                    <p className="whitespace-pre-wrap">{msg.text}</p>
+                    {(() => {
+                      const parsed = parseMessageText(
+                        msg.text,
+                        msg.operator_name || (isOutbound ? operatorDisplayName : undefined),
+                      )
+                      return (
+                        <p className="whitespace-pre-wrap">
+                          {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
+                            <>
+                              <strong className="font-bold text-white">
+                                {parsed.operatorName || operatorDisplayName}:{' '}
+                              </strong>
+                              <span>{parsed.bodyText}</span>
+                            </>
+                          ) : (
+                            <span>{parsed.bodyText}</span>
+                          )}
+                        </p>
+                      )
+                    })()}
 
                     <div
                       className={`flex items-center gap-1 text-[9px] mt-1.5 justify-end ${
@@ -209,10 +229,10 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
                     </div>
                   </div>
 
-                  {isOutbound && msg.operator_name && (
+                  {isOutbound && (msg.operator_name || operatorDisplayName) && (
                     <span className="text-[10px] text-slate-400 mt-0.5 pr-1 flex items-center gap-1">
                       <User className="w-3 h-3 text-slate-400" />
-                      Enviado por {msg.operator_name}
+                      Enviado por {normalizeOperatorName(msg.operator_name || operatorDisplayName)}
                     </span>
                   )}
                 </div>
@@ -227,7 +247,7 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
             <span className="flex items-center gap-1 font-medium">
               <Sparkles className="w-3.5 h-3.5 text-pink-600" />
               Sua resposta será assinada com:{' '}
-              <strong className="text-slate-800">[{operatorDisplayName}]:</strong>
+              <strong className="text-slate-800 font-bold">{operatorDisplayName}:</strong>
             </span>
             <span className="text-[10px] text-slate-400">Pressione Enviar</span>
           </div>

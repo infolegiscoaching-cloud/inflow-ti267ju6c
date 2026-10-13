@@ -229,17 +229,17 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-white">
-                  Base de Conhecimento da Natasha • Atendente Virtual
+                  Base de Conhecimento da Íris • Atendente Virtual
                 </h3>
                 <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/30 text-[10px]">
                   Treinamento Ativo
                 </Badge>
               </div>
               <p className="text-xs text-indigo-200 mt-1 leading-relaxed max-w-2xl">
-                A Natasha (Atendente Virtual) consulta esta base para atender os clientes no
-                WhatsApp em tempo real. Preencha e personalize as informações sobre o que a
-                Infolegis faz, serviços, cursos, contatos e o script de vendas. Ela nunca inventará
-                informações fora desta base.
+                A Íris (Atendente Virtual) consulta esta base para atender os clientes no WhatsApp
+                em tempo real. Preencha e personalize as informações sobre o que a Infolegis faz,
+                serviços, cursos, contatos e o script de vendas. Ela nunca inventará informações
+                fora desta base.
               </p>
             </div>
           </div>
@@ -296,8 +296,8 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
           <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
           <p className="font-semibold text-slate-700 text-sm">Nenhum tópico encontrado</p>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Cadastre os tópicos institucionais e comerciais da Infolegis para que a Natasha
-            (Atendente Virtual) possa orientar os clientes de forma precisa.
+            Cadastre os tópicos institucionais e comerciais da Infolegis para que a Íris (Atendente
+            Virtual) possa orientar os clientes de forma precisa.
           </p>
           {isGestor && (
             <Button
@@ -406,7 +406,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
               {editingItem ? 'Editar Conhecimento da Infolegis' : 'Novo Conhecimento da Infolegis'}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Essas informações alimentam a Natasha (Atendente Virtual) para responder clientes no
+              Essas informações alimentam a Íris (Atendente Virtual) para responder clientes no
               WhatsApp com fidelidade e sem alucinações.
             </DialogDescription>
           </DialogHeader>
@@ -491,7 +491,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
                 htmlFor="kb_active"
                 className="text-xs font-medium text-slate-700 cursor-pointer"
               >
-                Tópico ativo (visível e utilizado pela Natasha)
+                Tópico ativo (visível e utilizado pela Íris)
               </label>
             </div>
 

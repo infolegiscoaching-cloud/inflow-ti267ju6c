@@ -60,11 +60,14 @@ routerAdd(
       }
 
       // Regra de negócio mantida: Toda mensagem enviada pela empresa deve identificar quem é o colaborador
-      // Ex: "[Cleiton]: Olá, como posso ajudar?"
+      // Ex: "Cleiton: Olá, como posso ajudar?" (sem colchetes)
       let formattedText = text
-      const prefix = `[${operatorName}]: `
-      if (!formattedText.startsWith(prefix)) {
-        formattedText = `${prefix}${formattedText}`
+      const cleanPrefix = `${operatorName}: `
+      const bracketPrefix = `[${operatorName}]: `
+      if (formattedText.startsWith(bracketPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText.slice(bracketPrefix.length)}`
+      } else if (!formattedText.startsWith(cleanPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText}`
       }
 
       // 3. Formatar número do destinatário (apenas dígitos, código do país)

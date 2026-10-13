@@ -261,6 +261,135 @@ export function getSectorColor(sector: string) {
   }
 }
 
+/**
+ * Normaliza o nome do operador / atendente:
+ * Legados como 'Natasha', 'Secretária IA' ou 'IA Infolegis' viram 'Íris'.
+ */
+export function normalizeOperatorName(rawName?: string, isAi?: boolean): string {
+  if (isAi) return 'Íris'
+  if (!rawName) return ''
+  const trimmed = rawName.trim()
+  const lower = trimmed.toLowerCase()
+  if (
+    lower === 'natasha' ||
+    lower === 'íris' ||
+    lower === 'iris' ||
+    lower.includes('secretária ia') ||
+    lower.includes('secretaria ia') ||
+    lower.includes('ia infolegis')
+  ) {
+    return 'Íris'
+  }
+  return trimmed
+}
+
+export interface ParsedMessageContent {
+  operatorName?: string
+  bodyText: string
+  hasOperatorPrefix: boolean
+}
+
+/**
+ * Faz o parse e normalização de mensagens com prefixo de atendente:
+ * Trata tanto "[Kevylla]: mensagem" quanto "Kevylla: mensagem",
+ * e normaliza nomes legados de IA ("Natasha", "Secretária IA") para "Íris".
+ */
+export function parseMessageText(
+  rawText?: string,
+  explicitOperatorName?: string,
+  isAi?: boolean,
+): ParsedMessageContent {
+  const text = (rawText || '').trim()
+  if (!text) {
+    return { bodyText: '', hasOperatorPrefix: false }
+  }
+
+  // 1. Tentar casar padrão com colchetes: ^\[([^\]]+)\]:\s*([\s\S]*)
+  const bracketMatch = text.match(/^\[([^\]]+)\]:\s*([\s\S]*)$/)
+  if (bracketMatch) {
+    const rawOp = bracketMatch[1].trim()
+    const body = bracketMatch[2]
+    const normalizedOp = normalizeOperatorName(rawOp, isAi)
+    return {
+      operatorName: normalizedOp,
+      bodyText: body,
+      hasOperatorPrefix: true,
+    }
+  }
+
+  // 2. Tentar casar padrão sem colchetes já aplicado: ^([A-Za-zÀ-ÖØ-öø-ÿ0-9_.\- ]{2,40}):\s*([\s\S]*)
+  // Se houver explicitOperatorName, checar se começa com ele
+  if (explicitOperatorName) {
+    const normExplicit = normalizeOperatorName(explicitOperatorName, isAi)
+    const cleanPrefix = `${normExplicit}: `
+    const origPrefix = `${explicitOperatorName}: `
+    if (text.startsWith(cleanPrefix)) {
+      return {
+        operatorName: normExplicit,
+        bodyText: text.slice(cleanPrefix.length),
+        hasOperatorPrefix: true,
+      }
+    }
+    if (text.startsWith(origPrefix)) {
+      return {
+        operatorName: normExplicit,
+        bodyText: text.slice(origPrefix.length),
+        hasOperatorPrefix: true,
+      }
+    }
+  }
+
+  // 3. Checar se começa com "Íris: " ou "Natasha: " ou "Secretária IA: "
+  const aiPrefixMatch = text.match(/^(Íris|Iris|Natasha|Secretária IA|IA Infolegis):\s*([\s\S]*)$/i)
+  if (aiPrefixMatch) {
+    return {
+      operatorName: 'Íris',
+      bodyText: aiPrefixMatch[2],
+      hasOperatorPrefix: true,
+    }
+  }
+
+  // 4. Se o texto começar com um nome simples e dois pontos (ex: "Kevylla: olá")
+  const simplePrefixMatch = text.match(
+    /^([A-Za-zÀ-ÖØ-öø-ÿ]{2,30}(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ]{2,30})?):\s*([\s\S]*)$/,
+  )
+  if (simplePrefixMatch) {
+    const rawOp = simplePrefixMatch[1].trim()
+    const body = simplePrefixMatch[2]
+    const normalizedOp = normalizeOperatorName(rawOp, isAi)
+    return {
+      operatorName: normalizedOp,
+      bodyText: body,
+      hasOperatorPrefix: true,
+    }
+  }
+
+  // Fallback: sem prefixo no corpo do texto
+  return {
+    operatorName: explicitOperatorName
+      ? normalizeOperatorName(explicitOperatorName, isAi)
+      : undefined,
+    bodyText: text,
+    hasOperatorPrefix: false,
+  }
+}
+
+/**
+ * Formata texto simples (sem colchetes) para pré-visualizações, truncados etc.
+ * Ex: "Kevylla: mensagem"
+ */
+export function formatMessagePlainText(
+  rawText?: string,
+  explicitOperatorName?: string,
+  isAi?: boolean,
+): string {
+  const parsed = parseMessageText(rawText, explicitOperatorName, isAi)
+  if (parsed.hasOperatorPrefix && parsed.operatorName) {
+    return `${parsed.operatorName}: ${parsed.bodyText}`
+  }
+  return parsed.bodyText || rawText || ''
+}
+
 export function getUrgencyStyle(urgency: string) {
   switch (urgency) {
     case 'Pouco Urgente':

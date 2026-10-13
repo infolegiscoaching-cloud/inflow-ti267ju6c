@@ -297,9 +297,9 @@ Por favor, responda de acordo com suas instruções oficiais da Infolegis e scri
                 // Limpar a tag técnica da mensagem que vai para o cliente
                 const cleanReply = aiReply.replace(/\[INTERESSE_DETECTADO\]/gi, '').trim()
 
-                // Formatar com o prefixo oficial de atendente
-                const operatorName = 'Natasha'
-                const formattedOutbound = `[${operatorName}]: ${cleanReply}`
+                // Formatar com o prefixo oficial de atendente (Íris, sem colchetes)
+                const operatorName = 'Íris'
+                const formattedOutbound = `${operatorName}: ${cleanReply}`
 
                 // 1. Salvar resposta da IA no histórico de mensagens
                 const aiMsgRecord = new Record(msgCol)

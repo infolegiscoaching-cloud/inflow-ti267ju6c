@@ -1486,9 +1486,12 @@ export const whatsappService = {
   }): Promise<WhatsAppMessageRecord> {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
-      const prefix = `[${params.operatorName}]: `
-      if (!formattedText.startsWith(prefix)) {
-        formattedText = `${prefix}${formattedText}`
+      const cleanPrefix = `${params.operatorName}: `
+      const bracketPrefix = `[${params.operatorName}]: `
+      if (formattedText.startsWith(bracketPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText.slice(bracketPrefix.length)}`
+      } else if (!formattedText.startsWith(cleanPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText}`
       }
     }
 
@@ -1808,9 +1811,12 @@ export const instagramService = {
   }): Promise<import('@/types').InstagramMessageRecord> {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
-      const prefix = `[${params.operatorName}]: `
-      if (!formattedText.startsWith(prefix)) {
-        formattedText = `${prefix}${formattedText}`
+      const cleanPrefix = `${params.operatorName}: `
+      const bracketPrefix = `[${params.operatorName}]: `
+      if (formattedText.startsWith(bracketPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText.slice(bracketPrefix.length)}`
+      } else if (!formattedText.startsWith(cleanPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText}`
       }
     }
 

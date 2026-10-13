@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/UserAvatar'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
+import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -67,7 +68,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
   // Identificar se o usuário atual está alocado neste número
   const myAssignment = activeAssignments.find((a) => a.user === currentUser?.id)
-  const currentOperatorName = myAssignment?.operator_name || currentUser?.name || 'Operador'
+  const currentOperatorName = normalizeOperatorName(
+    myAssignment?.operator_name || currentUser?.name || 'Operador',
+  )
   const isAuthorizedToSendMessage = isGestor || Boolean(myAssignment)
 
   const loadMessages = async () => {
@@ -198,7 +201,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
         toast({
           title: 'Mensagem enviada com sucesso!',
-          description: `Identificada com [${currentOperatorName}] e disparada via Meta WhatsApp API.`,
+          description: `Identificada como ${currentOperatorName} e disparada via Meta WhatsApp API.`,
         })
       } else {
         // Modo com credenciais pendentes: registra no histórico com aviso amigável
@@ -215,7 +218,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
         toast({
           title: 'Mensagem registrada no histórico!',
-          description: `Identificada como [${currentOperatorName}]. O envio real ocorrerá assim que o gestor cadastrar as credenciais da Meta.`,
+          description: `Identificada como ${currentOperatorName}. O envio real ocorrerá assim que o gestor cadastrar as credenciais da Meta.`,
         })
       }
 
@@ -414,12 +417,24 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 truncate leading-snug">
-                        {isOutbound ? (
-                          <span className="text-indigo-600 font-medium">
-                            {lastMsg.operator_name ? `[${lastMsg.operator_name}]: ` : 'Você: '}
-                          </span>
-                        ) : null}
-                        {lastMsg.text}
+                        {(() => {
+                          const parsed = parseMessageText(
+                            lastMsg.text,
+                            lastMsg.operator_name,
+                            lastMsg.is_ai_response,
+                          )
+                          if (isOutbound) {
+                            const opName =
+                              parsed.operatorName || (lastMsg.is_ai_response ? 'Íris' : 'Você')
+                            return (
+                              <>
+                                <strong className="font-bold text-indigo-700">{opName}: </strong>
+                                <span>{parsed.bodyText}</span>
+                              </>
+                            )
+                          }
+                          return <span>{parsed.bodyText}</span>
+                        })()}
                       </p>
                     </div>
                   </button>
@@ -526,12 +541,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                 msg.is_ai_response ? (
                                   <>
                                     <Bot className="w-3 h-3 text-emerald-200" />
-                                    <span>Atendente Virtual — Natasha</span>
+                                    <span>Atendente Virtual — Íris</span>
                                   </>
                                 ) : (
                                   <>
                                     <UserCheck className="w-3 h-3 text-emerald-200" />
-                                    <span>{msg.operator_name || 'Atendente da Empresa'}</span>
+                                    <span>
+                                      {normalizeOperatorName(msg.operator_name) ||
+                                        'Atendente da Empresa'}
+                                    </span>
                                   </>
                                 )
                               ) : (
@@ -550,10 +568,34 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             <span className="opacity-80 font-normal">{dateFormatted}</span>
                           </div>
 
-                          {/* Conteúdo da Mensagem */}
-                          <p className="whitespace-pre-wrap leading-relaxed break-words text-xs">
-                            {msg.text}
-                          </p>
+                          {/* Conteúdo da Mensagem com remetente em negrito e sem colchetes */}
+                          {(() => {
+                            const parsed = parseMessageText(
+                              msg.text,
+                              msg.operator_name,
+                              msg.is_ai_response,
+                            )
+                            return (
+                              <p className="whitespace-pre-wrap leading-relaxed break-words text-xs">
+                                {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
+                                  <>
+                                    <strong
+                                      className={`font-bold ${
+                                        isOutbound ? 'text-white' : 'text-slate-900'
+                                      }`}
+                                    >
+                                      {parsed.operatorName ||
+                                        (msg.is_ai_response ? 'Íris' : 'Atendente')}
+                                      :{' '}
+                                    </strong>
+                                    <span>{parsed.bodyText}</span>
+                                  </>
+                                ) : (
+                                  <span>{parsed.bodyText}</span>
+                                )}
+                              </p>
+                            )
+                          })()}
 
                           {/* Status de Entrega (para outbound) */}
                           {isOutbound && (
@@ -575,9 +617,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         </div>
 
                         {/* Subtexto discreto de auditoria para equipe */}
-                        {isOutbound && msg.operator_name && (
+                        {isOutbound && (msg.operator_name || msg.is_ai_response) && (
                           <span className="text-[10px] text-slate-400 mt-0.5 mr-1">
-                            Atendido por: {msg.operator_name}
+                            Atendido por:{' '}
+                            {normalizeOperatorName(msg.operator_name, msg.is_ai_response)}
                           </span>
                         )}
                       </div>
@@ -594,8 +637,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                     <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
                       <span>
                         Enviando como:{' '}
-                        <strong className="text-indigo-600 font-semibold">
-                          [{currentOperatorName}]
+                        <strong className="text-indigo-600 font-bold">
+                          {currentOperatorName}:
                         </strong>{' '}
                         pelo número oficial do setor {selectedNumber.sector}
                       </span>

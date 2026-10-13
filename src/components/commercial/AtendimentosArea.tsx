@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input'
 import { whatsappService, instagramService } from '@/services/dataService'
 import { AtendimentosPorAtendente } from '@/components/commercial/AtendimentosPorAtendente'
 import { InstagramDirectModal } from '@/components/commercial/InstagramDirectModal'
+import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
 import type {
   WhatsAppNumberRecord,
   WhatsAppMessageRecord,
@@ -518,7 +519,24 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                     </div>
 
                     <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                      {item.lastMessageText}
+                      {(() => {
+                        const parsed = parseMessageText(
+                          item.lastMessageText,
+                          item.operatorName,
+                          item.isAiResponse,
+                        )
+                        if (parsed.hasOperatorPrefix && parsed.operatorName) {
+                          return (
+                            <>
+                              <strong className="font-bold text-slate-900">
+                                {parsed.operatorName}:{' '}
+                              </strong>
+                              <span>{parsed.bodyText}</span>
+                            </>
+                          )
+                        }
+                        return <span>{parsed.bodyText}</span>
+                      })()}
                     </p>
 
                     <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-2">
@@ -531,15 +549,26 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           minute: '2-digit',
                         })}
                       </span>
-                      {item.operatorName ? (
-                        <span className="flex items-center gap-1 text-slate-500 font-medium">
-                          <User className="w-3 h-3 text-indigo-500" />
-                          Atendido por: {item.operatorName}
-                        </span>
-                      ) : item.isAiResponse ? (
-                        <span className="flex items-center gap-1 text-emerald-700 font-medium">
-                          <Bot className="w-3 h-3 text-emerald-600" />
-                          Atendente Virtual: Natasha
+                      {item.operatorName || item.isAiResponse ? (
+                        <span
+                          className={`flex items-center gap-1 font-medium ${
+                            item.isAiResponse || normalizeOperatorName(item.operatorName) === 'Íris'
+                              ? 'text-emerald-700'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {item.isAiResponse ||
+                          normalizeOperatorName(item.operatorName) === 'Íris' ? (
+                            <>
+                              <Bot className="w-3 h-3 text-emerald-600" />
+                              Atendente Virtual: Íris
+                            </>
+                          ) : (
+                            <>
+                              <User className="w-3 h-3 text-indigo-500" />
+                              Atendido por: {normalizeOperatorName(item.operatorName)}
+                            </>
+                          )}
                         </span>
                       ) : null}
                       {item.contactNumber && (

@@ -151,7 +151,12 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-semibold text-slate-800 truncate">
-                        {a.operator_name}
+                        {a.is_ai ||
+                        a.operator_name.toLowerCase().includes('natasha') ||
+                        a.operator_name.toLowerCase().includes('íris') ||
+                        a.operator_name.toLowerCase().includes('iris')
+                          ? '🤖 Íris'
+                          : a.operator_name}
                       </span>
                       {a.is_ai && (
                         <Badge className="bg-violet-100 text-violet-700 text-[10px]">IA</Badge>
