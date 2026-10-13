@@ -3,46 +3,13 @@
 // Endpoints:
 //   GET  /backend/v1/lms/quiz/{lessonId}  → {items:[{index,question,options}]} (sem gabarito!)
 //   POST /backend/v1/lms/submit-lesson    → corrige no servidor, progresso, pontos,
-//                                          conquistas → QuizResult {passed, score, acertos,
-//                                          total, points_earned, conquistas[], resultado[]}
+//                                          conquistas → {passed, score, acertos, total,
+//                                          points_earned, total_points, conquistas[], resultado[]}
 //   GET  /backend/v1/lms/ranking          → {ranking:[{user_id,name,role,points,lessons}]}
 // Regra de cumprimento: quiz com >= 70% de acerto = lição CUMPRIDA.
 // Pontos só creditam 1x por lição (re-take não empilha).
+// JSVM: TODA a lógica inline nos callbacks (sem funções top-level).
 // ============================================================
-
-function sumPoints(userId) {
-  let total = 0
-  try {
-    const ps = $app.findRecordsByFilter('lms_progress', 'user = "' + userId + '"', '', 500, 0)
-    for (let i = 0; i < ps.length; i++) total += ps[i].getInt('points_earned') || 0
-  } catch (_) {}
-  try {
-    const as = $app.findRecordsByFilter('lms_achievements', 'user = "' + userId + '"', '', 200, 0)
-    for (let i = 0; i < as.length; i++) total += as[i].getInt('points_bonus') || 0
-  } catch (_) {}
-  return total
-}
-
-function grantAchievement(userId, trackId, type, label, emoji, bonus) {
-  try {
-    let f = 'user = "' + userId + '" && type = "' + type + '"'
-    if (trackId) f += ' && track = "' + trackId + '"'
-    const ex = $app.findRecordsByFilter('lms_achievements', f, '', 1, 0)
-    if (ex && ex.length > 0) return null
-    const col = $app.findCollectionByNameOrId('lms_achievements')
-    const rec = new Record(col)
-    rec.set('user', userId)
-    if (trackId) rec.set('track', trackId)
-    rec.set('type', type)
-    rec.set('label', label)
-    rec.set('emoji', emoji)
-    rec.set('points_bonus', bonus)
-    $app.save(rec)
-    return rec
-  } catch (_) {
-    return null
-  }
-}
 
 // GET quiz sem gabarito (anti-trapaça)
 routerAdd(
@@ -128,7 +95,7 @@ routerAdd(
       const passed = percent >= 70
       const lessonPoints = lesson.getInt('points') || 0
 
-      // progresso (upsert por user+lesson)
+      // progresso (upsert por user+lesson — índice único)
       const col = $app.findCollectionByNameOrId('lms_progress')
       let prog = null
       try {
@@ -161,29 +128,59 @@ routerAdd(
       }
       $app.save(prog)
 
-      // conquistas (labels em string[], como o frontend espera)
+      // conquistas — labels em string[] (frontend espera conquistas.join)
       const conquistas = []
       if (passed) {
-        const a1 = grantAchievement(
-          auth.id,
-          '',
-          'primeira_licao',
-          'Primeira lição concluída',
-          '🎯',
-          50,
-        )
-        if (a1) conquistas.push('🎯 Primeira lição concluída (+50)')
-        if (percent === 100 && total >= 3) {
-          const a2 = grantAchievement(
-            auth.id,
-            trackId,
-            'nota_maxima',
-            'Nota máxima no quiz',
-            '💯',
-            25,
+        let a1 = null
+        try {
+          const ex1 = $app.findRecordsByFilter(
+            'lms_achievements',
+            'user = "' + auth.id + '" && type = "primeira_licao"',
+            '',
+            1,
+            0,
           )
+          if (!ex1 || ex1.length === 0) {
+            const colAch = $app.findCollectionByNameOrId('lms_achievements')
+            const recA = new Record(colAch)
+            recA.set('user', auth.id)
+            recA.set('type', 'primeira_licao')
+            recA.set('label', 'Primeira lição concluída')
+            recA.set('emoji', '🎯')
+            recA.set('points_bonus', 50)
+            $app.save(recA)
+            a1 = recA
+          }
+        } catch (_) {}
+        if (a1) conquistas.push('🎯 Primeira lição concluída (+50)')
+
+        if (percent === 100 && total >= 3) {
+          let a2 = null
+          try {
+            const ex2 = $app.findRecordsByFilter(
+              'lms_achievements',
+              'user = "' + auth.id + '" && type = "nota_maxima" && track = "' + trackId + '"',
+              '',
+              1,
+              0,
+            )
+            if (!ex2 || ex2.length === 0) {
+              const colAch2 = $app.findCollectionByNameOrId('lms_achievements')
+              const recA2 = new Record(colAch2)
+              recA2.set('user', auth.id)
+              recA2.set('track', trackId)
+              recA2.set('type', 'nota_maxima')
+              recA2.set('label', 'Nota máxima no quiz')
+              recA2.set('emoji', '💯')
+              recA2.set('points_bonus', 25)
+              $app.save(recA2)
+              a2 = recA2
+            }
+          } catch (_) {}
           if (a2) conquistas.push('💯 Nota máxima no quiz (+25)')
         }
+
+        // trilha concluída: todas as lições ativas cumpridas por este usuário
         try {
           const ls = $app.findRecordsByFilter(
             'lms_lessons',
@@ -204,17 +201,37 @@ routerAdd(
             if (pr && pr.length > 0) done++
           }
           if (ls.length > 0 && done >= ls.length) {
-            const a3 = grantAchievement(
-              auth.id,
-              trackId,
-              'trilha_concluida',
-              'Trilha concluída',
-              '🏆',
-              100,
-            )
+            let a3 = null
+            try {
+              const ex3 = $app.findRecordsByFilter(
+                'lms_achievements',
+                'user = "' +
+                  auth.id +
+                  '" && type = "trilha_concluida" && track = "' +
+                  trackId +
+                  '"',
+                '',
+                1,
+                0,
+              )
+              if (!ex3 || ex3.length === 0) {
+                const colAch3 = $app.findCollectionByNameOrId('lms_achievements')
+                const recA3 = new Record(colAch3)
+                recA3.set('user', auth.id)
+                recA3.set('track', trackId)
+                recA3.set('type', 'trilha_concluida')
+                recA3.set('label', 'Trilha concluída')
+                recA3.set('emoji', '🏆')
+                recA3.set('points_bonus', 100)
+                $app.save(recA3)
+                a3 = recA3
+              }
+            } catch (_) {}
             if (a3) conquistas.push('🏆 Trilha concluída (+100)')
           }
         } catch (_) {}
+
+        // imparavel: 7 lições concluídas no total
         try {
           const allDone = $app.findRecordsByFilter(
             'lms_progress',
@@ -224,18 +241,48 @@ routerAdd(
             0,
           )
           if (allDone.length >= 7) {
-            const a4 = grantAchievement(
-              auth.id,
-              '',
-              'imparavel_7',
-              'Imparável — 7 lições',
-              '🔥',
-              75,
-            )
+            let a4 = null
+            try {
+              const ex4 = $app.findRecordsByFilter(
+                'lms_achievements',
+                'user = "' + auth.id + '" && type = "imparavel_7"',
+                '',
+                1,
+                0,
+              )
+              if (!ex4 || ex4.length === 0) {
+                const colAch4 = $app.findCollectionByNameOrId('lms_achievements')
+                const recA4 = new Record(colAch4)
+                recA4.set('user', auth.id)
+                recA4.set('type', 'imparavel_7')
+                recA4.set('label', 'Imparável — 7 lições')
+                recA4.set('emoji', '🔥')
+                recA4.set('points_bonus', 75)
+                $app.save(recA4)
+                a4 = recA4
+              }
+            } catch (_) {}
             if (a4) conquistas.push('🔥 Imparável — 7 lições (+75)')
           }
         } catch (_) {}
       }
+
+      // total de pontos (progresso + bônus)
+      let totalPts = 0
+      try {
+        const ps = $app.findRecordsByFilter('lms_progress', 'user = "' + auth.id + '"', '', 500, 0)
+        for (let i = 0; i < ps.length; i++) totalPts += ps[i].getInt('points_earned') || 0
+      } catch (_) {}
+      try {
+        const as = $app.findRecordsByFilter(
+          'lms_achievements',
+          'user = "' + auth.id + '"',
+          '',
+          200,
+          0,
+        )
+        for (let i = 0; i < as.length; i++) totalPts += as[i].getInt('points_bonus') || 0
+      } catch (_) {}
 
       return e.json(200, {
         ok: true,
@@ -244,7 +291,7 @@ routerAdd(
         acertos: acertos,
         total: total,
         points_earned: pontosEfetivos,
-        total_points: sumPoints(auth.id),
+        total_points: totalPts,
         conquistas: conquistas,
         resultado: resultado,
       })
@@ -255,7 +302,7 @@ routerAdd(
   $apis.requireAuth(),
 )
 
-// RANKING geral ( Bronze/Prata/Ouro calculado aqui também — extra )
+// RANKING geral (Bronze/Prata/Ouro)
 routerAdd(
   'GET',
   '/backend/v1/lms/ranking',
