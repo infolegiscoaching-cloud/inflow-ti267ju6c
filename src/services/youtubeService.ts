@@ -297,6 +297,76 @@ export const youtubeService = {
     }
   },
 
+  // Salva transcrição individual na Base de Conhecimento
+  async saveTranscriptToKnowledge(
+    transcriptId: string,
+  ): Promise<{ ok: boolean; id?: string; created?: boolean; updated?: boolean }> {
+    try {
+      const response = await pb.send<{
+        ok: boolean
+        id?: string
+        created?: boolean
+        updated?: boolean
+      }>('/backend/v1/knowledge/from-transcript', {
+        method: 'POST',
+        body: { transcript_id: transcriptId },
+      })
+      return response
+    } catch (err: unknown) {
+      const pbErr = err as {
+        data?: { error?: string; message?: string }
+        message?: string
+      }
+      const msg =
+        pbErr.data?.error ||
+        pbErr.data?.message ||
+        pbErr.message ||
+        'Falha ao salvar na base de conhecimento.'
+      throw new Error(msg)
+    }
+  },
+
+  // Salva múltiplas transcrições prontas na Base de Conhecimento em lote
+  async batchSaveTranscriptsToKnowledge(
+    transcriptIds: string[],
+    onProgress?: (processed: number, total: number, currentTitle?: string) => void,
+  ): Promise<{
+    total: number
+    succeeded: number
+    failed: number
+    errors: Array<{ id: string; error: string }>
+  }> {
+    if (!transcriptIds || transcriptIds.length === 0) {
+      return { total: 0, succeeded: 0, failed: 0, errors: [] }
+    }
+
+    let succeeded = 0
+    let failed = 0
+    const errors: Array<{ id: string; error: string }> = []
+
+    for (let i = 0; i < transcriptIds.length; i++) {
+      const id = transcriptIds[i]
+      if (onProgress) {
+        onProgress(i + 1, transcriptIds.length)
+      }
+      try {
+        await youtubeService.saveTranscriptToKnowledge(id)
+        succeeded++
+      } catch (err: unknown) {
+        failed++
+        const msg = err instanceof Error ? err.message : 'Erro ao salvar.'
+        errors.push({ id, error: msg })
+      }
+    }
+
+    return {
+      total: transcriptIds.length,
+      succeeded,
+      failed,
+      errors,
+    }
+  },
+
   // Exclui múltiplos itens em lote da fila do Whisper e seus registros na base de conhecimento
   async batchDeleteWhisperTranscripts(
     ids: string[],

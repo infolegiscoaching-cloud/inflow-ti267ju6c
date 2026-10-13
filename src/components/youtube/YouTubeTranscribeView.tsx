@@ -92,12 +92,13 @@ export const YouTubeTranscribeView: React.FC = () => {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  // Seleção e exclusão na Fila Whisper
+  // Seleção, salvamento em lote e exclusão na Fila Whisper
   const [selectedQueueIds, setSelectedQueueIds] = useState<Set<string>>(new Set())
   const [itemToDelete, setItemToDelete] = useState<TranscriptItem | null>(null)
   const [isDeletingBatch, setIsDeletingBatch] = useState(false)
   const [showBatchDeleteDialog, setShowBatchDeleteDialog] = useState(false)
   const [isDeletingSingle, setIsDeletingSingle] = useState(false)
+  const [isSavingBatch, setIsSavingBatch] = useState(false)
 
   // Estado para listagem de canal/playlist
   const [channelInfo, setChannelInfo] = useState<YouTubeChannelInfo | null>(null)
@@ -546,14 +547,18 @@ export const YouTubeTranscribeView: React.FC = () => {
     setSelectedVideoIds(new Set())
   }
 
-  // Salvar na base de conhecimento
+  // Transcrições selecionadas que já estão prontas (concluido + transcript)
+  const selectedReadyItems = useMemo(() => {
+    return items.filter(
+      (i) => selectedQueueIds.has(i.id) && i.status === 'concluido' && Boolean(i.transcript),
+    )
+  }, [items, selectedQueueIds])
+
+  // Salvar na base de conhecimento (individual)
   const saveToKnowledge = async (item: TranscriptItem) => {
     setSavingId(item.id)
     try {
-      await pb.send('/backend/v1/knowledge/from-transcript', {
-        method: 'POST',
-        body: { transcript_id: item.id },
-      })
+      await youtubeService.saveTranscriptToKnowledge(item.id)
       toast({
         title: 'Salvo na Base de Conhecimento!',
         description: 'Os agentes já podem usar este conteúdo.',
@@ -568,6 +573,68 @@ export const YouTubeTranscribeView: React.FC = () => {
       })
     } finally {
       setSavingId(null)
+    }
+  }
+
+  // Salvar transcrições selecionadas na Base de Conhecimento em lote
+  const handleBatchSaveToKnowledge = async () => {
+    if (selectedReadyItems.length === 0 || isSavingBatch || isDeletingBatch) return
+
+    setIsSavingBatch(true)
+    const totalToSave = selectedReadyItems.length
+    const idsToSave = selectedReadyItems.map((i) => i.id)
+
+    toast({
+      title: 'Salvando na Base de Conhecimento…',
+      description: `Iniciando salvamento de ${totalToSave} transcrição(ões) selecionada(s).`,
+    })
+
+    try {
+      const result = await youtubeService.batchSaveTranscriptsToKnowledge(
+        idsToSave,
+        (current, total) => {
+          // Atualização de progresso
+          if (
+            total > 3 &&
+            (current === 1 || current === Math.floor(total / 2) || current === total)
+          ) {
+            toast({
+              title: `Salvando na Base (${current}/${total})…`,
+              description: 'Processando e indexando transcrições para a Secretária IA.',
+            })
+          }
+        },
+      )
+
+      if (result.failed === 0) {
+        toast({
+          title: 'Transcrições salvas com sucesso!',
+          description: `${result.succeeded} transcrição(ões) salva(s) na Base de Conhecimento e prontas para os agentes.`,
+        })
+      } else if (result.succeeded > 0) {
+        toast({
+          title: 'Salvamento em lote concluído com avisos',
+          description: `${result.succeeded} salva(s) com sucesso e ${result.failed} falha(s). Verifique os itens com erro.`,
+          variant: 'destructive',
+        })
+      } else {
+        toast({
+          title: 'Falha ao salvar lote',
+          description: `Nenhuma das ${result.total} transcrições pôde ser salva na Base. Verifique a conexão.`,
+          variant: 'destructive',
+        })
+      }
+
+      load()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Falha ao processar salvamento em lote.'
+      toast({
+        title: 'Erro no lote',
+        description: msg,
+        variant: 'destructive',
+      })
+    } finally {
+      setIsSavingBatch(false)
     }
   }
 
@@ -1278,10 +1345,33 @@ export const YouTubeTranscribeView: React.FC = () => {
               </Button>
             )}
 
+            {selectedReadyItems.length > 0 && (
+              <Button
+                size="sm"
+                onClick={handleBatchSaveToKnowledge}
+                disabled={isSavingBatch || isDeletingBatch}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs"
+                title="Salva todas as transcrições prontas selecionadas na Base de Conhecimento de uma só vez"
+              >
+                {isSavingBatch ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                    Salvando na Base ({selectedReadyItems.length})…
+                  </>
+                ) : (
+                  <>
+                    <BookPlus className="w-3.5 h-3.5 mr-1.5" />
+                    Salvar selecionadas na Base ({selectedReadyItems.length})
+                  </>
+                )}
+              </Button>
+            )}
+
             {selectedQueueIds.size > 0 && (
               <Button
                 size="sm"
                 variant="outline"
+                disabled={isSavingBatch || isDeletingBatch}
                 onClick={() => setShowBatchDeleteDialog(true)}
                 className="border-red-300 text-red-600 hover:bg-red-50 text-xs font-medium"
               >
@@ -1294,6 +1384,7 @@ export const YouTubeTranscribeView: React.FC = () => {
               size="sm"
               variant="outline"
               onClick={load}
+              disabled={isSavingBatch || isDeletingBatch}
               className="text-xs border-slate-200 hover:bg-slate-50 text-slate-700"
             >
               <RefreshCw className="w-3 h-3 mr-1.5" /> Atualizar agora
@@ -1509,7 +1600,7 @@ export const YouTubeTranscribeView: React.FC = () => {
                         <Button
                           size="sm"
                           className="bg-emerald-600 hover:bg-emerald-700 text-xs text-white font-semibold h-9 shadow-xs"
-                          disabled={savingId === item.id}
+                          disabled={savingId === item.id || isSavingBatch || isDeletingBatch}
                           onClick={() => saveToKnowledge(item)}
                         >
                           {savingId === item.id ? (
@@ -1526,6 +1617,7 @@ export const YouTubeTranscribeView: React.FC = () => {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={isSavingBatch || isDeletingBatch}
                       className="border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 hover:border-red-200 text-xs h-9 transition-colors"
                       onClick={() => setItemToDelete(item)}
                       title="Excluir este vídeo da fila e remover transcrição salva"
