@@ -266,7 +266,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
   return (
     <TooltipProvider delayDuration={150}>
       <div
-        className={`flex bg-[#0B0C11] text-[#F3F4F6] font-sans selection:bg-[#E2C06B]/20 selection:text-[#E2C06B] ${
+        className={`flex bg-[#0B0C11] text-[#F8FAFC] font-sans selection:bg-[#D4AF37]/20 selection:text-[#D4AF37] ${
           activeTab === 'chat' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'
         }`}
       >
@@ -282,7 +282,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             <div className="flex items-center gap-3 overflow-hidden min-w-0">
               {/* Símbolo do Inflow adaptado ao Dourado #E2C06B */}
               <div
-                className="w-9 h-9 rounded-lg bg-[#151821] border border-[#222736] flex items-center justify-center text-[#E2C06B] shrink-0 shadow-xs transition-colors hover:border-[#E2C06B]/40"
+                className="w-9 h-9 rounded-lg bg-[#161922] border border-[#222736] flex items-center justify-center text-[#E2C06B] shrink-0 shadow-xs transition-colors hover:border-[#E2C06B]/40"
                 title="Inflow by Infolegis"
               >
                 <Layers className="w-5 h-5 text-[#E2C06B]" />
@@ -298,7 +298,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                       Infolegis
                     </span>
                   </div>
-                  <p className="text-[10px] text-[#A7ADBA] truncate font-medium">by Infolegis</p>
+                  <p className="text-[10px] text-[#94A3B8] truncate font-medium">by Infolegis</p>
                 </div>
               )}
             </div>

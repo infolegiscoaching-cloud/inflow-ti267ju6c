@@ -69,16 +69,16 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
 
   return (
     <div
-      className={cn('rounded-lg bg-[#151821] border border-[#222736] overflow-hidden', className)}
+      className={cn('rounded-lg bg-[#161922] border border-white/10 overflow-hidden', className)}
     >
       <div className="p-3.5 sm:px-4 sm:py-3 border-b border-[#222736]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-xs sm:text-sm font-bold text-[#F3F4F6] flex items-center gap-1.5">
+            <h3 className="text-xs sm:text-sm font-bold text-[#F8FAFC] flex items-center gap-1.5">
               <span>Atendimentos por colaborador</span>
             </h3>
             {dados && (
-              <p className="text-[11px] text-[#A7ADBA] mt-0.5">
+              <p className="text-[11px] text-[#94A3B8] mt-0.5">
                 {dados.total_mensagens} mensagens • {dados.total_conversas} conversas
               </p>
             )}
@@ -88,15 +88,16 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
             <select
               value={dias}
               onChange={(e) => setDias(Number(e.target.value))}
-              className="h-8 text-xs rounded-lg border border-[#222736] bg-[#1B1F2A] text-[#F3F4F6] px-2.5 cursor-pointer focus:border-[#E2C06B]/50"
+              className="h-8 text-xs rounded-lg border border-white/10 bg-[#1B1F2A] text-[#F8FAFC] px-2.5 cursor-pointer focus:border-[#D4AF37]/50"
             >
-              <option value={7} className="bg-[#151821] text-[#F3F4F6]">
+              {' '}
+              <option value={7} className="bg-[#161922] text-[#F8FAFC]">
                 7 dias
               </option>
-              <option value={30} className="bg-[#151821] text-[#F3F4F6]">
+              <option value={30} className="bg-[#161922] text-[#F8FAFC]">
                 30 dias
               </option>
-              <option value={90} className="bg-[#151821] text-[#F3F4F6]">
+              <option value={90} className="bg-[#161922] text-[#F8FAFC]">
                 90 dias
               </option>
             </select>
@@ -104,18 +105,18 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
             <select
               value={setor}
               onChange={(e) => setSetor(e.target.value)}
-              className="h-8 text-xs rounded-lg border border-[#222736] bg-[#1B1F2A] text-[#F3F4F6] px-2.5 cursor-pointer focus:border-[#E2C06B]/50"
+              className="h-8 text-xs rounded-lg border border-white/10 bg-[#1B1F2A] text-[#F8FAFC] px-2.5 cursor-pointer focus:border-[#D4AF37]/50"
             >
-              <option value="Todos" className="bg-[#151821] text-[#F3F4F6]">
+              <option value="Todos" className="bg-[#161922] text-[#F3F4F6]">
                 Todos os setores
               </option>
-              <option value="Administrativo" className="bg-[#151821] text-[#F3F4F6]">
+              <option value="Administrativo" className="bg-[#161922] text-[#F3F4F6]">
                 Administrativo
               </option>
-              <option value="Cursos" className="bg-[#151821] text-[#F3F4F6]">
+              <option value="Cursos" className="bg-[#161922] text-[#F3F4F6]">
                 Cursos
               </option>
-              <option value="Contábil" className="bg-[#151821] text-[#F3F4F6]">
+              <option value="Contábil" className="bg-[#161922] text-[#F3F4F6]">
                 Contábil
               </option>
             </select>
@@ -125,7 +126,7 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
               onClick={carregar}
               disabled={carregando}
               aria-label="Atualizar estatísticas"
-              className="h-8 w-8 rounded-lg border border-[#222736] bg-[#1B1F2A] hover:bg-[#151821] text-[#A7ADBA] hover:text-[#F3F4F6] flex items-center justify-center transition-colors disabled:opacity-50"
+              className="h-8 w-8 rounded-lg border border-white/10 bg-[#1B1F2A] hover:bg-[#161922] text-[#94A3B8] hover:text-[#F8FAFC] flex items-center justify-center transition-colors disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', carregando && 'animate-spin')} />
             </button>
@@ -136,10 +137,10 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
       <div className="p-3.5 sm:p-4">
         {carregando && !dados ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-[#E2C06B]" />
+            <Loader2 className="h-6 w-6 animate-spin text-[#D4AF37]" />
           </div>
         ) : !dados || dados.atendentes.length === 0 ? (
-          <div className="text-center py-8 text-xs text-[#A7ADBA]">
+          <div className="text-center py-8 text-xs text-[#94A3B8]">
             Nenhum atendimento registrado no período selecionado.
           </div>
         ) : (
@@ -155,15 +156,15 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
               return (
                 <div
                   key={a.operator_name + idx}
-                  className="flex items-center gap-3 p-2.5 rounded-lg border border-[#222736]/60 bg-[#1B1F2A]/40 hover:bg-[#1B1F2A] transition-colors"
+                  className="flex items-center gap-3 p-2.5 rounded-lg border border-white/5 bg-[#1B1F2A]/40 hover:bg-[#1B1F2A] transition-colors"
                 >
                   {/* Avatar pequeno */}
                   <div
                     className={cn(
                       'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold border',
                       isAi
-                        ? 'bg-[#E2C06B]/15 text-[#E2C06B] border-[#E2C06B]/30'
-                        : 'bg-[#151821] text-[#A7ADBA] border-[#222736]',
+                        ? 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/30'
+                        : 'bg-[#1B1F2A] text-[#94A3B8] border-white/10',
                     )}
                   >
                     {isAi ? <Bot className="h-3.5 w-3.5" /> : <User className="h-3.5 w-3.5" />}
@@ -172,25 +173,25 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
                   {/* Informações centrais e barra fina */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-[#F3F4F6] truncate">
+                      <span className="text-xs font-bold text-[#F8FAFC] truncate">
                         {displayName}
                       </span>
                       {isAi && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#E2C06B]/15 text-[#E2C06B] border border-[#E2C06B]/30 uppercase tracking-wider">
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 uppercase tracking-wider">
                           IA
                         </span>
                       )}
-                      <span className="text-[10px] text-[#A7ADBA] px-1.5 py-0.2 rounded bg-[#151821] border border-[#222736]">
+                      <span className="text-[10px] text-[#94A3B8] px-1.5 py-0.2 rounded bg-[#1B1F2A] border border-white/10">
                         {a.setor}
                       </span>
                     </div>
 
                     {/* Barra de volume fina (padrão dourado para IA / verde para humano) */}
-                    <div className="mt-1.5 h-1 rounded-full bg-[#151821] overflow-hidden">
+                    <div className="mt-1.5 h-1 rounded-full bg-[#0B0C11] overflow-hidden">
                       <div
                         className={cn(
                           'h-full rounded-full transition-all duration-300',
-                          isAi ? 'bg-[#E2C06B]' : 'bg-[#10B981]',
+                          isAi ? 'bg-[#D4AF37]' : 'bg-[#10B981]',
                         )}
                         style={{
                           width: `${Math.max(4, (a.mensagens_enviadas / maxMensagens) * 100)}%`,
@@ -201,23 +202,23 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
 
                   {/* Métricas alinhadas */}
                   <div className="shrink-0 text-right">
-                    <div className="text-xs font-bold text-[#F3F4F6]">{a.mensagens_enviadas}</div>
-                    <div className="text-[10px] text-[#A7ADBA]">mensagens</div>
+                    <div className="text-xs font-bold text-[#F8FAFC]">{a.mensagens_enviadas}</div>
+                    <div className="text-[10px] text-[#94A3B8]">mensagens</div>
                   </div>
 
                   <div className="shrink-0 text-right hidden sm:block">
-                    <div className="text-xs font-bold text-[#F3F4F6]">{a.conversas_atendidas}</div>
-                    <div className="text-[10px] text-[#A7ADBA]">conversas</div>
+                    <div className="text-xs font-bold text-[#F8FAFC]">{a.conversas_atendidas}</div>
+                    <div className="text-[10px] text-[#94A3B8]">conversas</div>
                   </div>
 
                   <div className="shrink-0 text-right hidden md:block">
-                    <div className="text-xs font-bold text-[#F3F4F6] flex items-center gap-1 justify-end">
-                      <Timer className="h-3 w-3 text-[#A7ADBA]/60" />
+                    <div className="text-xs font-bold text-[#F8FAFC] flex items-center gap-1 justify-end">
+                      <Timer className="h-3 w-3 text-[#94A3B8]/60" />
                       {a.primeira_resposta_media_min > 0
                         ? `${a.primeira_resposta_media_min} min`
                         : '—'}
                     </div>
-                    <div className="text-[10px] text-[#A7ADBA]">1ª resposta</div>
+                    <div className="text-[10px] text-[#94A3B8]">1ª resposta</div>
                   </div>
                 </div>
               )

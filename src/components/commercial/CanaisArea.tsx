@@ -175,15 +175,15 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   return (
     <div className="space-y-3 sm:space-y-3.5">
       {/* Sub-navegação interna de canais */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
-        <div className="flex items-center gap-1 p-0.5 bg-[#0B0C11] rounded-lg border border-[#222736]">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#161922] p-2.5 rounded-lg border border-white/10">
+        <div className="flex items-center gap-1 p-0.5 bg-[#0B0C11] rounded-lg border border-white/10">
           <button
             type="button"
             onClick={() => setActiveChannelTab('whatsapp')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeChannelTab === 'whatsapp'
-                ? 'bg-[#151821] text-[#10B981] border border-[#222736]'
-                : 'text-[#A7ADBA] hover:text-[#F3F4F6]'
+                ? 'bg-[#161922] text-[#10B981] border border-white/10'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 text-[#10B981]" />
@@ -198,11 +198,11 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
             onClick={() => setActiveChannelTab('outros')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeChannelTab === 'outros'
-                ? 'bg-[#151821] text-[#E2C06B] border border-[#222736]'
-                : 'text-[#A7ADBA] hover:text-[#F3F4F6]'
+                ? 'bg-[#161922] text-[#D4AF37] border border-white/10'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
-            <Globe className="w-3.5 h-3.5 text-[#E2C06B]" />
+            <Globe className="w-3.5 h-3.5 text-[#D4AF37]" />
             <span>Demais Canais</span>
           </button>
         </div>
@@ -214,8 +214,8 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               onClick={() => setCurrentView('cards')}
               className={`text-xs h-8 px-3 rounded-lg gap-1.5 font-semibold inline-flex items-center transition-colors cursor-pointer ${
                 currentView === 'cards'
-                  ? 'bg-[#1B1F2A] text-[#F3F4F6] border border-[#222736]'
-                  : 'text-[#A7ADBA] hover:text-[#F3F4F6] hover:bg-[#1B1F2A]/60'
+                  ? 'bg-[#1B1F2A] text-[#F8FAFC] border border-white/10'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]/60'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -227,7 +227,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               className={`text-xs h-8 px-3 rounded-lg gap-1.5 font-semibold inline-flex items-center transition-colors cursor-pointer ${
                 currentView === 'chat'
                   ? 'bg-[#10B981] text-white'
-                  : 'text-[#A7ADBA] hover:text-[#F3F4F6] hover:bg-[#1B1F2A]/60'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]/60'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" />
@@ -239,19 +239,19 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
       {activeChannelTab === 'whatsapp' ? (
         <div className="space-y-2.5">
           {/* Barra Compacta: Webhook Evolution */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#151821] text-[#A7ADBA] border border-[#222736] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#161922] text-[#94A3B8] border border-white/10 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
-              <span className="font-semibold text-[#F3F4F6] truncate text-[11px] sm:text-xs">
+              <span className="font-semibold text-[#F8FAFC] truncate text-[11px] sm:text-xs">
                 Webhook Evolution:
               </span>
-              <code className="text-[11px] font-mono text-[#E2C06B] max-w-[200px] sm:max-w-xs md:max-w-md truncate">
+              <code className="text-[11px] font-mono text-[#D4AF37] max-w-[200px] sm:max-w-xs md:max-w-md truncate">
                 {webhookUrl}
               </code>
               <button
                 type="button"
                 onClick={handleCopyWebhookUrl}
-                className="inline-flex items-center gap-1 text-[11px] text-[#A7ADBA] hover:text-[#F3F4F6] px-2 py-0.5 rounded bg-[#1B1F2A] hover:bg-[#222736] border border-[#222736] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] text-[#94A3B8] hover:text-[#F8FAFC] px-2 py-0.5 rounded bg-[#1B1F2A] hover:bg-[#222736] border border-white/10 transition-colors cursor-pointer"
                 title="Copiar URL do Webhook"
               >
                 {copiedWebhook ? (
@@ -284,8 +284,8 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     onClick={() => setSelectedNumberId(num.id)}
                     className={`flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                       isSelected
-                        ? 'bg-[#151821] text-[#E2C06B] border border-[#E2C06B]/50'
-                        : 'bg-[#151821] text-[#A7ADBA] hover:text-[#F3F4F6] border border-[#222736]'
+                        ? 'bg-[#161922] text-[#D4AF37] border border-[#D4AF37]/50'
+                        : 'bg-[#161922] text-[#94A3B8] hover:text-[#F8FAFC] border border-white/10'
                     }`}
                   >
                     <div
@@ -296,7 +296,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     <span>{num.sector}</span>
                     <span
                       className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                        isSelected ? 'bg-indigo-700 text-indigo-100' : 'bg-slate-100 text-slate-600'
+                        isSelected ? 'bg-indigo-500 text-white' : 'bg-[#1B1F2A] text-[#94A3B8]'
                       }`}
                     >
                       {activeList.length} {activeList.length === 1 ? 'atendente' : 'atendentes'}
@@ -306,7 +306,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         className={`text-[9px] px-1 rounded font-bold ${
                           isSelected
                             ? 'bg-emerald-500 text-white'
-                            : 'bg-emerald-100 text-emerald-800'
+                            : 'bg-emerald-500/10 text-emerald-400'
                         }`}
                         title="Resposta automática — Íris ativa"
                       >
@@ -325,7 +325,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setQrModalNumber(selectedNumber)}
-                    className="text-xs h-7.5 px-2.5 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 gap-1 font-semibold"
+                    className="text-xs h-7.5 px-2.5 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 gap-1 font-semibold"
                   >
                     <QrCode className="w-3.5 h-3.5" />
                     <span>
@@ -338,9 +338,9 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setConfigModalNumber(selectedNumber)}
-                    className="text-xs h-7.5 px-2.5 border-slate-300 gap-1 font-medium bg-white"
+                    className="text-xs h-7.5 px-2.5 border-white/15 gap-1 font-medium bg-[#161922]"
                   >
-                    <Settings className="w-3.5 h-3.5 text-slate-600" />
+                    <Settings className="w-3.5 h-3.5 text-[#94A3B8]" />
                     <span>
                       Configurar <span className="hidden sm:inline">API</span>
                     </span>
@@ -349,7 +349,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                 <Button
                   size="sm"
                   onClick={() => setAssignModalNumber(selectedNumber)}
-                  className="text-xs h-7.5 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                  className="text-xs h-7.5 px-2.5 bg-indigo-500 hover:bg-indigo-600 text-white gap-1"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>{isGestor ? 'Alocar' : 'Assumir'}</span>
@@ -377,18 +377,18 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                 return (
                   <div
                     key={num.id}
-                    className="bg-[#151821] rounded-lg border border-[#222736] transition-all flex flex-col overflow-hidden"
+                    className="bg-[#161922] rounded-lg border border-white/10 transition-all flex flex-col overflow-hidden"
                   >
                     {/* Header do Card */}
-                    <div className="p-4 border-b border-[#222736] bg-[#1B1F2A]/50">
+                    <div className="p-4 border-b border-white/10 bg-[#1B1F2A]/50">
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <Badge
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-lg uppercase ${
                             num.sector === 'Administrativo'
-                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
                               : num.sector === 'Cursos'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-sky-50 text-sky-700 border-sky-200'
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                : 'bg-sky-500/10 text-sky-400 border-sky-500/20'
                           }`}
                         >
                           Setor {num.sector}
@@ -401,35 +401,35 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                               isConnected ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
                             }`}
                           />
-                          <span className="text-[11px] font-semibold text-slate-600">
+                          <span className="text-[11px] font-semibold text-[#94A3B8]">
                             {isConnected ? 'Evolution Conectada' : 'Aguardando Credenciais'}
                           </span>
                         </div>
                       </div>
 
-                      <h3 className="text-base font-bold text-[#F3F4F6] leading-tight">
+                      <h3 className="text-base font-bold text-[#F8FAFC] leading-tight">
                         {num.display_name}
                       </h3>
 
-                      <div className="flex items-center gap-1.5 text-xs text-[#A7ADBA] mt-1">
+                      <div className="flex items-center gap-1.5 text-xs text-[#94A3B8] mt-1">
                         <Phone className="w-3.5 h-3.5 text-[#10B981]" />
-                        <span className="font-mono font-medium text-[#F3F4F6]">
+                        <span className="font-mono font-medium text-[#F8FAFC]">
                           {num.phone_number || 'Telefone não configurado'}
                         </span>
                       </div>
 
                       {/* Controle do Agente de IA para este número */}
-                      <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between">
+                      <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
-                          <Bot className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-xs font-semibold text-slate-700">
+                          <Bot className="w-3.5 h-3.5 text-emerald-400" />
+                          <span className="text-xs font-semibold text-[#F8FAFC]/90">
                             Resposta automática — Íris:
                           </span>
                           <span
                             className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
                               aiEnabled
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-slate-200 text-slate-600'
+                                ? 'bg-emerald-500/10 text-emerald-400'
+                                : 'bg-[#1B1F2A] text-[#94A3B8]'
                             }`}
                           >
                             {aiEnabled ? 'Ativa' : 'Pausada'}
@@ -442,7 +442,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                             onClick={() => handleToggleAi(num)}
                             className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-colors ${
                               aiEnabled
-                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                ? 'bg-[#1B1F2A] hover:bg-[#1B1F2A] text-[#F8FAFC]/90'
                                 : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                             }`}
                           >
@@ -452,40 +452,40 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       </div>
 
                       {num.notes && (
-                        <p className="text-[11px] text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+                        <p className="text-[11px] text-[#64748B] mt-2 line-clamp-2 leading-relaxed">
                           {num.notes}
                         </p>
                       )}
 
                       {/* Status do Webhook MESSAGES_UPSERT no Card */}
                       {num.status === 'conectado' && (
-                        <div className="mt-2.5 pt-2 border-t border-slate-200/70">
+                        <div className="mt-2.5 pt-2 border-t border-white/10/70">
                           {num.evolution_webhook_status === 'falha' ? (
-                            <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] space-y-1">
+                            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[11px] space-y-1">
                               <div className="flex items-center justify-between gap-1">
-                                <span className="font-semibold flex items-center gap-1 text-amber-800">
-                                  <ShieldAlert className="w-3 h-3 text-amber-600" /> Webhook
+                                <span className="font-semibold flex items-center gap-1 text-amber-300">
+                                  <ShieldAlert className="w-3 h-3 text-amber-400" /> Webhook
                                   pendente
                                 </span>
                                 <button
                                   type="button"
                                   onClick={handleCopyWebhookUrl}
-                                  className="text-[10px] font-semibold text-amber-700 hover:text-amber-900 underline"
+                                  className="text-[10px] font-semibold text-amber-300 hover:text-amber-200 underline"
                                 >
                                   Copiar Webhook
                                 </button>
                               </div>
-                              <p className="text-[10px] text-amber-700 leading-tight">
+                              <p className="text-[10px] text-amber-300/80 leading-tight">
                                 Cadastre manualmente o evento MESSAGES_UPSERT na Evolution.
                               </p>
                             </div>
                           ) : (
-                            <div className="flex items-center justify-between text-[11px] text-slate-500">
-                              <span className="flex items-center gap-1 text-emerald-700 font-medium">
-                                <Check className="w-3 h-3 text-emerald-600" /> Webhook
+                            <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                              <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                                <Check className="w-3 h-3 text-emerald-400" /> Webhook
                                 MESSAGES_UPSERT ativo
                               </span>
-                              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[9px] px-1 py-0">
+                              <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] px-1 py-0">
                                 Automático
                               </Badge>
                             </div>
@@ -497,14 +497,14 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     {/* Colaboradores Autorizados / Atendentes Ativos */}
                     <div className="p-4 flex-1 flex flex-col space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-indigo-600" />
+                        <span className="text-xs font-bold text-[#F8FAFC]/90 flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-indigo-400" />
                           Atendentes Autorizados ({activeList.length})
                         </span>
                         <button
                           type="button"
                           onClick={() => setHistoryModalNumber(num)}
-                          className="text-[11px] text-slate-400 hover:text-indigo-600 flex items-center gap-1"
+                          className="text-[11px] text-[#64748B] hover:text-indigo-400 flex items-center gap-1"
                         >
                           <Clock className="w-3 h-3" />
                           Histórico ({historyList.length})
@@ -512,13 +512,13 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       </div>
 
                       {activeList.length === 0 ? (
-                        <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500 space-y-2">
+                        <div className="p-4 rounded-xl bg-[#0F111A] border border-dashed border-white/10 text-center text-xs text-[#94A3B8] space-y-2">
                           <p>Nenhum atendente alocado no momento.</p>
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => setAssignModalNumber(num)}
-                            className="text-xs h-7 border-indigo-200 text-indigo-600 bg-white"
+                            className="text-xs h-7 border-indigo-500/30 text-indigo-400 bg-[#161922]"
                           >
                             {isGestor ? 'Alocar Colaborador' : 'Cadastrar Meu Nome'}
                           </Button>
@@ -534,20 +534,20 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                                 key={assign.id}
                                 className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 transition-colors ${
                                   isSelf
-                                    ? 'bg-indigo-50/70 border-indigo-200/80'
-                                    : 'bg-slate-50/70 border-slate-200/70'
+                                    ? 'bg-indigo-500/10 border-indigo-500/20'
+                                    : 'bg-[#0F111A]/70 border-white/5'
                                 }`}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
                                   <UserAvatar
                                     user={assignedUser}
                                     name={assign.operator_name}
-                                    className="w-7 h-7 ring-1 ring-slate-200 shrink-0"
+                                    className="w-7 h-7 ring-1 ring-white/10 shrink-0"
                                     fallbackClassName="text-[10px] font-bold"
                                   />
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1">
-                                      <span className="font-semibold text-xs text-slate-800 truncate">
+                                      <span className="font-semibold text-xs text-[#F8FAFC] truncate">
                                         {assign.operator_name}
                                       </span>
                                       {isSelf && (
@@ -556,7 +556,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                                         </span>
                                       )}
                                     </div>
-                                    <span className="text-[10px] text-slate-400 block truncate">
+                                    <span className="text-[10px] text-[#64748B] block truncate">
                                       Desde{' '}
                                       {assign.started_at
                                         ? new Date(assign.started_at).toLocaleDateString('pt-BR')
@@ -572,7 +572,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                                     onClick={() =>
                                       handleDeactivate(assign.id, assign.operator_name)
                                     }
-                                    className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-white transition-colors"
+                                    className="p-1 rounded-md text-[#64748B] hover:text-rose-400 hover:bg-[#161922] transition-colors"
                                   >
                                     <UserX className="w-3.5 h-3.5" />
                                   </button>
@@ -585,7 +585,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     </div>
 
                     {/* Footer do Card */}
-                    <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="p-3 bg-[#0F111A] border-t border-white/5 flex items-center justify-between gap-2">
                       <Button
                         size="sm"
                         variant="outline"
@@ -593,16 +593,16 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           setSelectedNumberId(num.id)
                           setCurrentView('chat')
                         }}
-                        className="text-xs h-8 flex-1 bg-white hover:bg-slate-100 text-slate-700 gap-1.5"
+                        className="text-xs h-8 flex-1 bg-[#161922] hover:bg-[#1B1F2A] text-[#F8FAFC]/90 gap-1.5"
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
+                        <MessageSquare className="w-3.5 h-3.5 text-indigo-400" />
                         Abrir Conversas
                       </Button>
 
                       <Button
                         size="sm"
                         onClick={() => setAssignModalNumber(num)}
-                        className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                        className="text-xs h-8 bg-indigo-500 hover:bg-indigo-600 text-white gap-1"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         {isGestor ? 'Alocar' : 'Assumir'}
@@ -613,7 +613,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           type="button"
                           title="Conectar WhatsApp via QR code"
                           onClick={() => setQrModalNumber(num)}
-                          className="p-2 rounded-lg text-emerald-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                          className="p-2 rounded-lg text-emerald-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors"
                         >
                           <QrCode className="w-4 h-4" />
                         </button>
@@ -624,7 +624,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           type="button"
                           title="Configurar credenciais Evolution API"
                           onClick={() => setConfigModalNumber(num)}
-                          className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                          className="p-2 rounded-lg text-[#94A3B8] hover:text-indigo-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors"
                         >
                           <Settings className="w-4 h-4" />
                         </button>
@@ -653,21 +653,21 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* Canal Instagram */}
           {igChannels.length === 0 ? (
-            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+            <div className="p-5 rounded-xl bg-[#161922] border border-white/10 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
                 <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
                   <Instagram className="w-5 h-5" />
                 </div>
                 <Badge
                   variant="outline"
-                  className="text-[10px] bg-amber-50 text-amber-700 border-amber-200"
+                  className="text-[10px] bg-amber-500/10 text-amber-300 border-amber-500/20"
                 >
                   Aguardando Credenciais
                 </Badge>
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Instagram Direct Oficial</h4>
-                <p className="text-xs text-slate-500 mt-1">
+                <h4 className="text-sm font-bold text-[#F8FAFC]">Instagram Direct Oficial</h4>
+                <p className="text-xs text-[#94A3B8] mt-1">
                   Captação automática de interessados que enviam mensagens no Direct.
                 </p>
               </div>
@@ -705,7 +705,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               return (
                 <div
                   key={ig.id}
-                  className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3.5 flex flex-col justify-between"
+                  className="p-5 rounded-xl bg-[#161922] border border-white/10 shadow-2xs space-y-3.5 flex flex-col justify-between"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -720,7 +720,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         />
                         <span
                           className={`text-[11px] font-semibold ${
-                            isConnected ? 'text-emerald-700' : 'text-amber-700'
+                            isConnected ? 'text-emerald-400' : 'text-amber-400'
                           }`}
                         >
                           {isConnected ? 'Instagram Conectado' : 'Aguardando Credenciais'}
@@ -729,26 +729,26 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     </div>
 
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900">{ig.display_name}</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <h4 className="text-sm font-bold text-[#F8FAFC]">{ig.display_name}</h4>
+                      <p className="text-xs text-[#94A3B8] mt-0.5">
                         Mensagens diretas sincronizadas no CRM comercial e Atendimentos.
                       </p>
                     </div>
 
-                    <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1.5 text-slate-600 border border-slate-100">
+                    <div className="p-3 bg-[#0F111A] rounded-xl text-xs space-y-1.5 text-[#94A3B8] border border-white/5">
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Perfil:</span>
-                        <strong className="text-slate-800 font-mono">@{ig.username}</strong>
+                        <span className="text-[#94A3B8]">Perfil:</span>
+                        <strong className="text-[#F8FAFC] font-mono">@{ig.username}</strong>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Setor:</span>
+                        <span className="text-[#94A3B8]">Setor:</span>
                         <span className="text-indigo-600 font-semibold">
                           {ig.sector || 'Comercial'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Provedor:</span>
-                        <span className="text-slate-700 font-mono text-[11px]">
+                        <span className="text-[#94A3B8]">Provedor:</span>
+                        <span className="text-[#F8FAFC]/90 font-mono text-[11px]">
                           {ig.api_server_url
                             ? 'Evolution Gateway'
                             : ig.access_token
@@ -759,7 +759,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     </div>
 
                     {/* Webhook copy pill */}
-                    <div className="p-2 bg-slate-900 text-slate-200 rounded-lg text-[11px] flex items-center justify-between gap-2">
+                    <div className="p-2 bg-[#0B0C11] text-slate-200 rounded-lg text-[11px] flex items-center justify-between gap-2">
                       <div className="truncate font-mono text-emerald-300">
                         /backend/v1/instagram/webhook
                       </div>
@@ -769,7 +769,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           navigator.clipboard.writeText(instagramWebhookUrl)
                           toast({ title: 'Webhook Instagram copiado!' })
                         }}
-                        className="text-[10px] px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-white rounded shrink-0 flex items-center gap-1"
+                        className="text-[10px] px-2 py-0.5 bg-[#1B1F2A] hover:bg-[#222736] text-white rounded shrink-0 flex items-center gap-1"
                       >
                         <Copy className="w-3 h-3" /> Copiar
                       </button>
@@ -793,71 +793,71 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
           )}
 
           {/* Canal Telefone / Voz */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+          <div className="p-5 rounded-xl bg-[#161922] border border-white/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
                 <PhoneCall className="w-5 h-5" />
               </div>
               <Badge
                 variant="outline"
-                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
+                className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
               >
                 Ativo
               </Badge>
             </div>
             <div>
-              <h4 className="text-sm font-bold text-slate-900">Linha Telefônica / PABX</h4>
-              <p className="text-xs text-slate-500 mt-1">
+              <h4 className="text-sm font-bold text-[#F8FAFC]">Linha Telefônica / PABX</h4>
+              <p className="text-xs text-[#94A3B8] mt-1">
                 Atendimento por voz com registro de recados, direcionamento para atendentes e
                 retorno agendado.
               </p>
             </div>
-            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1 text-slate-600">
+            <div className="p-3 bg-[#0F111A] rounded-xl text-xs space-y-1 text-[#94A3B8]">
               <div className="flex justify-between">
                 <span>Central Telefônica:</span>
-                <strong className="text-slate-800">(11) 3244-9900</strong>
+                <strong className="text-[#F8FAFC]">(11) 3244-9900</strong>
               </div>
               <div className="flex justify-between">
                 <span>Ramal Principal:</span>
                 <span className="text-indigo-600 font-semibold">Ramal 101 - Recepção</span>
               </div>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[#64748B]">
               Permite registrar ligações diretamente como leads ou oportunidades comerciais.
             </p>
           </div>
 
           {/* Canal Presencial / Sede */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+          <div className="p-5 rounded-xl bg-[#161922] border border-white/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
                 <Users className="w-5 h-5" />
               </div>
               <Badge
                 variant="outline"
-                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
+                className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
               >
                 Ativo
               </Badge>
             </div>
             <div>
-              <h4 className="text-sm font-bold text-slate-900">Atendimento Presencial</h4>
-              <p className="text-xs text-slate-500 mt-1">
+              <h4 className="text-sm font-bold text-[#F8FAFC]">Atendimento Presencial</h4>
+              <p className="text-xs text-[#94A3B8] mt-1">
                 Recepção física na sede da empresa para entrega de documentos, alinhamentos e
                 matrículas presenciais.
               </p>
             </div>
-            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1 text-slate-600">
+            <div className="p-3 bg-[#0F111A] rounded-xl text-xs space-y-1 text-[#94A3B8]">
               <div className="flex justify-between">
                 <span>Balcão de Atendimento:</span>
-                <strong className="text-slate-800">Sede Administrativa</strong>
+                <strong className="text-[#F8FAFC]">Sede Administrativa</strong>
               </div>
               <div className="flex justify-between">
                 <span>Horário Comercial:</span>
                 <span className="text-indigo-600 font-semibold">08:00 às 18:00</span>
               </div>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[#64748B]">
               Atendimento registrado na aba de Atendimentos para manter o histórico unificado do
               cliente.
             </p>
@@ -901,20 +901,20 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
       {/* Modal de Histórico de Atendentes do Número */}
       {historyModalNumber && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-slate-200">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-[#161922] rounded-xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-white/10">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
                   Histórico de Atendentes • {historyModalNumber.sector}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#94A3B8]">
                   Registro de quem atendeu por esta linha e quando
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setHistoryModalNumber(null)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
+                className="text-[#64748B] hover:text-[#F8FAFC]/90 text-sm font-bold"
               >
                 ✕
               </button>
@@ -924,23 +924,23 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               {getHistoryForNumber(historyModalNumber.id).map((assign) => (
                 <div
                   key={assign.id}
-                  className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1"
+                  className="p-3 rounded-xl border border-white/10 bg-[#0F111A] text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">{assign.operator_name}</span>
+                    <span className="font-bold text-[#F8FAFC]">{assign.operator_name}</span>
                     <Badge
                       variant="outline"
                       className={`text-[9px] ${
                         assign.is_active
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-100 text-slate-500'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                          : 'bg-[#1B1F2A] text-[#94A3B8]'
                       }`}
                     >
                       {assign.is_active ? 'Ativo Atualmente' : 'Encerrado'}
                     </Badge>
                   </div>
                   <div className="text-[11px] text-slate-500 flex items-center gap-2">
-                    <Clock className="w-3 h-3 text-slate-400" />
+                    <Clock className="w-3 h-3 text-[#64748B]" />
                     <span>
                       Início:{' '}
                       {assign.started_at
@@ -952,13 +952,13 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     )}
                   </div>
                   {assign.notes && (
-                    <p className="text-[11px] text-slate-600 italic">Nota: {assign.notes}</p>
+                    <p className="text-[11px] text-[#94A3B8] italic">Nota: {assign.notes}</p>
                   )}
                 </div>
               ))}
             </div>
 
-            <div className="p-3 border-t border-slate-200 text-right">
+            <div className="p-3 border-t border-white/10 text-right">
               <Button
                 variant="outline"
                 size="sm"

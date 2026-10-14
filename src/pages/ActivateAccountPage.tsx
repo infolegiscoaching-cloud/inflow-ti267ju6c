@@ -263,7 +263,7 @@ export const ActivateAccountPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full h-10 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-bold text-xs gap-2 rounded-lg mt-2 inline-flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-full h-10 bg-[#E2C06B] hover:bg-[#B8962E] text-[#0B0C11] font-bold text-xs gap-2 rounded-lg mt-2 inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />

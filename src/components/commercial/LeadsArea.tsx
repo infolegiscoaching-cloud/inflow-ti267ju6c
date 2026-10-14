@@ -345,7 +345,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
           <button
             type="button"
             onClick={openCreateModal}
-            className="text-xs h-8 px-3 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
+            className="text-xs h-8 px-3 bg-[#E2C06B] hover:bg-[#B8962E] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Cadastrar Lead</span>

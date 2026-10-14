@@ -170,27 +170,27 @@ export const CommercialModule: React.FC = () => {
       {/* CABEÇALHO DA PÁGINA COMERCIAL (Conforme a imagem de referência do Inflow) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-1">
         <div>
-          <h1 className="text-2xl sm:text-[28px] font-bold text-[#F3F4F6] tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-[28px] font-bold text-[#F8FAFC] tracking-tight leading-tight">
             Comercial
           </h1>
-          <p className="text-xs sm:text-sm text-[#A7ADBA] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#94A3B8] mt-0.5">
             Atendimentos, leads, vendas e canais
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Indicador de período */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#A7ADBA]">
-            <Calendar className="w-3.5 h-3.5 text-[#E2C06B]" />
-            <span className="font-medium text-[#F3F4F6]">{formattedPeriod}</span>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#161922] border border-white/10 text-xs text-[#94A3B8]">
+            <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span className="font-medium text-[#F8FAFC]">{formattedPeriod}</span>
           </div>
 
-          {/* Botão Principal: Cadastrar operadores em champagne (#E2C06B) com texto escuro (#0B0C11) */}
+          {/* Botão Principal: Cadastrar operadores em dourado (#D4AF37) com texto escuro (#0B0C11) */}
           {isGestor && (
             <button
               type="button"
               onClick={() => setOperatorModalOpen(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-semibold text-xs transition-colors shadow-xs active:translate-y-0.5 cursor-pointer min-h-[36px]"
+              className="shimmer-sheen inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs transition-colors shadow-xs active:translate-y-0.5 cursor-pointer min-h-[36px]"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Cadastrar operadores</span>
@@ -200,7 +200,7 @@ export const CommercialModule: React.FC = () => {
       </div>
 
       {/* ABAS COM ÍCONES E ROLAGEM HORIZONTAL PRÓPRIA (SEM ESTOURAR A PÁGINA) */}
-      <div className="border-b border-[#222736] pb-1">
+      <div className="border-b border-white/10 pb-1">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-1">
           {COMMERCIAL_AREAS.map((area) => {
             const Icon = area.icon
@@ -212,13 +212,13 @@ export const CommercialModule: React.FC = () => {
                 onClick={() => setActiveArea(area.id)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold shrink-0 transition-all cursor-pointer min-h-[40px] ${
                   isActive
-                    ? 'bg-[#151821] text-[#E2C06B] border border-[#222736] shadow-xs'
-                    : 'text-[#A7ADBA] hover:bg-[#151821]/60 hover:text-[#F3F4F6] border border-transparent'
+                    ? 'bg-[#161922] text-[#D4AF37] border border-white/10 shadow-xs'
+                    : 'text-[#94A3B8] hover:bg-[#161922]/60 hover:text-[#F8FAFC] border border-transparent'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 transition-colors ${
-                    isActive ? 'text-[#E2C06B]' : 'text-[#A7ADBA]'
+                    isActive ? 'text-[#D4AF37]' : 'text-[#94A3B8]'
                   }`}
                 />
                 <span className="whitespace-nowrap">{area.label}</span>
@@ -227,8 +227,8 @@ export const CommercialModule: React.FC = () => {
                   <span
                     className={`hidden lg:inline-block text-[9px] font-bold px-1.5 py-0.2 rounded uppercase tracking-wider ${
                       isActive
-                        ? 'bg-[#E2C06B]/15 text-[#E2C06B] border border-[#E2C06B]/30'
-                        : 'bg-[#1B1F2A] text-[#A7ADBA] border border-[#222736]'
+                        ? 'bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30'
+                        : 'bg-[#1B1F2A] text-[#94A3B8] border border-white/10'
                     }`}
                   >
                     {area.badgeText}

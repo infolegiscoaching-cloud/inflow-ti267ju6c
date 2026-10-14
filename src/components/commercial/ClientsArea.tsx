@@ -39,7 +39,7 @@ const STATUS_OPTIONS: Array<{ value: string; label: string; badge: string }> = [
   {
     value: 'inativo',
     label: 'Inativo',
-    badge: 'bg-slate-100 text-slate-500 border-slate-200',
+    badge: 'bg-[#1B1F2A] text-[#94A3B8] border-white/10',
   },
 ]
 
@@ -234,17 +234,17 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
     <div className="space-y-3 sm:space-y-3.5">
       {/* Métricas da carteira */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
-          <span className="text-[11px] font-medium text-[#A7ADBA] uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#161922] border border-white/10">
+          <span className="text-[11px] font-medium text-[#94A3B8] uppercase tracking-wider block">
             Clientes na Carteira
           </span>
           <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-xl sm:text-2xl font-black text-[#F3F4F6]">{totalCarteira}</span>
-            <span className="text-[11px] text-[#A7ADBA] font-medium">empresas</span>
+            <span className="text-xl sm:text-2xl font-black text-[#F8FAFC]">{totalCarteira}</span>
+            <span className="text-[11px] text-[#94A3B8] font-medium">empresas</span>
           </div>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+        <div className="p-3.5 rounded-lg bg-[#161922] border border-white/10">
           <span className="text-[11px] font-medium text-[#10B981] uppercase tracking-wider block">
             Contratos Ativos
           </span>
@@ -254,23 +254,23 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
           </div>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
-          <span className="text-[11px] font-medium text-[#E2C06B] uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#161922] border border-white/10">
+          <span className="text-[11px] font-medium text-[#D4AF37] uppercase tracking-wider block">
             Valor Recorrente (MRR)
           </span>
           <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-lg sm:text-xl font-black text-[#E2C06B] truncate">
+            <span className="text-lg sm:text-xl font-black text-[#D4AF37] truncate">
               {formatCurrency(mrr)}
             </span>
           </div>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+        <div className="p-3.5 rounded-lg bg-[#161922] border border-white/10">
           <span className="text-[11px] font-medium text-[#3B82F6] uppercase tracking-wider block">
             Novos no Mês
           </span>
           <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-xl sm:text-2xl font-black text-[#F3F4F6]">{novosMes}</span>
+            <span className="text-xl sm:text-2xl font-black text-[#F8FAFC]">{novosMes}</span>
             <span className="text-[11px] text-[#3B82F6]/80 font-medium">
               {novosMes === 1 ? 'cliente' : 'clientes'}
             </span>
@@ -279,14 +279,14 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
       </div>
 
       {/* Barra de filtros e novo cliente */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#161922] p-2.5 rounded-lg border border-white/10">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
           <input
             placeholder="Buscar por empresa, contato, telefone, e-mail..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 h-8 text-xs rounded-lg bg-[#0B0C11] border border-[#222736] text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
+            className="w-full pl-9 pr-3 h-8 text-xs rounded-lg bg-[#0B0C11] border border-white/10 text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:border-[#D4AF37]/50 transition-colors"
           />
         </div>
 
@@ -294,7 +294,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] text-xs text-[#F3F4F6] font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium cursor-pointer"
           >
             <option value="todos">Todos Status</option>
             {STATUS_OPTIONS.map((s) => (
@@ -307,7 +307,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
           <button
             type="button"
             onClick={openCreateModal}
-            className="text-xs h-8 px-3 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
+            className="text-xs h-8 px-3 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Novo Cliente</span>
@@ -317,14 +317,14 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
 
       {/* Lista de clientes */}
       {loading ? (
-        <div className="p-16 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
+        <div className="p-16 text-center text-xs text-[#64748B] bg-[#161922] rounded-xl border border-white/10">
           Carregando carteira de clientes...
         </div>
       ) : filtrados.length === 0 ? (
-        <div className="p-12 text-center text-xs text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">
-          <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
-          <p className="font-semibold text-slate-700">Nenhum cliente encontrado</p>
-          <p className="text-slate-400 max-w-md mx-auto">
+        <div className="p-12 text-center text-xs text-[#94A3B8] bg-[#161922] rounded-xl border border-white/10 space-y-2">
+          <Building2 className="w-8 h-8 text-[#475569] mx-auto" />
+          <p className="font-semibold text-[#F8FAFC]/90">Nenhum cliente encontrado</p>
+          <p className="text-[#64748B] max-w-md mx-auto">
             Cadastre a carteira de empresas aqui ou deixe que o sistema crie automaticamente: toda
             oportunidade marcada como <strong>Ganha</strong> no pipeline de Vendas entra nesta
             carteira.
@@ -350,15 +350,15 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                 <div className="p-4 border-b border-[#222736] bg-[#1B1F2A]/50">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-[#1B1F2A] border border-[#222736] text-[#E2C06B] flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-[#1B1F2A] border border-[#222736] text-[#D4AF37] flex items-center justify-center shrink-0">
                         <Building2 className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-[#F3F4F6] leading-tight truncate">
+                        <h3 className="text-sm font-bold text-[#F8FAFC] leading-tight truncate">
                           {client.name}
                         </h3>
                         {client.contact_name && (
-                          <p className="text-[11px] text-[#A7ADBA] truncate">
+                          <p className="text-[11px] text-[#94A3B8] truncate">
                             Contato: {client.contact_name}
                           </p>
                         )}
@@ -367,8 +367,8 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                     {getStatusBadge(client.status)}
                   </div>
 
-                  <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/70">
-                    <span className="text-[10px] text-slate-400 font-medium">Valor mensal:</span>
+                  <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/10">
+                    <span className="text-[10px] text-[#64748B] font-medium">Valor mensal:</span>
                     <span className="font-black text-xs text-emerald-700">
                       {formatCurrency(client.monthly_value)}
                     </span>
@@ -379,9 +379,9 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                 <div className="p-4 flex-1 space-y-2">
                   {client.phone && (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-1.5 text-slate-500">
+                      <span className="flex items-center gap-1.5 text-[#94A3B8]">
                         <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="font-mono text-slate-700">{client.phone}</span>
+                        <span className="font-mono text-[#F8FAFC]/90">{client.phone}</span>
                       </span>
                       {waLink(client.phone) && (
                         <a
@@ -415,7 +415,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                     {client.sector && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] text-slate-600 border-slate-200"
+                        className="text-[10px] text-[#94A3B8] border-slate-200"
                       >
                         Setor {client.sector}
                       </Badge>
@@ -468,7 +468,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                       <Button
                         size="sm"
                         variant="outline"
-                        className="w-full text-xs h-8 bg-white hover:bg-slate-100 text-slate-700 gap-1.5"
+                        className="w-full text-xs h-8 bg-[#161922] hover:bg-[#1B1F2A] text-[#F8FAFC]/90 gap-1.5"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
                         Abrir WhatsApp
@@ -483,7 +483,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   <button
                     type="button"
                     onClick={() => openEditModal(client)}
-                    className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                    className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-[#1B1F2A] border border-transparent hover:border-white/10 transition-colors"
                     title="Editar cliente"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
@@ -509,9 +509,9 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
       {/* Modal Criar/Editar Cliente */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-[#0F111A]">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {editingClient ? 'Editar Cliente' : 'Novo Cliente na Carteira'}
               </h3>
               <button
@@ -594,7 +594,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-[#F8FAFC] font-medium"
                   >
                     {STATUS_OPTIONS.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -624,7 +624,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   <select
                     value={formSector}
                     onChange={(e) => setFormSector(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-[#F8FAFC] font-medium"
                   >
                     {SECTORS.map((s) => (
                       <option key={s} value={s}>
@@ -648,7 +648,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                 />
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-2 border-t border-white/5 flex items-center justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"

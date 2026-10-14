@@ -260,8 +260,8 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
         )
       case 'Presencial':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#E2C06B]/15 text-[#E2C06B] border border-[#E2C06B]/30">
-            <Users className="w-3 h-3 text-[#E2C06B]" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
+            <Users className="w-3 h-3 text-[#D4AF37]" />
             Presencial
           </span>
         )
@@ -299,45 +299,45 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
       {/* 4 CARDS DE INDICADORES (CONFORME A IMAGEM DE REFERÊNCIA DO INFLOW) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Card 1: Total de atendimentos */}
-        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+        <div className="p-4 rounded-lg bg-[#161922] border border-white/10 flex flex-col justify-between min-h-[92px]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A7ADBA]">Total de atendimentos</span>
-            <Layers className="w-4 h-4 text-[#A7ADBA]/70" />
+            <span className="text-xs font-medium text-[#94A3B8]">Total de atendimentos</span>
+            <Layers className="w-4 h-4 text-[#94A3B8]/70" />
           </div>
-          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+          <div className="text-2xl sm:text-[28px] font-black text-[#F8FAFC] leading-none mt-2">
             {todosAtendimentos.length}
           </div>
         </div>
 
         {/* Card 2: Via WhatsApp */}
-        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+        <div className="p-4 rounded-lg bg-[#161922] border border-white/10 flex flex-col justify-between min-h-[92px]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A7ADBA]">Via WhatsApp</span>
+            <span className="text-xs font-medium text-[#94A3B8]">Via WhatsApp</span>
             <MessageSquare className="w-4 h-4 text-[#10B981]" />
           </div>
-          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+          <div className="text-2xl sm:text-[28px] font-black text-[#F8FAFC] leading-none mt-2">
             {atendimentosWhatsApp.length}
           </div>
         </div>
 
         {/* Card 3: Instagram Direct */}
-        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+        <div className="p-4 rounded-lg bg-[#161922] border border-white/10 flex flex-col justify-between min-h-[92px]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A7ADBA]">Instagram Direct</span>
+            <span className="text-xs font-medium text-[#94A3B8]">Instagram Direct</span>
             <Instagram className="w-4 h-4 text-[#EC4899]" />
           </div>
-          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+          <div className="text-2xl sm:text-[28px] font-black text-[#F8FAFC] leading-none mt-2">
             {atendimentosInstagram.length}
           </div>
         </div>
 
         {/* Card 4: Aguardando resposta */}
-        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+        <div className="p-4 rounded-lg bg-[#161922] border border-white/10 flex flex-col justify-between min-h-[92px]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A7ADBA]">Aguardando resposta</span>
+            <span className="text-xs font-medium text-[#94A3B8]">Aguardando resposta</span>
             <Layers className="w-4 h-4 text-[#F59E0B]" />
           </div>
-          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+          <div className="text-2xl sm:text-[28px] font-black text-[#F8FAFC] leading-none mt-2">
             {todosAtendimentos.filter((a) => a.status === 'aberto').length}
           </div>
         </div>
@@ -346,13 +346,13 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
       {/* BARRA DE BUSCA E FILTROS */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
           <input
             type="text"
             placeholder="Buscar contato ou mensagem"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
+            className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#161922] border border-white/10 text-xs text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:border-[#D4AF37]/50 transition-colors"
           />
         </div>
 
@@ -361,24 +361,24 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
           <select
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] font-medium cursor-pointer focus:border-[#E2C06B]/50 transition-colors"
+            className="h-9 px-3 rounded-lg bg-[#161922] border border-white/10 text-xs text-[#F8FAFC] font-medium cursor-pointer focus:border-[#D4AF37]/50 transition-colors"
           >
-            <option value="todos" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="todos" className="bg-[#161922] text-[#F8FAFC]">
               Todos os canais
             </option>
-            <option value="interesse" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="interesse" className="bg-[#161922] text-[#F8FAFC]">
               🔥 Interesse Comercial
             </option>
-            <option value="WhatsApp" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="WhatsApp" className="bg-[#161922] text-[#F8FAFC]">
               WhatsApp
             </option>
-            <option value="Instagram" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="Instagram" className="bg-[#161922] text-[#F8FAFC]">
               Instagram
             </option>
-            <option value="Telefone" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="Telefone" className="bg-[#161922] text-[#F8FAFC]">
               Telefone
             </option>
-            <option value="Presencial" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="Presencial" className="bg-[#161922] text-[#F8FAFC]">
               Presencial
             </option>
           </select>
@@ -387,18 +387,18 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
           <select
             value={sectorFilter}
             onChange={(e) => setSectorFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] font-medium cursor-pointer focus:border-[#E2C06B]/50 transition-colors"
+            className="h-9 px-3 rounded-lg bg-[#161922] border border-white/10 text-xs text-[#F8FAFC] font-medium cursor-pointer focus:border-[#D4AF37]/50 transition-colors"
           >
-            <option value="todos" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="todos" className="bg-[#161922] text-[#F8FAFC]">
               Todos os setores
             </option>
-            <option value="Administrativo" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="Administrativo" className="bg-[#161922] text-[#F8FAFC]">
               Administrativo
             </option>
-            <option value="Cursos" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="Cursos" className="bg-[#161922] text-[#F8FAFC]">
               Cursos
             </option>
-            <option value="Contábil" className="bg-[#151821] text-[#F3F4F6]">
+            <option value="Contábil" className="bg-[#161922] text-[#F8FAFC]">
               Contábil
             </option>
           </select>
@@ -419,28 +419,28 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
       <AtendimentosPorAtendente />
 
       {/* FILA CENTRAL DE ATENDIMENTO (Conforme imagem de referência do Inflow) */}
-      <div className="rounded-lg bg-[#151821] border border-[#222736] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#222736] flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#F3F4F6]">Fila central de atendimento</h2>
-          <span className="text-xs text-[#A7ADBA]">
+      <div className="rounded-lg bg-[#161922] border border-white/10 overflow-hidden">
+        <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#F8FAFC]">Fila central de atendimento</h2>
+          <span className="text-xs text-[#94A3B8]">
             {filtrados.length} {filtrados.length === 1 ? 'conversa' : 'conversas'}
           </span>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-xs text-[#A7ADBA]">
+          <div className="p-12 text-center text-xs text-[#94A3B8]">
             Carregando fila central de atendimento...
           </div>
         ) : filtrados.length === 0 ? (
-          <div className="p-12 text-center text-xs text-[#A7ADBA] space-y-2">
-            <MessageSquare className="w-8 h-8 text-[#A7ADBA]/40 mx-auto" />
-            <p className="font-semibold text-[#F3F4F6]">Nenhum atendimento na fila</p>
-            <p className="text-[#A7ADBA]/80 max-w-sm mx-auto">
+          <div className="p-12 text-center text-xs text-[#94A3B8] space-y-2">
+            <MessageSquare className="w-8 h-8 text-[#94A3B8]/40 mx-auto" />
+            <p className="font-semibold text-[#F8FAFC]">Nenhum atendimento na fila</p>
+            <p className="text-[#94A3B8]/80 max-w-sm mx-auto">
               Contatos recebidos pelos canais oficiais serão listados aqui em tempo real.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#222736]">
+          <div className="divide-y divide-white/10">
             {filtrados.map((item) => (
               <div
                 key={item.id}
@@ -449,7 +449,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                 {/* Linha do contato / resumo */}
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   {/* Ícone do canal */}
-                  <div className="w-8 h-8 rounded-lg bg-[#1B1F2A] border border-[#222736] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#1B1F2A] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
                     {item.channel === 'WhatsApp' ? (
                       <MessageSquare className="w-4 h-4 text-[#10B981]" />
                     ) : item.channel === 'Instagram' ? (
@@ -457,7 +457,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                     ) : item.channel === 'Telefone' ? (
                       <Phone className="w-4 h-4 text-[#3B82F6]" />
                     ) : (
-                      <Users className="w-4 h-4 text-[#E2C06B]" />
+                      <Users className="w-4 h-4 text-[#D4AF37]" />
                     )}
                   </div>
 
@@ -465,11 +465,11 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                   <div className="min-w-0 flex-1">
                     {/* Cabeçalho da linha: Nome, Canal, Setor e Status */}
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="font-bold text-xs sm:text-sm text-[#F3F4F6]">
+                      <span className="font-bold text-xs sm:text-sm text-[#F8FAFC]">
                         {item.contactName}
                       </span>
                       {getChannelBadge(item.channel)}
-                      <span className="text-[10px] text-[#A7ADBA] px-1.5 py-0.2 rounded bg-[#1B1F2A] border border-[#222736]">
+                      <span className="text-[10px] text-[#94A3B8] px-1.5 py-0.2 rounded bg-[#1B1F2A] border border-white/10">
                         {item.sector}
                       </span>
                       {item.interestDetected && (
@@ -482,7 +482,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                     </div>
 
                     {/* Resumo da mensagem (negrito no remetente sem colchetes) */}
-                    <p className="text-xs text-[#A7ADBA] line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed">
                       {(() => {
                         const parsed = parseMessageText(
                           item.lastMessageText,
@@ -492,7 +492,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                         if (parsed.hasOperatorPrefix && parsed.operatorName) {
                           return (
                             <>
-                              <strong className="font-bold text-[#F3F4F6]">
+                              <strong className="font-bold text-[#F8FAFC]">
                                 {parsed.operatorName}:{' '}
                               </strong>
                               <span>{parsed.bodyText}</span>
@@ -504,9 +504,9 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                     </p>
 
                     {/* Metadados: Data/hora, Operador e Telefone */}
-                    <div className="flex items-center gap-3 text-[11px] text-[#A7ADBA]/70 mt-1.5 flex-wrap">
+                    <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]/70 mt-1.5 flex-wrap">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#A7ADBA]/60" />
+                        <Clock className="w-3 h-3 text-[#94A3B8]/60" />
                         {new Date(item.lastMessageTime).toLocaleString('pt-BR', {
                           day: '2-digit',
                           month: '2-digit',
@@ -519,13 +519,13 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                         <span className="flex items-center gap-1">
                           {item.isAiResponse ||
                           normalizeOperatorName(item.operatorName) === 'Íris' ? (
-                            <span className="inline-flex items-center gap-1 text-[#E2C06B] font-medium">
-                              <Bot className="w-3 h-3 text-[#E2C06B]" />
+                            <span className="inline-flex items-center gap-1 text-[#D4AF37] font-medium">
+                              <Bot className="w-3 h-3 text-[#D4AF37]" />
                               Íris (Atendente Virtual)
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[#A7ADBA]">
-                              <User className="w-3 h-3 text-[#A7ADBA]/60" />
+                            <span className="inline-flex items-center gap-1 text-[#94A3B8]">
+                              <User className="w-3 h-3 text-[#94A3B8]/60" />
                               {normalizeOperatorName(item.operatorName)}
                             </span>
                           )}
@@ -533,7 +533,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                       ) : null}
 
                       {item.contactNumber && (
-                        <span className="font-mono text-[#A7ADBA]/60">{item.contactNumber}</span>
+                        <span className="font-mono text-[#94A3B8]/60">{item.contactNumber}</span>
                       )}
                     </div>
                   </div>
@@ -545,7 +545,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenWhatsAppChannel(item.whatsappNumberId)}
-                      className="px-3 py-1.5 rounded-lg border border-[#222736] hover:border-[#10B981]/50 bg-[#1B1F2A] hover:bg-[#10B981]/10 text-xs font-semibold text-[#F3F4F6] hover:text-[#10B981] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
+                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:border-[#10B981]/50 bg-[#1B1F2A] hover:bg-[#10B981]/10 text-xs font-semibold text-[#F8FAFC] hover:text-[#10B981] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
                     >
                       <span>Abrir no WhatsApp</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -561,7 +561,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           sector: item.sector,
                         })
                       }
-                      className="px-3.5 py-1.5 rounded-lg border border-[#E2C06B]/50 bg-[#1B1F2A] hover:bg-[#E2C06B]/15 text-xs font-semibold text-[#E2C06B] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
+                      className="px-3.5 py-1.5 rounded-lg border border-[#D4AF37]/50 bg-[#1B1F2A] hover:bg-[#D4AF37]/15 text-xs font-semibold text-[#D4AF37] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Responder Direct</span>
@@ -569,7 +569,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                   ) : (
                     <button
                       type="button"
-                      className="px-3 py-1.5 rounded-lg border border-[#222736] hover:border-[#E2C06B]/40 bg-[#1B1F2A] hover:bg-[#151821] text-xs font-medium text-[#A7ADBA] hover:text-[#F3F4F6] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
+                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:border-[#D4AF37]/40 bg-[#1B1F2A] hover:bg-[#161922] text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
                       onClick={() =>
                         alert(
                           `Atendimento via ${item.channel}: ${item.contactName}\nOrigem registrada na central comercial.`,
@@ -592,7 +592,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
           href="https://wa.me/5561999999999"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-[#A7ADBA] hover:text-[#E2C06B] transition-colors p-1.5"
+          className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8] hover:text-[#D4AF37] transition-colors p-1.5"
           title="Ajuda e Suporte Infolegis"
         >
           <HelpCircle className="w-3.5 h-3.5" />

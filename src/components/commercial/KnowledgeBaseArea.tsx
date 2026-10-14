@@ -246,7 +246,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] text-xs h-8 px-3 rounded-lg gap-1.5 shrink-0 font-semibold inline-flex items-center transition-colors cursor-pointer"
+              className="bg-[#E2C06B] hover:bg-[#B8962E] text-[#0B0C11] text-xs h-8 px-3 rounded-lg gap-1.5 shrink-0 font-semibold inline-flex items-center transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>Adicionar Tópico</span>
