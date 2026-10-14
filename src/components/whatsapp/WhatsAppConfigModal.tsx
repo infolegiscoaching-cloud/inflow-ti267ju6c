@@ -358,10 +358,10 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                     <img
                       src={qrImg}
                       alt="QR Code WhatsApp"
-                      className="mx-auto rounded-lg bg-white p-2"
+                      className="mx-auto rounded-lg bg-white p-2 keep-white"
                     />
                     {qrPairingCode && (
-                      <div className="mt-2 rounded-lg bg-white border p-2">
+                      <div className="mt-2 rounded-lg bg-white border p-2 keep-white">
                         <p className="text-[11px] text-slate-500">Ou digite no celular:</p>
                         <p className="text-base font-bold tracking-widest text-emerald-700">
                           {qrPairingCode}

@@ -92,20 +92,20 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
 
   return (
     <div
-      className={`rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 sm:p-4 space-y-3.5 transition-all shadow-xs ${className}`}
+      className={`rounded-xl border border-white/10 bg-[#1B1F2A]/60 p-3.5 sm:p-4 space-y-3.5 transition-all shadow-xs ${className}`}
     >
       {/* 1. TÍTULO DO CHECKLIST EM DESTAQUE E PERCENTUAL */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-indigo-100/80 text-indigo-700 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
               <ListChecks className="w-4 h-4" />
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+            <h3 className="text-sm sm:text-base font-bold text-[#F8FAFC] tracking-tight">
               {title}
             </h3>
           </div>
-          {subtitle && <p className="text-xs text-slate-500 pl-9">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-[#94A3B8] pl-9">{subtitle}</p>}
         </div>
 
         {/* Badge do percentual final */}
@@ -114,10 +114,10 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
             variant="outline"
             className={`text-xs font-bold px-2.5 py-1 transition-all ${
               isAllDone
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-300 ring-1 ring-emerald-300/40'
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                 : percent > 0
-                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                  : 'bg-white text-slate-600 border-slate-200'
+                  ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
+                  : 'bg-[#161922] text-[#94A3B8] border-white/10'
             }`}
           >
             {isAllDone ? (
@@ -129,7 +129,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
               <span>{percent}% Concluído</span>
             )}
           </Badge>
-          <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
+          <span className="text-xs text-[#94A3B8] font-medium whitespace-nowrap">
             ({completedItems}/{totalItems})
           </span>
         </div>
@@ -139,11 +139,11 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
       <div className="space-y-1">
         <Progress
           value={percent}
-          className={`h-2.5 bg-slate-200/80 transition-all rounded-full overflow-hidden ${
-            isAllDone ? '[&>div]:bg-emerald-600' : '[&>div]:bg-indigo-600'
+          className={`h-2.5 bg-white/10 transition-all rounded-full overflow-hidden ${
+            isAllDone ? '[&>div]:bg-emerald-500' : '[&>div]:bg-[#D4AF37]'
           }`}
         />
-        <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
+        <div className="flex items-center justify-between text-[11px] text-[#94A3B8] px-0.5">
           <span>
             {totalItems === 0
               ? 'Nenhum ponto cadastrado'
@@ -154,7 +154,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                   }`}
           </span>
           {isAllDone && (
-            <span className="text-emerald-600 font-semibold flex items-center gap-1">
+            <span className="text-emerald-400 font-semibold flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
               Todos os pontos concluídos!
             </span>
@@ -165,10 +165,10 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
       {/* 3. LISTA DOS PONTOS A SEREM FEITOS */}
       <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
         {items.length === 0 ? (
-          <div className="py-6 text-center text-slate-400 bg-white/70 rounded-xl border border-dashed border-slate-200 px-3">
-            <p className="text-xs font-medium text-slate-500">{emptyMessage}</p>
+          <div className="py-6 text-center text-[#94A3B8] bg-[#161922]/70 rounded-xl border border-dashed border-white/10 px-3">
+            <p className="text-xs font-medium text-[#94A3B8]">{emptyMessage}</p>
             {isGestor && (
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[#64748B] mt-0.5">
                 Utilize o campo abaixo para criar e salvar os pontos deste checklist.
               </p>
             )}
@@ -183,8 +183,8 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                 key={item.id || index}
                 className={`group rounded-xl border text-xs transition-all duration-150 select-none ${
                   isCompleted
-                    ? 'bg-emerald-50/50 border-emerald-200/90 text-slate-400'
-                    : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-2xs text-slate-800'
+                    ? 'bg-emerald-500/5 border-emerald-500/20 text-[#94A3B8]'
+                    : 'bg-[#161922] border-white/10 hover:border-[#D4AF37]/40 hover:shadow-2xs text-[#F8FAFC]'
                 }`}
               >
                 <div className="flex items-start sm:items-center justify-between gap-3 p-2.5 sm:p-3">
@@ -193,13 +193,13 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                     type="button"
                     onClick={() => onToggleItem(item)}
                     disabled={loading}
-                    className="flex items-center gap-3 flex-1 min-w-0 text-left py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-md"
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 rounded-md"
                   >
                     <div className="shrink-0 mt-0.5 sm:mt-0">
                       {isCompleted ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100 transition-transform active:scale-95" />
+                        <CheckCircle2 className="w-5 h-5 text-emerald-400 fill-emerald-500/20 transition-transform active:scale-95" />
                       ) : (
-                        <Circle className="w-5 h-5 text-slate-300 group-hover:text-indigo-600 transition-colors" />
+                        <Circle className="w-5 h-5 text-[#475569] group-hover:text-[#D4AF37] transition-colors" />
                       )}
                     </div>
 
@@ -207,8 +207,8 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                       <span
                         className={`text-xs sm:text-sm leading-snug break-words transition-all duration-150 ${
                           isCompleted
-                            ? 'line-through text-slate-400 italic'
-                            : 'text-slate-800 font-medium'
+                            ? 'line-through text-[#64748B] italic'
+                            : 'text-[#F8FAFC] font-medium'
                         }`}
                       >
                         {item.text}
@@ -216,9 +216,9 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
 
                       {/* Metadata: quem marcou e quando (se houver) */}
                       {(item.completed_by_name || item.completed_at || item.badgeLabel) && (
-                        <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 flex-wrap">
+                        <div className="flex items-center gap-2 mt-0.5 text-[10px] text-[#94A3B8] flex-wrap">
                           {item.badgeLabel && (
-                            <span className="font-semibold text-indigo-600">{item.badgeLabel}</span>
+                            <span className="font-semibold text-[#D4AF37]">{item.badgeLabel}</span>
                           )}
                           {item.completed_by_name && isCompleted && (
                             <span>Marcado por {item.completed_by_name}</span>
@@ -237,12 +237,12 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                           e.stopPropagation()
                           onOpenHelp(item)
                         }}
-                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-gradient-to-r from-purple-50 via-indigo-50 to-purple-50 hover:from-purple-100 hover:to-indigo-100 text-indigo-700 hover:text-indigo-900 border border-indigo-200/80 shadow-2xs text-[11px] font-semibold transition-all group/help"
-                        title="Dúvida nesta atividade? Pedir ajuda à IA Infolegis"
+                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 hover:text-indigo-200 border border-indigo-500/25 shadow-2xs text-[11px] font-semibold transition-all group/help"
+                        title="Dúvida nesta atividade? Pedir ajuda à Íris"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-600 group-hover/help:rotate-12 transition-transform" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] group-hover/help:rotate-12 transition-transform" />
                         <span className="font-bold">Infolegis</span>
-                        <span className="text-[10px] text-indigo-500 font-medium hidden sm:inline">
+                        <span className="text-[10px] text-indigo-400 font-medium hidden sm:inline">
                           Ajuda
                         </span>
                       </button>
@@ -251,10 +251,10 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                     {/* Botão de Anexar Arquivo no Item do Checklist */}
                     {canAttach && onAttachFiles && (
                       <label
-                        className="cursor-pointer inline-flex items-center justify-center h-7 px-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-200 transition-all text-[11px] font-medium gap-1"
+                        className="cursor-pointer inline-flex items-center justify-center h-7 px-2 rounded-lg text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 border border-transparent hover:border-[#D4AF37]/25 transition-all text-[11px] font-medium gap-1"
                         title="Anexar arquivo a este ponto do checklist"
                       >
-                        <Paperclip className="w-3.5 h-3.5 text-indigo-500" />
+                        <Paperclip className="w-3.5 h-3.5 text-[#D4AF37]" />
                         <span className="hidden sm:inline">Anexar</span>
                         <input
                           type="file"
@@ -278,7 +278,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={() => onRemoveItem(item.id)}
-                        className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 transition-colors"
+                        className="h-7 w-7 text-[#94A3B8] hover:text-rose-400 hover:bg-rose-500/10 shrink-0 transition-colors"
                         title="Remover ponto (exclusivo para gestor)"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -289,9 +289,9 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
 
                 {/* Lista de Arquivos Anexados ao Item do Checklist */}
                 {itemAttachments.length > 0 && (
-                  <div className="px-3 pb-2.5 pt-0.5 border-t border-slate-100 flex flex-wrap gap-1.5 items-center">
-                    <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1 mr-1">
-                      <Paperclip className="w-3 h-3 text-indigo-500" />
+                  <div className="px-3 pb-2.5 pt-0.5 border-t border-white/5 flex flex-wrap gap-1.5 items-center">
+                    <span className="text-[10px] font-bold text-[#94A3B8] flex items-center gap-1 mr-1">
+                      <Paperclip className="w-3 h-3 text-[#D4AF37]" />
                       Anexos ({itemAttachments.length}):
                     </span>
                     {itemAttachments.map((att) => {
@@ -301,16 +301,16 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                       return (
                         <div
                           key={att.id}
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] hover:bg-white hover:border-indigo-300 transition-all max-w-[200px]"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#161922] border border-white/10 text-[#CBD5E1] text-[11px] hover:border-[#D4AF37]/40 transition-all max-w-[200px]"
                         >
-                          <FileIcon className="w-3 h-3 text-indigo-500 shrink-0" />
+                          <FileIcon className="w-3 h-3 text-[#D4AF37] shrink-0" />
                           <a
                             href={fileUrl}
                             target="_blank"
                             rel="noreferrer"
                             download={fileName}
                             title={`Baixar ou abrir: ${fileName}`}
-                            className="truncate text-[11px] hover:text-indigo-600 hover:underline flex-1"
+                            className="truncate text-[11px] hover:text-[#D4AF37] hover:underline flex-1"
                           >
                             {fileName}
                           </a>
@@ -320,7 +320,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                             rel="noreferrer"
                             download={fileName}
                             title="Baixar arquivo"
-                            className="text-slate-400 hover:text-indigo-600 shrink-0"
+                            className="text-[#94A3B8] hover:text-[#D4AF37] shrink-0"
                           >
                             <Download className="w-3 h-3" />
                           </a>
@@ -328,7 +328,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                             <button
                               type="button"
                               onClick={() => onRemoveAttachment(att.id)}
-                              className="text-slate-400 hover:text-rose-600 ml-0.5 shrink-0"
+                              className="text-[#94A3B8] hover:text-rose-400 ml-0.5 shrink-0"
                               title="Remover este anexo"
                             >
                               <X className="w-3 h-3" />
@@ -347,27 +347,27 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
 
       {/* 4. CRIAÇÃO DE NOVOS PONTOS (EXCLUSIVO PARA GESTOR) */}
       {isGestor && onAddItem && (
-        <div className="pt-1 border-t border-slate-200/60">
+        <div className="pt-1 border-t border-white/10">
           <div className="flex items-center gap-2">
             <Input
               placeholder="Adicionar novo ponto ao checklist..."
               value={newItemText}
               onChange={(e) => setNewItemText(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="h-9 text-xs sm:text-sm bg-white border-slate-300 focus-visible:ring-indigo-500 shadow-2xs"
+              className="h-9 text-xs sm:text-sm bg-[#0B0C11] border-white/10 text-[#F8FAFC] focus-visible:ring-[#D4AF37]/60 shadow-2xs"
             />
             <Button
               type="button"
               size="sm"
               onClick={handleAdd}
               disabled={!newItemText.trim()}
-              className="h-9 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 shrink-0 px-3 shadow-2xs"
+              className="h-9 text-xs font-semibold bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1.5 shrink-0 px-3 shadow-2xs shimmer-sheen"
             >
               <Plus className="w-4 h-4" />
               <span>Adicionar</span>
             </Button>
           </div>
-          <p className="text-[10px] text-slate-400 mt-1 pl-1">
+          <p className="text-[10px] text-[#94A3B8] mt-1 pl-1">
             Dica do Gestor: Pressione Enter para adicionar o ponto rapidamente.
           </p>
         </div>
@@ -375,9 +375,9 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
 
       {/* Se for colaborador, aviso discreto de modo de visualização e marcação */}
       {!isGestor && (
-        <div className="pt-1 text-[11px] text-slate-500 flex items-center justify-between border-t border-slate-200/60 px-1">
+        <div className="pt-1 text-[11px] text-[#94A3B8] flex items-center justify-between border-t border-white/10 px-1 gap-2 flex-wrap">
           <span>Modo Colaborador: marque ou desmarque os pontos conforme avançar.</span>
-          <span className="text-slate-400 text-[10px]">Criação restrita a gestores</span>
+          <span className="text-[#64748B] text-[10px]">Criação restrita a gestores</span>
         </div>
       )}
     </div>

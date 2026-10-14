@@ -182,12 +182,12 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-[520px] bg-white border-slate-200">
+        <DialogContent className="sm:max-w-[520px] bg-[#161922] border border-white/10">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-slate-900">
+            <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
               {isEditing ? 'Editar Rotina Mensal' : 'Nova Rotina Recorrente'}
             </DialogTitle>
-            <DialogDescription className="text-sm text-slate-500">
+            <DialogDescription className="text-sm text-[#94A3B8]">
               {isEditing
                 ? 'Atualize a definição desta rotina recorrente de setor.'
                 : 'Cadastre uma tarefa que deve ser executada mensalmente pelo setor.'}
@@ -196,21 +196,21 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="routine-title" className="text-slate-700 font-medium">
-                Título da Rotina <span className="text-rose-500">*</span>
+              <Label htmlFor="routine-title" className="text-[#94A3B8] font-medium">
+                Título da Rotina <span className="text-rose-400">*</span>
               </Label>
               <Input
                 id="routine-title"
                 placeholder="Ex: Apuração do Simples Nacional / DAS..."
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="border-slate-300 focus-visible:ring-indigo-500"
+                className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/60"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="routine-desc" className="text-slate-700 font-medium">
+              <Label htmlFor="routine-desc" className="text-[#94A3B8] font-medium">
                 Instruções / Procedimento padrão
               </Label>
               <Textarea
@@ -219,19 +219,19 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="border-slate-300 focus-visible:ring-indigo-500"
+                className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/60"
               />
             </div>
 
             {/* Passos predefinidos do checklist desta rotina */}
-            <div className="space-y-2 rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div className="space-y-2 rounded-xl bg-[#1B1F2A]/60 border border-white/10 p-3">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-slate-800">
+                <Label className="text-xs font-bold text-[#F8FAFC]">
                   Passos Predefinidos do Checklist ({steps.length})
                 </Label>
-                <span className="text-[11px] text-slate-500">Definidos pelo gestor</span>
+                <span className="text-[11px] text-[#94A3B8]">Definidos pelo gestor</span>
               </div>
-              <p className="text-[11px] text-slate-500 leading-tight">
+              <p className="text-[11px] text-[#94A3B8] leading-tight">
                 Estes passos compõem o checklist padrão que o colaborador executará todo mês.
               </p>
 
@@ -241,16 +241,16 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
                   {steps.map((st, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                      className="flex items-center justify-between gap-2 bg-[#161922] px-2.5 py-1.5 rounded-lg border border-white/10 text-xs"
                     >
-                      <span className="font-semibold text-indigo-700 w-5">{idx + 1}.</span>
-                      <span className="flex-1 text-slate-800">{st}</span>
+                      <span className="font-semibold text-[#D4AF37] w-5">{idx + 1}.</span>
+                      <span className="flex-1 text-[#F8FAFC]">{st}</span>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         onClick={() => handleRemoveStep(idx)}
-                        className="h-6 w-6 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                        className="h-6 w-6 text-[#94A3B8] hover:text-rose-400 hover:bg-rose-500/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -271,14 +271,14 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
                       handleAddStep()
                     }
                   }}
-                  className="h-8 text-xs bg-white border-slate-300"
+                  className="h-8 text-xs bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
                 />
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={handleAddStep}
-                  className="h-8 text-xs font-semibold shrink-0 bg-white border-slate-300 hover:bg-slate-100"
+                  className="h-8 text-xs font-semibold shrink-0 bg-[#161922] border-white/10 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]"
                 >
                   Adicionar Passo
                 </Button>
@@ -287,11 +287,14 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="routine-sector" className="text-slate-700 font-medium">
+                <Label htmlFor="routine-sector" className="text-[#94A3B8] font-medium">
                   Setor Responsável
                 </Label>
                 <Select value={sector} onValueChange={setSector}>
-                  <SelectTrigger id="routine-sector" className="border-slate-300">
+                  <SelectTrigger
+                    id="routine-sector"
+                    className="border-white/10 bg-[#0B0C11] text-[#F8FAFC]"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -303,7 +306,7 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="routine-order" className="text-slate-700 font-medium">
+                <Label htmlFor="routine-order" className="text-[#94A3B8] font-medium">
                   Ordem de Execução
                 </Label>
                 <Input
@@ -313,12 +316,12 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
                   max="99"
                   value={order}
                   onChange={(e) => setOrder(Number(e.target.value))}
-                  className="border-slate-300 focus-visible:ring-indigo-500"
+                  className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/60"
                 />
               </div>
             </div>
 
-            <DialogFooter className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <DialogFooter className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 {isEditing && (
                   <Button
@@ -326,7 +329,7 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
                     variant="destructive"
                     onClick={() => setShowDeleteConfirm(true)}
                     disabled={loading || deleting}
-                    className="bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 hover:text-rose-700 gap-1.5 w-full sm:w-auto"
+                    className="bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 hover:text-rose-300 gap-1.5 w-full sm:w-auto"
                   >
                     <Trash2 className="w-4 h-4" />
                     Excluir
@@ -340,14 +343,14 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
                   variant="outline"
                   onClick={onClose}
                   disabled={loading || deleting}
-                  className="border-slate-300 text-slate-700"
+                  className="border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:text-[#F8FAFC]"
                 >
                   Cancelar
                 </Button>
                 <Button
                   type="submit"
                   disabled={loading || deleting}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+                  className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-2 shimmer-sheen"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {isEditing ? 'Salvar Alterações' : 'Cadastrar Rotina'}
@@ -359,19 +362,22 @@ export const RoutineModal: React.FC<RoutineModalProps> = ({
       </Dialog>
 
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent className="bg-white border-slate-200">
+        <AlertDialogContent className="bg-[#161922] border border-white/10">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold text-slate-900">
+            <AlertDialogTitle className="text-lg font-bold text-[#F8FAFC]">
               Confirmar exclusão da rotina?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-slate-600">
+            <AlertDialogDescription className="text-sm text-[#94A3B8]">
               Deseja remover a rotina recorrente{' '}
-              <strong className="text-slate-900">"{routineToEdit?.title}"</strong>? Os checklists de
+              <strong className="text-[#F8FAFC]">"{routineToEdit?.title}"</strong>? Os checklists de
               meses anteriores já gerados não serão alterados.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel disabled={deleting} className="border-slate-300 text-slate-700">
+            <AlertDialogCancel
+              disabled={deleting}
+              className="border-white/10 bg-[#0B0C11] text-[#94A3B8]"
+            >
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction

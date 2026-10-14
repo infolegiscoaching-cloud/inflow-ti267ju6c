@@ -300,9 +300,9 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
                 <Badge className="bg-amber-500/20 text-amber-300 border-amber-400/30 text-[10px] uppercase font-bold">
                   Exclusivo Gestor
                 </Badge>
-                <Badge className="shimmer-text bg-indigo-500/20 border-indigo-400/30 text-[10px] flex items-center gap-1">
+                <Badge className="bg-indigo-500/20 border-indigo-400/30 text-[10px] flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-[#D4AF37] shrink-0" />
-                  Alimenta Agente de IA
+                  <span className="shimmer-text">Alimenta Agente de IA</span>
                 </Badge>
               </div>
               <p className="text-xs text-indigo-200 mt-1 leading-relaxed max-w-2xl">

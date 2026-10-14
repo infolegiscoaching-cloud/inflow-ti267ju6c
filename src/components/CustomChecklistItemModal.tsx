@@ -88,33 +88,33 @@ export const CustomChecklistItemModal: React.FC<CustomChecklistItemModalProps> =
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px] bg-white border-slate-200">
+      <DialogContent className="sm:max-w-[500px] bg-[#161922] border border-white/10">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold text-slate-900">
+          <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
             Adicionar Tarefa Avulsa ao Mês
           </DialogTitle>
-          <DialogDescription className="text-sm text-slate-500">
+          <DialogDescription className="text-sm text-[#94A3B8]">
             Inclua uma atividade pontual para o checklist de {sector} nesta competência.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <Label htmlFor="item-title" className="text-slate-700 font-medium">
-              Título da Tarefa <span className="text-rose-500">*</span>
+            <Label htmlFor="item-title" className="text-[#94A3B8] font-medium">
+              Título da Tarefa <span className="text-rose-400">*</span>
             </Label>
             <Input
               id="item-title"
               placeholder="Ex: Envio complementar da DIRF retificadora..."
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="border-slate-300 focus-visible:ring-indigo-500"
+              className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/60"
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="item-desc" className="text-slate-700 font-medium">
+            <Label htmlFor="item-desc" className="text-[#94A3B8] font-medium">
               Descrição ou observações
             </Label>
             <Textarea
@@ -123,24 +123,24 @@ export const CustomChecklistItemModal: React.FC<CustomChecklistItemModalProps> =
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="border-slate-300 focus-visible:ring-indigo-500"
+              className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/60"
             />
           </div>
 
-          <DialogFooter className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+          <DialogFooter className="pt-4 border-t border-white/10 flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={loading}
-              className="border-slate-300 text-slate-700"
+              className="border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:text-[#F8FAFC]"
             >
               Cancelar
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-2 shimmer-sheen"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Adicionar ao Mês
