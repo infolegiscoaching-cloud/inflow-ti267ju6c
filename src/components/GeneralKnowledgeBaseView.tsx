@@ -305,7 +305,8 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
                   <span className="shimmer-text">Alimenta Agente de IA</span>
                 </Badge>
               </div>
-              <p className="text-xs text-indigo-200 mt-1 leading-relaxed max-w-2xl">
+              <p className="text-xs text-[#94A3B8] mt-1 leading-relaxed max-w-2xl">
+                {' '}
                 Cadastre procedimentos operacionais, manuais em documento (PDF/DOCX) ou links
                 externos associados a cada setor ou rotina de checklist. O Especialista de Ajuda
                 Infolegis utiliza esta base para ensinar os colaboradores passo a passo.
@@ -315,7 +316,7 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
 
           <Button
             onClick={handleOpenCreate}
-            className="bg-indigo-500 hover:bg-indigo-600 text-white text-xs h-10 gap-2 shrink-0 font-semibold shadow-xs"
+            className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs h-10 gap-2 shrink-0 font-semibold shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Cadastrar Conhecimento</span>
@@ -428,7 +429,7 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
           <Button
             size="sm"
             onClick={handleOpenCreate}
-            className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-semibold"
+            className="text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold"
           >
             Cadastrar Primeiro Conhecimento
           </Button>
@@ -473,7 +474,7 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
                             className={`text-[10px] px-1.5 py-0 border ${
                               isLink
                                 ? 'bg-sky-500/10 text-sky-400 border-sky-500/20'
-                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                             }`}
                           >
                             {isLink ? 'Link Externo' : 'Documento'}
@@ -757,7 +758,7 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
 
             {/* Descrição / Procedimento passo a passo */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-[#94A3B8]">
                 Descrição ou Procedimento Passo a Passo
               </Label>
               <Textarea
@@ -803,7 +804,7 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
               <Button
                 type="submit"
                 disabled={saving}
-                className="bg-indigo-500 hover:bg-indigo-600 text-white text-xs gap-1.5 font-semibold"
+                className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs gap-1.5 font-semibold"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {saving ? 'Gravando...' : 'Salvar Conhecimento'}

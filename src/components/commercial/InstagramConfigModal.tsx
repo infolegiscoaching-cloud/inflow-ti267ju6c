@@ -148,14 +148,14 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
+            <div className="w-9 h-9 rounded-xl bg-pink-500/10 border border-pink-500/30 flex items-center justify-center text-pink-400">
               <Instagram className="w-5 h-5" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-bold text-slate-900">
+              <DialogTitle className="text-lg font-bold text-[#F8FAFC]">
                 Configuração do Instagram Direct
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-[#94A3B8]">
                 Conecte a conta comercial do Instagram via Evolution API Gateway ou Meta Graph API.
               </DialogDescription>
             </div>
@@ -176,7 +176,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
             </Badge>
           </div>
           <div className="flex items-center gap-2">
-            <code className="text-xs font-mono bg-slate-950 px-2.5 py-1.5 rounded flex-1 text-emerald-300 break-all select-all">
+            <code className="text-xs font-mono bg-[#0B0C11] px-2.5 py-1.5 rounded flex-1 text-emerald-300 break-all select-all">
               {webhookUrl}
             </code>
             <Button
@@ -194,7 +194,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
         <form onSubmit={handleSave} className="space-y-4 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-medium text-slate-700">Nome de Exibição</Label>
+              <Label className="text-xs font-medium text-[#94A3B8]">Nome de Exibição</Label>
               <Input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
@@ -204,9 +204,9 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
               />
             </div>
             <div>
-              <Label className="text-xs font-medium text-slate-700">Usuário do Instagram (@)</Label>
+              <Label className="text-xs font-medium text-[#94A3B8]">Usuário do Instagram (@)</Label>
               <div className="relative mt-1">
-                <span className="absolute left-3 top-2 text-xs text-slate-400">@</span>
+                <span className="absolute left-3 top-2 text-xs text-[#64748B]">@</span>
                 <Input
                   value={username.replace('@', '')}
                   onChange={(e) => setUsername(e.target.value)}
@@ -236,8 +236,8 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
 
             {/* TAB EVOLUTION API */}
             <TabsContent value="evolution" className="space-y-3 pt-3">
-              <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl text-xs text-blue-900 flex items-start gap-2">
-                <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl text-xs text-blue-400 flex items-start gap-2">
+                <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                 <span>
                   Configure seu servidor da Evolution API conectado à conta de Instagram Direct para
                   envio e recebimento unificado com os números de WhatsApp.
@@ -245,7 +245,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700">
+                <Label className="text-xs font-medium text-[#94A3B8]">
                   URL do Servidor Evolution
                 </Label>
                 <Input
@@ -258,7 +258,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs font-medium text-slate-700">Nome da Instância</Label>
+                  <Label className="text-xs font-medium text-[#94A3B8]">Nome da Instância</Label>
                   <Input
                     value={instanceName}
                     onChange={(e) => setInstanceName(e.target.value)}
@@ -267,7 +267,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
                   />
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-slate-700">
+                  <Label className="text-xs font-medium text-[#94A3B8]">
                     Evolution API Key (Token)
                   </Label>
                   <Input
@@ -283,8 +283,8 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
 
             {/* TAB META GRAPH API OFICIAL */}
             <TabsContent value="meta" className="space-y-3 pt-3">
-              <div className="p-3 bg-pink-50/70 border border-pink-200/80 rounded-xl text-xs text-pink-900 flex items-start gap-2">
-                <Info className="w-4 h-4 text-pink-600 shrink-0 mt-0.5" />
+              <div className="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl text-xs text-pink-400 flex items-start gap-2">
+                <Info className="w-4 h-4 text-pink-400 shrink-0 mt-0.5" />
                 <span>
                   Integração oficial via Meta for Developers (Instagram Graph API). Cadastre o
                   webhook com as permissões <code>instagram_manage_messages</code>.
@@ -293,7 +293,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs font-medium text-slate-700">Instagram Account ID</Label>
+                  <Label className="text-xs font-medium text-[#94A3B8]">Instagram Account ID</Label>
                   <Input
                     value={instagramAccountId}
                     onChange={(e) => setInstagramAccountId(e.target.value)}
@@ -302,7 +302,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
                   />
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-slate-700">Webhook Verify Token</Label>
+                  <Label className="text-xs font-medium text-[#94A3B8]">Webhook Verify Token</Label>
                   <div className="relative mt-1">
                     <Input
                       value={verifyToken}
@@ -312,7 +312,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
                     <button
                       type="button"
                       onClick={handleCopyToken}
-                      className="absolute right-1 top-1 px-2 py-1 text-[10px] bg-slate-100 hover:bg-slate-200 rounded text-slate-700 font-semibold"
+                      className="absolute right-1 top-1 px-2 py-1 text-[10px] bg-[#1B1F2A] hover:bg-[#222736] rounded text-[#94A3B8] font-semibold"
                     >
                       {copiedToken ? 'Copiado' : 'Copiar'}
                     </button>
@@ -321,7 +321,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700">
+                <Label className="text-xs font-medium text-[#94A3B8]">
                   Meta User / Page Access Token (Bearer)
                 </Label>
                 <Input
@@ -336,7 +336,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
           </Tabs>
 
           <div>
-            <Label className="text-xs font-medium text-slate-700">
+            <Label className="text-xs font-medium text-[#94A3B8]">
               Anotações / Instruções da Equipe
             </Label>
             <Textarea
@@ -347,8 +347,8 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
             />
           </div>
 
-          <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-start gap-2">
-            <Radio className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-400 flex items-start gap-2">
+            <Radio className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>
               <strong>Modo de Segurança:</strong> Se as credenciais não forem preenchidas, o canal
               permanecerá com status <strong>"Aguardando Credenciais"</strong> e nada quebrará no
@@ -357,7 +357,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
             <Button
               type="button"
               variant="outline"
@@ -372,7 +372,7 @@ export const InstagramConfigModal: React.FC<InstagramConfigModalProps> = ({
               type="submit"
               size="sm"
               disabled={isSaving}
-              className="text-xs h-9 bg-pink-600 hover:bg-pink-700 text-white gap-1.5"
+              className="text-xs h-9 bg-pink-600 hover:bg-pink-700 text-white gap-1.5 shimmer-sheen"
             >
               <Key className="w-3.5 h-3.5" />
               {isSaving ? 'Salvando...' : 'Salvar Credenciais'}

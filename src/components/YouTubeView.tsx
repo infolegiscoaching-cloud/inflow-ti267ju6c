@@ -14,21 +14,21 @@ export const YouTubeView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Seletor de modo */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200/90 shadow-2xs grid grid-cols-2 gap-2">
+      <div className="bg-[#161922] p-2 rounded-2xl border border-white/10 shadow-2xs grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setTab('extrair')}
           className={`p-3 rounded-xl text-left transition-all flex items-center gap-3 ${
             tab === 'extrair'
-              ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/30 ring-1 ring-white/20'
-              : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-transparent'
+              ? 'bg-gradient-to-r from-red-600/90 to-rose-600/90 text-white shadow-md shadow-red-600/20 ring-1 ring-white/10'
+              : 'bg-[#1B1F2A] hover:bg-[#222736] text-[#94A3B8] hover:text-[#F8FAFC] border border-white/10'
           }`}
         >
           <div
             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
               tab === 'extrair'
-                ? 'bg-white/20 text-white'
-                : 'bg-white text-rose-600 border border-slate-200'
+                ? 'bg-white/10 text-white border border-white/20'
+                : 'bg-[#0B0C11] text-rose-400 border border-white/10'
             }`}
           >
             <Youtube className="w-4 h-4" />
@@ -36,7 +36,7 @@ export const YouTubeView: React.FC = () => {
           <div className="min-w-0">
             <span className="block text-sm font-bold leading-tight">Extrair com Legenda</span>
             <span
-              className={`text-[11px] line-clamp-1 ${tab === 'extrair' ? 'text-rose-100' : 'text-slate-500'}`}
+              className={`text-[11px] line-clamp-1 ${tab === 'extrair' ? 'text-rose-100' : 'text-[#64748B]'}`}
             >
               Usa a legenda oficial do YouTube (rápido)
             </span>
@@ -48,15 +48,15 @@ export const YouTubeView: React.FC = () => {
           onClick={() => setTab('transcrever')}
           className={`p-3 rounded-xl text-left transition-all flex items-center gap-3 ${
             tab === 'transcrever'
-              ? 'bg-gradient-to-r from-slate-800 to-indigo-700 text-white shadow-md shadow-indigo-900/30 ring-1 ring-white/20'
-              : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-transparent'
+              ? 'bg-gradient-to-r from-[#1B1F2A] to-indigo-900/60 text-white shadow-md shadow-indigo-900/20 ring-1 ring-[#D4AF37]/30'
+              : 'bg-[#1B1F2A] hover:bg-[#222736] text-[#94A3B8] hover:text-[#F8FAFC] border border-white/10'
           }`}
         >
           <div
             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
               tab === 'transcrever'
-                ? 'bg-white/20 text-white'
-                : 'bg-white text-indigo-600 border border-slate-200'
+                ? 'bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30'
+                : 'bg-[#0B0C11] text-indigo-400 border border-white/10'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -64,7 +64,7 @@ export const YouTubeView: React.FC = () => {
           <div className="min-w-0">
             <span className="block text-sm font-bold leading-tight">Transcrever (IA Whisper)</span>
             <span
-              className={`text-[11px] line-clamp-1 ${tab === 'transcrever' ? 'text-indigo-100' : 'text-slate-500'}`}
+              className={`text-[11px] line-clamp-1 ${tab === 'transcrever' ? 'text-[#D4AF37]' : 'text-[#64748B]'}`}
             >
               Vídeos SEM legenda — IA na nossa VPS
             </span>

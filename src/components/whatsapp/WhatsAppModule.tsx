@@ -151,7 +151,7 @@ export const WhatsAppModule: React.FC = () => {
               onClick={() => setCurrentView('cards')}
               className={`text-xs font-semibold gap-1.5 h-9 ${
                 currentView === 'cards'
-                  ? 'bg-white text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#1B1F2A] text-[#F8FAFC] hover:bg-[#222736] border border-white/10'
                   : 'text-white hover:bg-white/10'
               }`}
             >
@@ -163,7 +163,7 @@ export const WhatsAppModule: React.FC = () => {
               onClick={() => setCurrentView('chat')}
               className={`text-xs font-semibold gap-1.5 h-9 ${
                 currentView === 'chat'
-                  ? 'bg-white text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#1B1F2A] text-[#F8FAFC] hover:bg-[#222736] border border-white/10'
                   : 'text-white hover:bg-white/10'
               }`}
             >
@@ -189,8 +189,8 @@ export const WhatsAppModule: React.FC = () => {
                 onClick={() => setSelectedNumberId(num.id)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
                   isSelected
-                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 ring-2 ring-indigo-400/30'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-[#D4AF37] text-[#0B0C11] shadow-sm shadow-[#D4AF37]/30 ring-2 ring-[#D4AF37]/40'
+                    : 'bg-[#1B1F2A] text-[#94A3B8] hover:bg-[#222736] hover:text-[#F8FAFC] border border-white/10'
                 }`}
               >
                 <div
@@ -201,7 +201,7 @@ export const WhatsAppModule: React.FC = () => {
                 <span>{num.sector}</span>
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isSelected ? 'bg-indigo-700 text-indigo-100' : 'bg-slate-100 text-slate-600'
+                    isSelected ? 'bg-[#0B0C11] text-[#D4AF37]' : 'bg-white/10 text-[#94A3B8]'
                   }`}
                 >
                   {activeList.length} {activeList.length === 1 ? 'atendente' : 'atendentes'}
@@ -218,16 +218,16 @@ export const WhatsAppModule: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setConfigModalNumber(selectedNumber)}
-                className="text-xs h-8 border-slate-300 gap-1.5"
+                className="text-xs h-8 border-white/10 text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] gap-1.5"
               >
-                <Settings className="w-3.5 h-3.5 text-slate-600" />
+                <Settings className="w-3.5 h-3.5 text-[#94A3B8]" />
                 Configurar WhatsApp Cloud API
               </Button>
             )}
             <Button
               size="sm"
               onClick={() => setAssignModalNumber(selectedNumber)}
-              className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
+              className="text-xs h-8 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1.5 font-semibold"
             >
               <UserPlus className="w-3.5 h-3.5" />
               {isGestor ? 'Alocar Colaborador' : 'Assumir Atendimento'}
@@ -249,18 +249,18 @@ export const WhatsAppModule: React.FC = () => {
             return (
               <div
                 key={num.id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col overflow-hidden"
+                className="bg-[#161922] rounded-2xl border border-white/10 shadow-xs hover:shadow-md hover:border-[#D4AF37]/30 transition-all flex flex-col overflow-hidden"
               >
                 {/* Header do Card */}
-                <div className="p-4 border-b border-slate-100 bg-slate-50/70">
+                <div className="p-4 border-b border-white/5 bg-[#0F111A]">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <Badge
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-lg uppercase ${
                         num.sector === 'Administrativo'
-                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
                           : num.sector === 'Cursos'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-sky-50 text-sky-700 border-sky-200'
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : 'bg-sky-500/10 text-sky-400 border-sky-500/30'
                       }`}
                     >
                       Setor {num.sector}
@@ -273,25 +273,25 @@ export const WhatsAppModule: React.FC = () => {
                           isConnected ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
                         }`}
                       />
-                      <span className="text-[11px] font-semibold text-slate-600">
+                      <span className="text-[11px] font-semibold text-[#94A3B8]">
                         {isConnected ? 'API Conectada' : 'Aguardando Credenciais'}
                       </span>
                     </div>
                   </div>
 
-                  <h3 className="text-base font-bold text-slate-900 leading-tight">
+                  <h3 className="text-base font-bold text-[#F8FAFC] leading-tight">
                     {num.display_name}
                   </h3>
 
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                    <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#94A3B8] mt-1">
+                    <Phone className="w-3.5 h-3.5 text-emerald-400" />
                     <span className="font-mono font-medium">
                       {num.phone_number || 'Telefone não cadastrado'}
                     </span>
                   </div>
 
                   {num.notes && (
-                    <p className="text-[11px] text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-[#64748B] mt-2 line-clamp-2 leading-relaxed">
                       {num.notes}
                     </p>
                   )}
@@ -300,14 +300,14 @@ export const WhatsAppModule: React.FC = () => {
                 {/* Colaboradores Autorizados / Atendentes Ativos */}
                 <div className="p-4 flex-1 flex flex-col space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-indigo-600" />
+                    <span className="text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#D4AF37]" />
                       Atendentes Autorizados ({activeList.length})
                     </span>
                     <button
                       type="button"
                       onClick={() => setHistoryModalNumber(num)}
-                      className="text-[11px] text-slate-400 hover:text-indigo-600 flex items-center gap-1"
+                      className="text-[11px] text-[#64748B] hover:text-[#D4AF37] flex items-center gap-1"
                     >
                       <History className="w-3 h-3" />
                       Histórico ({historyList.length})
@@ -315,13 +315,13 @@ export const WhatsAppModule: React.FC = () => {
                   </div>
 
                   {activeList.length === 0 ? (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500 space-y-2">
+                    <div className="p-4 rounded-xl bg-[#0F111A] border border-dashed border-white/10 text-center text-xs text-[#94A3B8] space-y-2">
                       <p>Nenhum atendente alocado no momento.</p>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => setAssignModalNumber(num)}
-                        className="text-xs h-7 border-indigo-200 text-indigo-600 bg-white"
+                        className="text-xs h-7 border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10"
                       >
                         {isGestor ? 'Alocar Colaborador' : 'Cadastrar Meu Nome'}
                       </Button>
@@ -337,29 +337,29 @@ export const WhatsAppModule: React.FC = () => {
                             key={assign.id}
                             className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 transition-colors ${
                               isSelf
-                                ? 'bg-indigo-50/70 border-indigo-200/80'
-                                : 'bg-slate-50/70 border-slate-200/70'
+                                ? 'bg-[#D4AF37]/10 border-[#D4AF37]/30'
+                                : 'bg-[#0F111A] border-white/10'
                             }`}
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <UserAvatar
                                 user={assignedUser}
                                 name={assign.operator_name}
-                                className="w-7 h-7 ring-1 ring-slate-200 shrink-0"
+                                className="w-7 h-7 ring-1 ring-[#222736] shrink-0"
                                 fallbackClassName="text-[10px] font-bold"
                               />
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1">
-                                  <span className="font-semibold text-xs text-slate-800 truncate">
+                                  <span className="font-semibold text-xs text-[#F8FAFC] truncate">
                                     {assign.operator_name}
                                   </span>
                                   {isSelf && (
-                                    <span className="text-[9px] font-bold bg-indigo-600 text-white px-1 rounded">
+                                    <span className="text-[9px] font-bold bg-[#D4AF37] text-[#0B0C11] px-1 rounded">
                                       Você
                                     </span>
                                   )}
                                 </div>
-                                <span className="text-[10px] text-slate-400 block truncate">
+                                <span className="text-[10px] text-[#64748B] block truncate">
                                   Desde{' '}
                                   {assign.started_at
                                     ? new Date(assign.started_at).toLocaleDateString('pt-BR')
@@ -373,7 +373,7 @@ export const WhatsAppModule: React.FC = () => {
                                 type="button"
                                 title="Encerrar atendimento neste número"
                                 onClick={() => handleDeactivate(assign.id, assign.operator_name)}
-                                className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-white transition-colors"
+                                className="p-1 rounded-md text-[#64748B] hover:text-rose-400 hover:bg-white/10 transition-colors"
                               >
                                 <UserX className="w-3.5 h-3.5" />
                               </button>
@@ -386,7 +386,7 @@ export const WhatsAppModule: React.FC = () => {
                 </div>
 
                 {/* Footer do Card com Ações Rápidas */}
-                <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="p-3 bg-[#0F111A] border-t border-white/5 flex items-center justify-between gap-2">
                   <Button
                     size="sm"
                     variant="outline"
@@ -394,16 +394,16 @@ export const WhatsAppModule: React.FC = () => {
                       setSelectedNumberId(num.id)
                       setCurrentView('chat')
                     }}
-                    className="text-xs h-8 flex-1 bg-white hover:bg-slate-100 text-slate-700 gap-1.5"
+                    className="text-xs h-8 flex-1 bg-transparent hover:bg-white/5 text-[#94A3B8] hover:text-[#F8FAFC] border border-white/10 gap-1.5"
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
+                    <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37]" />
                     Abrir Conversas
                   </Button>
 
                   <Button
                     size="sm"
                     onClick={() => setAssignModalNumber(num)}
-                    className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                    className="text-xs h-8 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1 font-semibold"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     {isGestor ? 'Alocar' : 'Assumir'}
@@ -414,7 +414,7 @@ export const WhatsAppModule: React.FC = () => {
                       type="button"
                       title="Configurar credenciais WhatsApp Meta"
                       onClick={() => setConfigModalNumber(num)}
-                      className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                      className="p-2 rounded-lg text-[#64748B] hover:text-[#D4AF37] hover:bg-white/5 border border-transparent hover:border-white/10 transition-colors"
                     >
                       <Settings className="w-4 h-4" />
                     </button>
@@ -459,20 +459,20 @@ export const WhatsAppModule: React.FC = () => {
       {/* Modal de Histórico de Atendentes do Número */}
       {historyModalNumber && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-slate-200">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-[#161922] rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-white/10">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
                   Histórico de Atendentes • {historyModalNumber.sector}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#94A3B8]">
                   Registro de quem atendeu por esta linha e quando
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setHistoryModalNumber(null)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
+                className="text-[#64748B] hover:text-[#F8FAFC] text-sm font-bold"
               >
                 ✕
               </button>
@@ -482,23 +482,23 @@ export const WhatsAppModule: React.FC = () => {
               {getHistoryForNumber(historyModalNumber.id).map((assign) => (
                 <div
                   key={assign.id}
-                  className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1"
+                  className="p-3 rounded-xl border border-white/10 bg-[#0F111A] text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">{assign.operator_name}</span>
+                    <span className="font-bold text-[#F8FAFC]">{assign.operator_name}</span>
                     <Badge
                       variant="outline"
                       className={`text-[9px] ${
                         assign.is_active
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-100 text-slate-500'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                          : 'bg-white/5 text-[#94A3B8] border-white/10'
                       }`}
                     >
                       {assign.is_active ? 'Ativo Atualmente' : 'Encerrado'}
                     </Badge>
                   </div>
-                  <div className="text-[11px] text-slate-500 flex items-center gap-2">
-                    <Clock className="w-3 h-3 text-slate-400" />
+                  <div className="text-[11px] text-[#94A3B8] flex items-center gap-2">
+                    <Clock className="w-3 h-3 text-[#64748B]" />
                     <span>
                       Início:{' '}
                       {assign.started_at
@@ -510,13 +510,13 @@ export const WhatsAppModule: React.FC = () => {
                     )}
                   </div>
                   {assign.notes && (
-                    <p className="text-[11px] text-slate-600 italic">Nota: {assign.notes}</p>
+                    <p className="text-[11px] text-[#94A3B8] italic">Nota: {assign.notes}</p>
                   )}
                 </div>
               ))}
             </div>
 
-            <div className="p-3 border-t border-slate-200 text-right">
+            <div className="p-3 border-t border-white/10 text-right">
               <Button
                 variant="outline"
                 size="sm"
