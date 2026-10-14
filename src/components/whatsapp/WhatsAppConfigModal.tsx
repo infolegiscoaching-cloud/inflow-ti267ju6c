@@ -200,17 +200,17 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-[#161922] border border-white/10">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600/10 text-emerald-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <Server className="w-5 h-5" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-bold text-slate-900">
+              <DialogTitle className="text-lg font-bold text-[#F8FAFC]">
                 Integração WhatsApp Evolution API • Setor {numberRecord?.sector}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-[#94A3B8]">
                 Conexão do número da empresa via Evolution API v2 com suporte a múltiplos números e
                 Atendente Virtual Íris
               </DialogDescription>
@@ -220,13 +220,13 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
         {/* Warning card when credentials are empty */}
         {!isConfigured && (
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs flex items-start gap-2.5">
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-semibold block mb-0.5">
                 Aguardando Credenciais da Evolution API
               </span>
-              <p className="text-amber-700 leading-relaxed">
+              <p className="text-amber-300 leading-relaxed">
                 As credenciais da Evolution API ainda não foram configuradas para este número. O
                 módulo permanece em modo seguro (aguardando credenciais) sem quebrar nada do
                 sistema. Assim que você preencher a <strong>URL do Servidor</strong>,{' '}
@@ -238,7 +238,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
         )}
 
         {/* Box da URL de Webhook com botão de cópia com destaque */}
-        <div className="p-3.5 rounded-xl bg-slate-900 text-slate-200 text-xs space-y-2 border border-slate-800">
+        <div className="p-3.5 rounded-xl bg-[#0F111A] text-[#94A3B8] text-xs space-y-2 border border-white/10">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
               <Globe className="w-4 h-4" />
@@ -248,17 +248,17 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
               type="button"
               size="sm"
               onClick={handleCopyWebhook}
-              className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1 px-2.5 font-medium"
+              className="h-7 text-xs bg-emerald-600 hover:bg-emerald-500 text-white gap-1 px-2.5 font-medium"
             >
               {copiedWebhook ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
               <span>{copiedWebhook ? 'Copiado!' : 'Copiar URL do Webhook'}</span>
             </Button>
           </div>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
+          <p className="text-[11px] text-[#64748B] leading-relaxed">
             Cadastre esta URL na sua instância da Evolution API (evento <code>messages.upsert</code>
             ) para que as mensagens dos clientes cheguem em tempo real na Fila de Atendimentos:
           </p>
-          <div className="bg-slate-950 p-2.5 rounded-lg font-mono text-[11px] text-emerald-300 break-all select-all border border-slate-800 flex items-center justify-between">
+          <div className="bg-[#0B0C11] p-2.5 rounded-lg font-mono text-[11px] text-emerald-400 break-all select-all border border-white/10 flex items-center justify-between">
             <span>{webhookUrl}</span>
           </div>
         </div>
@@ -267,24 +267,24 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           {/* Dados Principais do Número e Status */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-[#94A3B8]">
                 Número de Telefone Comercial
               </Label>
               <Input
                 placeholder="Ex: +55 67 99999-9999"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
-                className="text-xs h-9"
+                className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[#64748B]">
                 Número oficial do setor {numberRecord?.sector}
               </span>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">Status da Conexão</Label>
+              <Label className="text-xs font-semibold text-[#94A3B8]">Status da Conexão</Label>
               <Select value={status} onValueChange={(val: any) => setStatus(val)}>
-                <SelectTrigger className="text-xs h-9">
+                <SelectTrigger className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]">
                   <SelectValue placeholder="Selecione o status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -297,32 +297,32 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           </div>
 
           {/* Credenciais Evolution API */}
-          <div className="p-3.5 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-3">
+          <div className="p-3.5 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/5 space-y-3">
             <div className="flex items-center gap-2">
-              <Server className="w-4 h-4 text-indigo-600" />
-              <h4 className="text-xs font-bold text-indigo-950">
+              <Server className="w-4 h-4 text-[#D4AF37]" />
+              <h4 className="text-xs font-bold text-[#F8FAFC]">
                 Credenciais da Evolution API (v2)
               </h4>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-[#94A3B8]">
                 URL do Servidor / Instância da Evolution API
               </Label>
               <Input
                 placeholder="Ex: https://evolution.suaempresa.com.br"
                 value={evolutionServerUrl}
                 onChange={(e) => setEvolutionServerUrl(e.target.value)}
-                className="font-mono text-xs h-9 bg-white"
+                className="font-mono text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[#64748B]">
                 Endereço base onde sua Evolution API está hospedada (sem barra ao final)
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
+                <Label className="text-xs font-semibold text-[#94A3B8]">
                   Nome da Instância (Instance Name)
                 </Label>
                 <div className="flex gap-2">
@@ -330,14 +330,14 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                     placeholder={`Ex: inflow_${numberRecord?.sector.toLowerCase()}`}
                     value={evolutionInstanceName}
                     onChange={(e) => setEvolutionInstanceName(e.target.value)}
-                    className="font-mono text-xs h-9 bg-white"
+                    className="font-mono text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
                   />
                   <Button
                     type="button"
                     size="sm"
                     disabled={qrCarregando}
                     onClick={handleConectarQr}
-                    className="h-9 shrink-0 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                    className="h-9 shrink-0 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold shimmer-sheen"
                     title="Cria a instância na Evolution API e mostra o QR para escanear com o chip deste setor"
                   >
                     {qrCarregando ? (
@@ -348,13 +348,13 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                     Conectar via QR
                   </Button>
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#64748B]">
                   Deixe vazio para usar automático (inflow_setor) — ou clique em{' '}
                   <strong>Conectar via QR</strong> para criar a instância e escanear o chip na hora,
                   sem preencher credenciais manualmente.
                 </span>
                 {qrImg && (
-                  <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-center">
+                  <div className="mt-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center">
                     <img
                       src={qrImg}
                       alt="QR Code WhatsApp"
@@ -368,19 +368,19 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                         </p>
                       </div>
                     )}
-                    <p className="text-[11px] text-slate-500 mt-1.5">
+                    <p className="text-[11px] text-[#94A3B8] mt-1.5">
                       WhatsApp → Aparelhos conectados → Conectar aparelho. O QR expira em ~1 min —
                       clique em Conectar via QR de novo para renovar.
                     </p>
                   </div>
                 )}
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#64748B]">
                   Nome da instância criada na Evolution API para este número
                 </span>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
+                <Label className="text-xs font-semibold text-[#94A3B8]">
                   API Key (Global ou da Instância)
                 </Label>
                 <Input
@@ -388,9 +388,9 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                   placeholder="Chave secreta de autenticação da Evolution API"
                   value={evolutionApiKey}
                   onChange={(e) => setEvolutionApiKey(e.target.value)}
-                  className="font-mono text-xs h-9 bg-white"
+                  className="font-mono text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
                 />
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#64748B]">
                   Guardada com segurança no banco de dados
                 </span>
               </div>
@@ -398,15 +398,15 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           </div>
 
           {/* Controle do Agente de IA da Infolegis */}
-          <div className="p-3.5 rounded-xl border border-emerald-100 bg-emerald-50/40 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 flex items-start gap-3">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
               <Bot className="w-4 h-4" />
             </div>
             <div className="flex-1 space-y-1">
               <div className="flex items-center justify-between">
                 <Label
                   htmlFor="ai_switch"
-                  className="text-xs font-bold text-slate-800 cursor-pointer"
+                  className="text-xs font-bold text-[#F8FAFC] cursor-pointer"
                 >
                   Resposta automática — Íris
                 </Label>
@@ -415,10 +415,10 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                   id="ai_switch"
                   checked={aiAutoReply}
                   onChange={(e) => setAiAutoReply(e.target.checked)}
-                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                  className="rounded border-white/20 bg-[#0B0C11] text-emerald-500 focus:ring-emerald-500 h-4 w-4"
                 />
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <p className="text-[11px] text-[#94A3B8] leading-relaxed">
                 Quando ativado, a Íris responde automaticamente mensagens de clientes novos
                 apresentando a Infolegis, serviços e cursos. Ao detectar interesse comercial
                 (valores, orçamento, contratação), sinaliza para a equipe humana e suspende o
@@ -432,7 +432,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             <button
               type="button"
               onClick={() => setShowMetaFallback(!showMetaFallback)}
-              className="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 font-medium"
+              className="text-xs text-[#94A3B8] hover:text-[#F8FAFC] flex items-center gap-1 font-medium"
             >
               <span>
                 {showMetaFallback ? '▾ Ocultar' : '▸ Ver'} configurações Meta Cloud API
@@ -441,20 +441,20 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             </button>
 
             {showMetaFallback && (
-              <div className="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+              <div className="mt-3 p-3 rounded-xl border border-white/10 bg-[#0F111A] space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-[#94A3B8]">
                     Phone Number ID (Meta)
                   </Label>
                   <Input
                     placeholder="Ex: 104928374829102"
                     value={phoneNumberId}
                     onChange={(e) => setPhoneNumberId(e.target.value)}
-                    className="font-mono text-xs h-8 bg-white"
+                    className="font-mono text-xs h-8 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-[#94A3B8]">
                     Token Meta Permanent
                   </Label>
                   <Input
@@ -462,7 +462,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                     placeholder="EAA..."
                     value={accessToken}
                     onChange={(e) => setAccessToken(e.target.value)}
-                    className="font-mono text-xs h-8 bg-white"
+                    className="font-mono text-xs h-8 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
                   />
                 </div>
               </div>
@@ -470,14 +470,14 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">
+            <Label className="text-xs font-semibold text-[#94A3B8]">
               Observações Internas do Número
             </Label>
             <Input
               placeholder="Ex: Chip Evolution API conectado para atendimento comercial de cursos"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="text-xs h-9"
+              className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
             />
           </div>
 
@@ -487,14 +487,14 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
               variant="outline"
               onClick={onClose}
               disabled={isSaving}
-              className="text-xs"
+              className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-white/20"
             >
               Cancelar
             </Button>
             <Button
               type="submit"
               disabled={isSaving}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 font-medium"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1.5 font-medium"
             >
               <CheckCircle2 className="w-4 h-4" />
               {isSaving ? 'Salvando...' : 'Salvar Configurações'}

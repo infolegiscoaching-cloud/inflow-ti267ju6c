@@ -141,17 +141,17 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const directCount = conversations.filter((c) => c.type === 'direct').length
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-white border-r border-slate-200 overflow-hidden">
+    <div className="flex flex-col h-full min-h-0 bg-[#161922] border-r border-white/10 overflow-hidden">
       {/* Header & Action Buttons */}
-      <div className="p-4 border-b border-slate-100 space-y-3 shrink-0">
+      <div className="p-4 border-b border-white/10 space-y-3 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-600/30">
+            <div className="w-8 h-8 rounded-lg bg-[#D4AF37] flex items-center justify-center text-[#0B0C11] shadow-sm shadow-[#D4AF37]/30">
               <MessageSquare className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900 leading-tight">Comunicação</h2>
-              <p className="text-[11px] text-slate-500">
+              <h2 className="text-base font-bold text-[#F8FAFC] leading-tight">Comunicação</h2>
+              <p className="text-[11px] text-[#94A3B8]">
                 {currentUser?.role === 'gestor'
                   ? 'Visão do Gestor (Todos os canais & chats)'
                   : `Setor: ${currentUser?.sector || 'Geral'}`}
@@ -166,17 +166,17 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               variant="outline"
               size="sm"
               onClick={onOpenCreateChannel}
-              className="h-8 px-2.5 text-xs text-slate-700 hover:text-indigo-600 border-slate-200 hover:border-indigo-200 hover:bg-indigo-50/50 gap-1 rounded-lg"
+              className="h-8 px-2.5 text-xs text-[#94A3B8] hover:text-[#D4AF37] border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A] gap-1 rounded-lg"
               title="Criar novo canal de setor"
             >
-              <Hash className="w-3.5 h-3.5 text-indigo-500" />
+              <Hash className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span className="hidden sm:inline">Canal</span>
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={onOpenNewDirect}
-              className="h-8 px-2.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white gap-1 rounded-lg shadow-sm"
+              className="h-8 px-2.5 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1 rounded-lg shadow-sm shimmer-sheen"
               title="Iniciar nova conversa direta"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -187,24 +187,24 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 
         {/* Search Bar */}
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
           <Input
             placeholder="Buscar canal, colega ou assunto..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 text-xs bg-slate-50 border-slate-200 focus:bg-white rounded-xl h-9"
+            className="pl-9 text-xs bg-[#0B0C11] border-white/10 text-[#F8FAFC] focus:bg-[#0F111A] rounded-xl h-9"
           />
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto no-scrollbar">
+        <div className="flex bg-[#0F111A] p-1 rounded-xl overflow-x-auto no-scrollbar border border-white/10">
           <button
             type="button"
             onClick={() => setActiveFilter('all')}
             className={`flex-1 min-w-[70px] py-1 px-2 text-xs font-semibold rounded-lg transition-all shrink-0 ${
               activeFilter === 'all'
-                ? 'bg-white text-indigo-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-sm'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             Todos ({conversations.length})
@@ -214,11 +214,11 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             onClick={() => setActiveFilter('channels')}
             className={`flex-1 min-w-[80px] py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 shrink-0 ${
               activeFilter === 'channels'
-                ? 'bg-white text-indigo-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-sm'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
-            <Hash className="w-3 h-3 text-indigo-500" />
+            <Hash className="w-3 h-3 text-[#D4AF37]" />
             Canais ({channelCount})
           </button>
           <button
@@ -226,11 +226,11 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             onClick={() => setActiveFilter('direct')}
             className={`flex-1 min-w-[80px] py-1 px-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 shrink-0 ${
               activeFilter === 'direct'
-                ? 'bg-white text-indigo-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-sm'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
-            <User className="w-3 h-3 text-indigo-500" />
+            <User className="w-3 h-3 text-[#D4AF37]" />
             Diretos ({directCount})
           </button>
         </div>
@@ -240,12 +240,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100/80 custom-scrollbar">
         {filteredConversations.length === 0 ? (
           <div className="py-12 px-4 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto text-indigo-600">
+            <div className="w-12 h-12 rounded-2xl bg-[#0F111A] border border-white/10 flex items-center justify-center mx-auto text-[#D4AF37]">
               <MessageSquare className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-800">Nenhuma conversa iniciada</p>
-              <p className="text-[11px] text-slate-500 max-w-xs mx-auto mt-0.5">
+              <p className="text-xs font-bold text-[#F8FAFC]">Nenhuma conversa iniciada</p>
+              <p className="text-[11px] text-[#94A3B8] max-w-xs mx-auto mt-0.5">
                 Crie um canal de comunicação para seu setor ou inicie uma mensagem direta com outro
                 operador.
               </p>
@@ -254,7 +254,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               <button
                 type="button"
                 onClick={onOpenNewDirect}
-                className="w-full py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
+                className="w-full py-1.5 px-3 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold rounded-lg shadow-xs transition-colors shimmer-sheen"
               >
                 Nova Mensagem Direta
               </button>
@@ -262,7 +262,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCreateChannel}
-                  className="w-full py-1.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors"
+                  className="w-full py-1.5 px-3 bg-[#0F111A] hover:bg-[#1B1F2A] border border-white/10 text-[#F8FAFC] text-xs font-semibold rounded-lg transition-colors"
                 >
                   Criar Canal de Setor
                 </button>
@@ -291,27 +291,27 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 onClick={() => onSelectConversation(conv)}
                 className={`w-full p-3 flex items-start gap-3 text-left transition-all relative ${
                   isSelected
-                    ? 'bg-indigo-50/70 border-l-4 border-indigo-600 pl-2.5'
-                    : 'hover:bg-slate-50 border-l-4 border-transparent'
+                    ? 'bg-[#1B1F2A] border-l-4 border-[#D4AF37] pl-2.5'
+                    : 'hover:bg-[#1B1F2A] border-l-4 border-transparent'
                 }`}
               >
                 {/* Avatar or Channel Icon */}
                 <div className="relative shrink-0 mt-0.5">
                   {isChannel ? (
-                    <div className="w-10 h-10 rounded-xl bg-slate-900 text-indigo-300 flex items-center justify-center font-bold text-sm shadow-sm ring-1 ring-slate-800">
-                      <Hash className="w-5 h-5 text-indigo-400" />
+                    <div className="w-10 h-10 rounded-xl bg-[#0F111A] text-[#D4AF37] flex items-center justify-center font-bold text-sm shadow-sm ring-1 ring-white/10">
+                      <Hash className="w-5 h-5 text-[#D4AF37]/70" />
                     </div>
                   ) : (
                     <>
                       <UserAvatar
                         user={partner}
                         name={partner?.name}
-                        className="w-10 h-10 ring-1 ring-slate-200"
+                        className="w-10 h-10 ring-1 ring-white/10"
                         fallbackClassName="text-xs font-bold"
                       />
                       <span
                         className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white shadow-xs ${
-                          isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+                          isOnline ? 'bg-emerald-500' : 'bg-[#475569]'
                         }`}
                         title={isOnline ? 'Online agora' : 'Offline'}
                       />
@@ -325,8 +325,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     <div className="flex items-center gap-1.5 min-w-0">
                       <h3
                         className={`text-xs font-bold truncate ${
-                          isSelected ? 'text-indigo-950' : 'text-slate-900'
-                        } ${unread > 0 ? 'font-extrabold text-slate-950' : ''}`}
+                          isSelected ? 'text-[#F8FAFC]' : 'text-[#F8FAFC]'
+                        } ${unread > 0 ? 'font-extrabold text-[#F8FAFC]' : ''}`}
                       >
                         {isChannel
                           ? conv.title || `Canal ${conv.sector || ''}`
@@ -350,7 +350,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                           className={`text-[9px] px-1 py-0 h-4 rounded uppercase font-semibold ${
                             partner.role === 'gestor'
                               ? 'bg-amber-500/15 text-amber-800 border-amber-300'
-                              : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25'
                           }`}
                         >
                           {partner.role}
@@ -372,7 +372,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       {isObserver && (
                         <Badge
                           variant="outline"
-                          className="text-[9px] px-1 py-0 h-4 bg-slate-100 text-slate-600 border-slate-300"
+                          className="text-[9px] px-1 py-0 h-4 bg-[#0F111A] text-[#94A3B8] border-white/10"
                           title="Como gestor, você tem visibilidade deste chat"
                         >
                           Acompanhamento Gestão
@@ -380,7 +380,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       )}
                     </div>
 
-                    <span className="text-[10px] text-slate-400 shrink-0 font-medium">
+                    <span className="text-[10px] text-[#64748B] shrink-0 font-medium">
                       {formatTime(conv.last_message_time || conv.updated || conv.created)}
                     </span>
                   </div>
@@ -389,7 +389,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   <div className="flex items-center justify-between gap-2 mt-1">
                     <p
                       className={`text-xs truncate ${
-                        unread > 0 ? 'text-slate-900 font-semibold' : 'text-slate-500 font-normal'
+                        unread > 0 ? 'text-[#F8FAFC] font-semibold' : 'text-[#94A3B8] font-normal'
                       }`}
                     >
                       {conv.last_message_text ||
@@ -400,7 +400,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 
                     {/* Unread badge */}
                     {unread > 0 && (
-                      <span className="shrink-0 min-w-[18px] h-[18px] px-1.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                      <span className="shrink-0 min-w-[18px] h-[18px] px-1.5 rounded-full bg-[#D4AF37] text-[#0B0C11] text-[10px] font-bold flex items-center justify-center animate-pulse">
                         {unread}
                       </span>
                     )}
@@ -413,13 +413,13 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       </div>
 
       {/* Online Status Legend */}
-      <div className="p-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between shrink-0">
+      <div className="p-3 bg-[#0F111A] border-t border-white/10 text-[11px] text-[#94A3B8] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
           <span>Colegas online</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#475569]" />
           <span>Offline</span>
         </div>
       </div>

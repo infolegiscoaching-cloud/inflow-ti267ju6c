@@ -736,7 +736,6 @@
   .keep-white [class*='bg-[#FFF'] {
     background-color: #ffffff !important;
   }
-  >>>>>>>
 
   /* Transições suaves respeitando reduced-motion */
   @media (prefers-reduced-motion: reduce) {

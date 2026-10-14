@@ -36,29 +36,29 @@ const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bg
       status: 'A Fazer',
       label: 'A Fazer',
       icon: CircleDot,
-      color: 'text-slate-600',
-      bgHeader: 'bg-slate-100/90 text-slate-700 border-slate-200',
+      color: 'text-[#94A3B8]',
+      bgHeader: 'bg-[#0F111A] text-[#94A3B8] border-white/10',
     },
     {
       status: 'Em Andamento',
       label: 'Em Andamento',
       icon: Clock,
-      color: 'text-indigo-600',
-      bgHeader: 'bg-indigo-50/90 text-indigo-800 border-indigo-200',
+      color: 'text-[#D4AF37]',
+      bgHeader: 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25',
     },
     {
       status: 'Em Revisão',
       label: 'Em Revisão (Gestor)',
       icon: CheckCheck,
-      color: 'text-purple-600',
-      bgHeader: 'bg-purple-50/90 text-purple-800 border-purple-200',
+      color: 'text-violet-400',
+      bgHeader: 'bg-violet-500/10 text-violet-300 border-violet-500/25',
     },
     {
       status: 'Concluído',
       label: 'Concluído',
       icon: CheckCircle,
-      color: 'text-emerald-600',
-      bgHeader: 'bg-emerald-50/90 text-emerald-800 border-emerald-200',
+      color: 'text-emerald-400',
+      bgHeader: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
     },
   ]
 
@@ -327,21 +327,21 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
   return (
     <div className="space-y-6">
       {/* Header Bar with Action & Explanatory Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#161922] p-4 sm:p-5 rounded-xl border border-white/10 shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-xl font-bold text-[#F8FAFC] tracking-tight">
               Gestão de Tarefas & Checklists
             </h2>
             <Badge
               variant="outline"
-              className="bg-indigo-50 text-indigo-700 border-indigo-200 font-medium"
+              className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25 font-medium"
             >
               Inflow Fluxo
             </Badge>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Eye className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+            <Eye className="w-3.5 h-3.5 text-[#64748B]" />
             <span>
               Regra ativa:{' '}
               {isGestor
@@ -353,13 +353,13 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
 
         {/* View Switcher Tabs: Kanban | Cartões Colaboradores | Tarefas Disponíveis */}
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-medium text-slate-700 gap-1">
+          <div className="flex items-center bg-[#0F111A] p-1 rounded-xl text-xs font-medium text-[#94A3B8] border border-white/10 gap-1">
             <button
               onClick={() => setActiveSubTab('kanban')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                 activeSubTab === 'kanban'
-                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
+                  ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-bold'
+                  : 'hover:text-[#F8FAFC]'
               }`}
             >
               <KanbanSquare className="w-3.5 h-3.5" />
@@ -370,8 +370,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
               onClick={() => setActiveSubTab('collaborators')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                 activeSubTab === 'collaborators'
-                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
+                  ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-bold'
+                  : 'hover:text-[#F8FAFC]'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -382,8 +382,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
               onClick={() => setActiveSubTab('available')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
                 activeSubTab === 'available'
-                  ? 'bg-white text-sky-700 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
+                  ? 'bg-[#1B1F2A] text-sky-400 shadow-xs font-bold'
+                  : 'hover:text-[#F8FAFC]'
               }`}
             >
               <Inbox className="w-3.5 h-3.5" />
@@ -399,8 +399,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
               onClick={() => setActiveSubTab('pending_review')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
                 activeSubTab === 'pending_review'
-                  ? 'bg-white text-amber-800 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
+                  ? 'bg-[#1B1F2A] text-amber-400 shadow-xs font-bold'
+                  : 'hover:text-[#F8FAFC]'
               }`}
               title={
                 isGestor
@@ -424,8 +424,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                 onClick={() => setActiveSubTab('suspicious_review')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
                   activeSubTab === 'suspicious_review'
-                    ? 'bg-white text-amber-700 shadow-xs font-bold'
-                    : 'hover:text-slate-900'
+                    ? 'bg-[#1B1F2A] text-amber-400 shadow-xs font-bold'
+                    : 'hover:text-[#F8FAFC]'
                 }`}
                 title="Auditoria de tarefas suspeitas de fragmentação e pontuação"
               >
@@ -442,7 +442,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
 
           <Button
             onClick={() => openNewTaskModal('A Fazer')}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs gap-2 font-semibold text-xs transition-all hover:shadow h-9"
+            className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-xs gap-2 font-semibold text-xs transition-all hover:shadow h-9"
           >
             <Plus className="w-4 h-4" />
             Nova Tarefa
@@ -454,9 +454,9 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
       {activeSubTab === 'kanban' && (
         <div className="space-y-4">
           {isGestor && (
-            <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-xl border border-slate-200 text-xs">
-              <span className="font-semibold text-slate-600 flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center justify-between bg-[#161922] px-4 py-2.5 rounded-xl border border-white/10 text-xs">
+              <span className="font-semibold text-[#94A3B8] flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-[#64748B]" />
                 Filtrar Kanban por Setor:
               </span>
               <div className="flex items-center gap-1 flex-wrap">
@@ -464,8 +464,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                   onClick={() => setSectorFilter('all')}
                   className={`px-2.5 py-1 rounded-md transition-all text-xs ${
                     sectorFilter === 'all'
-                      ? 'bg-indigo-600 text-white font-semibold'
-                      : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
+                      : 'bg-[#0F111A] text-[#94A3B8] border border-white/10 hover:text-[#F8FAFC]'
                   }`}
                 >
                   Todos
@@ -476,8 +476,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                     onClick={() => setSectorFilter(sec.name)}
                     className={`px-2.5 py-1 rounded-md transition-all text-xs ${
                       sectorFilter === sec.name
-                        ? 'bg-indigo-600 text-white font-semibold'
-                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
+                        : 'bg-[#0F111A] text-[#94A3B8] border border-white/10 hover:text-[#F8FAFC]'
                     }`}
                   >
                     {sec.name}
@@ -486,7 +486,6 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
               </div>
             </div>
           )}
-
           {/* 4 Columns Kanban Board: A Fazer, Em Andamento, Em Revisão, Concluído */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
             {COLUMNS.map((col) => {
@@ -500,10 +499,10 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                   onDragOver={(e) => handleDragOver(e, col.status)}
                   onDragLeave={handleDragLeave}
                   onDrop={(e) => handleDrop(e, col.status)}
-                  className={`flex flex-col rounded-2xl bg-slate-100/70 border transition-all duration-200 min-h-[550px] p-3.5 ${
+                  className={`flex flex-col rounded-xl bg-[#161922] border transition-all duration-200 min-h-[550px] p-3.5 ${
                     isOver
-                      ? 'border-indigo-400 bg-indigo-50/50 ring-2 ring-indigo-200'
-                      : 'border-slate-200/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]'
+                      ? 'border-[#D4AF37]/60 bg-[#1B1F2A] ring-2 ring-[#D4AF37]/30'
+                      : 'border-white/10 shadow-xs'
                   }`}
                 >
                   {/* Column Header */}
@@ -513,7 +512,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                     <div className="flex items-center gap-2 font-bold text-xs truncate">
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${col.color}`} />
                       <span className="truncate">{col.label}</span>
-                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-white/80 text-[11px] font-semibold text-slate-700 shadow-2xs shrink-0">
+                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-[#0F111A] text-[11px] font-semibold text-[#F8FAFC] shadow-2xs shrink-0">
                         {colTasks.length}
                       </span>
                     </div>
@@ -522,7 +521,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                         variant="ghost"
                         size="icon"
                         onClick={() => openNewTaskModal(col.status)}
-                        className="h-6 w-6 text-slate-500 hover:text-indigo-600 hover:bg-white/80 rounded-lg transition-colors shrink-0"
+                        className="h-6 w-6 text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-lg transition-colors shrink-0"
                         title={`Adicionar tarefa em ${col.label}`}
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -534,8 +533,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                   <div className="flex-1 space-y-3 overflow-y-auto max-h-[calc(100vh-280px)] pr-0.5">
                     {loading ? (
                       <div className="space-y-3 py-4">
-                        <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
-                        <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
+                        <div className="h-28 bg-[#0F111A] rounded-xl animate-pulse" />
+                        <div className="h-28 bg-[#0F111A] rounded-xl animate-pulse" />
                       </div>
                     ) : colTasks.length > 0 ? (
                       colTasks.map((task) => (
@@ -558,11 +557,11 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                     ) : (
                       <div
                         onClick={() => openNewTaskModal(col.status)}
-                        className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-xl text-center text-slate-400 hover:border-indigo-300 hover:text-indigo-600 hover:bg-white/40 cursor-pointer transition-all"
+                        className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-white/10 rounded-xl text-center text-[#94A3B8] hover:border-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#0F111A]/60 cursor-pointer transition-all"
                       >
                         <Plus className="w-5 h-5 mb-1 opacity-50" />
                         <p className="text-xs font-medium">Nenhuma tarefa aqui</p>
-                        <span className="text-[11px] text-slate-400">Clique para adicionar</span>
+                        <span className="text-[11px] text-[#64748B]">Clique para adicionar</span>
                       </div>
                     )}
                   </div>

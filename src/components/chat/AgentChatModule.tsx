@@ -228,8 +228,8 @@ export const AgentChatModule: React.FC = () => {
         return
       }
       toast({
-        title: 'Erro na Secretária Infolegis',
-        description: err?.message || 'A secretária encontrou um problema ao responder.',
+        title: 'Erro no chat com a Íris',
+        description: err?.message || 'A Íris encontrou um problema ao responder.',
         variant: 'destructive',
       })
     } finally {
@@ -258,12 +258,12 @@ export const AgentChatModule: React.FC = () => {
       label: 'Como identifica duplicidades?',
       prompt:
         'Como você identifica tarefas duplicadas ou similares no Inflow? Mostre exemplos reais do sistema.',
-      icon: <Layers className="w-3.5 h-3.5 text-purple-500" />,
+      icon: <Layers className="w-3.5 h-3.5 text-[#D4AF37]" />,
     },
     {
       label: 'Minhas tarefas cadastradas',
       prompt: 'Quantas tarefas eu tenho cadastradas e quais são elas?',
-      icon: <Layers className="w-3.5 h-3.5 text-indigo-500" />,
+      icon: <Layers className="w-3.5 h-3.5 text-[#D4AF37]" />,
     },
     {
       label: 'Compromissos na agenda',
@@ -278,28 +278,28 @@ export const AgentChatModule: React.FC = () => {
     {
       label: 'Alertas recentes do radar',
       prompt: 'Quais alertas de similaridade de tarefas foram detectados recentemente no radar?',
-      icon: <TrendingUp className="w-3.5 h-3.5 text-purple-500" />,
+      icon: <TrendingUp className="w-3.5 h-3.5 text-[#D4AF37]" />,
     },
   ]
 
   const [showHistoryMobile, setShowHistoryMobile] = useState(false)
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100dvh-170px)] sm:h-[calc(100vh-140px)] min-h-[460px] sm:min-h-[580px] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="flex flex-col lg:flex-row h-[calc(100dvh-170px)] sm:h-[calc(100vh-140px)] min-h-[460px] sm:min-h-[580px] bg-[#161922] rounded-xl border border-white/10 shadow-sm overflow-hidden">
       {/* Sidebar: Histórico de Conversas (escondida no mobile se não solicitada) */}
       <aside
-        className={`w-full lg:w-72 bg-slate-900 text-slate-100 flex-col border-b lg:border-b-0 lg:border-r border-slate-800 shrink-0 ${
+        className={`w-full lg:w-72 bg-[#0F111A] text-[#F8FAFC] flex-col border-b lg:border-b-0 lg:border-r border-white/10 shrink-0 ${
           showHistoryMobile ? 'flex max-h-[260px] lg:max-h-none' : 'hidden lg:flex'
         }`}
       >
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div className="p-4 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
               <Headphones className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white leading-tight">Secretária Infolegis</h3>
-              <p className="text-[10px] text-indigo-300 font-medium">Assistente Executiva Nativa</p>
+              <h3 className="text-sm font-bold text-white leading-tight">Íris</h3>
+              <p className="text-[10px] text-[#D4AF37] font-medium">Assistente Executiva Nativa</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -307,7 +307,7 @@ export const AgentChatModule: React.FC = () => {
               size="sm"
               variant="ghost"
               onClick={handleStartNewConversation}
-              className="text-slate-300 hover:text-white hover:bg-slate-800 p-2 h-8 w-8 rounded-lg"
+              className="text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] p-2 h-8 w-8 rounded-lg"
               title="Nova conversa"
             >
               <Plus className="w-4 h-4" />
@@ -317,7 +317,7 @@ export const AgentChatModule: React.FC = () => {
               size="sm"
               variant="ghost"
               onClick={() => setShowHistoryMobile(false)}
-              className="lg:hidden text-slate-400 hover:text-white p-2 h-8 w-8"
+              className="lg:hidden text-[#64748B] hover:text-[#F8FAFC] p-2 h-8 w-8"
               title="Fechar histórico"
             >
               ✕
@@ -326,9 +326,9 @@ export const AgentChatModule: React.FC = () => {
         </div>
 
         {/* Informações de Perfil e Capacidades */}
-        <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800/80 text-xs">
-          <div className="flex items-center justify-between text-slate-400 mb-1.5">
-            <span className="text-[11px] font-semibold text-indigo-300 uppercase tracking-wider">
+        <div className="px-4 py-3 bg-[#0B0C11] border-b border-white/10 text-xs">
+          <div className="flex items-center justify-between text-[#94A3B8] mb-1.5">
+            <span className="text-[11px] font-semibold text-[#D4AF37] uppercase tracking-wider">
               Conexões Ativas
             </span>
             <span className="flex items-center gap-1 text-[10px] text-emerald-400">
@@ -336,27 +336,23 @@ export const AgentChatModule: React.FC = () => {
               Online
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-1 text-[11px] text-slate-300">
-            <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
-              Tarefas
-            </span>
-            <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
+          <div className="grid grid-cols-3 gap-1 text-[11px] text-[#F8FAFC]">
+            <span className="bg-[#1B1F2A] px-1.5 py-0.5 rounded text-center truncate">Tarefas</span>
+            <span className="bg-[#1B1F2A] px-1.5 py-0.5 rounded text-center truncate">
               Checklist
             </span>
-            <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-center truncate">
-              Agenda
-            </span>
+            <span className="bg-[#1B1F2A] px-1.5 py-0.5 rounded text-center truncate">Agenda</span>
           </div>{' '}
         </div>
 
         {/* Lista de Conversas Anteriores */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
-          <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="px-2 py-1 text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
             Conversas Recentes
           </div>
 
           {conversations.length === 0 ? (
-            <div className="px-3 py-6 text-center text-xs text-slate-500">
+            <div className="px-3 py-6 text-center text-xs text-[#64748B]">
               Nenhuma conversa salva ainda. Inicie um diálogo abaixo!
             </div>
           ) : (
@@ -371,13 +367,13 @@ export const AgentChatModule: React.FC = () => {
                   }}
                   className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left transition-all ${
                     isSelected
-                      ? 'bg-indigo-600 text-white font-medium shadow-sm'
-                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                      ? 'bg-[#D4AF37] text-[#0B0C11] font-medium shadow-sm'
+                      : 'text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC]'
                   }`}
                 >
                   <MessageSquare
                     className={`w-3.5 h-3.5 shrink-0 ${
-                      isSelected ? 'text-white' : 'text-slate-400'
+                      isSelected ? 'text-[#F8FAFC]' : 'text-[#64748B]'
                     }`}
                   />
                   <span className="truncate flex-1">{conv.title || 'Conversa sem título'}</span>
@@ -389,13 +385,13 @@ export const AgentChatModule: React.FC = () => {
         </div>
 
         {/* Botão Novo Chat */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/70">
+        <div className="p-3 border-t border-white/10 bg-[#0B0C11]">
           <Button
             onClick={() => {
               handleStartNewConversation()
               setShowHistoryMobile(false)
             }}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2 h-9 rounded-xl flex items-center justify-center gap-2 shadow-sm"
+            className="w-full bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs py-2 h-9 rounded-xl flex items-center justify-center gap-2 shadow-sm shimmer-sheen"
           >
             <Plus className="w-4 h-4" />
             Nova Conversa
@@ -404,24 +400,24 @@ export const AgentChatModule: React.FC = () => {
       </aside>
 
       {/* Main Chat Area */}
-      <section className="flex-1 flex flex-col bg-slate-50/50 overflow-hidden min-w-0">
+      <section className="flex-1 flex flex-col bg-[#0B0C11] overflow-hidden min-w-0">
         {/* Chat Header */}
-        <div className="px-3 sm:px-6 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3 sm:px-6 py-3 bg-[#161922] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#0F111A] border border-white/10 flex items-center justify-center text-[#D4AF37] shrink-0">
               <Headphones className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h2 className="text-sm font-bold text-slate-900 truncate">Secretária Infolegis</h2>
+                <h2 className="text-sm font-bold text-[#F8FAFC] truncate">Íris</h2>
                 <Badge
                   variant="secondary"
-                  className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[9px] sm:text-[10px] py-0 shrink-0"
+                  className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] sm:text-[10px] py-0 shrink-0"
                 >
                   Agente Ativo
                 </Badge>
               </div>
-              <p className="text-[11px] text-slate-500 truncate hidden sm:block">
+              <p className="text-[11px] text-[#94A3B8] truncate hidden sm:block">
                 Sua assistente executiva para consulta e criação em tempo real de tarefas,
                 compromissos e leads
               </p>
@@ -435,7 +431,7 @@ export const AgentChatModule: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowHistoryMobile((prev) => !prev)}
-              className="lg:hidden text-xs h-8 px-2 text-slate-600 border-slate-200"
+              className="lg:hidden text-xs h-8 px-2 text-[#94A3B8] border-white/10"
               title="Ver histórico de conversas"
             >
               <MessageSquare className="w-3.5 h-3.5 mr-1" />
@@ -447,7 +443,7 @@ export const AgentChatModule: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={handleStartNewConversation}
-              className="text-xs h-8 text-slate-600 border-slate-200 hover:bg-slate-50 gap-1.5 px-2.5"
+              className="text-xs h-8 text-[#94A3B8] border-white/10 hover:bg-[#1B1F2A] gap-1.5 px-2.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Reiniciar Conversa</span>
@@ -458,8 +454,8 @@ export const AgentChatModule: React.FC = () => {
         {/* Message Thread */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {loadingHistory ? (
-            <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+            <div className="flex flex-col items-center justify-center h-full text-[#94A3B8] gap-2">
+              <Loader2 className="w-6 h-6 animate-spin text-[#D4AF37]" />
               <span className="text-xs">Carregando histórico da conversa...</span>
             </div>
           ) : messages.length === 0 && !streamingContent ? (
@@ -469,15 +465,14 @@ export const AgentChatModule: React.FC = () => {
                 <Headphones className="w-8 h-8" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+                <h3 className="text-xl font-bold text-[#F8FAFC] tracking-tight">
                   Olá, {currentUser?.name || 'Operador'}! Como posso ajudar você hoje?
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Sou a <strong>Secretária Infolegis</strong>, sua assistente executiva inteligente
-                  do Inflow. Estou conectada em tempo real para consultar e criar{' '}
-                  <strong>tarefas</strong>, <strong>compromissos</strong>,{' '}
-                  <strong>lembretes</strong> e <strong>leads</strong>. Você também pode usar o{' '}
-                  <strong>comando de voz</strong> no microfone abaixo!
+                <p className="text-sm text-[#94A3B8] leading-relaxed">
+                  Sou a <strong>Íris</strong>, sua assistente executiva inteligente do Inflow. Estou
+                  conectada em tempo real para consultar e criar <strong>tarefas</strong>,{' '}
+                  <strong>compromissos</strong>, <strong>lembretes</strong> e <strong>leads</strong>
+                  . Você também pode usar o <strong>comando de voz</strong> no microfone abaixo!
                 </p>
               </div>
 
@@ -487,16 +482,16 @@ export const AgentChatModule: React.FC = () => {
                   <button
                     key={idx}
                     onClick={() => handleSendMessage(item.prompt)}
-                    className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:shadow-md transition-all group flex items-start gap-3 text-left"
+                    className="p-3.5 rounded-xl border border-white/10 bg-[#0F111A] hover:border-[#D4AF37]/40 hover:shadow-md transition-all group flex items-start gap-3 text-left"
                   >
-                    <div className="p-2 rounded-lg bg-slate-50 group-hover:bg-indigo-50 transition-colors">
+                    <div className="p-2 rounded-lg bg-[#1B1F2A] group-hover:bg-[#D4AF37]/10 transition-colors">
                       {item.icon}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <span className="block text-xs font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">
+                      <span className="block text-xs font-bold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors">
                         {item.label}
                       </span>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
+                      <p className="text-[11px] text-[#94A3B8] line-clamp-2 mt-0.5">
                         "{item.prompt}"
                       </p>
                     </div>
@@ -534,8 +529,8 @@ export const AgentChatModule: React.FC = () => {
                       <div className="flex items-center justify-center my-3 select-none">
                         <div className="flex items-center gap-2 max-w-full px-2">
                           <div className="h-px w-8 sm:w-16 bg-gradient-to-r from-transparent to-slate-300" />
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-slate-200/90 shadow-2xs text-[11px] font-semibold text-slate-600 tracking-wide ring-1 ring-slate-900/5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#161922] backdrop-blur-xs border border-white/10 shadow-2xs text-[11px] font-semibold text-[#94A3B8] tracking-wide">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
                             <span className="truncate">{dateDividerLabel}</span>
                           </div>
                           <div className="h-px w-8 sm:w-16 bg-gradient-to-l from-transparent to-slate-300" />
@@ -552,14 +547,14 @@ export const AgentChatModule: React.FC = () => {
                       <div
                         className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white text-xs font-bold ${
                           isUser
-                            ? 'bg-indigo-600'
-                            : 'bg-gradient-to-tr from-slate-900 to-indigo-900 border border-indigo-500/20 shadow-sm'
+                            ? 'bg-[#D4AF37] text-[#0B0C11]'
+                            : 'bg-gradient-to-tr from-[#0F111A] to-[#1B1F2A] border border-[#D4AF37]/20 shadow-sm'
                         }`}
                       >
                         {isUser ? (
                           <User className="w-4 h-4" />
                         ) : (
-                          <Headphones className="w-4 h-4 text-indigo-300" />
+                          <Headphones className="w-4 h-4 text-[#D4AF37]" />
                         )}
                       </div>
 
@@ -567,8 +562,8 @@ export const AgentChatModule: React.FC = () => {
                       <div
                         className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
                           isUser
-                            ? 'bg-indigo-600 text-white rounded-tr-sm'
-                            : 'bg-white text-slate-800 border border-slate-200/90 rounded-tl-sm'
+                            ? 'bg-[#D4AF37]/20 text-[#F8FAFC] border border-[#D4AF37]/30 rounded-tr-sm'
+                            : 'bg-[#1B1F2A] text-[#F8FAFC] border border-white/10 rounded-tl-sm'
                         }`}
                       >
                         {isUser ? (
@@ -584,12 +579,12 @@ export const AgentChatModule: React.FC = () => {
 
                         {/* Exibição de Citações / Fontes se houver */}
                         {msg.citations && msg.citations.length > 0 && (
-                          <div className="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-                            <span className="font-semibold text-slate-600 block">
+                          <div className="mt-2.5 pt-2 border-t border-white/10 text-[11px] text-[#94A3B8] space-y-1">
+                            <span className="font-semibold text-[#94A3B8] block">
                               Fontes consultadas:
                             </span>
                             {msg.citations.map((c, i) => (
-                              <div key={i} className="bg-slate-50 p-1.5 rounded text-[10px]">
+                              <div key={i} className="bg-[#0F111A] p-1.5 rounded text-[10px]">
                                 [{c.n}] {c.excerpt}
                               </div>
                             ))}
@@ -600,7 +595,7 @@ export const AgentChatModule: React.FC = () => {
                         {formattedTime && (
                           <div
                             className={`flex items-center justify-end text-[9px] mt-1 ${
-                              isUser ? 'text-indigo-200' : 'text-slate-400'
+                              isUser ? 'text-[#D4AF37]' : 'text-[#64748B]'
                             }`}
                           >
                             <span>{formattedTime}</span>
@@ -615,14 +610,14 @@ export const AgentChatModule: React.FC = () => {
               {/* Streaming Assistant Message */}
               {(streamingContent || activeToolName) && (
                 <div className="flex gap-3 max-w-3xl mr-auto">
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-900 border border-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#0F111A] to-[#1B1F2A] border border-[#D4AF37]/20 text-[#D4AF37] flex items-center justify-center shrink-0">
                     <Headphones className="w-4 h-4 animate-pulse" />
                   </div>
-                  <div className="rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm bg-white text-slate-800 border border-slate-200 rounded-tl-sm space-y-2">
+                  <div className="rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm bg-[#1B1F2A] text-[#F8FAFC] border border-white/10 rounded-tl-sm space-y-2">
                     {/* Indicador de ferramenta em execução */}
                     {activeToolName && (
-                      <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-medium border border-indigo-100 animate-pulse">
-                        <Zap className="w-3 h-3 text-indigo-500" />
+                      <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#0F111A] text-[#D4AF37] text-[11px] font-medium border border-white/10 animate-pulse">
+                        <Zap className="w-3 h-3 text-[#D4AF37]" />
                         <span>Consultando banco ({activeToolName})...</span>
                       </div>
                     )}
@@ -633,8 +628,8 @@ export const AgentChatModule: React.FC = () => {
                         className="font-sans text-[13px]"
                       />
                     ) : (
-                      <div className="flex items-center gap-2 text-xs text-slate-400 py-1">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                      <div className="flex items-center gap-2 text-xs text-[#64748B] py-1">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
                         <span>Processando sua solicitação...</span>
                       </div>
                     )}
@@ -647,7 +642,7 @@ export const AgentChatModule: React.FC = () => {
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 sm:p-4 bg-white border-t border-slate-200 shrink-0">
+        <div className="p-3 sm:p-4 bg-[#161922] border-t border-white/10 shrink-0">
           {/* Live Voice Indicator when listening */}
           {isListening && (
             <div className="max-w-4xl mx-auto mb-2 px-3 py-1.5 sm:py-2 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between text-xs text-rose-800 animate-fade-in">
@@ -674,10 +669,10 @@ export const AgentChatModule: React.FC = () => {
           )}
 
           <div
-            className={`w-full flex items-end gap-1.5 sm:gap-2.5 bg-slate-50 border rounded-2xl p-2 sm:p-2.5 transition-all shadow-inner ${
+            className={`w-full flex items-end gap-1.5 sm:gap-2.5 bg-[#0B0C11] border rounded-2xl p-2 sm:p-2.5 transition-all shadow-inner ${
               isListening
                 ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20'
-                : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'
+                : 'border-white/10 focus-within:border-[#D4AF37]/60 focus-within:ring-2 focus-within:ring-[#D4AF37]/20'
             }`}
           >
             <div className="flex-1 min-w-0">
@@ -691,7 +686,7 @@ export const AgentChatModule: React.FC = () => {
                     ? 'Ouvindo... sua fala será transcrita aqui e ficará editável antes de enviar.'
                     : 'Fale pelo microfone ou digite: tarefas atrasadas, agendar compromisso...'
                 }
-                className="block w-full resize-none border-0 outline-none focus:outline-none focus:ring-0 shadow-none text-sm max-h-44 min-h-[50px] sm:min-h-[52px] bg-transparent py-2.5 px-3 text-slate-800 placeholder:text-slate-400 overflow-y-auto leading-relaxed"
+                className="block w-full resize-none border-0 outline-none focus:outline-none focus:ring-0 shadow-none text-sm max-h-44 min-h-[50px] sm:min-h-[52px] bg-transparent py-2.5 px-3 text-[#F8FAFC] placeholder:text-[#64748B] overflow-y-auto leading-relaxed"
                 rows={1}
               />
             </div>
@@ -712,8 +707,8 @@ export const AgentChatModule: React.FC = () => {
                 isListening
                   ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse shadow-md shadow-rose-600/40'
                   : isSpeechSupported
-                    ? 'text-slate-500 hover:text-indigo-600 hover:bg-indigo-50'
-                    : 'text-slate-300 hover:text-slate-400 cursor-not-allowed opacity-60'
+                    ? 'text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A]'
+                    : 'text-[#475569] hover:text-[#64748B] cursor-not-allowed opacity-60'
               }`}
             >
               {isListening ? (
@@ -728,8 +723,8 @@ export const AgentChatModule: React.FC = () => {
               type="button"
               onClick={() => handleSendMessage()}
               disabled={isLoading || !inputText.trim()}
-              title="Enviar mensagem para a Secretária Infolegis"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white h-[50px] px-3.5 sm:h-[52px] sm:px-5 rounded-xl shrink-0 font-semibold shadow-md shadow-indigo-600/30 transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
+              title="Enviar mensagem para a Íris"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white h-[50px] px-3.5 sm:h-[52px] sm:px-5 rounded-xl shrink-0 font-semibold shadow-md shadow-emerald-600/30 transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -741,11 +736,11 @@ export const AgentChatModule: React.FC = () => {
               )}
             </Button>
           </div>
-          <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 max-w-4xl mx-auto mt-1.5 sm:mt-2 px-1">
+          <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-[#64748B] max-w-4xl mx-auto mt-1.5 sm:mt-2 px-1">
             <span>
               Pressione <strong>Enter</strong> para enviar ou use o <strong>microfone</strong>
             </span>
-            <span className="hidden sm:inline">Secretária Infolegis conectada em tempo real</span>
+            <span className="hidden sm:inline">Íris conectada em tempo real</span>
           </div>
         </div>
       </section>

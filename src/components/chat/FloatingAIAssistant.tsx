@@ -122,8 +122,8 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
       }
     } catch (err: any) {
       toast({
-        title: 'Secretária Infolegis',
-        description: err?.message || 'Erro ao comunicar com a secretária.',
+        title: 'Íris',
+        description: err?.message || 'Erro ao comunicar com a Íris.',
         variant: 'destructive',
       })
     } finally {
@@ -139,35 +139,35 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
             <button
               type="button"
               onClick={() => setIsOpen(true)}
-              aria-label="Secretária Infolegis"
-              className="group relative flex items-center justify-center w-13 h-13 sm:w-14 sm:h-14 bg-gradient-to-tr from-purple-600 via-indigo-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white rounded-full shadow-xl shadow-indigo-600/35 hover:shadow-indigo-600/55 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              aria-label="Íris"
+              className="group relative flex items-center justify-center w-13 h-13 sm:w-14 sm:h-14 bg-gradient-to-tr from-[#B8962E] via-[#D4AF37] to-[#E2C06B] hover:from-[#D4AF37] hover:to-[#B8962E] text-[#0B0C11] rounded-full shadow-xl shadow-[#D4AF37]/35 hover:shadow-[#D4AF37]/55 hover:scale-105 active:scale-95 transition-all duration-300 border border-[#D4AF37]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/50"
             >
-              <Headphones className="w-6 h-6 text-white group-hover:scale-110 transition-transform" />
+              <Headphones className="w-6 h-6 text-[#0B0C11] group-hover:scale-110 transition-transform" />
               <span className="absolute top-1 right-1 flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-indigo-700" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-[#0B0C11]" />
               </span>
             </button>
           </TooltipTrigger>
           <TooltipContent
             side="left"
             sideOffset={10}
-            className="bg-slate-900 text-white border-slate-700 text-xs font-semibold px-3 py-1.5 shadow-lg"
+            className="bg-[#161922] text-[#F8FAFC] border-white/10 text-xs font-semibold px-3 py-1.5 shadow-lg"
           >
-            Secretária Infolegis
+            Íris
           </TooltipContent>
         </Tooltip>
       ) : (
-        <div className="fixed inset-x-2 bottom-18 top-16 sm:static sm:inset-auto w-auto sm:w-[420px] max-w-[calc(100vw-16px)] h-auto sm:h-[540px] max-h-[calc(100dvh-90px)] bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-fade-in z-50">
+        <div className="fixed inset-x-2 bottom-18 top-16 sm:static sm:inset-auto w-auto sm:w-[420px] max-w-[calc(100vw-16px)] h-auto sm:h-[540px] max-h-[calc(100dvh-90px)] bg-[#161922] rounded-2xl sm:rounded-3xl shadow-2xl border border-white/10 flex flex-col overflow-hidden animate-fade-in z-50">
           {/* Header */}
-          <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+          <div className="px-4 py-3 bg-[#0F111A] text-[#F8FAFC] flex items-center justify-between border-b border-white/10 shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-white shadow-sm">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#D4AF37] to-[#B8962E] flex items-center justify-center text-[#0B0C11] shadow-sm">
                 <Headphones className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold leading-tight">Secretária Infolegis</h4>
-                <p className="text-[10px] text-indigo-300">Assistente Executiva Nativa</p>
+                <h4 className="text-xs font-bold leading-tight">Íris</h4>
+                <p className="text-[10px] text-[#D4AF37]">Assistente Executiva Nativa</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -178,7 +178,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                     setIsOpen(false)
                     onOpenFullModule()
                   }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] transition-colors"
                   title="Abrir em tela cheia"
                 >
                   <ArrowUpRight className="w-4 h-4" />
@@ -187,7 +187,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] transition-colors"
                 title="Fechar"
               >
                 <X className="w-4 h-4" />
@@ -196,19 +196,19 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
           </div>
 
           {/* Quick Info */}
-          <div className="bg-indigo-50/70 px-3 py-1.5 border-b border-indigo-100 text-[11px] text-indigo-800 flex items-center justify-between shrink-0">
+          <div className="bg-[#0B0C11] px-3 py-1.5 border-b border-white/10 text-[11px] text-[#94A3B8] flex items-center justify-between shrink-0">
             <span>Conectada a tarefas, checklists, agenda e leads</span>
-            <span className="font-semibold text-emerald-600">● Ativo</span>
+            <span className="font-semibold text-emerald-400">● Ativo</span>
           </div>
           {/* Messages Body */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50 text-xs min-h-0">
+          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#0B0C11] text-xs min-h-0">
             {messages.length === 0 && !streaming ? (
-              <div className="text-center py-6 text-slate-500 space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+              <div className="text-center py-6 text-[#94A3B8] space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-[#1B1F2A] text-[#D4AF37] flex items-center justify-center mx-auto">
                   <Headphones className="w-5 h-5" />
                 </div>
-                <p className="font-semibold text-slate-700">Olá! Sou a Secretária Infolegis</p>
-                <p className="text-[11px] px-4 text-slate-500">
+                <p className="font-semibold text-[#F8FAFC]">Olá! Sou a Íris</p>
+                <p className="text-[11px] px-4 text-[#94A3B8]">
                   Fale pelo microfone ou digite: "Quantas tarefas tenho?", "O que tem na agenda?",
                   "Como funciona o quadro de tarefas?" ou "Quais checklists temos?".
                 </p>{' '}
@@ -238,7 +238,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                     <React.Fragment key={m.id || idx}>
                       {isNewDay && dateDividerLabel && (
                         <div className="flex items-center justify-center my-2 select-none">
-                          <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 text-[10px] font-semibold text-slate-600">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#161922] text-[10px] font-semibold text-[#94A3B8] border border-white/10">
                             {dateDividerLabel}
                           </span>
                         </div>
@@ -247,8 +247,8 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                         <div
                           className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
                             isUser
-                              ? 'bg-indigo-600 text-white rounded-tr-xs'
-                              : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'
+                              ? 'bg-[#D4AF37]/20 text-[#F8FAFC] border border-[#D4AF37]/30 rounded-tr-xs'
+                              : 'bg-[#1B1F2A] border border-white/10 text-[#F8FAFC] rounded-tl-xs shadow-xs'
                           }`}
                         >
                           {isUser ? (
@@ -259,7 +259,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                           {timeStr && (
                             <div
                               className={`flex items-center justify-end text-[9px] mt-0.5 ${
-                                isUser ? 'text-indigo-200' : 'text-slate-400'
+                                isUser ? 'text-[#D4AF37]' : 'text-[#64748B]'
                               }`}
                             >
                               <span>{timeStr}</span>
@@ -273,7 +273,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
 
                 {streaming && (
                   <div className="flex justify-start">
-                    <div className="max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs">
+                    <div className="max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed bg-[#1B1F2A] border border-white/10 text-[#F8FAFC] rounded-tl-xs shadow-xs">
                       <FormattedAgentMessage content={streaming} isStreaming className="text-xs" />
                     </div>
                   </div>
@@ -283,14 +283,14 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
           </div>
 
           {/* Input Footer */}
-          <div className="p-2.5 bg-white border-t border-slate-200 shrink-0">
+          <div className="p-2.5 bg-[#161922] border-t border-white/10 shrink-0">
             {/* Live voice feedback in floating panel */}
             {isListening && (
-              <div className="mb-2 px-2.5 py-1.5 bg-rose-50 border border-rose-200 rounded-lg flex items-center justify-between text-[11px] text-rose-800 animate-fade-in">
+              <div className="mb-2 px-2.5 py-1.5 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-center justify-between text-[11px] text-rose-400 animate-fade-in">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="relative flex h-2 w-2 shrink-0">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-600" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
                   </span>
                   <span className="italic truncate">
                     {interimTranscript ? `"${interimTranscript}"` : 'Gravando voz...'}
@@ -299,7 +299,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                 <button
                   type="button"
                   onClick={stopListening}
-                  className="text-[10px] font-bold text-rose-700 hover:underline shrink-0 ml-1"
+                  className="text-[10px] font-bold text-rose-400 hover:underline shrink-0 ml-1"
                 >
                   Parar
                 </button>
@@ -307,10 +307,10 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
             )}
 
             <div
-              className={`flex items-end gap-1.5 bg-slate-50 rounded-xl px-2.5 py-1.5 border transition-all ${
+              className={`flex items-end gap-1.5 bg-[#0B0C11] rounded-xl px-2.5 py-1.5 border transition-all ${
                 isListening
-                  ? 'border-rose-400 ring-2 ring-rose-400/30 bg-rose-50/20'
-                  : 'border-slate-200 focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20'
+                  ? 'border-rose-400/60 ring-2 ring-rose-400/30 bg-rose-500/10'
+                  : 'border-white/10 focus-within:border-[#D4AF37]/60 focus-within:ring-2 focus-within:ring-[#D4AF37]/20'
               }`}
             >
               <div className="flex-1 min-w-0">
@@ -330,7 +330,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                       ? 'Ouvindo... edite o texto antes de enviar'
                       : 'Fale pelo microfone ou digite...'
                   }
-                  className="block w-full bg-transparent border-0 outline-none text-base sm:text-xs text-slate-800 placeholder:text-slate-400 px-1 py-1 resize-none min-h-[40px] max-h-28 overflow-y-auto leading-relaxed"
+                  className="block w-full bg-transparent border-0 outline-none text-base sm:text-xs text-[#F8FAFC] placeholder:text-[#64748B] px-1 py-1 resize-none min-h-[40px] max-h-28 overflow-y-auto leading-relaxed"
                 />
               </div>
 
@@ -349,8 +349,8 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                   isListening
                     ? 'bg-rose-600 text-white animate-pulse shadow-sm'
                     : isSpeechSupported
-                      ? 'text-slate-500 hover:text-indigo-600 hover:bg-white'
-                      : 'text-slate-300 cursor-not-allowed opacity-60'
+                      ? 'text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A]'
+                      : 'text-[#475569] cursor-not-allowed opacity-60'
                 }`}
               >
                 {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -362,7 +362,7 @@ export const FloatingAIAssistant: React.FC<FloatingAIAssistantProps> = ({ onOpen
                 onClick={handleSend}
                 disabled={isLoading || !input.trim()}
                 title="Enviar mensagem"
-                className="h-9 w-9 p-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 shadow-sm mb-0.5 transition-all disabled:opacity-50"
+                className="h-9 w-9 p-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 shadow-sm mb-0.5 transition-all disabled:opacity-50"
               >
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

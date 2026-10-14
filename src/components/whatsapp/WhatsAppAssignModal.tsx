@@ -127,17 +127,17 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md bg-white">
+      <DialogContent className="max-w-md bg-[#161922] border border-white/10">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600/10 text-indigo-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center">
               <UserCheck className="w-5 h-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold text-slate-900">
+              <DialogTitle className="text-base font-bold text-[#F8FAFC]">
                 {isGestor ? 'Alocar Colaborador no Número' : 'Assumir Atendimento no Número'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-[#94A3B8]">
                 Setor: <strong>{numberRecord?.sector}</strong> • Linha Oficial da Empresa
               </DialogDescription>
             </div>
@@ -146,8 +146,8 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-1">
           {/* Regra de identificação obrigatória do colaborador */}
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-start gap-2.5">
-            <PhoneCall className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-[#0F111A] border border-white/10 text-xs text-[#94A3B8] flex items-start gap-2.5">
+            <PhoneCall className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               <strong>Regra de Identificação:</strong> Cada colaborador atende através do número da
               empresa cadastrando seu próprio nome. As mensagens enviadas levarão a assinatura{' '}
@@ -157,7 +157,7 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
 
           {/* Seleção de Colaborador (Gestor escolhe qualquer um; Colaborador assume o próprio) */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">
+            <Label className="text-xs font-semibold text-[#94A3B8]">
               Colaborador do Atendimento
             </Label>
             {isGestor ? (
@@ -179,14 +179,14 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
                 readOnly
                 disabled
                 value={allUsers.find((u) => u.id === selectedUserId)?.name || 'Você'}
-                className="text-xs h-9 bg-slate-100"
+                className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
               />
             )}
           </div>
 
           {/* Nome de identificação nas mensagens */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">
+            <Label className="text-xs font-semibold text-[#94A3B8]">
               Nome de Atendimento (Assinatura nas Mensagens) *
             </Label>
             <Input
@@ -196,7 +196,7 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
               onChange={(e) => setOperatorName(e.target.value)}
               className="text-xs h-9"
             />
-            <span className="text-[11px] text-slate-500 block">
+            <span className="text-[11px] text-[#94A3B8] block">
               Este nome aparecerá para o cliente no topo da mensagem e nos históricos internos de
               conversa.
             </span>
@@ -204,7 +204,7 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
 
           {/* Observações / Turno / Motivo */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">
+            <Label className="text-xs font-semibold text-[#94A3B8]">
               Observação ou Turno (Opcional)
             </Label>
             <Input
@@ -228,7 +228,7 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1.5"
+              className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs gap-1.5"
             >
               <UserCheck className="w-4 h-4" />
               {isSubmitting ? 'Vinculando...' : 'Confirmar Vínculo'}

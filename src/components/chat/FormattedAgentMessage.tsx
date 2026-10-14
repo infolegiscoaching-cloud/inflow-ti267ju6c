@@ -74,8 +74,8 @@ export const FormattedAgentMessage: React.FC<{
 
     return (
       <div className="space-y-2.5">
-        <span className="text-amber-800 bg-amber-50/90 border border-amber-200/70 rounded-lg px-3 py-2 block text-xs leading-relaxed font-medium">
-          A Secretária não conseguiu responder agora. Tente reformular sua pergunta.
+        <span className="text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 block text-xs leading-relaxed font-medium">
+          A Íris não conseguiu responder agora. Tente reformular sua pergunta.
         </span>
         {onRetry && (
           <button

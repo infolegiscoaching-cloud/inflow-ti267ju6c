@@ -66,7 +66,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelectEmoji, disable
           variant="ghost"
           size="icon"
           disabled={disabled}
-          className="h-9 w-9 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+          className="h-9 w-9 text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-lg transition-colors"
           title="Inserir emoji"
         >
           <Smile className="w-5 h-5" />
@@ -75,21 +75,21 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelectEmoji, disable
       <PopoverContent
         side="top"
         align="end"
-        className="w-72 p-3 bg-white border border-slate-200 shadow-xl rounded-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
+        className="w-72 p-3 bg-[#161922] border border-white/10 shadow-xl rounded-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
       >
         <div className="space-y-3">
-          <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+          <div className="flex items-center justify-between pb-1 border-b border-white/10">
+            <span className="text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
               Emojis da Equipe
             </span>
-            <span className="text-[10px] text-slate-400">Clique para inserir</span>
+            <span className="text-[10px] text-[#64748B]">Clique para inserir</span>
           </div>
 
           <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
             {EMOJI_CATEGORIES.map((category) => (
               <div key={category.name} className="space-y-1.5">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                <span className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wider block">
                   {category.name}
                 </span>
                 <div className="grid grid-cols-6 gap-1">
@@ -98,7 +98,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelectEmoji, disable
                       key={emoji}
                       type="button"
                       onClick={() => onSelectEmoji(emoji)}
-                      className="h-8 w-8 flex items-center justify-center text-lg rounded-lg hover:bg-indigo-50 hover:scale-125 transition-all duration-150 active:scale-95"
+                      className="h-8 w-8 flex items-center justify-center text-lg rounded-lg hover:bg-[#1B1F2A] hover:scale-125 transition-all duration-150 active:scale-95"
                     >
                       {emoji}
                     </button>

@@ -29,7 +29,7 @@ const SingleNotificationCard: React.FC<ChatNotificationToastProps> = ({
       role="alert"
       aria-live="polite"
       onClick={() => onOpen(notification.conversationId)}
-      className={`group relative pointer-events-auto w-full sm:w-84 max-w-[calc(100vw-24px)] bg-white/95 backdrop-blur-md rounded-2xl p-3.5 shadow-xl border border-slate-200/90 hover:border-indigo-300 hover:shadow-2xl transition-all duration-300 ease-out cursor-pointer select-none ring-1 ring-black/5 hover:translate-y-[-2px] ${
+      className={`group relative pointer-events-auto w-full sm:w-84 max-w-[calc(100vw-24px)] bg-[#161922]/95 backdrop-blur-md rounded-2xl p-3.5 shadow-xl border border-white/10 hover:border-[#D4AF37]/40 hover:shadow-2xl transition-all duration-300 ease-out cursor-pointer select-none ring-1 ring-black/30 hover:translate-y-[-2px] ${
         isEntering ? 'opacity-0 translate-y-6 scale-95' : 'opacity-100 translate-y-0 scale-100'
       }`}
     >
@@ -56,10 +56,10 @@ const SingleNotificationCard: React.FC<ChatNotificationToastProps> = ({
         <div className="flex-1 min-w-0 pr-5">
           {/* Header: Sender Name + Timestamp */}
           <div className="flex items-center justify-between gap-1 mb-0.5">
-            <h4 className="text-xs font-bold text-slate-900 truncate leading-snug group-hover:text-indigo-600 transition-colors">
+            <h4 className="text-xs font-bold text-[#F8FAFC] truncate leading-snug group-hover:text-[#D4AF37] transition-colors">
               {notification.senderName}
             </h4>
-            <span className="text-[10px] font-medium text-slate-400 shrink-0">
+            <span className="text-[10px] font-medium text-[#64748B] shrink-0">
               {notification.timestamp}
             </span>
           </div>
@@ -75,7 +75,7 @@ const SingleNotificationCard: React.FC<ChatNotificationToastProps> = ({
           )}
 
           {/* Message Preview (Truncated to ~2 lines) */}
-          <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed break-words font-normal">
+          <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed break-words font-normal">
             {notification.messageText}
           </p>
         </div>
@@ -88,14 +88,14 @@ const SingleNotificationCard: React.FC<ChatNotificationToastProps> = ({
             onDismiss(notification.id)
           }}
           aria-label="Fechar notificação"
-          className="absolute top-2.5 right-2.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+          className="absolute top-2.5 right-2.5 p-1 rounded-full text-[#64748B] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] transition-colors"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* Subtle indicator bar for auto-dismiss timer */}
-      <div className="mt-2.5 h-1 w-full bg-slate-100 rounded-full overflow-hidden">
+      <div className="mt-2.5 h-1 w-full bg-[#0F111A] rounded-full overflow-hidden">
         <div
           className="h-full bg-gradient-to-r from-emerald-500 to-indigo-500 rounded-full animate-progress"
           style={{

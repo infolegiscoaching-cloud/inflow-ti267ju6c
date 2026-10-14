@@ -49,8 +49,8 @@ const URGENCY_COLUMNS: {
     label: 'Pouco Urgente',
     icon: Sparkles,
     description: 'Demandas rotineiras, alinhamentos e planejamento',
-    color: 'text-sky-700',
-    bgHeader: 'bg-sky-50 text-sky-900 border-sky-200',
+    color: 'text-sky-400',
+    bgHeader: 'bg-sky-500/10 text-sky-300 border-sky-500/20',
     dotColor: 'bg-sky-500',
   },
   {
@@ -58,8 +58,8 @@ const URGENCY_COLUMNS: {
     label: 'Urgente',
     icon: AlertCircle,
     description: 'Prazos próximos e reuniões de alinhamento prioritário',
-    color: 'text-amber-700',
-    bgHeader: 'bg-amber-50 text-amber-900 border-amber-200',
+    color: 'text-amber-400',
+    bgHeader: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
     dotColor: 'bg-amber-500',
   },
   {
@@ -67,9 +67,9 @@ const URGENCY_COLUMNS: {
     label: 'Extremamente Urgente',
     icon: Flame,
     description: 'Incidentes, war rooms e decisões imediatas da diretoria',
-    color: 'text-rose-700',
-    bgHeader: 'bg-rose-50 text-rose-900 border-rose-200',
-    dotColor: 'bg-rose-600',
+    color: 'text-rose-400',
+    bgHeader: 'bg-rose-500/10 text-rose-300 border-rose-500/20',
+    dotColor: 'bg-rose-500',
   },
 ]
 
@@ -309,11 +309,11 @@ export const AppointmentBoard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Quick Capture Bar for Voice and Text */}
-      <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 rounded-2xl p-4 sm:p-5 text-white shadow-lg border border-indigo-700/50">
+      <div className="bg-gradient-to-r from-[#0F111A] via-[#1B1F2A] to-[#0F111A] rounded-xl p-4 sm:p-5 text-[#F8FAFC] shadow-lg border border-white/10">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-indigo-500/30 text-indigo-300 border border-indigo-400/30">
+              <span className="p-1.5 rounded-lg bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
                 <Mic className="w-4 h-4" />
               </span>
               <h3 className="font-bold text-base text-white flex items-center gap-2">
@@ -323,7 +323,7 @@ export const AppointmentBoard: React.FC = () => {
                 </span>
               </h3>
             </div>
-            <p className="text-xs text-indigo-200/90 leading-relaxed max-w-2xl">
+            <p className="text-xs text-[#94A3B8] leading-relaxed max-w-2xl">
               Fale pelo microfone ou digite rapidamente para agendar diretamente na coluna de
               urgência correspondente.
             </p>
@@ -339,7 +339,7 @@ export const AppointmentBoard: React.FC = () => {
               value={quickUrgency}
               onValueChange={(val) => setQuickUrgency(val as AppointmentUrgency)}
             >
-              <SelectTrigger className="w-full sm:w-44 bg-indigo-950/80 border-indigo-600/60 text-white text-xs h-10">
+              <SelectTrigger className="w-full sm:w-44 bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -359,7 +359,7 @@ export const AppointmentBoard: React.FC = () => {
                 }
                 value={quickTitle}
                 onChange={(e) => setQuickTitle(e.target.value)}
-                className={`h-10 pr-10 bg-indigo-950/80 border-indigo-600/60 text-white placeholder:text-indigo-300/60 text-sm focus-visible:ring-indigo-400 ${
+                className={`h-10 pr-10 bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#94A3B8]/60 text-sm focus-visible:ring-[#D4AF37]/50 ${
                   isQuickListening
                     ? 'border-rose-400 ring-2 ring-rose-400 bg-rose-950/40 animate-pulse'
                     : ''
@@ -372,7 +372,7 @@ export const AppointmentBoard: React.FC = () => {
                   className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
                     isQuickListening
                       ? 'bg-rose-600 text-white animate-pulse shadow-md shadow-rose-600/50'
-                      : 'text-indigo-300 hover:text-white hover:bg-indigo-700/60'
+                      : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]'
                   }`}
                   title={isQuickListening ? 'Parar gravação' : 'Falar compromisso por voz'}
                 >
@@ -389,7 +389,7 @@ export const AppointmentBoard: React.FC = () => {
             <Button
               type="submit"
               disabled={quickSaving || !quickTitle.trim()}
-              className="h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs gap-1.5 px-4 shadow-sm"
+              className="h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs gap-1.5 px-4 shadow-sm shimmer-sheen"
             >
               <Send className="w-3.5 h-3.5" />
               Agendar Rápido
@@ -399,27 +399,30 @@ export const AppointmentBoard: React.FC = () => {
 
         {/* Live speech feedback if recording */}
         {isQuickListening && quickInterimTranscript && (
-          <div className="mt-3 p-2 bg-indigo-950/90 rounded-lg border border-rose-500/50 text-xs flex items-center gap-2 text-rose-200 animate-fade-in">
+          <div className="mt-3 p-2 bg-[#0B0C11] rounded-lg border border-rose-500/50 text-xs flex items-center gap-2 text-rose-300 animate-fade-in">
             <Radio className="w-4 h-4 text-rose-400 animate-spin" />
             <span className="font-semibold text-rose-300">Capturando: </span>
-            <span className="italic text-white">"{quickInterimTranscript}"</span>
+            <span className="italic text-[#F8FAFC]">"{quickInterimTranscript}"</span>{' '}
           </div>
         )}
       </div>
 
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#161922] p-4 sm:p-5 rounded-xl border border-white/10 shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-xl font-bold text-[#F8FAFC] tracking-tight">
               Agenda de Compromissos
             </h2>
-            <Badge variant="outline" className="bg-sky-50 text-sky-700 border-sky-200 font-medium">
+            <Badge
+              variant="outline"
+              className="bg-sky-500/10 text-sky-400 border-sky-500/20 font-medium"
+            >
               Por Urgência
             </Badge>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Eye className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+            <Eye className="w-3.5 h-3.5 text-[#64748B]" />
             <span>
               Regra ativa:{' '}
               {currentUser?.role === 'gestor'
@@ -431,13 +434,13 @@ export const AppointmentBoard: React.FC = () => {
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
           {currentUser?.role === 'gestor' && (
-            <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 flex-wrap gap-1">
+            <div className="flex items-center bg-[#0F111A] p-1 rounded-lg text-xs font-medium text-[#94A3B8] border border-white/10 flex-wrap gap-1">
               <button
                 onClick={() => setSectorFilter('all')}
                 className={`px-2.5 py-1 rounded-md transition-all ${
                   sectorFilter === 'all'
-                    ? 'bg-white text-indigo-700 shadow-xs font-semibold'
-                    : 'hover:text-slate-900'
+                    ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-semibold'
+                    : 'hover:text-[#F8FAFC]'
                 }`}
               >
                 Todos Setores
@@ -448,8 +451,8 @@ export const AppointmentBoard: React.FC = () => {
                   onClick={() => setSectorFilter(s.name)}
                   className={`px-2.5 py-1 rounded-md transition-all ${
                     sectorFilter === s.name
-                      ? 'bg-white text-indigo-700 shadow-xs font-semibold'
-                      : 'hover:text-slate-900'
+                      ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-semibold'
+                      : 'hover:text-[#F8FAFC]'
                   }`}
                 >
                   {s.name}
@@ -459,13 +462,13 @@ export const AppointmentBoard: React.FC = () => {
           )}
 
           {/* Quick Status Filter Pill Selector */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 flex-wrap gap-1">
+          <div className="flex items-center bg-[#0F111A] p-1 rounded-lg text-xs font-medium text-[#94A3B8] border border-white/10 flex-wrap gap-1">
             <button
               onClick={() => setStatusFilter('all')}
               className={`px-2.5 py-1 rounded-md transition-all ${
                 statusFilter === 'all'
-                  ? 'bg-white text-indigo-700 shadow-xs font-semibold'
-                  : 'hover:text-slate-900'
+                  ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-semibold'
+                  : 'hover:text-[#F8FAFC]'
               }`}
             >
               Todos Status
@@ -474,8 +477,8 @@ export const AppointmentBoard: React.FC = () => {
               onClick={() => setStatusFilter('Pendente')}
               className={`px-2.5 py-1 rounded-md transition-all ${
                 statusFilter === 'Pendente'
-                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                  : 'hover:text-slate-900'
+                  ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-semibold'
+                  : 'hover:text-[#F8FAFC]'
               }`}
             >
               Pendentes
@@ -484,22 +487,22 @@ export const AppointmentBoard: React.FC = () => {
               onClick={() => setStatusFilter('Finalizado')}
               className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
                 statusFilter === 'Finalizado'
-                  ? 'bg-white text-emerald-700 shadow-xs font-semibold'
-                  : 'hover:text-emerald-700'
+                  ? 'bg-[#1B1F2A] text-emerald-400 shadow-xs font-semibold'
+                  : 'hover:text-emerald-400'
               }`}
             >
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
               Finalizados
             </button>
             <button
               onClick={() => setStatusFilter('Adiado')}
               className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
                 statusFilter === 'Adiado'
-                  ? 'bg-white text-amber-700 shadow-xs font-semibold'
-                  : 'hover:text-amber-700'
+                  ? 'bg-[#1B1F2A] text-amber-400 shadow-xs font-semibold'
+                  : 'hover:text-amber-400'
               }`}
             >
-              <Clock3 className="w-3 h-3 text-amber-600" />
+              <Clock3 className="w-3 h-3 text-amber-400" />
               Adiados
             </button>
           </div>
@@ -507,7 +510,7 @@ export const AppointmentBoard: React.FC = () => {
           {/* Novo Lembrete Button (Fast, minimal capture) */}
           <Button
             onClick={() => openNewReminderModal('Pouco Urgente')}
-            className="bg-amber-600 hover:bg-amber-700 text-white shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
+            className="bg-[#161922] hover:bg-[#1B1F2A] border border-white/10 hover:border-amber-500/40 text-[#F8FAFC] shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
           >
             <Bell className="w-4 h-4" />
             Novo Lembrete
@@ -516,7 +519,7 @@ export const AppointmentBoard: React.FC = () => {
           {/* Novo Compromisso Button (Full schedule form) */}
           <Button
             onClick={() => openNewAppointmentModal('Pouco Urgente')}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
+            className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
           >
             <Plus className="w-4 h-4" />
             Novo Compromisso
@@ -533,7 +536,7 @@ export const AppointmentBoard: React.FC = () => {
           return (
             <div
               key={col.urgency}
-              className="flex flex-col rounded-2xl bg-slate-100/70 border border-slate-200/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] min-h-[550px] p-3.5 transition-all"
+              className="flex flex-col rounded-xl bg-[#161922] border border-white/10 shadow-xs min-h-[550px] p-3.5 transition-all"
             >
               {/* Column Header */}
               <div className={`p-3.5 rounded-xl border mb-3 shadow-sm ${col.bgHeader}`}>
@@ -542,7 +545,7 @@ export const AppointmentBoard: React.FC = () => {
                     <span className={`w-2.5 h-2.5 rounded-full ${col.dotColor}`} />
                     <Icon className={`w-4 h-4 ${col.color}`} />
                     <span>{col.label}</span>
-                    <span className="flex items-center justify-center w-5 h-5 rounded-full bg-white/90 text-xs font-semibold text-slate-700 shadow-xs">
+                    <span className="flex items-center justify-center w-5 h-5 rounded-full bg-[#0F111A] text-xs font-semibold text-[#F8FAFC] shadow-xs">
                       {colAppointments.length}
                     </span>
                   </div>
@@ -551,7 +554,7 @@ export const AppointmentBoard: React.FC = () => {
                       variant="ghost"
                       size="icon"
                       onClick={() => openNewReminderModal(col.urgency)}
-                      className="h-7 w-7 text-amber-700 hover:text-amber-900 hover:bg-amber-100/70 rounded-lg"
+                      className="h-7 w-7 text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 rounded-lg"
                       title={`Novo Lembrete em ${col.label}`}
                     >
                       <Bell className="w-3.5 h-3.5" />
@@ -560,14 +563,14 @@ export const AppointmentBoard: React.FC = () => {
                       variant="ghost"
                       size="icon"
                       onClick={() => openNewAppointmentModal(col.urgency)}
-                      className="h-7 w-7 text-slate-600 hover:text-slate-900 hover:bg-white/80 rounded-lg"
+                      className="h-7 w-7 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded-lg"
                       title={`Novo Compromisso em ${col.label}`}
                     >
                       <Plus className="w-4 h-4" />
                     </Button>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1 opacity-90 leading-tight">
+                <p className="text-[11px] text-[#94A3B8] mt-1 opacity-90 leading-tight">
                   {col.description}
                 </p>
               </div>
@@ -576,8 +579,8 @@ export const AppointmentBoard: React.FC = () => {
               <div className="flex-1 space-y-3 overflow-y-auto max-h-[calc(100vh-300px)] pr-0.5">
                 {loading ? (
                   <div className="space-y-3 py-4">
-                    <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
-                    <div className="h-28 bg-white/60 rounded-xl animate-pulse" />
+                    <div className="h-28 bg-[#0F111A] rounded-xl animate-pulse" />
+                    <div className="h-28 bg-[#0F111A] rounded-xl animate-pulse" />
                   </div>
                 ) : colAppointments.length > 0 ? (
                   colAppointments.map((app) => (
@@ -593,14 +596,14 @@ export const AppointmentBoard: React.FC = () => {
                 ) : (
                   <div
                     onClick={() => openNewReminderModal(col.urgency)}
-                    className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-xl text-center text-slate-400 hover:border-amber-300 hover:text-amber-700 hover:bg-white/40 cursor-pointer transition-all"
+                    className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-white/10 rounded-xl text-center text-[#94A3B8] hover:border-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#0F111A]/60 cursor-pointer transition-all"
                   >
                     <div className="flex items-center gap-1.5 mb-1 opacity-60">
-                      <Bell className="w-4 h-4 text-amber-600" />
-                      <Plus className="w-4 h-4 text-indigo-600" />
+                      <Bell className="w-4 h-4 text-amber-400" />
+                      <Plus className="w-4 h-4 text-[#D4AF37]" />
                     </div>
                     <p className="text-xs font-medium">Nenhum compromisso ou lembrete</p>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[#64748B]">
                       Clique para criar um lembrete
                     </span>
                   </div>

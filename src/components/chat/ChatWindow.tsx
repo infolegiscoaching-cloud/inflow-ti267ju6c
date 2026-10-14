@@ -460,7 +460,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   return (
     <div
-      className="flex flex-col h-full min-h-0 w-full bg-slate-50 relative min-w-0 overflow-hidden"
+      className="flex flex-col h-full min-h-0 w-full bg-[#0B0C11] relative min-w-0 overflow-hidden"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -468,17 +468,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     >
       {/* Overlay Drag and Drop com Identidade Visual Inflow (Tema escuro e destaque roxo/índigo) */}
       {isDraggingOver && (
-        <div className="absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center select-none animate-in fade-in-50 duration-150 pointer-events-none">
-          <div className="w-20 h-20 rounded-3xl bg-indigo-600/20 border-2 border-dashed border-indigo-400 flex items-center justify-center text-indigo-400 mb-4 shadow-xl shadow-indigo-600/20 animate-bounce">
-            <UploadCloud className="w-10 h-10 text-indigo-400" />
+        <div className="absolute inset-0 z-50 bg-[#0B0C11]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center select-none animate-in fade-in-50 duration-150 pointer-events-none">
+          <div className="w-20 h-20 rounded-3xl bg-[#D4AF37]/15 border-2 border-dashed border-[#D4AF37]/60 flex items-center justify-center text-[#D4AF37] mb-4 shadow-xl shadow-[#D4AF37]/20 animate-bounce">
+            <UploadCloud className="w-10 h-10 text-[#D4AF37]" />
           </div>
-          <h3 className="text-xl font-bold text-white tracking-tight mb-1">
+          <h3 className="text-xl font-bold text-[#F8FAFC] tracking-tight mb-1">
             Solte os arquivos para anexar
           </h3>
-          <p className="text-sm text-indigo-200/80 max-w-sm">
+          <p className="text-sm text-[#94A3B8] max-w-sm">
             Arraste imagens ou documentos (até 10MB por arquivo, máximo de 5 anexos)
           </p>
-          <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-950/80 border border-indigo-700/50 text-indigo-300 text-xs">
+          <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0F111A] border border-[#D4AF37]/30 text-[#D4AF37] text-xs">
             <FileUp className="w-3.5 h-3.5" />
             <span>Compatível com fotos, PDFs, documentos e planilhas</span>
           </div>
@@ -486,7 +486,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       )}
 
       {/* Header */}
-      <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs shrink-0 w-full">
+      <div className="px-4 py-3 bg-[#161922] border-b border-white/10 flex items-center justify-between shadow-xs shrink-0 w-full">
         <div className="flex items-center gap-3 min-w-0">
           {onBackMobile && (
             <Button
@@ -494,14 +494,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               variant="ghost"
               size="icon"
               onClick={onBackMobile}
-              className="md:hidden h-8 w-8 text-slate-600 -ml-1"
+              className="md:hidden h-8 w-8 text-[#94A3B8] -ml-1"
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
           )}
 
           {isChannel ? (
-            <div className="w-10 h-10 rounded-xl bg-slate-900 text-indigo-400 flex items-center justify-center font-bold text-base shadow-sm ring-1 ring-slate-800">
+            <div className="w-10 h-10 rounded-xl bg-[#0F111A] text-[#D4AF37] flex items-center justify-center font-bold text-base shadow-sm ring-1 ring-white/10">
               <Hash className="w-5 h-5" />
             </div>
           ) : (
@@ -513,8 +513,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 fallbackClassName="text-xs font-bold"
               />
               <span
-                className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
-                  isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+                className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#161922] ${
+                  isOnline ? 'bg-emerald-500' : 'bg-[#475569]'
                 }`}
                 title={isOnline ? 'Online agora' : 'Offline'}
               />
@@ -523,7 +523,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-slate-900 truncate">
+              <h2 className="text-sm font-bold text-[#F8FAFC] truncate">
                 {isChannel ? conversation.title || `Canal ${conversation.sector}` : directChatTitle}
               </h2>
 
@@ -552,7 +552,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               {isGestorObserving && (
                 <Badge
                   variant="outline"
-                  className="text-[9px] px-1.5 py-0 h-4 rounded font-semibold bg-amber-500/10 text-amber-800 border-amber-300 uppercase"
+                  className="text-[9px] px-1.5 py-0 h-4 rounded font-semibold bg-amber-500/10 text-amber-400 border-amber-500/25 uppercase"
                 >
                   Acompanhamento Gestão
                 </Badge>
@@ -563,8 +563,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   variant="outline"
                   className={`text-[9px] px-1.5 py-0 h-4 rounded uppercase font-semibold ${
                     partner.role === 'gestor'
-                      ? 'bg-amber-500/15 text-amber-800 border-amber-300'
-                      : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/25'
+                      : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25'
                   }`}
                 >
                   {partner.role}
@@ -572,7 +572,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               )}
             </div>
 
-            <p className="text-[11px] text-slate-500 truncate mt-0.5">
+            <p className="text-[11px] text-[#94A3B8] truncate mt-0.5">
               {isChannel
                 ? conversation.description || `Canal de alinhamento do setor ${conversation.sector}`
                 : isGestorObserving
@@ -595,7 +595,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               if (showSearch) setSearchInChat('')
             }}
             className={`h-8 w-8 rounded-lg ${
-              showSearch ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:text-slate-800'
+              showSearch ? 'bg-[#1B1F2A] text-[#D4AF37]' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
             title="Buscar mensagens nesta conversa"
           >
@@ -606,13 +606,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
       {/* In-Chat Search Bar */}
       {showSearch && (
-        <div className="px-4 py-2 bg-indigo-50/70 border-b border-indigo-100 flex items-center gap-2 animate-in slide-in-from-top-2 shrink-0">
-          <Search className="w-4 h-4 text-indigo-500" />
+        <div className="px-4 py-2 bg-[#0F111A] border-b border-white/10 flex items-center gap-2 animate-in slide-in-from-top-2 shrink-0">
+          <Search className="w-4 h-4 text-[#D4AF37]" />
           <Input
             placeholder="Filtrar mensagens nesta conversa..."
             value={searchInChat}
             onChange={(e) => setSearchInChat(e.target.value)}
-            className="h-8 text-xs bg-white border-indigo-200 focus:ring-indigo-400"
+            className="h-8 text-xs bg-[#0B0C11] border-white/10 text-[#F8FAFC] focus:ring-[#D4AF37]/50"
             autoFocus
           />
           {searchInChat && (
@@ -621,7 +621,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               variant="ghost"
               size="icon"
               onClick={() => setSearchInChat('')}
-              className="h-7 w-7 text-slate-400 hover:text-slate-600"
+              className="h-7 w-7 text-[#64748B] hover:text-[#F8FAFC]"
             >
               <X className="w-3.5 h-3.5" />
             </Button>
@@ -633,22 +633,22 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 lg:p-6 space-y-4 custom-scrollbar w-full">
         {isLoadingMessages ? (
           <div className="flex items-center justify-center h-full">
-            <div className="text-xs text-slate-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping" />
+            <div className="text-xs text-[#94A3B8] flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-ping" />
               Carregando mensagens...
             </div>
           </div>
         ) : displayedMessages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center p-6 text-slate-400 space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500">
+          <div className="flex flex-col items-center justify-center h-full text-center p-6 text-[#94A3B8] space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-[#0F111A] border border-white/10 flex items-center justify-center text-[#D4AF37]">
               <Sparkles className="w-6 h-6" />
             </div>
             {searchInChat ? (
               <p className="text-xs">Nenhuma mensagem encontrada para "{searchInChat}".</p>
             ) : (
               <>
-                <p className="text-xs font-semibold text-slate-700">Início da conversa</p>
-                <p className="text-[11px] max-w-sm text-slate-400">
+                <p className="text-xs font-semibold text-[#F8FAFC]">Início da conversa</p>
+                <p className="text-[11px] max-w-sm text-[#94A3B8]">
                   {isChannel
                     ? `Este é o início do canal #${conversation.title || conversation.sector}. Envie uma mensagem para alinhar com o setor!`
                     : `Este é o início da sua conversa privada com ${partner?.name || 'o colega'}.`}
@@ -676,12 +676,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 {isNewDay && dateDividerLabel && (
                   <div className="flex items-center justify-center my-3 sm:my-4 select-none">
                     <div className="flex items-center gap-2 max-w-full px-2">
-                      <div className="h-px w-8 sm:w-16 bg-gradient-to-r from-transparent to-slate-300" />
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-xs border border-slate-200/90 shadow-2xs text-[11px] sm:text-xs font-semibold text-slate-600 tracking-wide ring-1 ring-slate-900/5">
-                        <Clock className="w-3 h-3 text-indigo-500 shrink-0" />
+                      <div className="h-px w-8 sm:w-16 bg-gradient-to-r from-transparent to-white/20" />
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#161922] backdrop-blur-xs border border-white/10 shadow-2xs text-[11px] sm:text-xs font-semibold text-[#94A3B8] tracking-wide">
+                        <Clock className="w-3 h-3 text-[#D4AF37] shrink-0" />
                         <span className="truncate">{dateDividerLabel}</span>
                       </div>
-                      <div className="h-px w-8 sm:w-16 bg-gradient-to-l from-transparent to-slate-300" />
+                      <div className="h-px w-8 sm:w-16 bg-gradient-to-l from-transparent to-white/20" />
                     </div>
                   </div>
                 )}
@@ -693,7 +693,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     <UserAvatar
                       user={senderUser}
                       name={senderName}
-                      className="w-8 h-8 mb-0.5 shrink-0 ring-1 ring-slate-200"
+                      className="w-8 h-8 mb-0.5 shrink-0 ring-1 ring-white/10"
                       fallbackClassName="text-[10px] font-bold"
                     />
                   )}
@@ -706,17 +706,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     {/* Sender Name & Role (Shown for others or in channels) */}
                     {!isMe && (
                       <div className="flex items-center gap-1.5 px-1">
-                        <span className="text-[11px] font-bold text-slate-700">{senderName}</span>
+                        <span className="text-[11px] font-bold text-[#F8FAFC]">{senderName}</span>
                         {senderRole === 'gestor' && (
                           <Badge
                             variant="outline"
-                            className="text-[8px] px-1 py-0 h-3.5 bg-amber-500/10 text-amber-700 border-amber-300 font-semibold uppercase"
+                            className="text-[8px] px-1 py-0 h-3.5 bg-amber-500/10 text-amber-400 border-amber-500/25 font-semibold uppercase"
                           >
                             Gestor
                           </Badge>
                         )}
                         {senderUser?.sector && isChannel && (
-                          <span className="text-[10px] text-slate-400">({senderUser.sector})</span>
+                          <span className="text-[10px] text-[#64748B]">({senderUser.sector})</span>
                         )}
                       </div>
                     )}
@@ -725,8 +725,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     <div
                       className={`rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] shadow-xs break-words relative leading-relaxed ${
                         isMe
-                          ? 'bg-indigo-600 text-white rounded-br-xs shadow-indigo-600/10'
-                          : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-xs shadow-slate-200/50'
+                          ? 'bg-emerald-500/20 text-[#F8FAFC] border border-emerald-500/30 rounded-br-xs'
+                          : 'bg-[#1B1F2A] text-[#F8FAFC] border border-white/10 rounded-bl-xs'
                       }`}
                     >
                       {/* Text content */}
@@ -770,11 +770,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                                 download
                                 className={`flex items-center gap-2.5 p-2 rounded-xl transition-colors ${
                                   isMe
-                                    ? 'bg-indigo-700/80 hover:bg-indigo-700 text-white'
-                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                    ? 'bg-emerald-500/30 hover:bg-emerald-500/40 text-[#F8FAFC]'
+                                    : 'bg-[#0F111A] hover:bg-[#1B1F2A] text-[#F8FAFC] border border-white/10'
                                 }`}
                               >
-                                <FileIcon className="w-4 h-4 shrink-0 text-indigo-400" />
+                                <FileIcon className="w-4 h-4 shrink-0 text-[#D4AF37]" />
                                 <span className="text-[11px] font-medium truncate flex-1">
                                   {file}
                                 </span>
@@ -788,11 +788,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                       {/* Timestamp & checkmarks */}
                       <div
                         className={`flex items-center justify-end gap-1 mt-1 text-[9px] ${
-                          isMe ? 'text-indigo-200' : 'text-slate-400'
+                          isMe ? 'text-emerald-300/80' : 'text-[#64748B]'
                         }`}
                       >
                         <span>{timeFormatted}</span>
-                        {isMe && <CheckCheck className="w-3 h-3 text-indigo-200" />}
+                        {isMe && <CheckCheck className="w-3 h-3 text-emerald-300/80" />}
                       </div>
                     </div>
                   </div>
@@ -806,9 +806,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
       {/* Selected Files Preview Bar with Immediate Thumbnail for Images */}
       {selectedFiles.length > 0 && (
-        <div className="px-3 sm:px-4 py-2.5 bg-indigo-50/90 border-t border-indigo-100 flex items-center gap-2.5 overflow-x-auto shrink-0 custom-scrollbar">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-900 shrink-0 select-none">
-            <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
+        <div className="px-3 sm:px-4 py-2.5 bg-[#0F111A] border-t border-white/10 flex items-center gap-2.5 overflow-x-auto shrink-0 custom-scrollbar">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#D4AF37] shrink-0 select-none">
+            <Paperclip className="w-3.5 h-3.5 text-[#D4AF37]" />
             <span>Anexos ({selectedFiles.length}/5):</span>
           </div>
 
@@ -820,11 +820,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             return (
               <div
                 key={idx}
-                className="group relative flex items-center gap-2 pl-1.5 pr-2 py-1 bg-white border border-indigo-200/90 rounded-xl text-xs text-slate-700 shrink-0 shadow-2xs hover:shadow-xs transition-all"
+                className="group relative flex items-center gap-2 pl-1.5 pr-2 py-1 bg-[#0B0C11] border border-[#D4AF37]/25 rounded-xl text-xs text-[#F8FAFC] shrink-0 shadow-2xs hover:shadow-xs transition-all"
               >
                 {isImg && previewUrl ? (
                   <div
-                    className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-indigo-100 cursor-pointer group/img"
+                    className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-white/10 cursor-pointer group/img"
                     onClick={() => setSelectedImagePreview(previewUrl)}
                     title="Clique para visualizar a imagem"
                   >
@@ -835,23 +835,23 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     />
                   </div>
                 ) : isImg ? (
-                  <div className="w-7 h-7 rounded-lg bg-indigo-100/70 text-indigo-600 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#1B1F2A] text-[#D4AF37] flex items-center justify-center shrink-0">
                     <ImageIcon className="w-4 h-4" />
                   </div>
                 ) : (
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 text-indigo-600 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#1B1F2A] text-[#D4AF37] flex items-center justify-center shrink-0">
                     <FileText className="w-4 h-4" />
                   </div>
                 )}
 
                 <div className="flex flex-col min-w-0 pr-1">
                   <span
-                    className="truncate max-w-[130px] font-medium text-slate-800 text-[11px]"
+                    className="truncate max-w-[130px] font-medium text-[#F8FAFC] text-[11px]"
                     title={file.name}
                   >
                     {file.name}
                   </span>
-                  <span className="text-[9px] text-slate-400">
+                  <span className="text-[9px] text-[#64748B]">
                     {(file.size / 1024 / 1024).toFixed(2)} MB
                   </span>
                 </div>
@@ -859,7 +859,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 <button
                   type="button"
                   onClick={() => removeFile(idx)}
-                  className="w-5 h-5 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-0.5"
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[#64748B] hover:text-rose-400 hover:bg-rose-500/10 transition-colors ml-0.5"
                   title="Remover anexo"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -871,7 +871,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       )}
 
       {/* Message Input Form */}
-      <div className="p-2.5 sm:p-3.5 lg:p-4 bg-white border-t border-slate-200 shrink-0 w-full">
+      <div className="p-2.5 sm:p-3.5 lg:p-4 bg-[#161922] border-t border-white/10 shrink-0 w-full">
         <form onSubmit={handleSend} className="flex items-end gap-1.5 sm:gap-2.5 w-full">
           {/* Hidden File Input */}
           <input
@@ -891,7 +891,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               size="icon"
               onClick={() => fileInputRef.current?.click()}
               disabled={isSending}
-              className="h-9 w-9 sm:h-10 sm:w-10 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl"
+              className="h-9 w-9 sm:h-10 sm:w-10 text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-xl"
               title="Anexar arquivo ou imagem"
             >
               <Paperclip className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -919,7 +919,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                       : `Mensagem para ${partner?.name || 'colega'} (cole Ctrl+V ou arraste arquivos)...`
               }
               style={{ overflowY: 'hidden' }}
-              className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-base sm:text-sm bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-slate-400 custom-scrollbar"
+              className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-base sm:text-sm bg-[#0B0C11] border border-white/10 text-[#F8FAFC] focus:border-[#D4AF37]/60 focus:ring-2 focus:ring-[#D4AF37]/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-[#64748B] custom-scrollbar"
             />
           </div>
 
@@ -927,7 +927,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           <Button
             type="submit"
             disabled={isSending || (!inputText.trim() && selectedFiles.length === 0)}
-            className="h-[50px] sm:h-[52px] px-3.5 sm:px-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className="h-[50px] sm:h-[52px] px-3.5 sm:px-5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-emerald-600/20 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             <Send className="w-4 h-4" />
             <span className="hidden md:inline text-xs sm:text-sm font-semibold">
@@ -943,7 +943,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
           onClick={() => setSelectedImagePreview(null)}
         >
-          <div className="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl bg-slate-900 p-2 shadow-2xl">
+          <div className="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl bg-[#161922] p-2 shadow-2xl border border-white/10">
             <button
               type="button"
               onClick={() => setSelectedImagePreview(null)}

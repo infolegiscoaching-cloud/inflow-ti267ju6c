@@ -821,10 +821,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-[620px] max-h-[90vh] overflow-y-auto bg-white border-slate-200">
+        <DialogContent className="sm:max-w-[620px] max-h-[90vh] overflow-y-auto bg-[#161922] border border-white/10">
           <DialogHeader>
             <div className="flex items-center justify-between pr-4">
-              <DialogTitle className="text-xl font-bold text-slate-900">
+              <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
                 {isEditing ? 'Detalhes da Tarefa' : 'Nova Tarefa'}
               </DialogTitle>
               <div className="flex items-center gap-2">
@@ -840,13 +840,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       variant="outline"
                       disabled={isStartingChat}
                       onClick={handleChatAboutTask}
-                      className="h-8 px-2.5 text-xs font-semibold border-indigo-300 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800 gap-1.5 shadow-2xs"
+                      className="h-8 px-2.5 text-xs font-semibold border-white/10 text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] gap-1.5 shadow-2xs"
                       title="Conversar sobre a tarefa com o responsável via Chat 1:1"
                     >
                       {isStartingChat ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <MessageCircle className="w-3.5 h-3.5 text-indigo-600" />
+                        <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
                       )}
                       <span>Conversar sobre a tarefa</span>
                     </Button>
@@ -857,12 +857,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     variant="outline"
                     className={`text-xs font-semibold ${
                       taskToEdit.status === 'Concluído'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
                         : taskToEdit.status === 'Em Revisão'
-                          ? 'bg-purple-50 text-purple-700 border-purple-300'
+                          ? 'bg-violet-500/10 text-violet-300 border-violet-500/25'
                           : taskToEdit.status === 'Disponível'
-                            ? 'bg-sky-50 text-sky-700 border-sky-300'
-                            : 'bg-indigo-50 text-indigo-700 border-indigo-300'
+                            ? 'bg-sky-500/10 text-sky-400 border-sky-500/25'
+                            : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25'
                     }`}
                   >
                     {taskToEdit.status}
@@ -870,7 +870,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 )}
               </div>
             </div>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-[#94A3B8]">
               {isEditing
                 ? isGestor
                   ? 'Controle total da tarefa: editar campos, reatribuir, alterar status e auditoria de complexidade.'
@@ -883,17 +883,17 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
           {/* PAINEL DE COMPLEXIDADE E AUDITORIA (Se a tarefa foi concluída ou avaliada) */}
           {taskToEdit && (taskToEdit.status === 'Concluído' || taskToEdit.complexity_score) && (
-            <div className="rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-white to-purple-50/70 p-3.5 space-y-2.5">
+            <div className="rounded-xl border border-[#D4AF37]/25 bg-gradient-to-r from-[#0F111A] via-[#1B1F2A] to-[#0F111A] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-indigo-600 text-white shadow-2xs">
+                  <span className="p-1.5 rounded-lg bg-[#D4AF37] text-[#0B0C11] shadow-2xs">
                     <Sparkles className="w-4 h-4" />
                   </span>
                   <div>
-                    <h5 className="text-xs font-bold text-slate-900">
+                    <h5 className="text-xs font-bold text-[#F8FAFC]">
                       Avaliação de Complexidade (Agente IA)
                     </h5>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-[#94A3B8]">
                       Ponderação inteligente e combate a inchaço de atividades
                     </span>
                   </div>
@@ -902,16 +902,16 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 <div className="flex items-center gap-2">
                   <Badge
                     variant="outline"
-                    className="bg-indigo-600 text-white font-black text-xs px-2.5 py-0.5 border-none shadow-xs"
+                    className="bg-[#D4AF37] text-[#0B0C11] font-black text-xs px-2.5 py-0.5 border-none shadow-xs"
                   >
-                    <Award className="w-3.5 h-3.5 mr-1 text-amber-300" />
+                    <Award className="w-3.5 h-3.5 mr-1 text-[#0B0C11]" />
                     {taskToEdit.complexity_score ?? 0} PONTOS
                   </Badge>
 
                   {taskToEdit.complexity_level && (
                     <Badge
                       variant="outline"
-                      className="text-[10px] font-semibold uppercase bg-white text-indigo-700 border-indigo-300"
+                      className="text-[10px] font-semibold uppercase bg-[#0F111A] text-[#D4AF37] border-[#D4AF37]/30"
                     >
                       Nível {taskToEdit.complexity_level.replace('_', ' ')}
                     </Badge>
@@ -921,21 +921,21 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               {/* Justificativa transparente da IA */}
               {taskToEdit.complexity_reason && (
-                <div className="bg-white/90 border border-indigo-100 rounded-lg p-2.5 text-xs text-slate-700">
-                  <span className="font-bold text-indigo-950 block text-[11px] mb-0.5">
+                <div className="bg-[#0F111A] border border-white/10 rounded-lg p-2.5 text-xs text-[#94A3B8]">
+                  <span className="font-bold text-[#D4AF37] block text-[11px] mb-0.5">
                     Por que valeu estes pontos:
                   </span>
-                  <p className="leading-relaxed text-slate-600">{taskToEdit.complexity_reason}</p>
+                  <p className="leading-relaxed text-[#94A3B8]">{taskToEdit.complexity_reason}</p>
                 </div>
               )}
 
               {/* Alerta de tarefa suspeita de inchaço */}
               {taskToEdit.is_suspicious && (
-                <div className="bg-amber-50 border border-amber-300 rounded-lg p-2.5 flex items-start gap-2 text-xs text-amber-900">
-                  <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5 flex items-start gap-2 text-xs text-amber-400">
+                  <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold block">Sinalização de Suspeita de Inchaço:</span>
-                    <p className="mt-0.5 text-amber-800">
+                    <p className="mt-0.5 text-amber-300">
                       {taskToEdit.suspicion_reason ||
                         'Tarefa com indício de tempo curto, fragmentação ou similaridade que requer validação do gestor.'}
                     </p>
@@ -945,14 +945,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               {/* Questionamento do Gestor */}
               {taskToEdit.manager_question && (
-                <div className="bg-purple-50 border border-purple-200 rounded-lg p-2.5 text-xs text-purple-950 space-y-1">
-                  <span className="font-bold flex items-center gap-1.5 text-purple-900">
-                    <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
+                <div className="bg-violet-500/10 border border-violet-500/25 rounded-lg p-2.5 text-xs text-violet-300 space-y-1">
+                  <span className="font-bold flex items-center gap-1.5 text-violet-300">
+                    <HelpCircle className="w-3.5 h-3.5 text-violet-400" />
                     Questionamento do Gestor:
                   </span>
-                  <p className="text-purple-800 italic">"{taskToEdit.manager_question}"</p>
+                  <p className="text-violet-300 italic">"{taskToEdit.manager_question}"</p>
                   {taskToEdit.manager_review_notes && (
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-[11px] text-[#94A3B8]">
                       Obs: {taskToEdit.manager_review_notes}
                     </p>
                   )}
@@ -961,11 +961,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               {/* Descrição obrigatória da entrega realizada */}
               {taskToEdit.completion_description && (
-                <div className="pt-1 border-t border-indigo-100/80">
-                  <span className="text-[11px] font-bold text-slate-700 block">
+                <div className="pt-1 border-t border-white/10">
+                  <span className="text-[11px] font-bold text-[#94A3B8] block">
                     O que foi feito e resultado obtido (Relatado pelo colaborador):
                   </span>
-                  <p className="text-xs text-slate-700 bg-white/70 p-2 rounded-md border border-slate-200 mt-1">
+                  <p className="text-xs text-[#F8FAFC] bg-[#0F111A] p-2 rounded-md border border-white/10 mt-1">
                     {taskToEdit.completion_description}
                   </p>
                 </div>
@@ -989,19 +989,19 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 if (historyList.length === 0) return null
 
                 return (
-                  <div className="pt-1 text-[10px] text-slate-500">
-                    <span className="font-semibold text-slate-600 flex items-center gap-1 mb-1">
-                      <History className="w-3 h-3 text-slate-400" />
+                  <div className="pt-1 text-[10px] text-[#94A3B8]">
+                    <span className="font-semibold text-[#94A3B8] flex items-center gap-1 mb-1">
+                      <History className="w-3 h-3 text-[#64748B]" />
                       Histórico de Conclusão e Auditoria:
                     </span>
                     <div className="space-y-1 max-h-24 overflow-y-auto">
                       {historyList.map((hist, idx) => (
                         <div
                           key={idx}
-                          className="bg-white/80 p-1.5 rounded border border-slate-100 flex items-center justify-between"
+                          className="bg-[#0F111A] p-1.5 rounded border border-white/10 flex items-center justify-between"
                         >
                           <span>
-                            <strong className="text-slate-700">
+                            <strong className="text-[#F8FAFC]">
                               {hist.user_name || 'Usuário'}
                             </strong>
                             :{' '}
@@ -1017,7 +1017,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                                       ? `Adiou prazo (${hist.postpone_number || 1}ª vez)`
                                       : hist.action}
                           </span>
-                          <span className="text-slate-400 ml-2">
+                          <span className="text-[#64748B] ml-2">
                             {hist.timestamp
                               ? hist.timestamp.substring(0, 16).replace('T', ' ')
                               : ''}
@@ -1033,11 +1033,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
           {/* Alert if there is a pending requested action */}
           {taskToEdit?.requested_action && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2.5 text-xs text-amber-400">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
                 <span className="font-bold block">Solicitação do Colaborador pendente:</span>
-                <p className="mt-0.5 text-slate-700">{taskToEdit.requested_action}</p>
+                <p className="mt-0.5 text-[#94A3B8]">{taskToEdit.requested_action}</p>
                 {isGestor && (
                   <div className="flex items-center gap-2 mt-2">
                     <Button
@@ -1045,7 +1045,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       size="sm"
                       onClick={handleManagerReleaseToAvailable}
                       disabled={actionLoading}
-                      className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white gap-1"
+                      className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white gap-1 shimmer-sheen"
                     >
                       <RotateCcw className="w-3 h-3" />
                       Aprovar Devolução (Tornar Disponível)
@@ -1058,8 +1058,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="task-title" className="text-slate-700 font-medium text-xs">
-                Título da Tarefa <span className="text-rose-500">*</span>
+              <Label htmlFor="task-title" className="text-[#94A3B8] font-medium text-xs">
+                Título da Tarefa <span className="text-rose-400">*</span>
               </Label>
               <Input
                 id="task-title"
@@ -1067,8 +1067,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={!canEditTaskFields}
-                className={`border-slate-300 focus-visible:ring-indigo-500 text-sm ${
-                  !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                className={`border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/50 text-sm ${
+                  !canEditTaskFields ? 'bg-[#0F111A] text-[#64748B] cursor-not-allowed' : ''
                 }`}
                 required
               />
@@ -1076,13 +1076,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="task-desc" className="text-slate-700 font-medium text-xs">
+                <Label htmlFor="task-desc" className="text-[#94A3B8] font-medium text-xs">
                   Descrição detalhada
                 </Label>
                 {/* Botão de Anexar Arquivo na área da Descrição */}
                 {canEditTaskFields && (
                   <label
-                    className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-700 font-medium px-2 py-0.5 rounded-md hover:bg-indigo-50 border border-indigo-200 transition-colors"
+                    className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-[#D4AF37] hover:text-[#D4AF37]/80 font-medium px-2 py-0.5 rounded-md hover:bg-[#D4AF37]/10 border border-[#D4AF37]/25 transition-colors"
                     title="Anexar arquivos à descrição da tarefa"
                   >
                     <Paperclip className="w-3.5 h-3.5" />
@@ -1108,23 +1108,23 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={!canEditTaskFields}
-                className={`border-slate-300 focus-visible:ring-indigo-500 text-xs ${
-                  !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                className={`border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/50 text-xs ${
+                  !canEditTaskFields ? 'bg-[#0F111A] text-[#64748B] cursor-not-allowed' : ''
                 }`}
               />
 
               {/* LISTAGEM DOS ARQUIVOS ANEXADOS NA DESCRIÇÃO DA TAREFA */}
               {/* 1. Arquivos já salvos no backend (sem checklist_item_id) */}
               {savedAttachments.filter((a) => !a.checklist_item_id).length > 0 && (
-                <div className="mt-2 space-y-1 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                <div className="mt-2 space-y-1 bg-[#0F111A] border border-white/10 rounded-xl p-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#94A3B8] mb-1">
                     <span className="flex items-center gap-1.5">
-                      <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
+                      <Paperclip className="w-3.5 h-3.5 text-[#D4AF37]" />
                       Arquivos Anexados (
                       {savedAttachments.filter((a) => !a.checklist_item_id).length}):
                     </span>
                     {isUploadingFiles && (
-                      <span className="text-indigo-600 flex items-center gap-1">
+                      <span className="text-[#D4AF37] flex items-center gap-1">
                         <Loader2 className="w-3 h-3 animate-spin" /> Enviando...
                       </span>
                     )}
@@ -1139,17 +1139,17 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                         return (
                           <div
                             key={att.id}
-                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 transition-colors shadow-2xs group"
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#0B0C11] border border-white/10 hover:border-[#D4AF37]/40 transition-colors shadow-2xs group"
                           >
                             <a
                               href={fileUrl}
                               target="_blank"
                               rel="noreferrer"
                               download={fileName}
-                              className="flex items-center gap-2 flex-1 min-w-0 text-slate-800 hover:text-indigo-600"
+                              className="flex items-center gap-2 flex-1 min-w-0 text-[#F8FAFC] hover:text-[#D4AF37]"
                               title={`Baixar ou abrir ${fileName}`}
                             >
-                              <FileIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                              <FileIcon className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                               <span className="text-xs truncate font-medium">{fileName}</span>
                             </a>
                             <div className="flex items-center gap-1 shrink-0">
@@ -1158,7 +1158,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                                 target="_blank"
                                 rel="noreferrer"
                                 download={fileName}
-                                className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                                className="p-1 text-[#64748B] hover:text-[#D4AF37] transition-colors"
                                 title="Baixar arquivo"
                               >
                                 <Download className="w-3.5 h-3.5" />
@@ -1167,7 +1167,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteAttachment(att.id)}
-                                  className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                                  className="p-1 text-[#64748B] hover:text-rose-400 transition-colors"
                                   title="Remover anexo"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1183,25 +1183,25 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               {/* 2. Arquivos pendentes para nova tarefa ainda não criada */}
               {pendingFiles.length > 0 && (
-                <div className="mt-2 space-y-1 bg-amber-50/60 border border-amber-200 rounded-xl p-2.5">
-                  <div className="text-[11px] font-semibold text-amber-900 mb-1 flex items-center gap-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-amber-600" />
+                <div className="mt-2 space-y-1 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5">
+                  <div className="text-[11px] font-semibold text-amber-400 mb-1 flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-amber-400" />
                     Arquivos selecionados para salvar ({pendingFiles.length}):
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     {pendingFiles.map((file, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 text-slate-800 text-xs shadow-2xs"
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#0B0C11] border border-amber-500/25 text-[#F8FAFC] text-xs shadow-2xs"
                       >
                         <div className="flex items-center gap-1.5 truncate flex-1 min-w-0">
-                          <FileIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          <FileIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                           <span className="truncate font-medium">{file.name}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleRemovePendingFile(idx)}
-                          className="text-slate-400 hover:text-rose-600 p-1"
+                          className="text-[#64748B] hover:text-rose-400 p-1"
                           title="Remover"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -1215,17 +1215,20 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="task-assignee" className="text-slate-700 font-medium text-xs">
+                <Label htmlFor="task-assignee" className="text-[#94A3B8] font-medium text-xs">
                   Responsável
                 </Label>
                 {isGestor ? (
                   <Select value={assigneeId} onValueChange={handleAssigneeChange}>
-                    <SelectTrigger id="task-assignee" className="border-slate-300 text-xs">
+                    <SelectTrigger
+                      id="task-assignee"
+                      className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs"
+                    >
                       <SelectValue placeholder="Selecione um responsável" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">
-                        <span className="text-amber-600 font-medium">Nenhum (Disponível)</span>
+                        <span className="text-amber-400 font-medium">Nenhum (Disponível)</span>
                       </SelectItem>
                       {eligibleAssignees.map((user) => (
                         <SelectItem key={user.id} value={user.id} className="text-xs">
@@ -1243,18 +1246,21 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     }
                     readOnly
                     disabled
-                    className="bg-slate-100 text-slate-700 border-slate-300 text-xs cursor-not-allowed"
+                    className="bg-[#0F111A] text-[#64748B] border-white/10 text-xs cursor-not-allowed"
                   />
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="task-sector" className="text-slate-700 font-medium text-xs">
+                <Label htmlFor="task-sector" className="text-[#94A3B8] font-medium text-xs">
                   Setor
                 </Label>
                 {isGestor ? (
                   <Select value={sector} onValueChange={setSector}>
-                    <SelectTrigger id="task-sector" className="border-slate-300 text-xs">
+                    <SelectTrigger
+                      id="task-sector"
+                      className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs"
+                    >
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1271,18 +1277,18 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     value={sector}
                     readOnly
                     disabled
-                    className="bg-slate-100 text-slate-700 border-slate-300 text-xs cursor-not-allowed"
+                    className="bg-[#0F111A] text-[#64748B] border-white/10 text-xs cursor-not-allowed"
                   />
                 )}
               </div>
             </div>
 
             {/* PRAZO OBRIGATÓRIO (DIA + HORÁRIO) */}
-            <div className="p-3 bg-indigo-50/40 border border-indigo-100 rounded-xl space-y-2">
+            <div className="p-3 bg-[#0F111A] border border-white/10 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-slate-800 font-bold text-xs flex items-center gap-1.5">
-                  <CalendarClock className="w-3.5 h-3.5 text-indigo-600" />
-                  Prazo de Entrega (Obrigatório) <span className="text-rose-500">*</span>
+                <Label className="text-[#F8FAFC] font-bold text-xs flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  Prazo de Entrega (Obrigatório) <span className="text-rose-400">*</span>
                 </Label>
                 {isEditing && (isGestor || isAssignee) && (
                   <Button
@@ -1290,9 +1296,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setIsPostponeModalOpen(true)}
-                    className="h-6 text-[11px] font-semibold border-amber-300 text-amber-800 hover:bg-amber-100/60 gap-1"
+                    className="h-6 text-[11px] font-semibold border-amber-500/30 text-amber-400 hover:bg-amber-500/10 gap-1"
                   >
-                    <RotateCcw className="w-3 h-3 text-amber-600" />
+                    <RotateCcw className="w-3 h-3 text-amber-400" />
                     Adiar com Justificativa
                   </Button>
                 )}
@@ -1300,8 +1306,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label htmlFor="task-deadline-date" className="text-slate-600 text-[11px]">
-                    Data da entrega <span className="text-rose-500">*</span>
+                  <Label htmlFor="task-deadline-date" className="text-[#94A3B8] text-[11px]">
+                    Data da entrega <span className="text-rose-400">*</span>
                   </Label>
                   <Input
                     id="task-deadline-date"
@@ -1309,16 +1315,16 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     value={deadlineDate}
                     onChange={(e) => setDeadlineDate(e.target.value)}
                     disabled={!canEditTaskFields}
-                    className={`border-slate-300 focus-visible:ring-indigo-500 text-xs bg-white ${
-                      !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                    className={`border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/50 text-xs [color-scheme:dark] ${
+                      !canEditTaskFields ? 'bg-[#0F111A] text-[#64748B] cursor-not-allowed' : ''
                     }`}
                     required
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="task-deadline-time" className="text-slate-600 text-[11px]">
-                    Horário limite <span className="text-rose-500">*</span>
+                  <Label htmlFor="task-deadline-time" className="text-[#94A3B8] text-[11px]">
+                    Horário limite <span className="text-rose-400">*</span>
                   </Label>
                   <Input
                     id="task-deadline-time"
@@ -1326,8 +1332,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     value={deadlineTime}
                     onChange={(e) => setDeadlineTime(e.target.value)}
                     disabled={!canEditTaskFields}
-                    className={`border-slate-300 focus-visible:ring-indigo-500 text-xs bg-white ${
-                      !canEditTaskFields ? 'bg-slate-100 text-slate-700 cursor-not-allowed' : ''
+                    className={`border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-[#D4AF37]/50 text-xs [color-scheme:dark] ${
+                      !canEditTaskFields ? 'bg-[#0F111A] text-[#64748B] cursor-not-allowed' : ''
                     }`}
                     required
                   />
@@ -1336,12 +1342,15 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="task-status" className="text-slate-700 font-medium text-xs">
+              <Label htmlFor="task-status" className="text-[#94A3B8] font-medium text-xs">
                 Coluna / Status
               </Label>
               {isGestor ? (
                 <Select value={status} onValueChange={(val) => setStatus(val as TaskStatus)}>
-                  <SelectTrigger id="task-status" className="border-slate-300 text-xs">
+                  <SelectTrigger
+                    id="task-status"
+                    className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1358,13 +1367,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   value={status}
                   readOnly
                   disabled
-                  className="bg-slate-100 text-slate-700 border-slate-300 text-xs cursor-not-allowed"
+                  className="bg-[#0F111A] text-[#64748B] border-white/10 text-xs cursor-not-allowed"
                 />
               )}
             </div>
 
             {/* DEPENDÊNCIA DE TERCEIROS (OPCIONAL NO CADASTRO / EDIÇÃO) */}
-            <div className="p-3 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2.5">
+            <div className="p-3 rounded-xl border border-blue-500/25 bg-blue-500/10 space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
@@ -1372,10 +1381,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     checked={hasDependency}
                     onChange={(e) => setHasDependency(e.target.checked)}
                     disabled={!canEditTaskFields}
-                    className="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500"
+                    className="w-4 h-4 rounded text-blue-400 border-white/20 bg-[#0B0C11] focus:ring-blue-500"
                   />
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Users2 className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5">
+                    <Users2 className="w-3.5 h-3.5 text-blue-400" />
                     Esta tarefa depende de outra pessoa para fluir
                   </span>
                 </label>
@@ -1385,8 +1394,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     variant="outline"
                     className={`text-[10px] font-semibold ${
                       dependencyStatus === 'resolvido'
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : 'bg-amber-100 text-amber-800 border-amber-300'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                        : 'bg-amber-500/10 text-amber-400 border-amber-500/25'
                     }`}
                   >
                     {dependencyStatus === 'resolvido' ? 'Liberado' : 'Pendente de liberação'}
@@ -1395,23 +1404,26 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
 
               {hasDependency && (
-                <div className="space-y-2 pt-1 border-t border-blue-100">
-                  <p className="text-[11px] text-slate-600">
+                <div className="space-y-2 pt-1 border-t border-blue-500/20">
+                  <p className="text-[11px] text-[#94A3B8]">
                     O colaborador selecionado receberá um{' '}
                     <strong>alerta sonoro em tempo real</strong> com a sua solicitação.
                   </p>
 
                   <div className="space-y-1">
-                    <Label htmlFor="dep-user" className="text-[11px] font-semibold text-slate-700">
+                    <Label htmlFor="dep-user" className="text-[11px] font-semibold text-[#94A3B8]">
                       Colaborador responsável pela dependência{' '}
-                      <span className="text-rose-500">*</span>
+                      <span className="text-rose-400">*</span>
                     </Label>
                     <Select
                       value={dependencyUserId}
                       onValueChange={setDependencyUserId}
                       disabled={!canEditTaskFields}
                     >
-                      <SelectTrigger id="dep-user" className="border-slate-300 text-xs bg-white">
+                      <SelectTrigger
+                        id="dep-user"
+                        className="border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs"
+                      >
                         <SelectValue placeholder="Selecione quem precisa liberar algo..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -1428,9 +1440,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <Label htmlFor="dep-msg" className="text-[11px] font-semibold text-slate-700">
+                    <Label htmlFor="dep-msg" className="text-[11px] font-semibold text-[#94A3B8]">
                       O que essa pessoa precisa liberar/fazer?{' '}
-                      <span className="text-rose-500">*</span>
+                      <span className="text-rose-400">*</span>
                     </Label>
                     <Textarea
                       id="dep-msg"
@@ -1439,7 +1451,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       value={dependencyMessage}
                       onChange={(e) => setDependencyMessage(e.target.value)}
                       disabled={!canEditTaskFields}
-                      className="text-xs border-slate-300 bg-white focus-visible:ring-blue-500"
+                      className="text-xs border-white/10 bg-[#0B0C11] text-[#F8FAFC] focus-visible:ring-blue-500"
                     />
                   </div>
 
@@ -1469,7 +1481,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                             })
                           }
                         }}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-7 font-semibold gap-1.5"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-7 font-semibold gap-1.5 shimmer-sheen"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
                         Marcar Dependência como Liberada
@@ -1519,12 +1531,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
             {/* COLABORADOR ACTIONS: ENVIAR PARA REVISÃO OU PEDIR DEVOLUÇÃO AO GESTOR */}
             {!isGestor && isEditing && taskToEdit?.assignee === currentUser?.id && (
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 space-y-2">
+              <div className="rounded-xl border border-white/10 bg-[#0F111A] p-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-bold text-[#F8FAFC]">
                     Ações do Responsável pela Tarefa
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-[#94A3B8]">
                     Não é permitido sair ou transferir sem autorização
                   </span>
                 </div>
@@ -1535,7 +1547,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       type="button"
                       size="sm"
                       onClick={() => setIsCompletionModalOpen(true)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 shadow-xs font-semibold"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 shadow-xs font-semibold shimmer-sheen"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Concluir Tarefa com Avaliação de Complexidade
@@ -1549,9 +1561,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       variant="outline"
                       onClick={handleSendForReview}
                       disabled={actionLoading}
-                      className="text-xs border-indigo-200 text-indigo-700 hover:bg-indigo-50 gap-1.5"
+                      className="text-xs border-white/10 bg-[#161922] text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] hover:border-white/20 gap-1.5"
                     >
-                      <CheckCheck className="w-3.5 h-3.5 text-indigo-600" />
+                      <CheckCheck className="w-3.5 h-3.5 text-[#94A3B8]" />
                       Enviar para Revisão do Gestor
                     </Button>
                   )}
@@ -1561,7 +1573,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     size="sm"
                     variant="outline"
                     onClick={() => setShowRequestActionInput((prev) => !prev)}
-                    className="text-xs border-amber-300 text-amber-800 hover:bg-amber-100/60"
+                    className="text-xs border-amber-500/30 bg-[#161922] text-amber-400 hover:bg-amber-500/10"
                   >
                     Solicitar Devolução / Cancelamento ao Gestor
                   </Button>
@@ -1574,7 +1586,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       rows={2}
                       value={requestNote}
                       onChange={(e) => setRequestNote(e.target.value)}
-                      className="bg-white border-slate-300 text-xs"
+                      className="bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs"
                     />
                     <div className="flex justify-end gap-2">
                       <Button
@@ -1591,7 +1603,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                         size="sm"
                         onClick={handleSendRequest}
                         disabled={actionLoading || !requestNote.trim()}
-                        className="bg-amber-600 hover:bg-amber-700 text-white text-xs h-7 font-semibold"
+                        className="bg-amber-600 hover:bg-amber-700 text-white text-xs h-7 font-semibold shimmer-sheen"
                       >
                         Enviar Solicitação
                       </Button>
@@ -1606,16 +1618,16 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               isEditing &&
               taskToEdit &&
               (taskToEdit.status === 'Em Revisão' || taskToEdit.status === 'Concluído') && (
-                <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3.5 space-y-3">
+                <div className="rounded-xl border border-violet-500/25 bg-violet-500/10 p-3.5 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="text-xs text-purple-950">
-                      <span className="font-bold flex items-center gap-1.5 text-purple-900">
-                        <HelpCircle className="w-4 h-4 text-purple-600" />
+                    <div className="text-xs text-violet-300">
+                      <span className="font-bold flex items-center gap-1.5 text-violet-300">
+                        <HelpCircle className="w-4 h-4 text-violet-400" />
                         {taskToEdit.status === 'Em Revisão'
                           ? 'Auditoria da Entrega (Aguardando Aprovação)'
                           : 'Revisão / Observação de Gestão'}
                       </span>
-                      <span className="text-[11px] text-purple-800">
+                      <span className="text-[11px] text-violet-300/80">
                         {taskToEdit.status === 'Em Revisão'
                           ? 'Avalie os itens executados. Você pode aprovar diretamente ou questionar o colaborador.'
                           : 'Você pode registrar questionamentos ou observações que notificam o colaborador via radar e som.'}
@@ -1629,7 +1641,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                           size="sm"
                           onClick={handleApprove}
                           disabled={actionLoading || isSubmittingReview}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1 shrink-0 h-8"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1 shrink-0 h-8 shimmer-sheen"
                         >
                           <CheckCheck className="w-3.5 h-3.5" />
                           Aprovar e Concluir
@@ -1641,26 +1653,26 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                         size="sm"
                         variant="outline"
                         onClick={() => setShowQuestionInput((prev) => !prev)}
-                        className="border-purple-300 text-purple-800 hover:bg-purple-100 text-xs font-semibold gap-1 h-8"
+                        className="border-violet-500/30 bg-[#161922] text-violet-300 hover:bg-violet-500/10 text-xs font-semibold gap-1 h-8"
                       >
-                        <HelpCircle className="w-3.5 h-3.5 text-purple-600" />
+                        <HelpCircle className="w-3.5 h-3.5 text-violet-400" />
                         {showQuestionInput ? 'Ocultar Questionamento' : 'Questionar / Observar'}
                       </Button>
                     </div>
                   </div>
 
                   {showQuestionInput && (
-                    <div className="pt-2 border-t border-purple-200/80 space-y-3 animate-in fade-in-50">
+                    <div className="pt-2 border-t border-violet-500/20 space-y-3 animate-in fade-in-50">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <Label className="text-[11px] font-semibold text-purple-900">
+                          <Label className="text-[11px] font-semibold text-violet-300">
                             Alvo do Questionamento
                           </Label>
                           <Select
                             value={managerQuestionTarget}
                             onValueChange={(val: any) => setManagerQuestionTarget(val)}
                           >
-                            <SelectTrigger className="bg-white border-purple-200 text-xs h-8">
+                            <SelectTrigger className="bg-[#0B0C11] border-violet-500/25 text-[#F8FAFC] text-xs h-8">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1681,34 +1693,34 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                         </div>
 
                         <div className="space-y-1">
-                          <Label className="text-[11px] font-semibold text-purple-900">
+                          <Label className="text-[11px] font-semibold text-violet-300">
                             Nota interna do gestor (opcional)
                           </Label>
                           <Input
                             placeholder="Ex: Alinhado em reunião..."
                             value={managerReviewNote}
                             onChange={(e) => setManagerReviewNote(e.target.value)}
-                            className="bg-white border-purple-200 text-xs h-8"
+                            className="bg-[#0B0C11] border-violet-500/25 text-[#F8FAFC] text-xs h-8"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1">
-                        <Label className="text-[11px] font-semibold text-purple-900">
+                        <Label className="text-[11px] font-semibold text-violet-300">
                           Pergunta / Questionamento ao Colaborador{' '}
-                          <span className="text-rose-500">*</span>
+                          <span className="text-rose-400">*</span>
                         </Label>
                         <Textarea
                           placeholder="Ex: Por favor detalhe como foi realizado o procedimento e anexe o comprovante..."
                           rows={2}
                           value={managerQuestionText}
                           onChange={(e) => setManagerQuestionText(e.target.value)}
-                          className="bg-white border-purple-200 text-xs"
+                          className="bg-[#0B0C11] border-violet-500/25 text-[#F8FAFC] text-xs"
                         />
                       </div>
 
                       <div className="flex items-center justify-between pt-1">
-                        <span className="text-[10px] text-purple-700 italic">
+                        <span className="text-[10px] text-violet-300/70 italic">
                           Gera notificação sonora imediata e popup com botão "Ver Tarefa" para o
                           colaborador.
                         </span>
@@ -1722,7 +1734,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                               setManagerQuestionText('')
                             }}
                             disabled={isSubmittingReview}
-                            className="text-xs h-8 text-purple-800"
+                            className="text-xs h-8 text-violet-300"
                           >
                             Cancelar
                           </Button>
@@ -1731,7 +1743,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                             size="sm"
                             onClick={() => handleSendManagerReview('question')}
                             disabled={isSubmittingReview || !managerQuestionText.trim()}
-                            className="bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold gap-1.5 h-8 shadow-xs"
+                            className="bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold gap-1.5 h-8 shadow-xs"
                           >
                             {isSubmittingReview ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1747,7 +1759,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 </div>
               )}
 
-            <DialogFooter className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <DialogFooter className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 {isEditing && isGestor && (
                   <Button
@@ -1755,7 +1767,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     variant="destructive"
                     onClick={() => setShowDeleteConfirm(true)}
                     disabled={loading || deleting}
-                    className="bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 hover:text-rose-700 gap-1.5 w-full sm:w-auto text-xs"
+                    className="bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 hover:text-rose-300 gap-1.5 w-full sm:w-auto text-xs"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Excluir Tarefa
@@ -1772,7 +1784,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       type="button"
                       size="sm"
                       onClick={() => setIsCompletionModalOpen(true)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5 shimmer-sheen"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Concluir Tarefa
@@ -1784,7 +1796,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   variant="outline"
                   onClick={onClose}
                   disabled={loading || deleting}
-                  className="border-slate-300 text-slate-700 text-xs"
+                  className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-white/20 text-xs"
                 >
                   Fechar
                 </Button>
@@ -1792,7 +1804,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   <Button
                     type="submit"
                     disabled={loading || deleting}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 text-xs font-semibold"
+                    className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-2 text-xs font-semibold"
                   >
                     {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                     {isEditing ? 'Salvar Alterações' : 'Criar Tarefa'}
@@ -1806,19 +1818,22 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
       {/* Confirmation Dialog for Task Deletion */}
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent className="bg-white border-slate-200">
+        <AlertDialogContent className="bg-[#161922] border border-white/10">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold text-slate-900">
+            <AlertDialogTitle className="text-lg font-bold text-[#F8FAFC]">
               Confirmar exclusão de tarefa?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-slate-600 leading-relaxed">
+            <AlertDialogDescription className="text-sm text-[#94A3B8] leading-relaxed">
               Tem certeza que deseja excluir permanentemente a tarefa{' '}
-              <strong className="text-slate-900">"{taskToEdit?.title}"</strong>? Esta ação não
+              <strong className="text-[#F8FAFC]">"{taskToEdit?.title}"</strong>? Esta ação não
               poderá ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel disabled={deleting} className="border-slate-300 text-slate-700">
+            <AlertDialogCancel
+              disabled={deleting}
+              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
+            >
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction

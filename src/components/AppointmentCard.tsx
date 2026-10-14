@@ -70,19 +70,19 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
   // Finalizado: green card highlight, clear badge
   // Adiado: amber/orange card highlight, indicating deferred/postponed
   // Pendente: standard card with urgency styling
-  let containerStatusClasses = 'bg-white border-slate-200'
+  let containerStatusClasses = 'bg-[#161922] border-white/10'
   if (status === 'Finalizado') {
     containerStatusClasses =
-      'bg-emerald-50/60 border-emerald-300 ring-1 ring-emerald-400/50 shadow-emerald-100/50'
+      'bg-emerald-500/10 border-emerald-500/30 ring-1 ring-emerald-500/40 shadow-emerald-500/10'
   } else if (status === 'Adiado') {
     containerStatusClasses =
-      'bg-amber-50/70 border-amber-300 ring-1 ring-amber-400/50 shadow-amber-100/50'
+      'bg-amber-500/10 border-amber-500/30 ring-1 ring-amber-500/40 shadow-amber-500/10'
   }
 
   return (
     <div
       onClick={onClick}
-      className={`relative rounded-xl p-4 border shadow-sm hover:shadow-md transition-all duration-200 border-l-4 cursor-pointer hover:border-indigo-300 ${
+      className={`relative rounded-xl p-4 border shadow-sm hover:shadow-md transition-all duration-200 border-l-4 cursor-pointer hover:border-[#D4AF37]/50 ${
         urgencyStyle.accentBar
       } ${containerStatusClasses} ${
         isReminder && status === 'Pendente' ? 'ring-1 ring-amber-400/20' : ''
@@ -95,17 +95,17 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
           {isReminder ? (
             <Badge
               variant="outline"
-              className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-800 border-amber-300 flex items-center gap-1"
+              className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border-amber-500/30 flex items-center gap-1"
             >
-              <Bell className="w-3 h-3 text-amber-600" />
+              <Bell className="w-3 h-3 text-amber-400" />
               Lembrete
             </Badge>
           ) : (
             <Badge
               variant="outline"
-              className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border-slate-200 flex items-center gap-1"
+              className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0F111A] text-[#94A3B8] border-white/10 flex items-center gap-1"
             >
-              <CalendarDays className="w-3 h-3 text-slate-500" />
+              <CalendarDays className="w-3 h-3 text-[#64748B]" />
               Compromisso
             </Badge>
           )}
@@ -116,7 +116,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
             className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${urgencyStyle.badge}`}
           >
             {appointment.urgency === 'Extremamente Urgente' && (
-              <AlertTriangle className="w-3 h-3 mr-1 text-rose-600 inline" />
+              <AlertTriangle className="w-3 h-3 mr-1 text-rose-400 inline" />
             )}
             {appointment.urgency}
           </Badge>
@@ -159,9 +159,9 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
           {status === 'Pendente' && (
             <Badge
               variant="outline"
-              className="bg-slate-100 text-slate-600 font-medium text-[11px] px-2 py-0.5 rounded-full border-slate-300 flex items-center gap-1"
+              className="bg-[#0F111A] text-[#94A3B8] font-medium text-[11px] px-2 py-0.5 rounded-full border-white/10 flex items-center gap-1"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#64748B]" />
               Pendente
             </Badge>
           )}
@@ -176,11 +176,11 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
                   variant="ghost"
                   size="sm"
                   disabled={isUpdatingStatus}
-                  className="h-6 px-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded gap-1"
+                  className="h-6 px-1.5 text-[11px] font-medium text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded gap-1"
                   title="Alterar status do compromisso"
                 >
                   {isUpdatingStatus ? (
-                    <Loader2 className="w-3 h-3 animate-spin text-indigo-600" />
+                    <Loader2 className="w-3 h-3 animate-spin text-[#D4AF37]" />
                   ) : (
                     <>
                       <span>Alterar</span>
@@ -189,36 +189,41 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44 bg-white text-xs">
-                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-slate-400">
+              <DropdownMenuContent
+                align="end"
+                className="w-44 bg-[#1B1F2A] text-xs border border-white/10"
+              >
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-[#94A3B8]">
                   Definir Status
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={(e) => handleStatusClick(e, 'Finalizado')}
                   className={`flex items-center gap-2 cursor-pointer ${
-                    status === 'Finalizado' ? 'bg-emerald-50 text-emerald-800 font-semibold' : ''
+                    status === 'Finalizado'
+                      ? 'bg-emerald-500/10 text-emerald-400 font-semibold'
+                      : ''
                   }`}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Finalizado</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={(e) => handleStatusClick(e, 'Adiado')}
                   className={`flex items-center gap-2 cursor-pointer ${
-                    status === 'Adiado' ? 'bg-amber-50 text-amber-800 font-semibold' : ''
+                    status === 'Adiado' ? 'bg-amber-500/10 text-amber-400 font-semibold' : ''
                   }`}
                 >
-                  <Clock3 className="w-3.5 h-3.5 text-amber-600" />
+                  <Clock3 className="w-3.5 h-3.5 text-amber-400" />
                   <span>Adiado (Para depois)</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={(e) => handleStatusClick(e, 'Pendente')}
-                  className={`flex items-center gap-2 cursor-pointer text-slate-600 ${
-                    status === 'Pendente' ? 'bg-slate-100 font-semibold' : ''
+                  className={`flex items-center gap-2 cursor-pointer text-[#94A3B8] ${
+                    status === 'Pendente' ? 'bg-[#0F111A] font-semibold' : ''
                   }`}
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                  <RotateCcw className="w-3.5 h-3.5 text-[#64748B]" />
                   <span>Voltar para Pendente</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -231,10 +236,10 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
       <h4
         className={`text-sm font-semibold leading-snug mb-1.5 line-clamp-3 ${
           status === 'Finalizado'
-            ? 'text-emerald-950 line-through opacity-85'
+            ? 'text-emerald-400 line-through opacity-85'
             : status === 'Adiado'
-              ? 'text-amber-950'
-              : 'text-slate-900'
+              ? 'text-amber-400'
+              : 'text-[#F8FAFC]'
         }`}
       >
         {appointment.title}
@@ -245,10 +250,10 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
         <p
           className={`text-xs line-clamp-2 mb-3 leading-relaxed ${
             status === 'Finalizado'
-              ? 'text-emerald-800/80'
+              ? 'text-emerald-400/80'
               : status === 'Adiado'
-                ? 'text-amber-800/80'
-                : 'text-slate-500'
+                ? 'text-amber-400/80'
+                : 'text-[#94A3B8]'
           }`}
         >
           {appointment.description}
@@ -259,7 +264,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
       {canEdit && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-1.5 my-2.5 pt-2 border-t border-slate-200/70"
+          className="flex items-center gap-1.5 my-2.5 pt-2 border-t border-white/10"
         >
           <Button
             type="button"
@@ -270,8 +275,8 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
             }
             className={`flex-1 h-7 text-xs font-semibold rounded-lg gap-1.5 transition-all shadow-xs ${
               status === 'Finalizado'
-                ? 'bg-emerald-700 hover:bg-emerald-800 text-white ring-1 ring-emerald-500'
-                : 'bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800'
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-1 ring-emerald-500'
+                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 hover:text-emerald-300'
             }`}
             title={
               status === 'Finalizado'
@@ -295,7 +300,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
             className={`flex-1 h-7 text-xs font-semibold rounded-lg gap-1.5 transition-all shadow-xs ${
               status === 'Adiado'
                 ? 'bg-amber-600 hover:bg-amber-700 text-white ring-1 ring-amber-500'
-                : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 hover:text-amber-900'
+                : 'bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 hover:text-amber-300'
             }`}
             title={
               status === 'Adiado'
@@ -318,7 +323,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
               size="icon"
               disabled={isUpdatingStatus}
               onClick={(e) => handleStatusClick(e, 'Pendente')}
-              className="h-7 w-7 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg shrink-0"
+              className="h-7 w-7 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded-lg shrink-0"
               title="Voltar para status Pendente"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -331,10 +336,10 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
       <div
         className={`flex items-center justify-between pt-2.5 mt-1 border-t text-xs ${
           status === 'Finalizado'
-            ? 'border-emerald-200'
+            ? 'border-emerald-500/20'
             : status === 'Adiado'
-              ? 'border-amber-200'
-              : 'border-slate-100'
+              ? 'border-amber-500/20'
+              : 'border-white/10'
         }`}
       >
         {/* User identification */}
@@ -344,23 +349,23 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
               <UserAvatar
                 user={displayUser}
                 name={displayUser.name}
-                className="w-6 h-6 ring-1 ring-slate-200 shrink-0"
+                className="w-6 h-6 ring-1 ring-white/10 shrink-0"
                 fallbackClassName="text-[10px] font-bold"
               />
               <div className="flex flex-col min-w-0">
                 <span
-                  className="text-xs text-slate-700 font-medium truncate max-w-[110px]"
+                  className="text-xs text-[#F8FAFC] font-medium truncate max-w-[110px]"
                   title={displayUser.name}
                 >
                   {displayUser.name}
                 </span>
                 {isReminder && (
-                  <span className="text-[9px] text-slate-400 leading-none">Criador</span>
+                  <span className="text-[9px] text-[#64748B] leading-none">Criador</span>
                 )}
               </div>
             </>
           ) : (
-            <div className="flex items-center gap-1 text-slate-400">
+            <div className="flex items-center gap-1 text-[#64748B]">
               <UserIcon className="w-3.5 h-3.5" />
               <span className="text-[11px]">Sem responsável</span>
             </div>
@@ -371,10 +376,10 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
         <div
           className={`flex items-center gap-2 font-medium shrink-0 px-2 py-1 rounded-md border ${
             status === 'Finalizado'
-              ? 'bg-emerald-100/60 border-emerald-200 text-emerald-900'
+              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
               : status === 'Adiado'
-                ? 'bg-amber-100/60 border-amber-200 text-amber-950'
-                : 'bg-slate-50 border-slate-100 text-slate-700'
+                ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                : 'bg-[#0F111A] border-white/10 text-[#94A3B8]'
           }`}
         >
           <div className="flex items-center gap-1 text-[11px]">
@@ -383,7 +388,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
           </div>
           <span className="opacity-40">•</span>
           <div className="flex items-center gap-1 text-[11px] font-semibold">
-            <Clock className="w-3 h-3 text-indigo-500" />
+            <Clock className="w-3 h-3 text-[#D4AF37]" />
             <span>{dateInfo.timeText}</span>
           </div>
         </div>
