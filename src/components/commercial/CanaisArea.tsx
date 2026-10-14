@@ -20,9 +20,6 @@ import {
   Copy,
   Check,
   QrCode,
-  BookOpen,
-  ChevronDown,
-  ChevronUp,
   ShieldAlert,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -78,7 +75,6 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   const [historyModalNumber, setHistoryModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [qrModalNumber, setQrModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
-  const [showGuia, setShowGuia] = useState(false)
 
   // Instagram channels state
   const [igChannels, setIgChannels] = useState<InstagramChannelRecord[]>([])
@@ -244,7 +240,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
       </div>
       {activeChannelTab === 'whatsapp' ? (
         <div className="space-y-2.5">
-          {/* Barra Compacta: Webhook + Guia Rápido */}
+          {/* Barra Compacta: Webhook Evolution */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-slate-200 border border-slate-800 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
@@ -268,44 +264,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                 <span>{copiedWebhook ? 'Copiado' : 'Copiar'}</span>
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setShowGuia(!showGuia)}
-              className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-            >
-              <BookOpen className="w-3 h-3 text-sky-400" />
-              <span>{showGuia ? 'Fechar Guia' : 'Guia Rápido'}</span>
-              {showGuia ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-            </button>
           </div>
-
-          {showGuia && (
-            <div className="p-3 bg-white rounded-xl border border-slate-200 text-xs text-slate-600 shadow-2xs">
-              <ol className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-                <li className="bg-slate-50 p-2 rounded-lg">
-                  <strong className="text-slate-800 block mb-0.5">1. Escolha o setor</strong>
-                  Selecione Administrativo, Cursos ou Contábil no menu abaixo.
-                </li>
-                <li className="bg-slate-50 p-2 rounded-lg">
-                  <strong className="text-slate-800 block mb-0.5">2. Conectar QR</strong>
-                  Clique no botão Conectar QR para gerar o pareamento com a Evolution.
-                </li>
-                <li className="bg-slate-50 p-2 rounded-lg">
-                  <strong className="text-slate-800 block mb-0.5">3. Pareie o chip</strong>
-                  WhatsApp → Aparelhos conectados → Conectar aparelho.
-                </li>
-                <li className="bg-slate-50 p-2 rounded-lg">
-                  <strong className="text-slate-800 block mb-0.5">4. Teste de envio</strong>
-                  Envie mensagem teste. A Íris atende e envia à Fila Central.
-                </li>
-                <li className="bg-slate-50 p-2 rounded-lg">
-                  <strong className="text-slate-800 block mb-0.5">5. Alocar equipe</strong>
-                  Defina quem responde com identificação oficial.
-                </li>
-              </ol>
-            </div>
-          )}
 
           {/* Navegação entre Setores / Números */}
           <div className="flex flex-wrap items-center justify-between gap-2">
