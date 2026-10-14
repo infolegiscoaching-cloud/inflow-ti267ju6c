@@ -289,25 +289,21 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           {/* Brand Header */}
           <div className="h-16 px-4 flex items-center justify-between border-b border-[#222736]/80 shrink-0">
             <div className="flex items-center gap-3 overflow-hidden min-w-0">
-              {/* Símbolo do Inflow com o dourado oficial #D4AF37 */}
+              {/* Símbolo do Inflow com o dourado oficial #D4AF37 mantido */}
               <div
                 className="w-9 h-9 rounded-lg bg-[#161922] border border-[#222736] flex items-center justify-center text-[#D4AF37] shrink-0 shadow-xs transition-colors hover:border-[#D4AF37]/40"
-                title="Inflow by Infolegis"
+                title="Inflow"
               >
                 <Layers className="w-5 h-5 text-[#D4AF37]" />
               </div>
 
               {!sidebarCollapsed && (
                 <div className="min-w-0 flex-1 animate-fade-in">
-                  <div className="flex items-baseline gap-1.5 leading-tight">
-                    <span className="text-[17px] font-black tracking-tight text-[#F3F4F6]">
+                  <div className="flex items-center gap-1.5 leading-tight">
+                    <span className="text-lg font-black tracking-tight inflow-brand-shimmer">
                       Inflow
                     </span>
-                    <span className="text-[10px] font-semibold text-[#D4AF37] tracking-wider uppercase">
-                      Infolegis
-                    </span>
                   </div>
-                  <p className="text-[10px] text-[#94A3B8] truncate font-medium">by Infolegis</p>
                 </div>
               )}
             </div>
@@ -338,8 +334,12 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               return (
                 <div key={group.title} className="space-y-1">
                   {!sidebarCollapsed ? (
-                    <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-[#A7ADBA]/70 tracking-widest uppercase select-none">
-                      {group.title}
+                    <div className="px-3 pt-2 pb-1 flex items-center gap-2 select-none group/header">
+                      <span className="w-1 h-3 rounded-full bg-[#D4AF37]/80 shrink-0 shadow-xs shadow-[#D4AF37]/30" />
+                      <span className="text-[10px] font-extrabold tracking-wider text-[#F8FAFC]/90 uppercase">
+                        {group.title}
+                      </span>
+                      <span className="flex-1 h-px bg-gradient-to-r from-[#D4AF37]/30 via-white/10 to-transparent ml-1" />
                     </div>
                   ) : (
                     <div className="h-2 border-t border-[#222736]/40 mx-2 my-1" />
@@ -554,12 +554,9 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                   <div className="w-8 h-8 rounded-lg bg-[#151821] border border-[#222736] flex items-center justify-center text-[#D4AF37]">
                     <Layers className="w-4 h-4 text-[#D4AF37]" />
                   </div>
-                  <div>
-                    <span className="font-bold text-sm text-[#F3F4F6] block leading-tight">
+                  <div className="flex items-center">
+                    <span className="font-black text-base inflow-brand-shimmer block leading-tight">
                       Inflow
-                    </span>
-                    <span className="text-[10px] text-[#A7ADBA] leading-tight block">
-                      by Infolegis
                     </span>
                   </div>
                 </div>
@@ -583,8 +580,12 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
 
                   return (
                     <div key={group.title} className="space-y-1">
-                      <div className="px-3 text-[10px] font-bold text-[#A7ADBA]/70 tracking-widest uppercase">
-                        {group.title}
+                      <div className="px-3 pt-2 pb-1 flex items-center gap-2 select-none">
+                        <span className="w-1 h-3 rounded-full bg-[#D4AF37]/80 shrink-0 shadow-xs shadow-[#D4AF37]/30" />
+                        <span className="text-[10px] font-extrabold tracking-wider text-[#F8FAFC]/90 uppercase">
+                          {group.title}
+                        </span>
+                        <span className="flex-1 h-px bg-gradient-to-r from-[#D4AF37]/30 via-white/10 to-transparent ml-1" />
                       </div>
                       {visibleItems.map((item) => {
                         const Icon = item.icon

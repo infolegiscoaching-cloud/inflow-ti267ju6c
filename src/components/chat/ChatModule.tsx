@@ -45,64 +45,75 @@ export const ChatModule: React.FC = () => {
   const [isNewDirectOpen, setIsNewDirectOpen] = useState(false)
   const [isCreateChannelOpen, setIsCreateChannelOpen] = useState(false)
 
-  // Load all accessible conversations
-  const loadConversations = useCallback(async () => {
-    try {
-      setIsLoadingConversations(true)
-      const all = await chatService.getAllConversations()
-
-      // Apply visibility rules:
-      // 1. Gestor: vê todas as conversas individuais e todos os canais de grupos/setores + geral
-      // 2. Colaborador comum: só vê conversas particulares das quais participa + canal do seu setor + conversa geral (sem acesso a outros setores nem a conversas particulares de terceiros)
-      const visible = all.filter((conv) => {
-        if (!currentUser) return true
-        if (currentUser.role === 'gestor') return true
-
-        if (conv.type === 'channel') {
-          const sec = (conv.sector || '').trim()
-          const mySec = (currentUser.sector || '').trim()
-          // Canal Geral (sem setor, ou setor 'Geral', ou título contendo Geral)
-          const isGeral =
-            !sec ||
-            sec.toLowerCase() === 'geral' ||
-            (conv.title || '').toLowerCase().includes('geral')
-          const isMySector = sec.toLowerCase() === mySec.toLowerCase()
-          return isGeral || isMySector
-        } else {
-          // Conversa particular: apenas se o colaborador atual for um dos participantes
-          return Boolean(conv.participants && conv.participants.includes(currentUser.id))
+  // Load all accessible conversations (silent = true when called from background realtime to avoid spinner flicker)
+  const loadConversations = useCallback(
+    async (silent = false) => {
+      try {
+        if (!silent) {
+          setIsLoadingConversations(true)
         }
-      })
+        const all = await chatService.getAllConversations()
 
-      setConversations(visible)
+        // Apply visibility rules:
+        // 1. Gestor: vê todas as conversas individuais e todos os canais de grupos/setores + geral
+        // 2. Colaborador comum: só vê conversas particulares das quais participa + canal do seu setor + conversa geral (sem acesso a outros setores nem a conversas particulares de terceiros)
+        const visible = all.filter((conv) => {
+          if (!currentUser) return true
+          if (currentUser.role === 'gestor') return true
 
-      // Auto select first conversation if none selected
-      if (!selectedConversationId && visible.length > 0) {
-        setSelectedConversationId(visible[0].id)
+          if (conv.type === 'channel') {
+            const sec = (conv.sector || '').trim()
+            const mySec = (currentUser.sector || '').trim()
+            // Canal Geral (sem setor, ou setor 'Geral', ou título contendo Geral)
+            const isGeral =
+              !sec ||
+              sec.toLowerCase() === 'geral' ||
+              (conv.title || '').toLowerCase().includes('geral')
+            const isMySector = sec.toLowerCase() === mySec.toLowerCase()
+            return isGeral || isMySector
+          } else {
+            // Conversa particular: apenas se o colaborador atual for um dos participantes
+            return Boolean(conv.participants && conv.participants.includes(currentUser.id))
+          }
+        })
+
+        setConversations(visible)
+
+        // Auto select first conversation if none selected
+        if (!selectedConversationId && visible.length > 0) {
+          setSelectedConversationId(visible[0].id)
+        }
+      } catch (err) {
+        console.error('Error loading conversations:', err)
+      } finally {
+        if (!silent) {
+          setIsLoadingConversations(false)
+        }
       }
-    } catch (err) {
-      console.error('Error loading conversations:', err)
-    } finally {
-      setIsLoadingConversations(false)
-    }
-  }, [currentUser, selectedConversationId, setSelectedConversationId])
+    },
+    [currentUser, selectedConversationId, setSelectedConversationId],
+  )
 
   useEffect(() => {
     loadConversations()
   }, [currentUser?.id, currentUser?.role, currentUser?.sector])
 
-  // Load messages for currently selected conversation
+  // Load messages for currently selected conversation (silent = true during background refresh)
   const loadMessages = useCallback(
-    async (convId: string) => {
+    async (convId: string, silent = false) => {
       try {
-        setIsLoadingMessages(true)
+        if (!silent) {
+          setIsLoadingMessages(true)
+        }
         const msgs = await chatService.getMessages(convId)
         setMessages(msgs)
         markConversationAsRead(convId)
       } catch (err) {
         console.error('Error loading messages:', err)
       } finally {
-        setIsLoadingMessages(false)
+        if (!silent) {
+          setIsLoadingMessages(false)
+        }
       }
     },
     [markConversationAsRead],
@@ -116,12 +127,12 @@ export const ChatModule: React.FC = () => {
     }
   }, [selectedConversationId, loadMessages])
 
-  // Realtime updates for conversations
-  useRealtime<ChatConversationRecord>('chat_conversations', (e) => {
-    loadConversations()
+  // Realtime updates for conversations (silent refresh to prevent flickering)
+  useRealtime<ChatConversationRecord>('chat_conversations', () => {
+    loadConversations(true)
   })
 
-  // Realtime updates for messages
+  // Realtime updates for messages (silent & seamless state update)
   useRealtime<ChatMessageRecord>('chat_messages', (e) => {
     if (e.action === 'create' && e.record) {
       const newMsg = e.record
@@ -132,8 +143,8 @@ export const ChatModule: React.FC = () => {
         })
         markConversationAsRead(selectedConversationId)
       }
-      // Update last message in local conversation list
-      loadConversations()
+      // Update last message in local conversation list silently without full unmount/flicker
+      loadConversations(true)
     }
   })
 

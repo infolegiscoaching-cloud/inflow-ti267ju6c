@@ -320,77 +320,90 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 </div>
 
                 {/* Conversation Details */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <h3
-                        className={`text-xs font-bold truncate ${
-                          isSelected ? 'text-[#F8FAFC]' : 'text-[#F8FAFC]'
-                        } ${unread > 0 ? 'font-extrabold text-[#F8FAFC]' : ''}`}
-                      >
-                        {isChannel
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                  {/* Linha 1: Título/Nome (com truncamento) e Horário fixo à direita */}
+                  <div className="flex items-baseline justify-between gap-2 min-w-0">
+                    <h3
+                      className={`text-xs font-bold truncate min-w-0 text-[#F8FAFC] ${
+                        unread > 0 ? 'font-extrabold text-[#F8FAFC]' : ''
+                      }`}
+                      title={
+                        isChannel
                           ? conv.title || `Canal ${conv.sector || ''}`
-                          : getDirectChatTitle(conv)}
-                      </h3>
+                          : getDirectChatTitle(conv)
+                      }
+                    >
+                      {isChannel
+                        ? conv.title || `Canal ${conv.sector || ''}`
+                        : getDirectChatTitle(conv)}
+                    </h3>
 
-                      {isChannel && conv.sector && (
-                        <Badge
-                          variant="outline"
-                          className={`text-[9px] px-1 py-0 h-4 rounded font-semibold ${getSectorColor(
-                            conv.sector,
-                          )}`}
-                        >
-                          {conv.sector}
-                        </Badge>
-                      )}
-
-                      {!isChannel && partner?.role && (
-                        <Badge
-                          variant="outline"
-                          className={`text-[9px] px-1 py-0 h-4 rounded uppercase font-semibold ${
-                            partner.role === 'gestor'
-                              ? 'bg-amber-500/15 text-amber-800 border-amber-300'
-                              : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25'
-                          }`}
-                        >
-                          {partner.role}
-                        </Badge>
-                      )}
-
-                      {!isChannel && partner?.sector && (
-                        <Badge
-                          variant="outline"
-                          className={`text-[9px] px-1 py-0 h-4 rounded font-semibold ${getSectorColor(
-                            partner.sector,
-                          )}`}
-                          title={`Setor: ${partner.sector}`}
-                        >
-                          {partner.sector}
-                        </Badge>
-                      )}
-
-                      {isObserver && (
-                        <Badge
-                          variant="outline"
-                          className="text-[9px] px-1 py-0 h-4 bg-[#0F111A] text-[#94A3B8] border-white/10"
-                          title="Como gestor, você tem visibilidade deste chat"
-                        >
-                          Acompanhamento Gestão
-                        </Badge>
-                      )}
-                    </div>
-
-                    <span className="text-[10px] text-[#64748B] shrink-0 font-medium">
+                    <span className="text-[10px] text-[#64748B] shrink-0 font-medium tabular-nums text-right">
                       {formatTime(conv.last_message_time || conv.updated || conv.created)}
                     </span>
                   </div>
 
-                  {/* Last message preview or channel topic */}
-                  <div className="flex items-center justify-between gap-2 mt-1">
+                  {/* Linha 2: Badges (perfil, setor, acompanhamento) com wrap limpo sem colidir com horário */}
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                    {isChannel && conv.sector && (
+                      <Badge
+                        variant="outline"
+                        className={`text-[9px] px-1.5 py-0 h-4 rounded font-semibold shrink-0 ${getSectorColor(
+                          conv.sector,
+                        )}`}
+                      >
+                        {conv.sector}
+                      </Badge>
+                    )}
+
+                    {!isChannel && partner?.role && (
+                      <Badge
+                        variant="outline"
+                        className={`text-[9px] px-1.5 py-0 h-4 rounded uppercase font-semibold shrink-0 ${
+                          partner.role === 'gestor'
+                            ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+                            : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25'
+                        }`}
+                      >
+                        {partner.role}
+                      </Badge>
+                    )}
+
+                    {!isChannel && partner?.sector && (
+                      <Badge
+                        variant="outline"
+                        className={`text-[9px] px-1.5 py-0 h-4 rounded font-semibold shrink-0 ${getSectorColor(
+                          partner.sector,
+                        )}`}
+                        title={`Setor: ${partner.sector}`}
+                      >
+                        {partner.sector}
+                      </Badge>
+                    )}
+
+                    {isObserver && (
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] px-1.5 py-0 h-4 bg-[#0F111A] text-[#94A3B8] border-white/10 shrink-0"
+                        title="Como gestor, você tem visibilidade deste chat"
+                      >
+                        Acompanhamento Gestão
+                      </Badge>
+                    )}
+                  </div>
+
+                  {/* Linha 3: Prévia da última mensagem e contador de não lidas */}
+                  <div className="flex items-center justify-between gap-2 min-w-0 mt-0.5">
                     <p
-                      className={`text-xs truncate ${
+                      className={`text-xs truncate min-w-0 ${
                         unread > 0 ? 'text-[#F8FAFC] font-semibold' : 'text-[#94A3B8] font-normal'
                       }`}
+                      title={
+                        conv.last_message_text ||
+                        (isChannel
+                          ? conv.description || 'Canal de comunicação do setor'
+                          : 'Nenhuma mensagem ainda')
+                      }
                     >
                       {conv.last_message_text ||
                         (isChannel
