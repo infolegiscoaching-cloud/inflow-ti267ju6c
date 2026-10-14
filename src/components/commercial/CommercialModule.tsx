@@ -176,27 +176,27 @@ export const CommercialModule: React.FC = () => {
                 key={area.id}
                 type="button"
                 onClick={() => setActiveArea(area.id)}
-                className={`flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+                className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-semibold shrink-0 transition-all cursor-pointer ${
                   isActive
                     ? 'bg-slate-900 text-white shadow-sm ring-1 ring-slate-800'
                     : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/90 shadow-2xs'
                 }`}
               >
                 <div
-                  className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                  className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                     isActive ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-4 h-4" />
                 </div>
 
-                <span className="whitespace-nowrap font-bold text-xs leading-none">
+                <span className="whitespace-nowrap font-semibold text-sm leading-none">
                   {area.label}
                 </span>
 
                 {area.badgeText && (
                   <span
-                    className={`hidden xl:inline-block text-[9px] font-bold px-1.5 py-0.2 rounded-md whitespace-nowrap leading-tight ${
+                    className={`hidden xl:inline-block text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap leading-tight ${
                       isActive
                         ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'
                         : 'bg-emerald-50 text-emerald-700 border border-emerald-200'

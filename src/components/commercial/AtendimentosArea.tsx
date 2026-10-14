@@ -208,60 +208,15 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
       }
     })
 
-    // Se ainda não houver nenhuma mensagem do Instagram no banco, inclui uma mensagem de exemplo realista
-    if (items.length === 0) {
-      items.push({
-        id: 'ig_seed_demo',
-        channel: 'Instagram',
-        senderId: 'dr.marcelo.inflow',
-        contactUsername: '@dr.marcelo.inflow',
-        contactName: 'Dr. Marcelo Silva (@dr.marcelo.inflow)',
-        sector: 'Cursos & Comercial',
-        lastMessageText:
-          'Olá! Gostaria de saber os horários e valores dos cursos de gestão hospitalar.',
-        lastMessageTime: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-        operatorName: undefined,
-        status: 'aberto',
-      })
-    }
-
     return items
   }, [igMessages])
 
-  // Outros canais (Voz, Presencial)
-  const atendimentosVozPresencial: AtendimentoItem[] = useMemo(() => {
-    return [
-      {
-        id: 'tel_01',
-        channel: 'Telefone',
-        contactNumber: '(11) 3244-9900',
-        contactName: 'Ricardo Silveira (Grupo Delta)',
-        sector: 'Administrativo',
-        lastMessageText: 'Ligação recebida: Solicitou contato do departamento financeiro.',
-        lastMessageTime: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-        operatorName: currentUser?.name || 'Recepção',
-        status: 'em_atendimento',
-      },
-      {
-        id: 'pre_01',
-        channel: 'Presencial',
-        contactName: 'Mariana Fontes (Visita sede)',
-        sector: 'Contábil',
-        lastMessageText:
-          'Atendimento na recepção da empresa para alinhamento fiscal e entrega de documentos.',
-        lastMessageTime: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
-        operatorName: 'Atendente Contábil',
-        status: 'finalizado',
-      },
-    ]
-  }, [currentUser])
-
   const todosAtendimentos = useMemo(() => {
-    const list = [...atendimentosWhatsApp, ...atendimentosInstagram, ...atendimentosVozPresencial]
+    const list = [...atendimentosWhatsApp, ...atendimentosInstagram]
     return list.sort(
       (a, b) => new Date(b.lastMessageTime).getTime() - new Date(a.lastMessageTime).getTime(),
     )
-  }, [atendimentosWhatsApp, atendimentosInstagram, atendimentosVozPresencial])
+  }, [atendimentosWhatsApp, atendimentosInstagram])
 
   const totalInteresse = useMemo(() => {
     return todosAtendimentos.filter((a) => a.interestDetected || a.needsHumanTakeover).length
