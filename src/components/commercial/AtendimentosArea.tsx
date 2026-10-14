@@ -5,7 +5,6 @@ import {
   Filter,
   Phone,
   Instagram,
-  PhoneCall,
   User,
   Users,
   Clock,
@@ -19,6 +18,8 @@ import {
   Flame,
   Bot,
   Sparkles,
+  Layers,
+  HelpCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -114,7 +115,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
     loadAllData()
   }, [])
 
-  // Agrupa mensagens por contato + número de WhatsApp para montar as conversas ativas de WhatsApp
+  // Agrupa mensagens por contato + número de WhatsApp
   const atendimentosWhatsApp: AtendimentoItem[] = useMemo(() => {
     const map = new Map<
       string,
@@ -166,11 +167,9 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
     })
   }, [messages, numbers])
 
-  // Agrupa mensagens do Instagram por sender_id para compor atendimentos reais persistidos
+  // Agrupa mensagens do Instagram por sender_id
   const atendimentosInstagram: AtendimentoItem[] = useMemo(() => {
     const map = new Map<string, InstagramMessageRecord>()
-
-    // Iterar do mais recente para o mais antigo ou pegar o último criado
     const sorted = [...igMessages].sort(
       (a, b) => new Date(b.created).getTime() - new Date(a.created).getTime(),
     )
@@ -182,7 +181,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
       }
     }
 
-    const items: AtendimentoItem[] = Array.from(map.entries()).map(([key, msg]) => {
+    return Array.from(map.entries()).map(([key, msg]) => {
       const isHumanAttending = Boolean(msg.direction === 'outbound')
       const isPendingResponse = msg.direction === 'inbound'
       const username =
@@ -207,8 +206,6 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
         instagramChannelId: msg.instagram_channel,
       }
     })
-
-    return items
   }, [igMessages])
 
   const todosAtendimentos = useMemo(() => {
@@ -217,10 +214,6 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
       (a, b) => new Date(b.lastMessageTime).getTime() - new Date(a.lastMessageTime).getTime(),
     )
   }, [atendimentosWhatsApp, atendimentosInstagram])
-
-  const totalInteresse = useMemo(() => {
-    return todosAtendimentos.filter((a) => a.interestDetected || a.needsHumanTakeover).length
-  }, [todosAtendimentos])
 
   const filtrados = useMemo(() => {
     return todosAtendimentos.filter((item) => {
@@ -246,29 +239,29 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
     switch (channel) {
       case 'WhatsApp':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <MessageSquare className="w-3 h-3 text-emerald-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+            <MessageSquare className="w-3 h-3 text-[#10B981]" />
             WhatsApp
           </span>
         )
       case 'Instagram':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-pink-50 text-pink-700 border border-pink-200">
-            <Instagram className="w-3 h-3 text-pink-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#EC4899]/15 text-[#EC4899] border border-[#EC4899]/30">
+            <Instagram className="w-3 h-3 text-[#EC4899]" />
             Instagram
           </span>
         )
       case 'Telefone':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-            <Phone className="w-3 h-3 text-blue-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#3B82F6]/15 text-[#3B82F6] border border-[#3B82F6]/30">
+            <Phone className="w-3 h-3 text-[#3B82F6]" />
             Telefone
           </span>
         )
       case 'Presencial':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-            <Users className="w-3 h-3 text-purple-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#E2C06B]/15 text-[#E2C06B] border border-[#E2C06B]/30">
+            <Users className="w-3 h-3 text-[#E2C06B]" />
             Presencial
           </span>
         )
@@ -279,205 +272,217 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
     switch (status) {
       case 'aberto':
         return (
-          <Badge
-            variant="outline"
-            className="text-[10px] bg-amber-50 text-amber-700 border-amber-200"
-          >
-            Aguardando Atendente
-          </Badge>
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
+            <Clock className="w-3 h-3" />
+            Aguardando atendente
+          </span>
         )
       case 'em_atendimento':
         return (
-          <Badge variant="outline" className="text-[10px] bg-sky-50 text-sky-700 border-sky-200">
-            Em Atendimento
-          </Badge>
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-[#3B82F6]/15 text-[#3B82F6] border border-[#3B82F6]/30">
+            <Bot className="w-3 h-3" />
+            Em atendimento
+          </span>
         )
       case 'finalizado':
         return (
-          <Badge
-            variant="outline"
-            className="text-[10px] bg-slate-100 text-slate-600 border-slate-200"
-          >
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+            <CheckCircle2 className="w-3 h-3" />
             Concluído
-          </Badge>
+          </span>
         )
     }
   }
 
   return (
-    <div className="space-y-3 sm:space-y-3.5">
-      {/* Cards de Métricas de Atendimento Compactos */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-            Total de Atendimentos
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-slate-900">
-              {todosAtendimentos.length}
-            </span>
-            <span className="text-[11px] text-slate-400 font-medium">omnichannel</span>
+    <div className="space-y-4">
+      {/* 4 CARDS DE INDICADORES (CONFORME A IMAGEM DE REFERÊNCIA DO INFLOW) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Card 1: Total de atendimentos */}
+        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#A7ADBA]">Total de atendimentos</span>
+            <Layers className="w-4 h-4 text-[#A7ADBA]/70" />
+          </div>
+          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+            {todosAtendimentos.length}
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Via WhatsApp
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-emerald-600">
-              {atendimentosWhatsApp.length}
-            </span>
-            <span className="text-[11px] text-emerald-600/80 font-medium">oficial</span>
+        {/* Card 2: Via WhatsApp */}
+        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#A7ADBA]">Via WhatsApp</span>
+            <MessageSquare className="w-4 h-4 text-[#10B981]" />
+          </div>
+          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+            {atendimentosWhatsApp.length}
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-pink-50/50 border border-pink-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-bold text-pink-700 uppercase tracking-wider block flex items-center gap-1">
-            <Instagram className="w-3 h-3 text-pink-600" />
-            Instagram Direct
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-pink-700">
-              {atendimentosInstagram.length}
-            </span>
-            <span className="text-[11px] text-pink-600/80 font-medium">mensagens</span>
+        {/* Card 3: Instagram Direct */}
+        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#A7ADBA]">Instagram Direct</span>
+            <Instagram className="w-4 h-4 text-[#EC4899]" />
+          </div>
+          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+            {atendimentosInstagram.length}
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
-            Aguardando Resposta
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-amber-600">
-              {todosAtendimentos.filter((a) => a.status === 'aberto').length}
-            </span>
-            <span className="text-[11px] text-amber-600/80 font-medium">fila</span>
+        {/* Card 4: Aguardando resposta */}
+        <div className="p-4 rounded-lg bg-[#151821] border border-[#222736] flex flex-col justify-between min-h-[92px]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#A7ADBA]">Aguardando resposta</span>
+            <Layers className="w-4 h-4 text-[#F59E0B]" />
+          </div>
+          <div className="text-2xl sm:text-[28px] font-black text-[#F3F4F6] leading-none mt-2">
+            {todosAtendimentos.filter((a) => a.status === 'aberto').length}
           </div>
         </div>
       </div>
 
-      {/* Barra de Filtros e Busca Compacta */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <Input
-            placeholder="Buscar por contato, telefone ou mensagem..."
+      {/* BARRA DE BUSCA E FILTROS */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
+          <input
+            type="text"
+            placeholder="Buscar contato ou mensagem"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-xs bg-slate-50/50"
+            className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
-          {/* Filtro Canal */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Filtro por Canal */}
           <select
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-9 px-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] font-medium cursor-pointer focus:border-[#E2C06B]/50 transition-colors"
           >
-            <option value="todos">Todos Canais</option>
-            <option value="interesse">🔥 Interesse Comercial</option>
-            <option value="WhatsApp">WhatsApp Oficial</option>
-            <option value="Instagram">Instagram</option>
-            <option value="Telefone">Telefone</option>
-            <option value="Presencial">Presencial</option>
+            <option value="todos" className="bg-[#151821] text-[#F3F4F6]">
+              Todos os canais
+            </option>
+            <option value="interesse" className="bg-[#151821] text-[#F3F4F6]">
+              🔥 Interesse Comercial
+            </option>
+            <option value="WhatsApp" className="bg-[#151821] text-[#F3F4F6]">
+              WhatsApp
+            </option>
+            <option value="Instagram" className="bg-[#151821] text-[#F3F4F6]">
+              Instagram
+            </option>
+            <option value="Telefone" className="bg-[#151821] text-[#F3F4F6]">
+              Telefone
+            </option>
+            <option value="Presencial" className="bg-[#151821] text-[#F3F4F6]">
+              Presencial
+            </option>
           </select>
 
-          {/* Filtro Setor */}
+          {/* Filtro por Setor */}
           <select
             value={sectorFilter}
             onChange={(e) => setSectorFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-9 px-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] font-medium cursor-pointer focus:border-[#E2C06B]/50 transition-colors"
           >
-            <option value="todos">Todos Setores</option>
-            <option value="Administrativo">Administrativo</option>
-            <option value="Cursos">Cursos</option>
-            <option value="Contábil">Contábil</option>
+            <option value="todos" className="bg-[#151821] text-[#F3F4F6]">
+              Todos os setores
+            </option>
+            <option value="Administrativo" className="bg-[#151821] text-[#F3F4F6]">
+              Administrativo
+            </option>
+            <option value="Cursos" className="bg-[#151821] text-[#F3F4F6]">
+              Cursos
+            </option>
+            <option value="Contábil" className="bg-[#151821] text-[#F3F4F6]">
+              Contábil
+            </option>
           </select>
 
-          <Button
-            size="sm"
+          {/* Ação WhatsApp em Verde Oficial #10B981 */}
+          <button
+            type="button"
             onClick={() => onOpenWhatsAppChannel()}
-            className="text-xs h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5 shrink-0"
+            className="h-9 px-3.5 rounded-lg bg-[#10B981] hover:bg-[#0ea372] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            <MessageSquare className="w-3.5 h-3.5 text-white" />
             <span>WhatsApp</span>
-          </Button>
+          </button>
         </div>
       </div>
 
-      {/* Painel: Atendimentos por Colaborador */}
+      {/* PAINEL: ATENDIMENTOS POR COLABORADOR */}
       <AtendimentosPorAtendente />
 
-      {/* Lista de Atendimentos */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-              Fila Central de Atendimento
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Contatos recebidos por canais digitais, voz e recepção presencial
-            </p>
-          </div>
-          <span className="text-[11px] text-slate-500 font-medium">
+      {/* FILA CENTRAL DE ATENDIMENTO (Conforme imagem de referência do Inflow) */}
+      <div className="rounded-lg bg-[#151821] border border-[#222736] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#222736] flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#F3F4F6]">Fila central de atendimento</h2>
+          <span className="text-xs text-[#A7ADBA]">
             {filtrados.length} {filtrados.length === 1 ? 'conversa' : 'conversas'}
           </span>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400">Carregando atendimentos...</div>
+          <div className="p-12 text-center text-xs text-[#A7ADBA]">
+            Carregando fila central de atendimento...
+          </div>
         ) : filtrados.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-500 space-y-2">
-            <MessageSquare className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="font-semibold text-slate-700">Nenhum atendimento encontrado</p>
-            <p className="text-slate-400 max-w-sm mx-auto">
-              Quando novos clientes entrarem em contato pelo WhatsApp dos setores, Instagram ou
-              telefone, eles serão listados aqui.
+          <div className="p-12 text-center text-xs text-[#A7ADBA] space-y-2">
+            <MessageSquare className="w-8 h-8 text-[#A7ADBA]/40 mx-auto" />
+            <p className="font-semibold text-[#F3F4F6]">Nenhum atendimento na fila</p>
+            <p className="text-[#A7ADBA]/80 max-w-sm mx-auto">
+              Contatos recebidos pelos canais oficiais serão listados aqui em tempo real.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#222736]">
             {filtrados.map((item) => (
               <div
                 key={item.id}
-                className="p-3 sm:px-3.5 sm:py-2.5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-2.5"
+                className="p-3.5 sm:px-4 sm:py-3 hover:bg-[#1B1F2A]/60 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
               >
-                <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                {/* Linha do contato / resumo */}
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  {/* Ícone do canal */}
+                  <div className="w-8 h-8 rounded-lg bg-[#1B1F2A] border border-[#222736] flex items-center justify-center shrink-0 mt-0.5">
                     {item.channel === 'WhatsApp' ? (
-                      <MessageSquare className="w-5 h-5 text-emerald-600" />
+                      <MessageSquare className="w-4 h-4 text-[#10B981]" />
                     ) : item.channel === 'Instagram' ? (
-                      <Instagram className="w-5 h-5 text-pink-600" />
+                      <Instagram className="w-4 h-4 text-[#EC4899]" />
                     ) : item.channel === 'Telefone' ? (
-                      <Phone className="w-5 h-5 text-blue-600" />
+                      <Phone className="w-4 h-4 text-[#3B82F6]" />
                     ) : (
-                      <Users className="w-5 h-5 text-purple-600" />
+                      <Users className="w-4 h-4 text-[#E2C06B]" />
                     )}
                   </div>
 
+                  {/* Informações centrais */}
                   <div className="min-w-0 flex-1">
+                    {/* Cabeçalho da linha: Nome, Canal, Setor e Status */}
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="font-bold text-sm text-slate-900">{item.contactName}</span>
+                      <span className="font-bold text-xs sm:text-sm text-[#F3F4F6]">
+                        {item.contactName}
+                      </span>
                       {getChannelBadge(item.channel)}
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] text-slate-600 border-slate-200"
-                      >
-                        Setor {item.sector}
-                      </Badge>
+                      <span className="text-[10px] text-[#A7ADBA] px-1.5 py-0.2 rounded bg-[#1B1F2A] border border-[#222736]">
+                        {item.sector}
+                      </span>
                       {item.interestDetected && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse">
-                          <Flame className="w-3 h-3 text-rose-600" />
-                          Interesse Detectado (IA)
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30 animate-pulse">
+                          <Flame className="w-3 h-3" />
+                          Interesse
                         </span>
                       )}
                       {getStatusBadge(item.status)}
                     </div>
 
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                    {/* Resumo da mensagem (negrito no remetente sem colchetes) */}
+                    <p className="text-xs text-[#A7ADBA] line-clamp-2 leading-relaxed">
                       {(() => {
                         const parsed = parseMessageText(
                           item.lastMessageText,
@@ -487,7 +492,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                         if (parsed.hasOperatorPrefix && parsed.operatorName) {
                           return (
                             <>
-                              <strong className="font-bold text-slate-900">
+                              <strong className="font-bold text-[#F3F4F6]">
                                 {parsed.operatorName}:{' '}
                               </strong>
                               <span>{parsed.bodyText}</span>
@@ -498,9 +503,10 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                       })()}
                     </p>
 
-                    <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-2">
+                    {/* Metadados: Data/hora, Operador e Telefone */}
+                    <div className="flex items-center gap-3 text-[11px] text-[#A7ADBA]/70 mt-1.5 flex-wrap">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
+                        <Clock className="w-3 h-3 text-[#A7ADBA]/60" />
                         {new Date(item.lastMessageTime).toLocaleString('pt-BR', {
                           day: '2-digit',
                           month: '2-digit',
@@ -508,48 +514,45 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           minute: '2-digit',
                         })}
                       </span>
+
                       {item.operatorName || item.isAiResponse ? (
-                        <span
-                          className={`flex items-center gap-1 font-medium ${
-                            item.isAiResponse || normalizeOperatorName(item.operatorName) === 'Íris'
-                              ? 'text-emerald-700'
-                              : 'text-slate-500'
-                          }`}
-                        >
+                        <span className="flex items-center gap-1">
                           {item.isAiResponse ||
                           normalizeOperatorName(item.operatorName) === 'Íris' ? (
-                            <>
-                              <Bot className="w-3 h-3 text-emerald-600" />
-                              Íris • Atendente Virtual
-                            </>
+                            <span className="inline-flex items-center gap-1 text-[#E2C06B] font-medium">
+                              <Bot className="w-3 h-3 text-[#E2C06B]" />
+                              Íris (Atendente Virtual)
+                            </span>
                           ) : (
-                            <>
-                              <User className="w-3 h-3 text-indigo-500" />
-                              Atendido por: {normalizeOperatorName(item.operatorName)}
-                            </>
+                            <span className="inline-flex items-center gap-1 text-[#A7ADBA]">
+                              <User className="w-3 h-3 text-[#A7ADBA]/60" />
+                              {normalizeOperatorName(item.operatorName)}
+                            </span>
                           )}
                         </span>
                       ) : null}
+
                       {item.contactNumber && (
-                        <span className="font-mono text-slate-500">{item.contactNumber}</span>
+                        <span className="font-mono text-[#A7ADBA]/60">{item.contactNumber}</span>
                       )}
                     </div>
                   </div>
                 </div>
 
+                {/* Ações correspondentes: Destaque visual suave */}
                 <div className="flex items-center gap-2 self-end md:self-center shrink-0">
                   {item.channel === 'WhatsApp' ? (
-                    <Button
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => onOpenWhatsAppChannel(item.whatsappNumberId)}
-                      className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                      className="px-3 py-1.5 rounded-lg border border-[#222736] hover:border-[#10B981]/50 bg-[#1B1F2A] hover:bg-[#10B981]/10 text-xs font-semibold text-[#F3F4F6] hover:text-[#10B981] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
                     >
                       <span>Abrir no WhatsApp</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </Button>
+                    </button>
                   ) : item.channel === 'Instagram' ? (
-                    <Button
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() =>
                         setSelectedInstagramContact({
                           senderId: item.senderId || item.contactUsername || item.contactName,
@@ -558,24 +561,23 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           sector: item.sector,
                         })
                       }
-                      className="text-xs h-8 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white gap-1.5 font-medium shadow-xs"
+                      className="px-3.5 py-1.5 rounded-lg border border-[#E2C06B]/50 bg-[#1B1F2A] hover:bg-[#E2C06B]/15 text-xs font-semibold text-[#E2C06B] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Responder Direct</span>
-                    </Button>
+                    </button>
                   ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs h-8 border-slate-300 text-slate-700 gap-1.5"
+                    <button
+                      type="button"
+                      className="px-3 py-1.5 rounded-lg border border-[#222736] hover:border-[#E2C06B]/40 bg-[#1B1F2A] hover:bg-[#151821] text-xs font-medium text-[#A7ADBA] hover:text-[#F3F4F6] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[36px]"
                       onClick={() =>
                         alert(
                           `Atendimento via ${item.channel}: ${item.contactName}\nOrigem registrada na central comercial.`,
                         )
                       }
                     >
-                      <span>Ver Detalhes</span>
-                    </Button>
+                      <span>Ver detalhes</span>
+                    </button>
                   )}
                 </div>
               </div>
@@ -584,7 +586,21 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
         )}
       </div>
 
-      {/* Modal de Chat & Resposta do Instagram Direct */}
+      {/* Botão de suporte discreto sem encobrir ações ou linhas */}
+      <div className="flex items-center justify-end pt-1">
+        <a
+          href="https://wa.me/5561999999999"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-xs text-[#A7ADBA] hover:text-[#E2C06B] transition-colors p-1.5"
+          title="Ajuda e Suporte Infolegis"
+        >
+          <HelpCircle className="w-3.5 h-3.5" />
+          <span>Suporte ao Operador</span>
+        </a>
+      </div>
+
+      {/* Modal de Chat do Instagram Direct */}
       {selectedInstagramContact && (
         <InstagramDirectModal
           isOpen={Boolean(selectedInstagramContact)}

@@ -121,35 +121,35 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
-      {/* Background Glows */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-[#0B0C11] text-[#F3F4F6] flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
+      {/* Background Glows sutis dourados */}
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#E2C06B]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-[#151821] rounded-full blur-3xl pointer-events-none" />
 
       {/* Main Container */}
       <div className="w-full max-w-md relative z-10 space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 text-white shadow-xl shadow-indigo-600/30 mb-2">
-            <Layers className="w-8 h-8" />
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-[#151821] border border-[#222736] text-[#E2C06B] shadow-lg mb-2">
+            <Layers className="w-7 h-7 text-[#E2C06B]" />
           </div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Inflow</h1>
-          <p className="text-sm text-slate-400">Sistema Integrado de Gestão & Produtividade</p>
+          <h1 className="text-3xl font-black text-[#F3F4F6] tracking-tight">Inflow</h1>
+          <p className="text-xs text-[#A7ADBA]">by Infolegis • Gestão & Produtividade</p>
         </div>
 
         {/* First Setup Mode Banner */}
         {isFirstSetup ? (
-          <Card className="border-indigo-500/40 bg-slate-900/90 text-white shadow-2xl backdrop-blur-md">
-            <CardHeader className="p-6 pb-3 text-center border-b border-slate-800">
-              <div className="mx-auto w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center border border-amber-500/30 mb-2">
-                <Sparkles className="w-5 h-5" />
+          <Card className="border-[#222736] bg-[#151821] text-[#F3F4F6] shadow-2xl">
+            <CardHeader className="p-6 pb-3 text-center border-b border-[#222736]">
+              <div className="mx-auto w-10 h-10 rounded-lg bg-[#E2C06B]/15 text-[#E2C06B] flex items-center justify-center border border-[#E2C06B]/30 mb-2">
+                <Sparkles className="w-5 h-5 text-[#E2C06B]" />
               </div>
-              <CardTitle className="text-lg font-bold text-white">
+              <CardTitle className="text-lg font-bold text-[#F3F4F6]">
                 Configuração Inicial do Sistema
               </CardTitle>
-              <CardDescription className="text-xs text-slate-400">
+              <CardDescription className="text-xs text-[#A7ADBA]">
                 O sistema foi limpo e está pronto para uso. Crie a conta do primeiro{' '}
-                <strong className="text-amber-300">Gestor Geral</strong> para começar a cadastrar os
+                <strong className="text-[#E2C06B]">Gestor Geral</strong> para começar a cadastrar os
                 operadores.
               </CardDescription>
             </CardHeader>
@@ -242,10 +242,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                   </div>
                 </div>
 
-                <Button
+                <button
                   type="submit"
                   disabled={isSettingUpAdmin}
-                  className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs gap-2 shadow-lg shadow-indigo-600/30 mt-2"
+                  className="w-full h-10 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-bold text-xs gap-2 rounded-lg mt-2 inline-flex items-center justify-center transition-colors cursor-pointer"
                 >
                   {isSettingUpAdmin ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -253,16 +253,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                     <ArrowRight className="w-4 h-4" />
                   )}
                   Criar Acesso Gestor & Iniciar Inflow
-                </Button>
+                </button>
               </form>
             </CardContent>
           </Card>
         ) : (
           /* Standard Login Card */
-          <Card className="border-slate-800 bg-slate-900/90 text-white shadow-2xl backdrop-blur-md">
-            <CardHeader className="p-6 pb-3 text-center border-b border-slate-800/80">
-              <CardTitle className="text-xl font-bold text-white">Acesso ao Inflow</CardTitle>
-              <CardDescription className="text-xs text-slate-400">
+          <Card className="border-[#222736] bg-[#151821] text-[#F3F4F6] shadow-2xl">
+            <CardHeader className="p-6 pb-3 text-center border-b border-[#222736]">
+              <CardTitle className="text-xl font-bold text-[#F3F4F6]">Acesso ao Inflow</CardTitle>
+              <CardDescription className="text-xs text-[#A7ADBA]">
                 Digite suas credenciais corporativas para entrar
               </CardDescription>
             </CardHeader>
@@ -271,20 +271,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               {errorMessage && (
                 <Alert
                   variant="destructive"
-                  className="mb-4 bg-rose-950/50 border-rose-800 text-rose-200 text-xs"
+                  className="mb-4 bg-[#EF4444]/15 border-[#EF4444]/30 text-[#EF4444] text-xs"
                 >
-                  <AlertCircle className="w-4 h-4 text-rose-400" />
+                  <AlertCircle className="w-4 h-4 text-[#EF4444]" />
                   <AlertDescription>{errorMessage}</AlertDescription>
                 </Alert>
               )}
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="login-email" className="text-xs font-semibold text-slate-300">
+                  <Label htmlFor="login-email" className="text-xs font-semibold text-[#F3F4F6]">
                     E-mail Corporativo
                   </Label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
                     <Input
                       id="login-email"
                       type="email"
@@ -293,19 +293,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       autoFocus
-                      className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500 placeholder:text-slate-600"
+                      className="pl-9 bg-[#0B0C11] border-[#222736] text-[#F3F4F6] text-xs h-10 focus:border-[#E2C06B] placeholder:text-[#A7ADBA]/50"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="login-pass" className="text-xs font-semibold text-slate-300">
+                    <Label htmlFor="login-pass" className="text-xs font-semibold text-[#F3F4F6]">
                       Senha
                     </Label>
                   </div>
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
                     <Input
                       id="login-pass"
                       type="password"
@@ -313,15 +313,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500 placeholder:text-slate-600"
+                      className="pl-9 bg-[#0B0C11] border-[#222736] text-[#F3F4F6] text-xs h-10 focus:border-[#E2C06B] placeholder:text-[#A7ADBA]/50"
                     />
                   </div>
                 </div>
 
-                <Button
+                <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs gap-2 shadow-lg shadow-indigo-600/30 mt-2"
+                  className="w-full h-10 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-bold text-xs gap-2 rounded-lg mt-2 inline-flex items-center justify-center transition-colors cursor-pointer"
                 >
                   {isLoading ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -329,7 +329,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                     <ArrowRight className="w-4 h-4" />
                   )}
                   Entrar no Sistema
-                </Button>
+                </button>
               </form>
             </CardContent>
           </Card>
@@ -337,11 +337,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
 
         {/* Security Footer Notice */}
         <div className="text-center space-y-1">
-          <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-indigo-400" />
+          <p className="text-[11px] text-[#A7ADBA] flex items-center justify-center gap-1.5">
+            <Shield className="w-3.5 h-3.5 text-[#E2C06B]" />
             Acesso restrito e protegido por autenticação de operadores.
           </p>
-          <p className="text-[10px] text-slate-600">
+          <p className="text-[10px] text-[#A7ADBA]/70">
             Cadastros são realizados pelo Gestor com envio de link de validação por e-mail.
           </p>
         </div>

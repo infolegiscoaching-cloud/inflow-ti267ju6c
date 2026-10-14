@@ -8,14 +8,12 @@ import {
   Plus,
   PhoneCall,
   Sparkles,
-  ChevronRight,
-  Layers,
-  ArrowRight,
   Compass,
   Building2,
+  Calendar,
+  Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
@@ -26,12 +24,8 @@ import { ClientsArea } from './ClientsArea'
 import { CanaisArea } from './CanaisArea'
 import { SdrArea } from './SdrArea'
 import { KnowledgeBaseArea } from './KnowledgeBaseArea'
-import type {
-  WhatsAppNumberRecord,
-  WhatsAppAssignmentRecord,
-  LeadRecord,
-  SdrProspectionRecord,
-} from '@/types'
+import { OperatorManagementModal } from '@/components/OperatorManagementModal'
+import type { WhatsAppNumberRecord, WhatsAppAssignmentRecord } from '@/types'
 
 export type CommercialSubArea =
   | 'atendimentos'
@@ -93,7 +87,7 @@ const COMMERCIAL_AREAS: CommercialSubAreaConfig[] = [
   },
   {
     id: 'conhecimento',
-    label: 'Base da Infolegis',
+    label: 'Base de Conhecimento',
     icon: Sparkles,
     badgeText: 'Agente IA',
     description: 'Conhecimento treinado da Infolegis, serviços, cursos e script de vendas',
@@ -105,6 +99,7 @@ export const CommercialModule: React.FC = () => {
   const { toast } = useToast()
 
   const [activeArea, setActiveArea] = useState<CommercialSubArea>('atendimentos')
+  const [operatorModalOpen, setOperatorModalOpen] = useState(false)
 
   // Estado do WhatsApp mantido com integridade total
   const [numbers, setNumbers] = useState<WhatsAppNumberRecord[]>([])
@@ -163,11 +158,50 @@ export const CommercialModule: React.FC = () => {
     setActiveArea('canais')
   }
 
+  // Período atual formatado (ex: "Outubro 2026" ou mês/ano corrente)
+  const currentPeriodLabel = new Date().toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  })
+  const formattedPeriod = currentPeriodLabel.charAt(0).toUpperCase() + currentPeriodLabel.slice(1)
+
   return (
-    <div className="space-y-3 sm:space-y-4">
-      {/* Menu de Abas Estático / Fixo no Topo com Scroll Horizontal Responsivo */}
-      <div className="sticky top-14 sm:top-14 z-15 -mx-2 sm:-mx-3 lg:-mx-4 px-2 sm:px-3 lg:px-4 py-2 bg-slate-50/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs transition-all">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth py-0.5">
+    <div className="space-y-4 sm:space-y-5">
+      {/* CABEÇALHO DA PÁGINA COMERCIAL (Conforme a imagem de referência do Inflow) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-1">
+        <div>
+          <h1 className="text-2xl sm:text-[28px] font-bold text-[#F3F4F6] tracking-tight leading-tight">
+            Comercial
+          </h1>
+          <p className="text-xs sm:text-sm text-[#A7ADBA] mt-0.5">
+            Atendimentos, leads, vendas e canais
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Indicador de período */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#A7ADBA]">
+            <Calendar className="w-3.5 h-3.5 text-[#E2C06B]" />
+            <span className="font-medium text-[#F3F4F6]">{formattedPeriod}</span>
+          </div>
+
+          {/* Botão Principal: Cadastrar operadores em champagne (#E2C06B) com texto escuro (#0B0C11) */}
+          {isGestor && (
+            <button
+              type="button"
+              onClick={() => setOperatorModalOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-semibold text-xs transition-colors shadow-xs active:translate-y-0.5 cursor-pointer min-h-[36px]"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Cadastrar operadores</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ABAS COM ÍCONES E ROLAGEM HORIZONTAL PRÓPRIA (SEM ESTOURAR A PÁGINA) */}
+      <div className="border-b border-[#222736] pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-1">
           {COMMERCIAL_AREAS.map((area) => {
             const Icon = area.icon
             const isActive = activeArea === area.id
@@ -176,30 +210,25 @@ export const CommercialModule: React.FC = () => {
                 key={area.id}
                 type="button"
                 onClick={() => setActiveArea(area.id)}
-                className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-semibold shrink-0 transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold shrink-0 transition-all cursor-pointer min-h-[40px] ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-sm ring-1 ring-slate-800'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/90 shadow-2xs'
+                    ? 'bg-[#151821] text-[#E2C06B] border border-[#222736] shadow-xs'
+                    : 'text-[#A7ADBA] hover:bg-[#151821]/60 hover:text-[#F3F4F6] border border-transparent'
                 }`}
               >
-                <div
-                  className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
-                    isActive ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600'
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-colors ${
+                    isActive ? 'text-[#E2C06B]' : 'text-[#A7ADBA]'
                   }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-
-                <span className="whitespace-nowrap font-semibold text-sm leading-none">
-                  {area.label}
-                </span>
+                />
+                <span className="whitespace-nowrap">{area.label}</span>
 
                 {area.badgeText && (
                   <span
-                    className={`hidden xl:inline-block text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap leading-tight ${
+                    className={`hidden lg:inline-block text-[9px] font-bold px-1.5 py-0.2 rounded uppercase tracking-wider ${
                       isActive
-                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'
-                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        ? 'bg-[#E2C06B]/15 text-[#E2C06B] border border-[#E2C06B]/30'
+                        : 'bg-[#1B1F2A] text-[#A7ADBA] border border-[#222736]'
                     }`}
                   >
                     {area.badgeText}
@@ -211,58 +240,66 @@ export const CommercialModule: React.FC = () => {
         </div>
       </div>
 
-      {/* ÁREA ATIVA */}
-      {activeArea === 'atendimentos' && (
-        <AtendimentosArea
-          currentUser={currentUser}
-          isGestor={isGestor}
-          onOpenWhatsAppChannel={handleOpenWhatsAppChannel}
-        />
-      )}
+      {/* CONTEÚDO DA ABA ATIVA */}
+      <div className="animate-fade-in">
+        {activeArea === 'atendimentos' && (
+          <AtendimentosArea
+            currentUser={currentUser}
+            isGestor={isGestor}
+            onOpenWhatsAppChannel={handleOpenWhatsAppChannel}
+          />
+        )}
 
-      {activeArea === 'sdr' && (
-        <SdrArea
-          currentUser={currentUser}
-          allUsers={allUsers}
-          isGestor={isGestor}
-          onConvertToDeal={() => setActiveArea('vendas')}
-        />
-      )}
+        {activeArea === 'sdr' && (
+          <SdrArea
+            currentUser={currentUser}
+            allUsers={allUsers}
+            isGestor={isGestor}
+            onConvertToDeal={() => setActiveArea('vendas')}
+          />
+        )}
 
-      {activeArea === 'leads' && (
-        <LeadsArea
-          currentUser={currentUser}
-          allUsers={allUsers}
-          isGestor={isGestor}
-          onConvertToDeal={() => setActiveArea('vendas')}
-        />
-      )}
+        {activeArea === 'leads' && (
+          <LeadsArea
+            currentUser={currentUser}
+            allUsers={allUsers}
+            isGestor={isGestor}
+            onConvertToDeal={() => setActiveArea('vendas')}
+          />
+        )}
 
-      {activeArea === 'vendas' && (
-        <VendasArea currentUser={currentUser} allUsers={allUsers} isGestor={isGestor} />
-      )}
+        {activeArea === 'vendas' && (
+          <VendasArea currentUser={currentUser} allUsers={allUsers} isGestor={isGestor} />
+        )}
 
-      {activeArea === 'clientes' && (
-        <ClientsArea currentUser={currentUser} allUsers={allUsers} isGestor={isGestor} />
-      )}
+        {activeArea === 'clientes' && (
+          <ClientsArea currentUser={currentUser} allUsers={allUsers} isGestor={isGestor} />
+        )}
 
-      {activeArea === 'canais' && (
-        <CanaisArea
-          numbers={numbers}
-          assignments={assignments}
-          selectedNumberId={selectedNumberId}
-          setSelectedNumberId={setSelectedNumberId}
-          currentView={currentView}
-          setCurrentView={setCurrentView}
-          currentUser={currentUser}
-          allUsers={allUsers}
-          isGestor={isGestor}
-          onReload={loadData}
-          initialContactNumber={initialContactNumber}
-        />
-      )}
+        {activeArea === 'canais' && (
+          <CanaisArea
+            numbers={numbers}
+            assignments={assignments}
+            selectedNumberId={selectedNumberId}
+            setSelectedNumberId={setSelectedNumberId}
+            currentView={currentView}
+            setCurrentView={setCurrentView}
+            currentUser={currentUser}
+            allUsers={allUsers}
+            isGestor={isGestor}
+            onReload={loadData}
+            initialContactNumber={initialContactNumber}
+          />
+        )}
 
-      {activeArea === 'conhecimento' && <KnowledgeBaseArea isGestor={isGestor} />}
+        {activeArea === 'conhecimento' && <KnowledgeBaseArea isGestor={isGestor} />}
+      </div>
+
+      {/* Modal de Gestão de Operadores para abertura pelo botão Cadastrar operadores */}
+      <OperatorManagementModal
+        isOpen={operatorModalOpen}
+        onClose={() => setOperatorModalOpen(false)}
+      />
     </div>
   )
 }

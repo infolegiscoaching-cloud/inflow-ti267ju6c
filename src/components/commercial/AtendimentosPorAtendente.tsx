@@ -9,9 +9,6 @@ import {
   Timer,
   MessagesSquare,
 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
 import { cn } from '@/lib/utils'
@@ -71,104 +68,129 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
   const maxMensagens = dados?.atendentes?.[0]?.mensagens_enviadas || 1
 
   return (
-    <Card className={cn('rounded-xl border border-slate-200/90 shadow-2xs', className)}>
-      <CardHeader className="p-3 pb-2">
+    <div
+      className={cn('rounded-lg bg-[#151821] border border-[#222736] overflow-hidden', className)}
+    >
+      <div className="p-3.5 sm:px-4 sm:py-3 border-b border-[#222736]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-            <Users className="h-4 w-4 text-[#0F4C81]" />
-            Atendimentos por Colaborador
-          </CardTitle>
-          <div className="flex items-center gap-1.5">
+          <div>
+            <h3 className="text-xs sm:text-sm font-bold text-[#F3F4F6] flex items-center gap-1.5">
+              <span>Atendimentos por colaborador</span>
+            </h3>
+            {dados && (
+              <p className="text-[11px] text-[#A7ADBA] mt-0.5">
+                {dados.total_mensagens} mensagens • {dados.total_conversas} conversas
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
             <select
               value={dias}
               onChange={(e) => setDias(Number(e.target.value))}
-              className="h-7 text-xs rounded-md border border-slate-200 bg-white px-2 cursor-pointer"
+              className="h-8 text-xs rounded-lg border border-[#222736] bg-[#1B1F2A] text-[#F3F4F6] px-2.5 cursor-pointer focus:border-[#E2C06B]/50"
             >
-              <option value={7}>7 dias</option>
-              <option value={30}>30 dias</option>
-              <option value={90}>90 dias</option>
+              <option value={7} className="bg-[#151821] text-[#F3F4F6]">
+                7 dias
+              </option>
+              <option value={30} className="bg-[#151821] text-[#F3F4F6]">
+                30 dias
+              </option>
+              <option value={90} className="bg-[#151821] text-[#F3F4F6]">
+                90 dias
+              </option>
             </select>
+
             <select
               value={setor}
               onChange={(e) => setSetor(e.target.value)}
-              className="h-7 text-xs rounded-md border border-slate-200 bg-white px-2 cursor-pointer"
+              className="h-8 text-xs rounded-lg border border-[#222736] bg-[#1B1F2A] text-[#F3F4F6] px-2.5 cursor-pointer focus:border-[#E2C06B]/50"
             >
-              <option value="Todos">Todos setores</option>
-              <option value="Administrativo">Administrativo</option>
-              <option value="Cursos">Cursos</option>
-              <option value="Contábil">Contábil</option>
+              <option value="Todos" className="bg-[#151821] text-[#F3F4F6]">
+                Todos os setores
+              </option>
+              <option value="Administrativo" className="bg-[#151821] text-[#F3F4F6]">
+                Administrativo
+              </option>
+              <option value="Cursos" className="bg-[#151821] text-[#F3F4F6]">
+                Cursos
+              </option>
+              <option value="Contábil" className="bg-[#151821] text-[#F3F4F6]">
+                Contábil
+              </option>
             </select>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 w-7 p-0 bg-white"
+
+            <button
+              type="button"
               onClick={carregar}
               disabled={carregando}
+              aria-label="Atualizar estatísticas"
+              className="h-8 w-8 rounded-lg border border-[#222736] bg-[#1B1F2A] hover:bg-[#151821] text-[#A7ADBA] hover:text-[#F3F4F6] flex items-center justify-center transition-colors disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', carregando && 'animate-spin')} />
-            </Button>
+            </button>
           </div>
         </div>
-      </CardHeader>
-      <CardContent className="p-3 pt-0">
+      </div>
+
+      <div className="p-3.5 sm:p-4">
         {carregando && !dados ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-[#0F4C81]" />
+            <Loader2 className="h-6 w-6 animate-spin text-[#E2C06B]" />
           </div>
         ) : !dados || dados.atendentes.length === 0 ? (
-          <div className="text-center py-8 text-sm text-slate-400">
-            Nenhum atendimento registrado no período.
+          <div className="text-center py-8 text-xs text-[#A7ADBA]">
+            Nenhum atendimento registrado no período selecionado.
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Resumo */}
-            <div className="flex flex-wrap gap-4 text-xs text-slate-500 pb-2 border-b">
-              <span className="flex items-center gap-1">
-                <MessageSquare className="h-3.5 w-3.5 text-slate-400" />
-                {dados.total_mensagens} mensagens enviadas
-              </span>
-              <span className="flex items-center gap-1">
-                <MessagesSquare className="h-3.5 w-3.5 text-slate-400" />
-                {dados.total_conversas} conversas atendidas
-              </span>
-            </div>
+            {dados.atendentes.map((a, idx) => {
+              const isAi =
+                a.is_ai ||
+                a.operator_name.toLowerCase().includes('natasha') ||
+                a.operator_name.toLowerCase().includes('íris') ||
+                a.operator_name.toLowerCase().includes('iris')
+              const displayName = isAi ? 'Íris' : a.operator_name
 
-            {/* Ranking */}
-            <div className="space-y-2">
-              {dados.atendentes.map((a, idx) => (
+              return (
                 <div
                   key={a.operator_name + idx}
-                  className="flex items-center gap-3 rounded-lg border border-slate-100 p-2.5 hover:bg-slate-50/60"
+                  className="flex items-center gap-3 p-2.5 rounded-lg border border-[#222736]/60 bg-[#1B1F2A]/40 hover:bg-[#1B1F2A] transition-colors"
                 >
+                  {/* Avatar pequeno */}
                   <div
                     className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                      a.is_ai ? 'bg-violet-100 text-violet-700' : 'bg-[#0F4C81]/10 text-[#0F4C81]',
+                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold border',
+                      isAi
+                        ? 'bg-[#E2C06B]/15 text-[#E2C06B] border-[#E2C06B]/30'
+                        : 'bg-[#151821] text-[#A7ADBA] border-[#222736]',
                     )}
                   >
-                    {a.is_ai ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}
+                    {isAi ? <Bot className="h-3.5 w-3.5" /> : <User className="h-3.5 w-3.5" />}
                   </div>
+
+                  {/* Informações centrais e barra fina */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-slate-800 truncate">
-                        {a.is_ai ||
-                        a.operator_name.toLowerCase().includes('natasha') ||
-                        a.operator_name.toLowerCase().includes('íris') ||
-                        a.operator_name.toLowerCase().includes('iris')
-                          ? '🤖 Íris'
-                          : a.operator_name}
+                      <span className="text-xs font-bold text-[#F3F4F6] truncate">
+                        {displayName}
                       </span>
-                      {a.is_ai && (
-                        <Badge className="bg-violet-100 text-violet-700 text-[10px]">IA</Badge>
+                      {isAi && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#E2C06B]/15 text-[#E2C06B] border border-[#E2C06B]/30 uppercase tracking-wider">
+                          IA
+                        </span>
                       )}
-                      <Badge className="bg-slate-100 text-slate-600 text-[10px]">{a.setor}</Badge>
+                      <span className="text-[10px] text-[#A7ADBA] px-1.5 py-0.2 rounded bg-[#151821] border border-[#222736]">
+                        {a.setor}
+                      </span>
                     </div>
-                    {/* Barra de volume */}
-                    <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+
+                    {/* Barra de volume fina (padrão dourado para IA / verde para humano) */}
+                    <div className="mt-1.5 h-1 rounded-full bg-[#151821] overflow-hidden">
                       <div
                         className={cn(
-                          'h-full rounded-full',
-                          a.is_ai ? 'bg-violet-400' : 'bg-emerald-500',
+                          'h-full rounded-full transition-all duration-300',
+                          isAi ? 'bg-[#E2C06B]' : 'bg-[#10B981]',
                         )}
                         style={{
                           width: `${Math.max(4, (a.mensagens_enviadas / maxMensagens) * 100)}%`,
@@ -176,29 +198,33 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
                       />
                     </div>
                   </div>
+
+                  {/* Métricas alinhadas */}
                   <div className="shrink-0 text-right">
-                    <div className="text-sm font-bold text-slate-800">{a.mensagens_enviadas}</div>
-                    <div className="text-[10px] text-slate-400">mensagens</div>
+                    <div className="text-xs font-bold text-[#F3F4F6]">{a.mensagens_enviadas}</div>
+                    <div className="text-[10px] text-[#A7ADBA]">mensagens</div>
                   </div>
+
                   <div className="shrink-0 text-right hidden sm:block">
-                    <div className="text-sm font-bold text-slate-700">{a.conversas_atendidas}</div>
-                    <div className="text-[10px] text-slate-400">conversas</div>
+                    <div className="text-xs font-bold text-[#F3F4F6]">{a.conversas_atendidas}</div>
+                    <div className="text-[10px] text-[#A7ADBA]">conversas</div>
                   </div>
+
                   <div className="shrink-0 text-right hidden md:block">
-                    <div className="text-sm font-bold text-slate-700 flex items-center gap-1 justify-end">
-                      <Timer className="h-3 w-3 text-slate-400" />
+                    <div className="text-xs font-bold text-[#F3F4F6] flex items-center gap-1 justify-end">
+                      <Timer className="h-3 w-3 text-[#A7ADBA]/60" />
                       {a.primeira_resposta_media_min > 0
-                        ? `${a.primeira_resposta_media_min}min`
+                        ? `${a.primeira_resposta_media_min} min`
                         : '—'}
                     </div>
-                    <div className="text-[10px] text-slate-400">1ª resposta</div>
+                    <div className="text-[10px] text-[#A7ADBA]">1ª resposta</div>
                   </div>
                 </div>
-              ))}
-            </div>
+              )
+            })}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

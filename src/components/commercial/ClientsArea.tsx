@@ -233,45 +233,45 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
   return (
     <div className="space-y-3 sm:space-y-3.5">
       {/* Métricas da carteira */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#A7ADBA] uppercase tracking-wider block">
             Clientes na Carteira
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-slate-900">{totalCarteira}</span>
-            <span className="text-[11px] text-slate-400 font-medium">empresas</span>
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-xl sm:text-2xl font-black text-[#F3F4F6]">{totalCarteira}</span>
+            <span className="text-[11px] text-[#A7ADBA] font-medium">empresas</span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#10B981] uppercase tracking-wider block">
             Contratos Ativos
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-emerald-600">{totalAtivos}</span>
-            <span className="text-[11px] text-emerald-600/80 font-medium">ativos</span>
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-xl sm:text-2xl font-black text-[#10B981]">{totalAtivos}</span>
+            <span className="text-[11px] text-[#10B981]/80 font-medium">ativos</span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#E2C06B] uppercase tracking-wider block">
             Valor Recorrente (MRR)
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-lg sm:text-xl font-black text-indigo-700 truncate">
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-lg sm:text-xl font-black text-[#E2C06B] truncate">
               {formatCurrency(mrr)}
             </span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#3B82F6] uppercase tracking-wider block">
             Novos no Mês
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-slate-900">{novosMes}</span>
-            <span className="text-[11px] text-slate-400 font-medium">
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-xl sm:text-2xl font-black text-[#F3F4F6]">{novosMes}</span>
+            <span className="text-[11px] text-[#3B82F6]/80 font-medium">
               {novosMes === 1 ? 'cliente' : 'clientes'}
             </span>
           </div>
@@ -279,14 +279,14 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
       </div>
 
       {/* Barra de filtros e novo cliente */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <Input
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
+          <input
             placeholder="Buscar por empresa, contato, telefone, e-mail..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-xs bg-slate-50/50"
+            className="w-full pl-9 pr-3 h-8 text-xs rounded-lg bg-[#0B0C11] border border-[#222736] text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
           />
         </div>
 
@@ -294,7 +294,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] text-xs text-[#F3F4F6] font-medium cursor-pointer"
           >
             <option value="todos">Todos Status</option>
             {STATUS_OPTIONS.map((s) => (
@@ -304,14 +304,14 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
             ))}
           </select>
 
-          <Button
-            size="sm"
+          <button
+            type="button"
             onClick={openCreateModal}
-            className="text-xs h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5 shrink-0"
+            className="text-xs h-8 px-3 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Novo Cliente</span>
-          </Button>
+          </button>
         </div>
       </div>
 
@@ -344,21 +344,21 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
             return (
               <div
                 key={client.id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col overflow-hidden"
+                className="bg-[#151821] rounded-lg border border-[#222736] transition-all flex flex-col overflow-hidden"
               >
                 {/* Header */}
-                <div className="p-4 border-b border-slate-100 bg-slate-50/70">
+                <div className="p-4 border-b border-[#222736] bg-[#1B1F2A]/50">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
-                        <Building2 className="w-4.5 h-4.5" />
+                      <div className="w-9 h-9 rounded-lg bg-[#1B1F2A] border border-[#222736] text-[#E2C06B] flex items-center justify-center shrink-0">
+                        <Building2 className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-slate-900 leading-tight truncate">
+                        <h3 className="text-sm font-bold text-[#F3F4F6] leading-tight truncate">
                           {client.name}
                         </h3>
                         {client.contact_name && (
-                          <p className="text-[11px] text-slate-500 truncate">
+                          <p className="text-[11px] text-[#A7ADBA] truncate">
                             Contato: {client.contact_name}
                           </p>
                         )}
@@ -457,7 +457,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                 </div>
 
                 {/* Footer */}
-                <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="p-3 bg-[#1B1F2A]/40 border-t border-[#222736] flex items-center justify-between gap-2">
                   {waLink(client.phone) ? (
                     <a
                       href={waLink(client.phone)}

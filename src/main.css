@@ -1,112 +1,97 @@
 /* Global styles - Theme, font, utilities, animations and global components */
 
-/* CHANGE THE FONT BELOW TO WHATEVER YOU WANT */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+/* Fontes oficiais da Infolegis: Geist Sans com fallback Inter */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
-    font-family: 'Inter', sans-serif;
-    /* Change the colors to match the design system */
-    --background: 210 40% 98%;
-    --foreground: 222.2 84% 4.9%;
+  :root,
+  .dark {
+    font-family:
+      'Geist',
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    letter-spacing: -0.01em;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    /* SAFI Infolegis Theme Tokens */
+    /* Fundo principal: #0B0C11 (230 21% 5%) */
+    --background: 230 21% 5.5%;
+    /* Texto principal: #F3F4F6 */
+    --foreground: 210 20% 96%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    /* Superfícies: #151821 (224 22% 10.6%) */
+    --card: 224 22% 10.6%;
+    --card-foreground: 210 20% 96%;
 
-    --primary: 222.2 84% 4.9%;
-    --primary-foreground: 210 40% 98%;
+    /* Elementos elevados / Popovers: #1B1F2A (223 22% 13.5%) */
+    --popover: 223 22% 13.5%;
+    --popover-foreground: 210 20% 96%;
 
-    --secondary: 210 40% 98%;
-    --secondary-foreground: 222.2 84% 4.9%;
+    /* Destaque principal: Champagne #E2C06B (42 67% 65%) */
+    --primary: 42 67% 65.3%;
+    --primary-foreground: 230 21% 5.5%;
 
-    --muted: 210 40% 98%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    /* Superfícies secundárias */
+    --secondary: 223 22% 13.5%;
+    --secondary-foreground: 210 20% 96%;
 
-    --accent: 210 40% 98%;
-    --accent-foreground: 222.2 84% 4.9%;
+    /* Textos secundários: #A7ADBA */
+    --muted: 224 20% 12%;
+    --muted-foreground: 220 10% 69%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    /* Acentos interativos com base em champagne translúcido */
+    --accent: 42 67% 65.3%;
+    --accent-foreground: 230 21% 5.5%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    /* Situações críticas / erro: Vermelho coral #EF4444 */
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 20% 96%;
 
+    /* Bordas discretas: #222736 (224 23% 17%) */
+    --border: 224 23% 17.5%;
+    --input: 224 23% 17.5%;
+    --ring: 42 67% 65.3%;
+
+    /* Cantos de 8px (0.5rem) nos cards e controles conforme especificação */
     --radius: 0.5rem;
 
-    --sidebar-background: 0 0% 98%;
+    /* Sidebar (mesmo padrão SAFI) */
+    --sidebar-background: 230 21% 5.5%;
+    --sidebar-foreground: 210 20% 96%;
+    --sidebar-primary: 42 67% 65.3%;
+    --sidebar-primary-foreground: 230 21% 5.5%;
+    --sidebar-accent: 42 67% 65.3%;
+    --sidebar-accent-foreground: 230 21% 5.5%;
+    --sidebar-border: 224 23% 17.5%;
+    --sidebar-ring: 42 67% 65.3%;
 
-    --sidebar-foreground: 222.2 84% 4.9%;
+    /* Cores de status semânticas oficiais Infolegis */
+    --status-success: 160 84% 39%; /* #10B981 Verde WhatsApp / Conclusão */
+    --status-warning: 38 92% 50%; /* #F59E0B Âmbar Espera / Atenção */
+    --status-danger: 0 84% 60%; /* #EF4444 Vermelho coral Crítico */
+    --status-info: 217 91% 60%; /* #3B82F6 Azul Informação / Em andamento */
+    --status-pink: 330 81% 60%; /* #EC4899 Instagram */
 
-    --sidebar-primary: 222.2 84% 4.9%;
-
-    --sidebar-primary-foreground: 0 0% 100%;
-
-    --sidebar-accent: 210 40% 98%;
-
-    --sidebar-accent-foreground: 222.2 84% 4.9%;
-
-    --sidebar-border: 214.3 31.8% 91.4%;
-
-    --sidebar-ring: 222.2 84% 4.9%;
-
-    --chart-1: 34 100% 44%;
-    --chart-2: 189 100% 38%;
-    --chart-3: 209 100% 32%;
-    --chart-4: 42 100% 50%;
-    --chart-5: 33 100% 50%;
+    --chart-1: 42 67% 65%;
+    --chart-2: 160 84% 39%;
+    --chart-3: 217 91% 60%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 0 84% 60%;
   }
 
-  .dark {
-    /* Change the colors to match the design system consistent with the dark mode */
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 84% 4.9%;
-
-    --secondary: 222.2 84% 4.9%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 222.2 84% 4.9%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --accent: 222.2 84% 4.9%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 222.2 84% 4.9%;
-    --input: 222.2 84% 4.9%;
-    --ring: 214.3 31.8% 91.4%;
-    --sidebar-background: 222.2 84% 4.9%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 222.2 84% 4.9%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222.2 84% 4.9%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222.2 84% 4.9%;
-    --sidebar-ring: 222.2 84% 4.9%;
-
-    --chart-1: 270 100% 44%;
-    --chart-2: 164 100% 38%;
-    --chart-3: 43 100% 32%;
-    --chart-4: 340 100% 50%;
-    --chart-5: 10 100% 50%;
+  body {
+    background-color: #0b0c11;
+    color: #f3f4f6;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   /* NEVER REMOVE THIS */
@@ -315,10 +300,10 @@
     padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));
   }
 
-  /* Scrollbar fina e discreta consistente com a identidade visual do Inflow */
+  /* Scrollbar discreta padrão SAFI Infolegis (#222736 / #E2C06B) */
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: rgba(203, 213, 225, 0.6) transparent;
+    scrollbar-color: #222736 transparent;
   }
   .custom-scrollbar::-webkit-scrollbar {
     width: 6px;
@@ -328,10 +313,28 @@
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgba(203, 213, 225, 0.6);
-    border-radius: 9999px;
+    background-color: #222736;
+    border-radius: 8px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(148, 163, 184, 0.8);
+    background-color: #2e3447;
+  }
+
+  /* Focus ring acessível e discreto em champagne */
+  *:focus-visible {
+    outline: 2px solid #e2c06b !important;
+    outline-offset: 2px !important;
+  }
+
+  /* Transições suaves respeitando reduced-motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

@@ -27,10 +27,28 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Inter var', 'SF Pro Display', 'system-ui', 'sans-serif'],
-        display: ['SF Pro Display', 'Inter var', 'system-ui', 'sans-serif'],
+        sans: ['Geist', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display: ['Geist', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
       },
       colors: {
+        // Tokens oficiais Infolegis / SAFI
+        infolegis: {
+          bg: '#0B0C11',
+          surface: '#151821',
+          elevated: '#1B1F2A',
+          border: '#222736',
+          text: '#F3F4F6',
+          muted: '#A7ADBA',
+          gold: '#E2C06B',
+          goldDark: '#0B0C11',
+          goldHover: '#D4B055',
+          goldMuted: 'rgba(226, 192, 107, 0.12)',
+          success: '#10B981',
+          danger: '#EF4444',
+          warning: '#F59E0B',
+          info: '#3B82F6',
+          pink: '#EC4899',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -83,9 +101,10 @@ export default {
         },
       },
       borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        DEFAULT: '8px',
+        lg: '8px',
+        md: '6px',
+        sm: '4px',
       },
       transitionProperty: {
         width: 'width',

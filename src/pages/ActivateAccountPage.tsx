@@ -112,22 +112,23 @@ export const ActivateAccountPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-[#0B0C11] text-[#F3F4F6] flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
       {/* Background Glows */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#E2C06B]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-[#151821] rounded-full blur-3xl pointer-events-none" />
 
+      {/* Main Card */}
       <div className="w-full max-w-md relative z-10 space-y-6">
-        {/* Brand */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 text-white shadow-xl shadow-indigo-600/30 mb-2">
-            <Layers className="w-8 h-8" />
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-[#151821] border border-[#222736] text-[#E2C06B] shadow-xl mb-2">
+            <Layers className="w-7 h-7 text-[#E2C06B]" />
           </div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Inflow</h1>
-          <p className="text-sm text-slate-400">Ativação de Cadastro de Operador</p>
+          <h1 className="text-3xl font-black text-[#F3F4F6] tracking-tight">Inflow</h1>
+          <p className="text-xs text-[#A7ADBA]">by Infolegis • Ativação de Operador</p>
         </div>
 
-        <Card className="border-slate-800 bg-slate-900/90 text-white shadow-2xl backdrop-blur-md">
+        <Card className="border-[#222736] bg-[#151821] text-[#F3F4F6] shadow-2xl">
+          {' '}
           {isValidating ? (
             <CardContent className="p-8 text-center space-y-3">
               <RefreshCw className="w-8 h-8 animate-spin mx-auto text-indigo-500" />
@@ -238,7 +239,6 @@ export const ActivateAccountPage: React.FC = () => {
                       />
                     </div>
                   </div>
-
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="new-pass-confirm"
@@ -260,19 +260,18 @@ export const ActivateAccountPage: React.FC = () => {
                       />
                     </div>
                   </div>
-
-                  <Button
+                  <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs gap-2 shadow-lg shadow-indigo-600/30 mt-2"
+                    className="w-full h-10 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-bold text-xs gap-2 rounded-lg mt-2 inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
                       <ShieldCheck className="w-4 h-4" />
                     )}
-                    Confirmar Senha & Ativar Acesso
-                  </Button>
+                    Ativar Acesso & Conectar
+                  </button>{' '}
                 </form>
               </CardContent>
             </>

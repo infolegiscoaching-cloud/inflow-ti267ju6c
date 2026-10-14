@@ -8,7 +8,7 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
-  Building,
+  Building2,
   GraduationCap,
   Briefcase,
   MapPin,
@@ -16,6 +16,7 @@ import {
   Search,
   Save,
   RotateCcw,
+  FileText,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,33 +41,33 @@ const CATEGORY_MAP: Record<
 > = {
   sobre_empresa: {
     label: 'Sobre a Empresa',
-    icon: Building,
-    color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    icon: Building2,
+    color: 'bg-[#1B1F2A] text-[#A7ADBA] border-[#222736]',
   },
   servicos: {
     label: 'Serviços Oferecidos',
     icon: Briefcase,
-    color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    color: 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30',
   },
   cursos: {
     label: 'Cursos & Capacitações',
     icon: GraduationCap,
-    color: 'bg-purple-50 text-purple-700 border-purple-200',
+    color: 'bg-[#E2C06B]/15 text-[#E2C06B] border-[#E2C06B]/30',
   },
   contato_endereco: {
     label: 'Contato & Endereço',
     icon: MapPin,
-    color: 'bg-amber-50 text-amber-700 border-amber-200',
+    color: 'bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/30',
   },
   script_vendas: {
-    label: 'Script & Tom de Vendas',
-    icon: MessageSquare,
-    color: 'bg-sky-50 text-sky-700 border-sky-200',
+    label: 'Script de Vendas',
+    icon: FileText,
+    color: 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30',
   },
   faq_geral: {
-    label: 'Perguntas Frequentes (FAQ)',
+    label: 'FAQ Geral',
     icon: HelpCircle,
-    color: 'bg-slate-50 text-slate-700 border-slate-200',
+    color: 'bg-[#EC4899]/15 text-[#EC4899] border-[#EC4899]/30',
   },
 }
 
@@ -220,21 +221,21 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
   return (
     <div className="space-y-3 sm:space-y-3.5">
       {/* Barra de Título Compacta e Busca */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
-            <Sparkles className="w-3.5 h-3.5" />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#151821] p-3 rounded-lg border border-[#222736]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#1B1F2A] border border-[#222736] text-[#E2C06B] flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+              <h3 className="text-xs sm:text-sm font-bold text-[#F3F4F6]">
                 Base da Íris (Atendente Virtual)
               </h3>
-              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">
+              <span className="bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 text-[10px] font-bold px-1.5 py-0.2 rounded uppercase">
                 Treinada
-              </Badge>
+              </span>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-[#A7ADBA]">
               Fontes oficiais consultadas pela Íris para responder no WhatsApp em tempo real.
             </p>
           </div>
@@ -242,27 +243,27 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
 
         <div className="flex items-center gap-1.5 self-end sm:self-auto">
           {isGestor && (
-            <Button
-              size="sm"
+            <button
+              type="button"
               onClick={handleOpenCreate}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-7.5 px-2.5 gap-1.5 shrink-0 font-medium"
+              className="bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] text-xs h-8 px-3 rounded-lg gap-1.5 shrink-0 font-semibold inline-flex items-center transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>Adicionar Tópico</span>
-            </Button>
+            </button>
           )}
         </div>
       </div>
 
       {/* Barra de Filtro e Busca */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <Input
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
+          <input
             placeholder="Buscar por conteúdo, cursos, serviços..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-xs bg-slate-50/50"
+            className="w-full pl-9 pr-3 h-8 text-xs rounded-lg bg-[#0B0C11] border border-[#222736] text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
           />
         </div>
 
@@ -270,7 +271,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] text-xs text-[#F3F4F6] font-medium cursor-pointer"
           >
             <option value="todos">Todas Categorias</option>
             <option value="sobre_empresa">Sobre a Empresa</option>
@@ -316,21 +317,23 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all flex flex-col overflow-hidden"
+                className="bg-[#151821] rounded-lg border border-[#222736] transition-all flex flex-col overflow-hidden"
               >
                 {/* Header do Card */}
-                <div className="p-4 border-b border-slate-100 bg-slate-50/70 flex items-start justify-between gap-3">
+                <div className="p-4 border-b border-[#222736] bg-[#1B1F2A]/50 flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4 text-indigo-600" />
+                    <div className="w-8 h-8 rounded-lg bg-[#1B1F2A] border border-[#222736] flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-[#E2C06B]" />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-slate-900 leading-tight truncate">
+                      <h4 className="text-sm font-bold text-[#F3F4F6] leading-tight truncate">
                         {item.title}
                       </h4>
-                      <Badge className={`text-[10px] px-1.5 py-0.2 mt-1 border ${catConfig.color}`}>
+                      <span
+                        className={`inline-block text-[10px] px-1.5 py-0.2 mt-1 rounded font-semibold border ${catConfig.color}`}
+                      >
                         {catConfig.label}
-                      </Badge>
+                      </span>
                     </div>
                   </div>
 
@@ -339,7 +342,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(item)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                        className="p-1.5 rounded-lg text-[#A7ADBA] hover:text-[#E2C06B] hover:bg-[#1B1F2A] transition-colors"
                         title="Editar tópico"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -347,7 +350,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id, item.title)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                        className="p-1.5 rounded-lg text-[#A7ADBA] hover:text-[#EF4444] hover:bg-[#1B1F2A] transition-colors"
                         title="Excluir tópico"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -358,30 +361,30 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
 
                 {/* Conteúdo */}
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                  <div className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
+                  <div className="text-xs text-[#F3F4F6]/90 whitespace-pre-wrap leading-relaxed">
                     {item.content}
                   </div>
 
                   {item.notes && (
                     <div
-                      className={`p-2.5 rounded-xl text-[11px] flex items-start gap-2 ${
+                      className={`p-2.5 rounded-lg text-[11px] flex items-start gap-2 ${
                         isPendingManager
-                          ? 'bg-amber-50 border border-amber-200 text-amber-900 font-medium'
-                          : 'bg-slate-50 border border-slate-100 text-slate-500'
+                          ? 'bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] font-medium'
+                          : 'bg-[#1B1F2A] border border-[#222736] text-[#A7ADBA]'
                       }`}
                     >
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#F59E0B]" />
                       <span>{item.notes}</span>
                     </div>
                   )}
                 </div>
 
                 {/* Footer status */}
-                <div className="px-4 py-2.5 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <div className="px-4 py-2.5 bg-[#1B1F2A]/40 border-t border-[#222736] flex items-center justify-between text-[11px] text-[#A7ADBA]">
                   <span className="flex items-center gap-1.5">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        item.is_active ? 'bg-emerald-500' : 'bg-slate-300'
+                        item.is_active ? 'bg-[#10B981]' : 'bg-[#222736]'
                       }`}
                     />
                     <span>{item.is_active ? 'Ativo para IA' : 'Inativo'}</span>
@@ -396,13 +399,13 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
 
       {/* Modal de Criação / Edição de Tópico da Base de Conhecimento */}
       <Dialog open={modalOpen} onOpenChange={(open) => !open && setModalOpen(false)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-[#151821] text-[#F3F4F6] border border-[#222736]">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-indigo-600" />
+            <DialogTitle className="text-base font-bold text-[#F3F4F6] flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-[#E2C06B]" />
               {editingItem ? 'Editar Conhecimento da Infolegis' : 'Novo Conhecimento da Infolegis'}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-[#A7ADBA]">
               Essas informações alimentam a Íris (Atendente Virtual) para responder clientes no
               WhatsApp com fidelidade e sem alucinações.
             </DialogDescription>
@@ -411,11 +414,11 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
           <form onSubmit={handleSave} className="space-y-4 pt-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Categoria</Label>
+                <Label className="text-xs font-semibold text-[#F3F4F6]">Categoria</Label>
                 <select
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value as InfolegisKnowledgeCategory)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800"
+                  className="w-full h-9 px-3 rounded-lg border border-[#222736] bg-[#0B0C11] text-xs text-[#F3F4F6]"
                 >
                   <option value="sobre_empresa">Sobre a Empresa</option>
                   <option value="servicos">Serviços Oferecidos</option>
@@ -427,29 +430,29 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Ordem de Exibição</Label>
+                <Label className="text-xs font-semibold text-[#F3F4F6]">Ordem de Exibição</Label>
                 <Input
                   type="number"
                   value={formOrder}
                   onChange={(e) => setFormOrder(parseInt(e.target.value, 10) || 1)}
-                  className="text-xs h-9"
+                  className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-[#F3F4F6]"
                   min={1}
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">Título do Tópico</Label>
+              <Label className="text-xs font-semibold text-[#F3F4F6]">Título do Tópico</Label>
               <Input
                 placeholder="Ex: Cursos de Gestão Pública e Licitações"
                 value={formTitle}
                 onChange={(e) => setFormTitle(e.target.value)}
-                className="text-xs h-9"
+                className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-[#F3F4F6]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-[#F3F4F6]">
                 Conteúdo Oficial Detalhado
               </Label>
               <Textarea
@@ -457,22 +460,22 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
                 placeholder="Descreva detalhadamente o que a Infolegis oferece, valores, prazos, carga horária, formatos online/presencial..."
                 value={formContent}
                 onChange={(e) => setFormContent(e.target.value)}
-                className="text-xs leading-relaxed"
+                className="text-xs leading-relaxed bg-[#0B0C11] border-[#222736] text-[#F3F4F6]"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[#A7ADBA]">
                 O agente usará este texto exato como fonte de verdade para dialogar com os clientes.
               </span>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-[#F3F4F6]">
                 Notas ou Instruções para o Gestor (Opcional)
               </Label>
               <Input
                 placeholder="Ex: Atualizar quando lançar a turma do 2º semestre"
                 value={formNotes}
                 onChange={(e) => setFormNotes(e.target.value)}
-                className="text-xs h-9"
+                className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-[#F3F4F6]"
               />
             </div>
 
@@ -482,34 +485,33 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
                 id="kb_active"
                 checked={formActive}
                 onChange={(e) => setFormActive(e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-[#222736] bg-[#0B0C11] text-[#E2C06B] focus:ring-[#E2C06B]"
               />
               <label
                 htmlFor="kb_active"
-                className="text-xs font-medium text-slate-700 cursor-pointer"
+                className="text-xs font-medium text-[#F3F4F6] cursor-pointer"
               >
                 Tópico ativo (visível e utilizado pela Íris)
               </label>
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0 pt-3">
-              <Button
+              <button
                 type="button"
-                variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={saving}
-                className="text-xs"
+                className="text-xs px-3 py-1.5 rounded-lg border border-[#222736] bg-[#1B1F2A] hover:bg-[#222736] text-[#A7ADBA] hover:text-[#F3F4F6] transition-colors"
               >
                 Cancelar
-              </Button>
-              <Button
+              </button>
+              <button
                 type="submit"
                 disabled={saving}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5"
+                className="bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-semibold text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {saving ? 'Gravando...' : 'Salvar no Treinamento'}
-              </Button>
+              </button>
             </DialogFooter>
           </form>
         </DialogContent>

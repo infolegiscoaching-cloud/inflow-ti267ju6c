@@ -58,52 +58,52 @@ interface StageConfig {
 const STAGE_CONFIGS: Record<DealStage, StageConfig> = {
   Prospecção: {
     title: 'Prospecção',
-    badgeColor: 'bg-slate-100 text-slate-700 border-slate-200',
-    columnHeaderBg: 'bg-slate-100 text-slate-800 border-slate-200',
-    accentColor: 'border-l-slate-400',
-    borderColor: 'border-slate-300',
+    badgeColor: 'bg-[#1B1F2A] text-[#A7ADBA] border-[#222736]',
+    columnHeaderBg: 'bg-[#151821] text-[#F3F4F6] border-[#222736]',
+    accentColor: 'border-l-[#A7ADBA]',
+    borderColor: 'border-[#222736]',
   },
   Qualificação: {
     title: 'Qualificação',
-    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
-    columnHeaderBg: 'bg-blue-50/80 text-blue-900 border-blue-200',
-    accentColor: 'border-l-blue-500',
-    borderColor: 'border-blue-300',
+    badgeColor: 'bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/30',
+    columnHeaderBg: 'bg-[#151821] text-[#3B82F6] border-[#222736]',
+    accentColor: 'border-l-[#3B82F6]',
+    borderColor: 'border-[#222736]',
   },
   Apresentação: {
     title: 'Apresentação',
-    badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    columnHeaderBg: 'bg-indigo-50/80 text-indigo-900 border-indigo-200',
-    accentColor: 'border-l-indigo-500',
-    borderColor: 'border-indigo-300',
+    badgeColor: 'bg-[#E2C06B]/15 text-[#E2C06B] border-[#E2C06B]/30',
+    columnHeaderBg: 'bg-[#151821] text-[#E2C06B] border-[#222736]',
+    accentColor: 'border-l-[#E2C06B]',
+    borderColor: 'border-[#222736]',
   },
   Proposta: {
     title: 'Proposta',
-    badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
-    columnHeaderBg: 'bg-purple-50/80 text-purple-900 border-purple-200',
-    accentColor: 'border-l-purple-500',
-    borderColor: 'border-purple-300',
+    badgeColor: 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30',
+    columnHeaderBg: 'bg-[#151821] text-[#F59E0B] border-[#222736]',
+    accentColor: 'border-l-[#F59E0B]',
+    borderColor: 'border-[#222736]',
   },
   Negociação: {
     title: 'Negociação',
-    badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
-    columnHeaderBg: 'bg-amber-50/80 text-amber-900 border-amber-200',
-    accentColor: 'border-l-amber-500',
-    borderColor: 'border-amber-300',
+    badgeColor: 'bg-[#E2C06B]/20 text-[#E2C06B] border-[#E2C06B]/40',
+    columnHeaderBg: 'bg-[#151821] text-[#E2C06B] border-[#222736]',
+    accentColor: 'border-l-[#E2C06B]',
+    borderColor: 'border-[#222736]',
   },
   Ganha: {
     title: 'Ganha',
-    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    columnHeaderBg: 'bg-emerald-50 text-emerald-900 border-emerald-200',
-    accentColor: 'border-l-emerald-500',
-    borderColor: 'border-emerald-300',
+    badgeColor: 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30',
+    columnHeaderBg: 'bg-[#151821] text-[#10B981] border-[#222736]',
+    accentColor: 'border-l-[#10B981]',
+    borderColor: 'border-[#222736]',
   },
   Perdida: {
     title: 'Perdida',
-    badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
-    columnHeaderBg: 'bg-rose-50/80 text-rose-900 border-rose-200',
-    accentColor: 'border-l-rose-400',
-    borderColor: 'border-rose-300',
+    badgeColor: 'bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/30',
+    columnHeaderBg: 'bg-[#151821] text-[#EF4444] border-[#222736]',
+    accentColor: 'border-l-[#EF4444]',
+    borderColor: 'border-[#222736]',
   },
 }
 
@@ -430,47 +430,47 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
 
   return (
     <div className="space-y-3 sm:space-y-3.5">
-      {/* Cards de Métricas de Vendas */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-            Vendas em Andamento
+      {/* 4 Cards de Métricas do Pipeline */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#A7ADBA] uppercase tracking-wider block">
+            Em Andamento
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-slate-900">
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-xl sm:text-2xl font-black text-[#F3F4F6]">
               {totalEmAndamento}
             </span>
-            <span className="text-[11px] text-slate-400 font-medium">pipeline</span>
+            <span className="text-[11px] text-[#A7ADBA] font-medium">pipeline</span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#10B981] uppercase tracking-wider block">
             Vendas Ganhas
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-emerald-600">{totalGanhas}</span>
-            <span className="text-[11px] text-emerald-600/80 font-medium">contratos</span>
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-xl sm:text-2xl font-black text-[#10B981]">{totalGanhas}</span>
+            <span className="text-[11px] text-[#10B981]/80 font-medium">contratos</span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#E2C06B] uppercase tracking-wider block">
             Valor em Negociação
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-lg sm:text-xl font-black text-indigo-700 truncate">
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-lg sm:text-xl font-black text-[#E2C06B] truncate">
               {formatCurrency(valorEmAberto)}
             </span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+        <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
+          <span className="text-[11px] font-medium text-[#10B981] uppercase tracking-wider block">
             Receita Realizada
           </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-lg sm:text-xl font-black text-emerald-700 truncate">
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-lg sm:text-xl font-black text-[#10B981] truncate">
               {formatCurrency(valorGanhos)}
             </span>
           </div>
@@ -478,27 +478,27 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
       </div>
 
       {/* Barra de Filtros, Alternância Kanban/Lista e Nova Venda */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <Input
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#A7ADBA]" />
+          <input
             placeholder="Buscar por título, cliente ou telefone..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-xs bg-slate-50/50"
+            className="w-full pl-9 pr-3 h-8 text-xs rounded-lg bg-[#0B0C11] border border-[#222736] text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
           />
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
           {/* Alternância Kanban / Lista */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
+          <div className="flex items-center bg-[#0B0C11] p-0.5 rounded-lg border border-[#222736] shrink-0">
             <button
               type="button"
               onClick={() => setViewMode('kanban')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'kanban'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#151821] text-[#E2C06B] border border-[#222736]'
+                  : 'text-[#A7ADBA] hover:text-[#F3F4F6]'
               }`}
               title="Visualização Kanban por Etapas"
             >
@@ -508,10 +508,10 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#151821] text-[#E2C06B] border border-[#222736]'
+                  : 'text-[#A7ADBA] hover:text-[#F3F4F6]'
               }`}
               title="Visualização em Lista"
             >
@@ -524,7 +524,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
           <select
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] text-xs text-[#F3F4F6] font-medium cursor-pointer"
           >
             <option value="todos">Todas Etapas</option>
             {STAGES.map((s) => (
@@ -538,7 +538,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
           <select
             value={sectorFilter}
             onChange={(e) => setSectorFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] text-xs text-[#F3F4F6] font-medium cursor-pointer"
           >
             <option value="todos">Todos Setores</option>
             <option value="Administrativo">Administrativo</option>
@@ -548,17 +548,16 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
             <option value="RH">RH</option>
           </select>
 
-          <Button
-            size="sm"
+          <button
+            type="button"
             onClick={() => openCreateModal()}
-            className="text-xs h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5 shrink-0"
+            className="text-xs h-8 px-3 bg-[#E2C06B] hover:bg-[#D4B055] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Nova Venda</span>
-          </Button>
+          </button>
         </div>
       </div>
-
       {/* QUADRO KANBAN DE VENDAS */}
       {viewMode === 'kanban' && (
         <div className="space-y-2">
@@ -595,36 +594,38 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                       onDragOver={(e) => handleDragOver(e, stage)}
                       onDragLeave={(e) => handleDragLeave(e, stage)}
                       onDrop={(e) => handleDrop(e, stage)}
-                      className={`flex-1 min-w-[210px] max-w-[280px] rounded-2xl flex flex-col transition-all duration-150 ${
+                      className={`flex-1 min-w-[210px] max-w-[280px] rounded-lg flex flex-col transition-all duration-150 ${
                         isOver
-                          ? 'bg-indigo-50/70 ring-2 ring-indigo-500 border-indigo-300'
-                          : 'bg-slate-50/80 border border-slate-200/90'
+                          ? 'bg-[#151821] ring-2 ring-[#E2C06B] border-[#E2C06B]'
+                          : 'bg-[#151821] border border-[#222736]'
                       }`}
                     >
                       {/* Cabeçalho da Coluna */}
                       <div
-                        className={`p-3 rounded-t-2xl border-b flex flex-col gap-1 ${config.columnHeaderBg}`}
+                        className={`p-3 rounded-t-lg border-b flex flex-col gap-1 ${config.columnHeaderBg}`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs flex items-center gap-1.5">
+                          <span className="font-bold text-xs flex items-center gap-1.5 text-[#F3F4F6]">
                             <span
                               className={`w-2 h-2 rounded-full ${
                                 stage === 'Ganha'
-                                  ? 'bg-emerald-500'
+                                  ? 'bg-[#10B981]'
                                   : stage === 'Perdida'
-                                    ? 'bg-rose-500'
-                                    : 'bg-indigo-500'
+                                    ? 'bg-[#EF4444]'
+                                    : 'bg-[#E2C06B]'
                               }`}
                             />
                             {stage}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/80 shadow-2xs text-slate-700">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B1F2A] border border-[#222736] text-[#F3F4F6]">
                             {stageDeals.length}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-[10px] text-slate-600 font-medium">
+                        <div className="flex items-center justify-between text-[10px] text-[#A7ADBA] font-medium">
                           <span>Subtotal:</span>
-                          <span className="font-bold">{formatCurrency(stageTotalValue)}</span>
+                          <span className="font-bold text-[#F3F4F6]">
+                            {formatCurrency(stageTotalValue)}
+                          </span>
                         </div>
                       </div>
 
@@ -660,13 +661,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                                 draggable
                                 onDragStart={(e) => handleDragStart(e, deal.id)}
                                 onDragEnd={handleDragEnd}
-                                className={`p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:shadow-md transition-all cursor-grab active:cursor-grabbing border-l-4 ${
+                                className={`p-3 rounded-lg bg-[#1B1F2A] border border-[#222736] transition-all cursor-grab active:cursor-grabbing border-l-4 ${
                                   config.accentColor
                                 } ${isBeingDragged ? 'opacity-40 scale-95' : 'opacity-100'}`}
                               >
                                 {/* Barra Superior do Cartão */}
                                 <div className="flex items-start justify-between gap-1 mb-1.5">
-                                  <h4 className="font-bold text-xs text-slate-900 line-clamp-2 leading-tight">
+                                  <h4 className="font-bold text-xs text-[#F3F4F6] line-clamp-2 leading-tight">
                                     {deal.title}
                                   </h4>
                                   <div className="flex items-center gap-0.5 shrink-0">
@@ -692,24 +693,24 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                                 </div>
 
                                 {/* Cliente / Lead */}
-                                <div className="text-xs text-slate-700 font-semibold flex items-center gap-1.5 mb-1">
-                                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <div className="text-xs text-[#F3F4F6] font-semibold flex items-center gap-1.5 mb-1">
+                                  <Building2 className="w-3.5 h-3.5 text-[#A7ADBA] shrink-0" />
                                   <span className="truncate">{deal.customer_name}</span>
                                 </div>
 
                                 {deal.customer_contact && (
-                                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mb-2 truncate">
-                                    <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <div className="text-[11px] text-[#A7ADBA] flex items-center gap-1.5 mb-2 truncate">
+                                    <Phone className="w-3 h-3 text-[#A7ADBA] shrink-0" />
                                     <span>{deal.customer_contact}</span>
                                   </div>
                                 )}
 
                                 {/* Valor da Oportunidade */}
-                                <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                  <span className="text-[10px] text-slate-400 font-medium">
+                                <div className="mt-2 pt-2 border-t border-[#222736] flex items-center justify-between">
+                                  <span className="text-[10px] text-[#A7ADBA] font-medium">
                                     Valor:
                                   </span>
-                                  <span className="font-black text-xs text-emerald-700">
+                                  <span className="font-black text-xs text-[#10B981]">
                                     {formatCurrency(deal.value)}
                                   </span>
                                 </div>
