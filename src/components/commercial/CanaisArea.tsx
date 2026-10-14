@@ -177,47 +177,47 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-3.5">
       {/* Sub-navegação interna de canais */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
+        <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg">
           <button
             type="button"
             onClick={() => setActiveChannelTab('whatsapp')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeChannelTab === 'whatsapp'
                 ? 'bg-white text-emerald-700 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
-            <span>WhatsApp por Setores (Oficial)</span>
-            <Badge className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 ml-1">
-              {visibleNumbers.length} números
+            <span>WhatsApp por Setores</span>
+            <Badge className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 ml-0.5">
+              {visibleNumbers.length}
             </Badge>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveChannelTab('outros')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeChannelTab === 'outros'
                 ? 'bg-white text-indigo-700 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Globe className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Demais Canais (Instagram, Voz, Recepção)</span>
+            <span>Demais Canais</span>
           </button>
         </div>
 
         {activeChannelTab === 'whatsapp' && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 self-end sm:self-auto">
             <Button
               variant={currentView === 'cards' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setCurrentView('cards')}
-              className={`text-xs h-8 gap-1.5 font-semibold ${
+              className={`text-xs h-7.5 px-2.5 gap-1.5 font-semibold ${
                 currentView === 'cards'
                   ? 'bg-slate-900 text-white hover:bg-slate-800'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -230,7 +230,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               variant={currentView === 'chat' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setCurrentView('chat')}
-              className={`text-xs h-8 gap-1.5 font-semibold ${
+              className={`text-xs h-7.5 px-2.5 gap-1.5 font-semibold ${
                 currentView === 'chat'
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -243,142 +243,73 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         )}
       </div>
       {activeChannelTab === 'whatsapp' ? (
-        <div className="space-y-5">
-          {/* GUIA PASSO A PASSO (conectável) */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div className="space-y-2.5">
+          {/* Barra Compacta: Webhook + Guia Rápido */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-slate-200 border border-slate-800 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="font-semibold text-white truncate text-[11px] sm:text-xs">
+                Webhook Evolution:
+              </span>
+              <code className="text-[11px] font-mono text-emerald-300 max-w-[200px] sm:max-w-xs md:max-w-md truncate">
+                {webhookUrl}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopyWebhookUrl}
+                className="inline-flex items-center gap-1 text-[11px] text-slate-300 hover:text-white px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 transition-colors cursor-pointer"
+                title="Copiar URL do Webhook"
+              >
+                {copiedWebhook ? (
+                  <Check className="w-3 h-3 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3 h-3" />
+                )}
+                <span>{copiedWebhook ? 'Copiado' : 'Copiar'}</span>
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setShowGuia(!showGuia)}
-              className="w-full p-3.5 flex items-center justify-between gap-3 text-left"
+              className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center shrink-0">
-                  <BookOpen className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs font-bold text-slate-900 block">
-                    Guia: conectar o WhatsApp de um setor em 2 minutos
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Passo a passo para o time configurar sozinho — QR code, teste e IA
-                  </span>
-                </div>
-              </div>
-              {showGuia ? (
-                <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-              )}
+              <BookOpen className="w-3 h-3 text-sky-400" />
+              <span>{showGuia ? 'Fechar Guia' : 'Guia Rápido'}</span>
+              {showGuia ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </button>
-
-            {showGuia && (
-              <div className="px-4 pb-4 pt-1 border-t border-slate-100">
-                <ol className="mt-3 space-y-2.5">
-                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      1
-                    </span>
-                    <span>
-                      <strong className="text-slate-800">Escolha o setor</strong> no seletor abaixo
-                      (Administrativo, Cursos ou Contábil). Cada setor tem seu próprio número e sua
-                      própria instância.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      2
-                    </span>
-                    <span>
-                      <strong className="text-slate-800">Clique em "Conectar QR"</strong> no card do
-                      setor. O sistema cria a instância na Evolution API e mostra o QR code — não
-                      precisa preencher credenciais manualmente.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      3
-                    </span>
-                    <span>
-                      <strong className="text-slate-800">Pareie o chip</strong>: no celular, abra o
-                      WhatsApp → <em>Aparelhos conectados</em> → <em>Conectar aparelho</em> → aponte
-                      para o QR. Sem camera? Use o código de pareamento que aparece abaixo do QR.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      4
-                    </span>
-                    <span>
-                      <strong className="text-slate-800">Teste de ponta a ponta</strong>: de outro
-                      celular, mande uma mensagem para o número do setor. Em segundos ela deve
-                      aparecer na Fila Central (Atendimentos). Se a Íris estiver ativa, ela responde
-                      automaticamente.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5 text-xs text-slate-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      5
-                    </span>
-                    <span>
-                      <strong className="text-slate-800">Aloque a equipe</strong>: em "Alocar
-                      Colaborador", defina quem atende por este número — as mensagens saem com o
-                      nome do atendente em negrito (<strong>Nome:</strong> mensagem).
-                    </span>
-                  </li>
-                </ol>
-                <div className="mt-3 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
-                  <strong>Importante:</strong> para "deslogar" um chip, faça pelo celular (Aparelhos
-                  conectados → Desconectar). O botão "Desconectar" aqui remove a instância inteira
-                  da Evolution API — use só para trocar de chip.
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Caixa de Informação do Webhook da Evolution API com Botão de Copiar */}
-          <div className="p-3.5 rounded-2xl bg-slate-900 text-slate-200 border border-slate-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                <Globe className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-white">
-                    Webhook Oficial da Evolution API
-                  </span>
-                  <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/30 text-[9px]">
-                    v2 Ready
-                  </Badge>
-                </div>
-                <p className="text-[11px] text-slate-400 truncate">
-                  Cadastre no servidor Evolution (evento <code>messages.upsert</code>) para receber
-                  mensagens na Fila Central
-                </p>
-              </div>
+          {showGuia && (
+            <div className="p-3 bg-white rounded-xl border border-slate-200 text-xs text-slate-600 shadow-2xs">
+              <ol className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <li className="bg-slate-50 p-2 rounded-lg">
+                  <strong className="text-slate-800 block mb-0.5">1. Escolha o setor</strong>
+                  Selecione Administrativo, Cursos ou Contábil no menu abaixo.
+                </li>
+                <li className="bg-slate-50 p-2 rounded-lg">
+                  <strong className="text-slate-800 block mb-0.5">2. Conectar QR</strong>
+                  Clique no botão Conectar QR para gerar o pareamento com a Evolution.
+                </li>
+                <li className="bg-slate-50 p-2 rounded-lg">
+                  <strong className="text-slate-800 block mb-0.5">3. Pareie o chip</strong>
+                  WhatsApp → Aparelhos conectados → Conectar aparelho.
+                </li>
+                <li className="bg-slate-50 p-2 rounded-lg">
+                  <strong className="text-slate-800 block mb-0.5">4. Teste de envio</strong>
+                  Envie mensagem teste. A Íris atende e envia à Fila Central.
+                </li>
+                <li className="bg-slate-50 p-2 rounded-lg">
+                  <strong className="text-slate-800 block mb-0.5">5. Alocar equipe</strong>
+                  Defina quem responde com identificação oficial.
+                </li>
+              </ol>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-[11px] font-mono bg-slate-950 px-2.5 py-1 rounded-md text-emerald-300 border border-slate-800 hidden md:inline-block max-w-xs truncate">
-                {webhookUrl}
-              </span>
-              <Button
-                size="sm"
-                onClick={handleCopyWebhookUrl}
-                className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 font-medium shrink-0"
-              >
-                {copiedWebhook ? (
-                  <Check className="w-3.5 h-3.5" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                <span>{copiedWebhook ? 'Copiado!' : 'Copiar Webhook'}</span>
-              </Button>
-            </div>
-          </div>
+          )}
 
           {/* Navegação entre Setores / Números */}
-          <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full">
               {visibleNumbers.map((num) => {
                 const isSelected = selectedNumber?.id === num.id
                 const activeList = getActiveAssignmentsForNumber(num.id)
@@ -394,14 +325,14 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     key={num.id}
                     type="button"
                     onClick={() => setSelectedNumberId(num.id)}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                       isSelected
                         ? 'bg-indigo-600 text-white shadow-xs shadow-indigo-600/30 ring-2 ring-indigo-400/30'
                         : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                     }`}
                   >
                     <div
-                      className={`w-2.5 h-2.5 rounded-full ${
+                      className={`w-2 h-2 rounded-full ${
                         isConnected ? 'bg-emerald-400' : 'bg-amber-400'
                       }`}
                     />
@@ -431,16 +362,18 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
             </div>
 
             {selectedNumber && (
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                 {isGestor && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setQrModalNumber(selectedNumber)}
-                    className="text-xs h-8 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 gap-1.5 font-semibold"
+                    className="text-xs h-7.5 px-2.5 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 gap-1 font-semibold"
                   >
                     <QrCode className="w-3.5 h-3.5" />
-                    Conectar QR
+                    <span>
+                      <span className="hidden sm:inline">Conectar</span> QR
+                    </span>
                   </Button>
                 )}
                 {isGestor && (
@@ -448,20 +381,22 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setConfigModalNumber(selectedNumber)}
-                    className="text-xs h-8 border-slate-300 gap-1.5 font-medium"
+                    className="text-xs h-7.5 px-2.5 border-slate-300 gap-1 font-medium bg-white"
                   >
                     <Settings className="w-3.5 h-3.5 text-slate-600" />
-                    Configurar Evolution API
+                    <span>
+                      Configurar <span className="hidden sm:inline">API</span>
+                    </span>
                   </Button>
                 )}
                 <Button
                   size="sm"
                   onClick={() => setAssignModalNumber(selectedNumber)}
-                  className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
+                  className="text-xs h-7.5 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  {isGestor ? 'Alocar Colaborador' : 'Assumir Atendimento'}
-                </Button>{' '}
+                  <span>{isGestor ? 'Alocar' : 'Assumir'}</span>
+                </Button>
               </div>
             )}
           </div>

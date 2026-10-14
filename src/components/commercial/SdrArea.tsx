@@ -272,70 +272,74 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-3.5">
       {/* Métricas do SDR / Captação */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
             A Prospectar
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-900">{totalAProspectar}</span>
-            <span className="text-xs text-slate-400 font-medium">alvos</span>
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-slate-900">
+              {totalAProspectar}
+            </span>
+            <span className="text-[11px] text-slate-400 font-medium">alvos</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
             Em Contato Ativo
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-blue-600">{totalEmContato}</span>
-            <span className="text-xs text-blue-600/80 font-medium">interações</span>
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-blue-600">{totalEmContato}</span>
+            <span className="text-[11px] text-blue-600/80 font-medium">interações</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-purple-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-purple-700 uppercase tracking-wider block">
             Reuniões Agendadas
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-purple-700">{totalAgendados}</span>
-            <span className="text-xs text-purple-600/80 font-medium">agendamentos</span>
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-purple-700">{totalAgendados}</span>
+            <span className="text-[11px] text-purple-600/80 font-medium">agendamentos</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Convertidos (Sucesso)
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+            Convertidos
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-emerald-700">{totalConvertidos}</span>
-            <span className="text-xs text-emerald-600/80 font-medium">oportunidades</span>
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-emerald-700">
+              {totalConvertidos}
+            </span>
+            <span className="text-[11px] text-emerald-600/80 font-medium">oportunidades</span>
           </div>
         </div>
       </div>
 
       {/* Barra de Filtros e Novo Cadastro */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             placeholder="Buscar por empresa, pessoa ou contato..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs"
+            className="pl-9 h-8 text-xs bg-slate-50/50"
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto flex-wrap sm:flex-nowrap">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
           {/* Filtro Status */}
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
-            <option value="todos">Todos os Status</option>
+            <option value="todos">Todos Status</option>
             {SDR_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {st.charAt(0).toUpperCase() + st.slice(1)}
@@ -347,9 +351,9 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
           <select
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
-            <option value="todos">Todos os Responsáveis</option>
+            <option value="todos">Todos Responsáveis</option>
             {allUsers.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
@@ -361,9 +365,9 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
           <select
             value={originFilter}
             onChange={(e) => setOriginFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
-            <option value="todos">Todas as Origens</option>
+            <option value="todos">Todas Origens</option>
             {availableOrigins.map((orig) => (
               <option key={orig} value={orig}>
                 {orig}
@@ -374,10 +378,10 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
           <Button
             size="sm"
             onClick={openCreateModal}
-            className="text-xs h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-medium gap-1.5 shrink-0"
+            className="text-xs h-8 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium gap-1.5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            Nova Prospecção
+            <span>Nova Prospecção</span>
           </Button>
         </div>
       </div>

@@ -246,49 +246,49 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-3.5">
       {/* Cards de Métricas de Leads */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
             Total de Leads
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-900">{leads.length}</span>
-            <span className="text-xs text-slate-400 font-medium">cadastrados</span>
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-slate-900">{leads.length}</span>
+            <span className="text-[11px] text-slate-400 font-medium">cadastrados</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
             Em Proposta / Negociação
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-indigo-600">
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-indigo-600">
               {leads.filter((l) => l.stage === 'Proposta' || l.stage === 'Negociação').length}
             </span>
-            <span className="text-xs text-indigo-600/80 font-medium">aquecidos</span>
+            <span className="text-[11px] text-indigo-600/80 font-medium">aquecidos</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
             Fechados / Ganhos
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-emerald-600">
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-emerald-600">
               {leads.filter((l) => l.stage === 'Fechado/Ganho').length}
             </span>
-            <span className="text-xs text-emerald-600/80 font-medium">convertidos</span>
+            <span className="text-[11px] text-emerald-600/80 font-medium">convertidos</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
             Valor em Pipeline
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-xl sm:text-2xl font-black text-slate-900 truncate">
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-lg sm:text-xl font-black text-slate-900 truncate">
               {leads
                 .reduce((acc, curr) => acc + (curr.value || 0), 0)
                 .toLocaleString('pt-BR', {
@@ -302,23 +302,23 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
       </div>
 
       {/* Barra de Filtros e Novo Lead */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             placeholder="Buscar por nome, empresa ou contato..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs"
+            className="pl-9 h-8 text-xs bg-slate-50/50"
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
           {/* Filtro Etapa */}
           <select
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
             <option value="todos">Todas as Etapas</option>
             {STAGES.map((s) => (
@@ -332,9 +332,9 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
           <select
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
-            <option value="todos">Todos os Canais</option>
+            <option value="todos">Todos Canais</option>
             {CHANNELS.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -345,24 +345,24 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
           <Button
             size="sm"
             onClick={openCreateModal}
-            className="text-xs h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-medium gap-1.5 shrink-0"
+            className="text-xs h-8 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium gap-1.5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            Cadastrar Lead
+            <span>Cadastrar Lead</span>
           </Button>
         </div>
       </div>
 
       {/* Tabela / Lista de Leads */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div className="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Base de Leads Captados</h3>
-            <p className="text-xs text-slate-500">
-              Prospects e contatos integrados à Secretária Infolegis e canais de entrada
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900">Base de Leads Captados</h3>
+            <p className="text-[11px] text-slate-500">
+              Prospects e contatos integrados aos canais de entrada
             </p>
           </div>
-          <span className="text-xs text-slate-500 font-medium">
+          <span className="text-[11px] text-slate-500 font-medium">
             {filtrados.length} {filtrados.length === 1 ? 'lead' : 'leads'}
           </span>
         </div>
@@ -392,9 +392,9 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
               return (
                 <div
                   key={lead.id}
-                  className="p-4 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  className="p-3 sm:px-3.5 sm:py-2.5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-2.5"
                 >
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-slate-900">{lead.name}</span>
                       {lead.company && (

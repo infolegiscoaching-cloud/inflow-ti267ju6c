@@ -218,39 +218,36 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
   })
 
   return (
-    <div className="space-y-5">
-      {/* Banner Explicativo sobre a Natasha */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white shadow-xs border border-indigo-700/40">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0 mt-0.5">
-              <Sparkles className="w-5 h-5 text-indigo-300" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-white">
-                  Base de Conhecimento da Íris • Atendente Virtual
-                </h3>
-                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/30 text-[10px]">
-                  Treinamento Ativo
-                </Badge>
-              </div>
-              <p className="text-xs text-indigo-200 mt-1 leading-relaxed max-w-2xl">
-                A Íris (Atendente Virtual) consulta esta base para atender os clientes no WhatsApp
-                em tempo real. Preencha e personalize as informações sobre o que a Infolegis faz,
-                serviços, cursos, contatos e o script de vendas. Ela nunca inventará informações
-                fora desta base.
-              </p>
-            </div>
+    <div className="space-y-3 sm:space-y-3.5">
+      {/* Barra de Título Compacta e Busca */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200/90 shadow-2xs">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
           </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                Base da Íris (Atendente Virtual)
+              </h3>
+              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">
+                Treinada
+              </Badge>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Fontes oficiais consultadas pela Íris para responder no WhatsApp em tempo real.
+            </p>
+          </div>
+        </div>
 
+        <div className="flex items-center gap-1.5 self-end sm:self-auto">
           {isGestor && (
             <Button
               size="sm"
               onClick={handleOpenCreate}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-9 gap-1.5 shrink-0 font-medium"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-7.5 px-2.5 gap-1.5 shrink-0 font-medium"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               <span>Adicionar Tópico</span>
             </Button>
           )}
@@ -258,24 +255,24 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
       </div>
 
       {/* Barra de Filtro e Busca */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             placeholder="Buscar por conteúdo, cursos, serviços..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs"
+            className="pl-9 h-8 text-xs bg-slate-50/50"
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
-            <option value="todos">Todas as Categorias</option>
+            <option value="todos">Todas Categorias</option>
             <option value="sobre_empresa">Sobre a Empresa</option>
             <option value="servicos">Serviços Oferecidos</option>
             <option value="cursos">Cursos & Capacitações</option>

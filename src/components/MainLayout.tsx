@@ -625,9 +625,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           className={`flex-1 w-full animate-fade-in ${
             activeTab === 'chat'
               ? 'p-2 sm:p-3 lg:p-4 max-w-none h-full overflow-hidden flex flex-col'
-              : activeTab === 'agent'
-                ? 'p-2 sm:p-4 lg:p-6 max-w-none'
-                : 'p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto'
+              : activeTab === 'commercial' || activeTab === 'whatsapp'
+                ? 'p-2 sm:p-3 lg:p-4 max-w-[1600px] mx-auto w-full'
+                : activeTab === 'agent'
+                  ? 'p-2 sm:p-4 lg:p-6 max-w-none'
+                  : 'p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto'
           }`}
         >
           {children}

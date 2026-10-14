@@ -164,37 +164,10 @@ export const CommercialModule: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner Operação Comercial */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 text-white p-5 sm:p-6 shadow-md">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-semibold backdrop-blur-xs">
-              <Briefcase className="w-3.5 h-3.5" />
-              Operação Comercial & Atendimento
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-              Central Comercial Integrada
-            </h2>
-            <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed">
-              Gestão completa de <strong>Atendimentos</strong> omnichannel, captação de{' '}
-              <strong>Leads</strong>, pipeline de <strong>Vendas</strong> e gestão oficial de{' '}
-              <strong>Canais</strong> (WhatsApp dos setores, Instagram e telefone).
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 self-start md:self-auto shrink-0 flex-wrap">
-            <div className="px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-xs text-xs font-medium border border-white/20 text-white flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>3 Setores Oficiais Conectados</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Navegação Extensível por Áreas da Operação Comercial */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+    <div className="space-y-3 sm:space-y-4">
+      {/* Menu de Abas Estático / Fixo no Topo com Scroll Horizontal Responsivo */}
+      <div className="sticky top-14 sm:top-14 z-15 -mx-2 sm:-mx-3 lg:-mx-4 px-2 sm:px-3 lg:px-4 py-2 bg-slate-50/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs transition-all">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth py-0.5">
           {COMMERCIAL_AREAS.map((area) => {
             const Icon = area.icon
             const isActive = activeArea === area.id
@@ -203,45 +176,35 @@ export const CommercialModule: React.FC = () => {
                 key={area.id}
                 type="button"
                 onClick={() => setActiveArea(area.id)}
-                className={`p-3 rounded-xl text-left transition-all flex flex-col gap-1.5 ${
+                className={`flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
                   isActive
                     ? 'bg-slate-900 text-white shadow-sm ring-1 ring-slate-800'
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-transparent'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/90 shadow-2xs'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                      isActive
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white text-slate-700 border border-slate-200'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  {area.badgeText && (
-                    <span
-                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md ${
-                        isActive
-                          ? 'bg-emerald-500/30 text-emerald-300 border border-emerald-400/30'
-                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      }`}
-                    >
-                      {area.badgeText}
-                    </span>
-                  )}
+                <div
+                  className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                    isActive ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
                 </div>
 
-                <div>
-                  <span className="block text-sm font-bold leading-tight">{area.label}</span>
+                <span className="whitespace-nowrap font-bold text-xs leading-none">
+                  {area.label}
+                </span>
+
+                {area.badgeText && (
                   <span
-                    className={`text-[11px] line-clamp-1 ${
-                      isActive ? 'text-slate-300' : 'text-slate-500'
+                    className={`hidden xl:inline-block text-[9px] font-bold px-1.5 py-0.2 rounded-md whitespace-nowrap leading-tight ${
+                      isActive
+                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'
+                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                     }`}
                   >
-                    {area.description}
+                    {area.badgeText}
                   </span>
-                </div>
+                )}
               </button>
             )
           })}

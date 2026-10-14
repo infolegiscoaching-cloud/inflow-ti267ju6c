@@ -429,46 +429,48 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
   }
 
   return (
-    <div className="space-y-5">
-      {/* Cards de Métricas de Vendas (atualizados dinamicamente com as mudanças do Kanban) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+    <div className="space-y-3 sm:space-y-3.5">
+      {/* Cards de Métricas de Vendas */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
             Vendas em Andamento
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-900">{totalEmAndamento}</span>
-            <span className="text-xs text-slate-400 font-medium">pipeline</span>
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-slate-900">
+              {totalEmAndamento}
+            </span>
+            <span className="text-[11px] text-slate-400 font-medium">pipeline</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Vendas Ganhas (Fechadas)
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+            Vendas Ganhas
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-emerald-600">{totalGanhas}</span>
-            <span className="text-xs text-emerald-600/80 font-medium">contratos</span>
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-xl sm:text-2xl font-black text-emerald-600">{totalGanhas}</span>
+            <span className="text-[11px] text-emerald-600/80 font-medium">contratos</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
             Valor em Negociação
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-xl sm:text-2xl font-black text-indigo-700 truncate">
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-lg sm:text-xl font-black text-indigo-700 truncate">
               {formatCurrency(valorEmAberto)}
             </span>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Receita Realizada (Ganha)
+        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+            Receita Realizada
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-xl sm:text-2xl font-black text-emerald-700 truncate">
+          <div className="flex items-baseline gap-1.5 mt-0.5">
+            <span className="text-lg sm:text-xl font-black text-emerald-700 truncate">
               {formatCurrency(valorGanhos)}
             </span>
           </div>
@@ -476,24 +478,24 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
       </div>
 
       {/* Barra de Filtros, Alternância Kanban/Lista e Nova Venda */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             placeholder="Buscar por título, cliente ou telefone..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs"
+            className="pl-9 h-8 text-xs bg-slate-50/50"
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
           {/* Alternância Kanban / Lista */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
             <button
               type="button"
               onClick={() => setViewMode('kanban')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'kanban'
                   ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -506,7 +508,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -518,13 +520,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
             </button>
           </div>
 
-          {/* Filtro Etapa (mais útil na visão em lista, mas mantido) */}
+          {/* Filtro Etapa */}
           <select
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
-            <option value="todos">Todas as Etapas</option>
+            <option value="todos">Todas Etapas</option>
             {STAGES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -536,9 +538,9 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
           <select
             value={sectorFilter}
             onChange={(e) => setSectorFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
           >
-            <option value="todos">Todos os Setores</option>
+            <option value="todos">Todos Setores</option>
             <option value="Administrativo">Administrativo</option>
             <option value="Cursos">Cursos</option>
             <option value="Contábil">Contábil</option>
@@ -549,10 +551,10 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
           <Button
             size="sm"
             onClick={() => openCreateModal()}
-            className="text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5 shrink-0"
+            className="text-xs h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            Nova Oportunidade
+            <span>Nova Venda</span>
           </Button>
         </div>
       </div>

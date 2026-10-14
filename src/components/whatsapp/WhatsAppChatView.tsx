@@ -376,18 +376,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-190px)] min-h-[620px] w-full bg-[#f0f2f5] rounded-2xl border border-slate-300/80 shadow-md overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-175px)] min-h-[620px] w-full bg-[#f0f2f5] rounded-xl border border-slate-300/80 shadow-xs overflow-hidden">
       {/* Banner de status da integração (caso pendente) */}
       {!hasCredentials && (
-        <div className="bg-amber-500/10 border-b border-amber-300/80 px-4 py-2 flex items-center justify-between gap-3 text-xs shrink-0">
+        <div className="bg-amber-500/10 border-b border-amber-300/80 px-3 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center gap-2 text-amber-900 min-w-0">
-            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
-            <div className="truncate">
+            <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <div className="truncate text-[11px]">
               <strong className="font-semibold">Evolution API pendente de pareamento:</strong>{' '}
-              <span>
-                Conecte via QR Code para disparos automáticos. O histórico e identificação de
-                atendentes já estão ativos.
-              </span>
+              <span>Conecte via QR Code para disparos automáticos.</span>
             </div>
           </div>
           {isGestor && (
@@ -395,9 +392,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               size="sm"
               variant="outline"
               onClick={onOpenConfig}
-              className="text-xs h-6.5 border-amber-300 text-amber-900 bg-white hover:bg-amber-50 shrink-0 font-medium"
+              className="text-[11px] h-6 px-2 border-amber-300 text-amber-900 bg-white hover:bg-amber-50 shrink-0 font-medium"
             >
-              Configurar Evolution API
+              Configurar API
             </Button>
           )}
         </div>
@@ -408,7 +405,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         {/* =========================================================================
             COLUNA ESQUERDA: LISTA DE CONVERSAS (Estilo WhatsApp Web)
            ========================================================================= */}
-        <div className="w-80 sm:w-96 md:w-[380px] lg:w-[420px] xl:w-[440px] border-r border-[#d1d7db] flex flex-col bg-white shrink-0">
+        <div className="w-72 sm:w-80 md:w-[340px] lg:w-[360px] xl:w-[380px] border-r border-[#d1d7db] flex flex-col bg-white shrink-0">
           {/* Top Bar da Lista de Conversas (avatar setor / ações) */}
           <div className="h-14 px-4 bg-[#f0f2f5] border-b border-[#e9edef] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -678,7 +675,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               {/* ÁREA DE MENSAGENS COM TEXTURA SUTIL ESTILO WHATSAPP */}
               <div
                 ref={scrollContainerRef}
-                className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-4 space-y-2 select-text w-full"
+                className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-6 py-3 space-y-2 select-text w-full"
                 style={{
                   backgroundImage: `
                     radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
@@ -747,7 +744,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         >
                           {/* Balão com cauda (rabinho) estilo WhatsApp Web - bem dimensionado sem corredor estreito */}
                           <div
-                            className={`relative w-fit max-w-[90%] sm:max-w-[82%] md:max-w-[78%] lg:max-w-[72%] xl:max-w-[65%] px-4 pt-2.5 pb-2 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl ${
+                            className={`relative w-fit max-w-[95%] sm:max-w-[88%] md:max-w-[84%] lg:max-w-[80%] xl:max-w-[75%] px-3.5 pt-2 pb-1.5 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl ${
                               isOutbound
                                 ? 'bg-[#d9fdd3] text-[#111b21] rounded-tr-xs ml-auto'
                                 : 'bg-white text-[#111b21] rounded-tl-xs mr-auto'

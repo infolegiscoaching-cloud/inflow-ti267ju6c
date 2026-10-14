@@ -71,10 +71,10 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
   const maxMensagens = dados?.atendentes?.[0]?.mensagens_enviadas || 1
 
   return (
-    <Card className={className}>
-      <CardHeader className="pb-2">
+    <Card className={cn('rounded-xl border border-slate-200/90 shadow-2xs', className)}>
+      <CardHeader className="p-3 pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+          <CardTitle className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
             <Users className="h-4 w-4 text-[#0F4C81]" />
             Atendimentos por Colaborador
           </CardTitle>
@@ -82,7 +82,7 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
             <select
               value={dias}
               onChange={(e) => setDias(Number(e.target.value))}
-              className="h-7 text-xs rounded-md border border-slate-200 bg-white px-2"
+              className="h-7 text-xs rounded-md border border-slate-200 bg-white px-2 cursor-pointer"
             >
               <option value={7}>7 dias</option>
               <option value={30}>30 dias</option>
@@ -91,9 +91,9 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
             <select
               value={setor}
               onChange={(e) => setSetor(e.target.value)}
-              className="h-7 text-xs rounded-md border border-slate-200 bg-white px-2"
+              className="h-7 text-xs rounded-md border border-slate-200 bg-white px-2 cursor-pointer"
             >
-              <option value="Todos">Todos os setores</option>
+              <option value="Todos">Todos setores</option>
               <option value="Administrativo">Administrativo</option>
               <option value="Cursos">Cursos</option>
               <option value="Contábil">Contábil</option>
@@ -101,7 +101,7 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
             <Button
               size="sm"
               variant="outline"
-              className="h-7 w-7 p-0"
+              className="h-7 w-7 p-0 bg-white"
               onClick={carregar}
               disabled={carregando}
             >
@@ -110,7 +110,7 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
           </div>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3 pt-0">
         {carregando && !dados ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-[#0F4C81]" />
