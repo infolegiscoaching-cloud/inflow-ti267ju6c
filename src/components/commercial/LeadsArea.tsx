@@ -368,19 +368,19 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400">Carregando leads...</div>
+          <div className="p-12 text-center text-xs text-[#64748B]">Carregando leads...</div>
         ) : filtrados.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-500 space-y-2">
-            <UserCheck className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="font-semibold text-slate-700">Nenhum lead encontrado</p>
-            <p className="text-slate-400 max-w-sm mx-auto">
+          <div className="p-12 text-center text-xs text-[#94A3B8] space-y-2">
+            <UserCheck className="w-8 h-8 text-[#475569] mx-auto" />
+            <p className="font-semibold text-[#CBD5E1]">Nenhum lead encontrado</p>
+            <p className="text-[#64748B] max-w-sm mx-auto">
               Cadastre novos contatos ou utilize a Secretária Infolegis para registrar oportunidades
               captadas.
             </p>
             <Button
               size="sm"
               onClick={openCreateModal}
-              className="text-xs mt-2 bg-indigo-600 text-white"
+              className="text-xs mt-2 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11]"
             >
               Cadastrar Primeiro Lead
             </Button>
@@ -408,16 +408,16 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                             lead.channel === 'WhatsApp'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                               : lead.channel === 'Instagram'
-                                ? 'bg-pink-50 text-pink-700 border-pink-200'
-                                : 'bg-slate-50 text-slate-700 border-slate-200'
+                                ? 'bg-pink-500/10 text-pink-400 border-pink-500/20'
+                                : 'bg-[#1B1F2A] text-[#CBD5E1] border-white/10'
                           }`}
                         >
                           {lead.channel === 'WhatsApp' ? (
-                            <MessageSquare className="w-3 h-3 text-emerald-600" />
+                            <MessageSquare className="w-3 h-3 text-emerald-400" />
                           ) : lead.channel === 'Instagram' ? (
-                            <Instagram className="w-3 h-3 text-pink-600" />
+                            <Instagram className="w-3 h-3 text-pink-400" />
                           ) : null}
                           {lead.channel}
                         </span>
@@ -428,17 +428,17 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                         </Badge>
                       )}
                       {Boolean(lead.interaction_count && lead.interaction_count > 0) && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          <Activity className="w-3 h-3 text-indigo-500" />
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                          <Activity className="w-3 h-3 text-indigo-400" />
                           {lead.interaction_count}{' '}
                           {lead.interaction_count === 1 ? 'interação' : 'interações'}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap">
+                    <div className="flex items-center gap-3 text-xs text-[#94A3B8] flex-wrap">
                       {lead.contact && (
-                        <span className="flex items-center gap-1 font-mono text-slate-600">
+                        <span className="flex items-center gap-1 font-mono text-[#94A3B8]">
                           {lead.channel === 'Instagram' || lead.instagram_username ? (
                             <Instagram className="w-3.5 h-3.5 text-pink-500" />
                           ) : (
@@ -448,7 +448,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                         </span>
                       )}
                       {lead.value !== undefined && lead.value > 0 && (
-                        <span className="font-semibold text-emerald-700 flex items-center gap-1">
+                        <span className="font-semibold text-emerald-400 flex items-center gap-1">
                           <DollarSign className="w-3.5 h-3.5" />
                           {lead.value.toLocaleString('pt-BR', {
                             style: 'currency',
@@ -456,16 +456,16 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                           })}
                         </span>
                       )}
-                      {lead.sector && <span className="text-slate-400">Setor: {lead.sector}</span>}
+                      {lead.sector && <span className="text-[#64748B]">Setor: {lead.sector}</span>}
                       {assignedUser && (
-                        <span className="text-slate-400">
+                        <span className="text-[#64748B]">
                           Responsável:{' '}
-                          <strong className="text-slate-700">{assignedUser.name}</strong>
+                          <strong className="text-[#CBD5E1]">{assignedUser.name}</strong>
                         </span>
                       )}
                       {lead.last_interaction_at && (
-                        <span className="text-[11px] text-indigo-700 font-medium flex items-center gap-1 bg-indigo-50/70 px-2 py-0.5 rounded-md">
-                          <Clock className="w-3 h-3 text-indigo-500" />
+                        <span className="text-[11px] text-indigo-400 font-medium flex items-center gap-1 bg-indigo-500/10 px-2 py-0.5 rounded-md">
+                          <Clock className="w-3 h-3 text-indigo-400" />
                           Última interação (
                           {lead.last_interaction_channel || lead.channel || 'Canal'}):{' '}
                           {new Date(lead.last_interaction_at).toLocaleString('pt-BR', {
@@ -479,14 +479,14 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                     </div>
 
                     {lead.last_interaction_text && (
-                      <p className="text-[11px] text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-150 line-clamp-2">
-                        <strong className="text-slate-500 font-semibold">Mensagem recente: </strong>
+                      <p className="text-[11px] text-[#CBD5E1] bg-[#0F111A] p-2 rounded-lg border border-white/10 line-clamp-2">
+                        <strong className="text-[#94A3B8] font-semibold">Mensagem recente: </strong>
                         &quot;{lead.last_interaction_text}&quot;
                       </p>
                     )}
 
                     {lead.notes && (
-                      <p className="text-xs text-slate-600 italic line-clamp-1">
+                      <p className="text-xs text-[#94A3B8] italic line-clamp-1">
                         &quot;{lead.notes}&quot;
                       </p>
                     )}
@@ -498,7 +498,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                         size="sm"
                         variant="outline"
                         onClick={() => onConvertToDeal(lead)}
-                        className="text-xs h-8 text-indigo-600 border-indigo-200 hover:bg-indigo-50 gap-1"
+                        className="text-xs h-8 text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/10 gap-1"
                       >
                         <ArrowRight className="w-3.5 h-3.5" />
                         Criar Venda
@@ -508,7 +508,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                     <button
                       type="button"
                       onClick={() => openEditModal(lead)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                      className="p-1.5 rounded-lg text-[#64748B] hover:text-indigo-400 hover:bg-[#1B1F2A] transition-colors"
                       title="Editar Lead"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -518,7 +518,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDelete(lead.id, lead.name)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                        className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-400 hover:bg-[#1B1F2A] transition-colors"
                         title="Excluir Lead"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -535,15 +535,15 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
       {/* Modal Criar/Editar Lead */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className="bg-[#161922] rounded-xl max-w-md w-full shadow-2xl border border-white/10 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-[#1B1F2A]/60">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {editingLead ? 'Editar Lead' : 'Cadastrar Novo Lead'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
+                className="text-[#64748B] hover:text-[#F8FAFC] text-sm font-bold"
               >
                 ✕
               </button>
@@ -551,7 +551,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
 
             <form onSubmit={handleSave} className="p-4 space-y-3.5 overflow-y-auto">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Nome do Lead / Contato *
                 </label>
                 <Input
@@ -564,7 +564,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Empresa / Razão Social
                 </label>
                 <Input
@@ -577,7 +577,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Contato (Telefone / WhatsApp)
                   </label>
                   <Input
@@ -588,7 +588,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Usuário Instagram (@)
                   </label>
                   <Input
@@ -602,13 +602,13 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Canal de Origem
                   </label>
                   <select
                     value={formChannel}
                     onChange={(e) => setFormChannel(e.target.value as LeadChannel)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {CHANNELS.map((c) => (
                       <option key={c} value={c}>
@@ -619,13 +619,13 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Etapa do Pipeline
                   </label>
                   <select
                     value={formStage}
                     onChange={(e) => setFormStage(e.target.value as LeadStage)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {STAGES.map((s) => (
                       <option key={s} value={s}>
@@ -638,13 +638,13 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Status do Lead
                   </label>
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value as LeadStatus)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {STATUS_LIST.map((st) => (
                       <option key={st} value={st}>
@@ -655,7 +655,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Valor Estimado (R$)
                   </label>
                   <Input
@@ -670,13 +670,13 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Setor Responsável
                   </label>
                   <select
                     value={formSector}
                     onChange={(e) => setFormSector(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     <option value="Administrativo">Administrativo</option>
                     <option value="Cursos">Cursos</option>
@@ -688,13 +688,13 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Responsável (Operador)
                   </label>
                   <select
                     value={formAssignee}
                     onChange={(e) => setFormAssignee(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     <option value="">Não atribuído</option>
                     {allUsers.map((u) => (
@@ -707,7 +707,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Prazo / Previsão de Retorno
                 </label>
                 <Input
@@ -719,7 +719,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Notas / Histórico da Conversa
                 </label>
                 <textarea
@@ -727,17 +727,17 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                   placeholder="Informações colhidas no WhatsApp, interesse específico, necessidades..."
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full p-2.5 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                  className="w-full p-2.5 rounded-lg border border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs focus:ring-2 focus:ring-[#D4AF37] focus:outline-hidden"
                 />
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-2 border-t border-white/10 flex items-center justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setModalOpen(false)}
-                  className="text-xs"
+                  className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
                 >
                   Cancelar
                 </Button>
@@ -745,7 +745,7 @@ export const LeadsArea: React.FC<LeadsAreaProps> = ({
                   type="submit"
                   disabled={saving}
                   size="sm"
-                  className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11]"
                 >
                   {saving ? 'Salvando...' : editingLead ? 'Atualizar Lead' : 'Cadastrar Lead'}
                 </Button>

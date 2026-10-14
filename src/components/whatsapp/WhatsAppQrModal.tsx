@@ -1,13 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import {
   QrCode,
   Loader2,
   RefreshCw,
@@ -17,6 +9,14 @@ import {
   Smartphone,
   ShieldAlert,
 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
 import type { WhatsAppNumberRecord } from '@/types'
@@ -31,6 +31,8 @@ interface WhatsAppQrModalProps {
 // Conexão do WhatsApp por QR code (padrão do Sistema Financeiro):
 // cria a instância na Evolution API, mostra o QR/código de pareamento na tela
 // e verifica a conexão a cada 5 segundos até o chip parear.
+// Tema dark grafite Infolegis (#0B0C11 / #161922 / #1B1F2A / #F8FAFC / #94A3B8).
+// A área do QR mantém fundo branco (.keep-white) para o celular escanear.
 export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
   isOpen,
   onClose,
@@ -202,17 +204,17 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md bg-white">
+      <DialogContent className="max-w-md bg-[#161922] border-white/10">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600/10 text-emerald-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
               <QrCode className="w-5 h-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold text-slate-900">
+              <DialogTitle className="text-base font-bold text-[#F8FAFC]">
                 Conectar WhatsApp • {numberRecord?.sector}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-[#94A3B8]">
                 {numberRecord?.display_name} — escaneie com o chip do setor
               </DialogDescription>
             </div>
@@ -221,14 +223,14 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
 
         <div className="space-y-4">
           {/* Status da instância */}
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#0F111A] border border-white/10 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
                   conectado ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
                 }`}
               />
-              <span className="font-semibold text-slate-700 truncate">
+              <span className="font-semibold text-[#CBD5E1] truncate">
                 {conectado ? 'Conectado' : 'Aguardando pareamento'}
                 {instanceName ? ` • ${instanceName}` : ''}
               </span>
@@ -238,14 +240,14 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
               onClick={conectar}
               disabled={loading}
               title="Atualizar QR"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-white transition-colors shrink-0"
+              className="p-1.5 rounded-lg text-[#64748B] hover:text-emerald-400 hover:bg-[#1B1F2A] transition-colors shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-xs flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold block">Erro ao conectar</span>
@@ -256,8 +258,8 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
 
           {loading && (
             <div className="p-10 text-center">
-              <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
-              <p className="text-xs text-slate-500 mt-3">
+              <Loader2 className="w-8 h-8 animate-spin text-emerald-400 mx-auto" />
+              <p className="text-xs text-[#94A3B8] mt-3">
                 Criando instância e gerando QR na Evolution API...
               </p>
             </div>
@@ -265,10 +267,10 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
 
           {!loading && conectado && (
             <div className="space-y-3">
-              <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
-                <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
-                <p className="text-sm font-bold text-emerald-800">WhatsApp conectado!</p>
-                <p className="text-xs text-emerald-700 leading-relaxed">
+              <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-center space-y-2">
+                <CheckCircle2 className="w-9 h-9 text-emerald-400 mx-auto" />
+                <p className="text-sm font-bold text-emerald-400">WhatsApp conectado!</p>
+                <p className="text-xs text-emerald-400/90 leading-relaxed">
                   A instância <strong>{instanceName}</strong> está pareada e pronta para receber
                   mensagens na Fila Central de Atendimentos.
                 </p>
@@ -276,14 +278,14 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
 
               {/* Status do Webhook MESSAGES_UPSERT */}
               {webhookInfo?.status === 'falha' ? (
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-2">
+                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs space-y-2">
                   <div className="flex items-start gap-2">
-                    <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold block text-amber-950">
+                      <span className="font-bold block text-amber-400">
                         Atenção: Registro automático do Webhook falhou
                       </span>
-                      <p className="text-[11px] text-amber-800 leading-relaxed mt-0.5">
+                      <p className="text-[11px] text-amber-400/90 leading-relaxed mt-0.5">
                         A instância conectou, mas a Evolution API não respondeu ao registro do
                         webhook. Cadastre manualmente a URL abaixo na sua Evolution API com o evento{' '}
                         <strong>MESSAGES_UPSERT</strong>:
@@ -292,13 +294,13 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                   </div>
 
                   {webhookInfo.error && (
-                    <p className="text-[10px] text-rose-700 font-mono bg-white/80 p-1.5 rounded border border-amber-200">
+                    <p className="text-[10px] text-rose-400 font-mono bg-[#0F111A] p-1.5 rounded border border-white/10">
                       Motivo: {webhookInfo.error}
                     </p>
                   )}
 
-                  <div className="bg-white p-2 rounded-lg border border-amber-200 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] text-slate-700 truncate select-all">
+                  <div className="bg-[#0F111A] p-2 rounded-lg border border-white/10 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] text-[#CBD5E1] truncate select-all">
                       {webhookInfo.url ||
                         `${(import.meta.env.VITE_POCKETBASE_URL || '').replace(/\/$/, '')}/backend/v1/whatsapp/webhook`}
                     </span>
@@ -306,7 +308,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                       type="button"
                       size="sm"
                       onClick={handleCopiarWebhook}
-                      className="h-6 text-[10px] px-2 bg-amber-600 hover:bg-amber-700 text-white shrink-0 gap-1 font-semibold"
+                      className="h-6 text-[10px] px-2 bg-amber-600 hover:bg-amber-500 text-white shrink-0 gap-1 font-semibold"
                     >
                       {copiedWebhook ? (
                         <CheckCircle2 className="w-3 h-3" />
@@ -318,14 +320,14 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 text-xs flex items-center justify-between gap-2">
+                <div className="p-3 rounded-xl bg-[#0F111A] border border-white/10 text-[#CBD5E1] text-xs flex items-center justify-between gap-2">
                   <div className="min-w-0 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                     <div className="min-w-0">
                       <span className="font-semibold text-emerald-400 block text-[11px]">
                         Webhook configurado automaticamente
                       </span>
-                      <span className="text-[10px] text-slate-400 font-mono truncate block">
+                      <span className="text-[10px] text-[#64748B] font-mono truncate block">
                         Evento MESSAGES_UPSERT ativo na Evolution
                       </span>
                     </div>
@@ -335,7 +337,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                     size="sm"
                     variant="ghost"
                     onClick={handleCopiarWebhook}
-                    className="h-7 text-[11px] text-slate-300 hover:text-white hover:bg-slate-800 shrink-0 gap-1 px-2"
+                    className="h-7 text-[11px] text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] shrink-0 gap-1 px-2"
                   >
                     {copiedWebhook ? (
                       <CheckCircle2 className="w-3 h-3 text-emerald-400" />
@@ -350,22 +352,26 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
           )}
 
           {!loading && !conectado && qrImg && (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-center space-y-3">
-              <img src={qrImg} alt="QR Code WhatsApp" className="mx-auto rounded-lg bg-white p-2" />
+            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-center space-y-3">
+              <img
+                src={qrImg}
+                alt="QR Code WhatsApp"
+                className="mx-auto rounded-lg bg-white p-2 keep-white"
+              />
               {pairingCode && (
-                <div className="rounded-xl bg-white border border-emerald-100 p-3">
-                  <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+                <div className="rounded-xl bg-[#161922] border border-white/10 p-3">
+                  <p className="text-[11px] text-[#94A3B8] flex items-center justify-center gap-1.5">
                     <Smartphone className="w-3.5 h-3.5" />
                     Ou digite no celular (Aparelhos conectados → Conectar com número):
                   </p>
                   <div className="flex items-center justify-center gap-2 mt-1">
-                    <p className="text-lg font-black tracking-widest text-emerald-700">
+                    <p className="text-lg font-black tracking-widest text-emerald-400">
                       {pairingCode}
                     </p>
                     <button
                       type="button"
                       onClick={handleCopiarPairing}
-                      className="p-1.5 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                      className="p-1.5 rounded-md text-[#64748B] hover:text-emerald-400 hover:bg-[#1B1F2A] transition-colors"
                       title="Copiar código"
                     >
                       {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -373,7 +379,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                   </div>
                 </div>
               )}
-              <div className="text-[11px] text-slate-500 space-y-0.5">
+              <div className="text-[11px] text-[#94A3B8] space-y-0.5">
                 <p>
                   <strong>1.</strong> Abra o WhatsApp do chip no celular
                 </p>
@@ -385,7 +391,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                   atualizar para renovar)
                 </p>
               </div>
-              <p className="text-[10px] text-slate-400 flex items-center justify-center gap-1.5">
+              <p className="text-[10px] text-[#64748B] flex items-center justify-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Verificando conexão automaticamente a cada 5 segundos...
               </p>
@@ -393,9 +399,9 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
           )}
 
           {!loading && !conectado && !qrImg && !error && (
-            <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center">
-              <QrCode className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs text-slate-500 mt-2">
+            <div className="p-6 rounded-2xl bg-[#0F111A] border border-dashed border-white/15 text-center">
+              <QrCode className="w-8 h-8 text-[#475569] mx-auto" />
+              <p className="text-xs text-[#94A3B8] mt-2">
                 QR não disponível agora — clique em atualizar para gerar novamente.
               </p>
             </div>
@@ -408,7 +414,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={handleDesconectar}
-                className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50 gap-1.5"
+                className="text-xs text-rose-400 border-rose-500/30 hover:bg-rose-500/10 gap-1.5"
               >
                 <Unlink className="w-3.5 h-3.5" />
                 Desconectar
@@ -416,7 +422,13 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
             ) : (
               <span />
             )}
-            <Button type="button" variant="outline" size="sm" onClick={onClose} className="text-xs">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+              className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-white/20"
+            >
               Fechar
             </Button>
           </div>

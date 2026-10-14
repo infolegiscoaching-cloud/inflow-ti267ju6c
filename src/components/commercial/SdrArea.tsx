@@ -257,17 +257,23 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
   const getStatusBadge = (status: SdrProspectionStatus) => {
     switch (status) {
       case 'a prospectar':
-        return <Badge className="bg-slate-100 text-slate-700 border-slate-200">A Prospectar</Badge>
+        return <Badge className="bg-[#1B1F2A] text-[#94A3B8] border-white/10">A Prospectar</Badge>
       case 'em contato':
-        return <Badge className="bg-blue-50 text-blue-700 border-blue-200">Em Contato</Badge>
+        return <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20">Em Contato</Badge>
       case 'agendado':
-        return <Badge className="bg-purple-50 text-purple-700 border-purple-200">Agendado 🗓️</Badge>
+        return (
+          <Badge className="bg-purple-500/10 text-purple-400 border-purple-500/20">
+            Agendado 🗓️
+          </Badge>
+        )
       case 'convertido':
         return (
-          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200">Convertido 🎯</Badge>
+          <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+            Convertido 🎯
+          </Badge>
         )
       case 'descartado':
-        return <Badge className="bg-rose-50 text-rose-700 border-rose-200">Descartado</Badge>
+        return <Badge className="bg-rose-500/10 text-rose-400 border-rose-500/20">Descartado</Badge>
     }
   }
 
@@ -275,60 +281,60 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
     <div className="space-y-3 sm:space-y-3.5">
       {/* Métricas do SDR / Captação */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-[#161922] border border-white/10">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-[#94A3B8] uppercase tracking-wider block">
             A Prospectar
           </span>
           <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-slate-900">
+            <span className="text-xl sm:text-2xl font-black text-[#F8FAFC]">
               {totalAProspectar}
             </span>
-            <span className="text-[11px] text-slate-400 font-medium">alvos</span>
+            <span className="text-[11px] text-[#64748B] font-medium">alvos</span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-[#161922] border border-white/10">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-blue-400 uppercase tracking-wider block">
             Em Contato Ativo
           </span>
           <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-blue-600">{totalEmContato}</span>
-            <span className="text-[11px] text-blue-600/80 font-medium">interações</span>
+            <span className="text-xl sm:text-2xl font-black text-blue-400">{totalEmContato}</span>
+            <span className="text-[11px] text-blue-400/80 font-medium">interações</span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-purple-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-[#161922] border border-white/10">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-purple-400 uppercase tracking-wider block">
             Reuniões Agendadas
           </span>
           <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-purple-700">{totalAgendados}</span>
-            <span className="text-[11px] text-purple-600/80 font-medium">agendamentos</span>
+            <span className="text-xl sm:text-2xl font-black text-purple-400">{totalAgendados}</span>
+            <span className="text-[11px] text-purple-400/80 font-medium">agendamentos</span>
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+        <div className="p-2.5 sm:p-3 rounded-xl bg-[#161922] border border-white/10">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-400 uppercase tracking-wider block">
             Convertidos
           </span>
           <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-xl sm:text-2xl font-black text-emerald-700">
+            <span className="text-xl sm:text-2xl font-black text-emerald-400">
               {totalConvertidos}
             </span>
-            <span className="text-[11px] text-emerald-600/80 font-medium">oportunidades</span>
+            <span className="text-[11px] text-emerald-400/80 font-medium">oportunidades</span>
           </div>
         </div>
       </div>
 
       {/* Barra de Filtros e Novo Cadastro */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-white p-2 sm:p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-[#161922] p-2 sm:p-2.5 rounded-xl border border-white/10">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
           <Input
             placeholder="Buscar por empresa, pessoa ou contato..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-xs bg-slate-50/50"
+            className="pl-9 h-8 text-xs bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#475569]"
           />
         </div>
 
@@ -337,7 +343,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#CBD5E1] font-medium cursor-pointer"
           >
             <option value="todos">Todos Status</option>
             {SDR_STATUSES.map((st) => (
@@ -351,7 +357,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
           <select
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#CBD5E1] font-medium cursor-pointer"
           >
             <option value="todos">Todos Responsáveis</option>
             {allUsers.map((u) => (
@@ -365,7 +371,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
           <select
             value={originFilter}
             onChange={(e) => setOriginFilter(e.target.value)}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium cursor-pointer"
+            className="h-8 px-2.5 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#CBD5E1] font-medium cursor-pointer"
           >
             <option value="todos">Todas Origens</option>
             {availableOrigins.map((orig) => (
@@ -378,7 +384,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
           <Button
             size="sm"
             onClick={openCreateModal}
-            className="text-xs h-8 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium gap-1.5 shrink-0"
+            className="text-xs h-8 px-2.5 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-medium gap-1.5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nova Prospecção</span>
@@ -387,43 +393,43 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
       </div>
 
       {/* Lista / Tabela de Prospecções */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+      <div className="bg-[#161922] rounded-xl border border-white/10 overflow-hidden">
+        <div className="p-4 border-b border-white/5 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-[#F8FAFC]">
               Prospecções Ativas (SDR / Outbound)
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#94A3B8]">
               Captação ativa, abordagem inicial e qualificação para o time de vendas
             </p>
           </div>
-          <span className="text-xs text-slate-500 font-medium">
+          <span className="text-xs text-[#94A3B8] font-medium">
             {filtrados.length} {filtrados.length === 1 ? 'registro' : 'registros'}
           </span>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400">
+          <div className="p-12 text-center text-xs text-[#64748B]">
             Carregando prospecções do SDR...
           </div>
         ) : filtrados.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-500 space-y-2">
-            <Compass className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="font-semibold text-slate-700">Nenhuma prospecção ativa encontrada</p>
-            <p className="text-slate-400 max-w-sm mx-auto">
+          <div className="p-12 text-center text-xs text-[#94A3B8] space-y-2">
+            <Compass className="w-8 h-8 text-[#475569] mx-auto" />
+            <p className="font-semibold text-[#CBD5E1]">Nenhuma prospecção ativa encontrada</p>
+            <p className="text-[#64748B] max-w-sm mx-auto">
               Cadastre pessoas ou empresas para iniciar abordagens pelo LinkedIn, telefone ou busca
               ativa.
             </p>
             <Button
               size="sm"
               onClick={openCreateModal}
-              className="text-xs mt-2 bg-indigo-600 text-white"
+              className="text-xs mt-2 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11]"
             >
               Registrar Primeira Prospecção
             </Button>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-white/5">
             {filtrados.map((item) => {
               const assignedUser = allUsers.find((u) => u.id === item.assignee)
               const canEdit =
@@ -432,19 +438,19 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
               return (
                 <div
                   key={item.id}
-                  className="p-4 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  className="p-4 hover:bg-[#1B1F2A]/60 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                        <Building2 className="w-4 h-4 text-slate-400" />
+                      <span className="font-bold text-sm text-[#F8FAFC] flex items-center gap-1.5">
+                        <Building2 className="w-4 h-4 text-[#64748B]" />
                         {item.name}
                       </span>
                       {getStatusBadge(item.status)}
                       {item.origin && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] text-slate-600 border-slate-200"
+                          className="text-[10px] text-[#94A3B8] border-white/10"
                         >
                           Origem: {item.origin}
                         </Badge>
@@ -452,38 +458,38 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                       {item.sector && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] text-slate-600 border-slate-200"
+                          className="text-[10px] text-[#94A3B8] border-white/10"
                         >
                           Setor: {item.sector}
                         </Badge>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap">
+                    <div className="flex items-center gap-3 text-xs text-[#94A3B8] flex-wrap">
                       {item.contact && (
-                        <span className="flex items-center gap-1 text-slate-600 font-medium">
-                          <Phone className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="flex items-center gap-1 text-[#CBD5E1] font-medium">
+                          <Phone className="w-3.5 h-3.5 text-[#64748B]" />
                           {item.contact}
                         </span>
                       )}
 
                       {item.date && (
-                        <span className="flex items-center gap-1 text-slate-400">
+                        <span className="flex items-center gap-1 text-[#64748B]">
                           <Calendar className="w-3.5 h-3.5" />
                           Data: {new Date(item.date).toLocaleDateString('pt-BR')}
                         </span>
                       )}
 
                       {assignedUser && (
-                        <span className="text-slate-500">
+                        <span className="text-[#94A3B8]">
                           Responsável:{' '}
-                          <strong className="text-slate-700">{assignedUser.name}</strong>
+                          <strong className="text-[#CBD5E1]">{assignedUser.name}</strong>
                         </span>
                       )}
                     </div>
 
                     {item.notes && (
-                      <p className="text-xs text-slate-600 italic line-clamp-2">
+                      <p className="text-xs text-[#94A3B8] italic line-clamp-2">
                         &quot;{item.notes}&quot;
                       </p>
                     )}
@@ -496,7 +502,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                       onChange={(e) =>
                         handleQuickStatusChange(item, e.target.value as SdrProspectionStatus)
                       }
-                      className="h-8 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-0 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                      className="h-8 text-xs font-medium text-[#CBD5E1] bg-[#0B0C11] border border-white/10 rounded-lg px-2 py-0 focus:outline-hidden focus:ring-1 focus:ring-[#D4AF37]"
                       title="Mudar status rapidamente"
                     >
                       {SDR_STATUSES.map((st) => (
@@ -521,7 +527,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                       <button
                         type="button"
                         onClick={() => openEditModal(item)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                        className="p-1.5 rounded-lg text-[#64748B] hover:text-[#D4AF37] hover:bg-[#1B1F2A] transition-colors"
                         title="Editar Prospecção"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -532,7 +538,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id, item.name)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                        className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-400 hover:bg-[#1B1F2A] transition-colors"
                         title="Excluir Registro"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -549,15 +555,15 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
       {/* Modal / Drawer Cadastro e Edição */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className="bg-[#161922] rounded-xl max-w-md w-full shadow-2xl border border-white/10 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-[#1B1F2A]/60">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {editingItem ? 'Editar Prospecção (SDR)' : 'Nova Prospecção Ativa'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
+                className="text-[#64748B] hover:text-[#F8FAFC] text-sm font-bold"
               >
                 ✕
               </button>
@@ -565,7 +571,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
 
             <form onSubmit={handleSave} className="p-4 space-y-3.5 overflow-y-auto">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Nome da Empresa ou Pessoa Prospectada *
                 </label>
                 <Input
@@ -576,9 +582,8 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                   className="h-9 text-xs"
                 />
               </div>
-
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Contato (Telefone / WhatsApp / E-mail / Perfil)
                 </label>
                 <Input
@@ -588,16 +593,15 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                   className="h-9 text-xs"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Origem da Prospecção
                   </label>
                   <select
                     value={formOrigin}
                     onChange={(e) => setFormOrigin(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {availableOrigins.map((orig) => (
                       <option key={orig} value={orig}>
@@ -608,13 +612,13 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Status da Abordagem
                   </label>
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value as SdrProspectionStatus)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {SDR_STATUSES.map((st) => (
                       <option key={st} value={st}>
@@ -624,10 +628,9 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                   </select>
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Data da Abordagem / Registro
                   </label>
                   <Input
@@ -639,13 +642,13 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     SDR Responsável
                   </label>
                   <select
                     value={formAssignee}
                     onChange={(e) => setFormAssignee(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     <option value="">Não atribuído</option>
                     {allUsers.map((u) => (
@@ -656,15 +659,14 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                   </select>
                 </div>
               </div>
-
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Setor Comercial Envolvido
                 </label>
                 <select
                   value={formSector}
                   onChange={(e) => setFormSector(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                  className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                 >
                   <option value="Administrativo">Administrativo</option>
                   <option value="Cursos">Cursos</option>
@@ -674,27 +676,25 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                   <option value="Geral">Geral</option>
                 </select>
               </div>
-
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Notas / Resumo da Abordagem
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Cargo da pessoa, dor mencionada, objeções, data sugerida para reunião..."
+                  placeholder="Cargo da pessoa, dor mencionada, objeções, data sugerida para reuniões..."
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full p-2.5 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                  className="w-full p-2.5 rounded-lg border border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs focus:ring-2 focus:ring-[#D4AF37] focus:outline-hidden"
                 />
               </div>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-2 border-t border-white/10 flex items-center justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setModalOpen(false)}
-                  className="text-xs"
+                  className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
                 >
                   Cancelar
                 </Button>
@@ -702,7 +702,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                   type="submit"
                   disabled={saving}
                   size="sm"
-                  className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11]"
                 >
                   {saving
                     ? 'Salvando...'
@@ -710,7 +710,7 @@ export const SdrArea: React.FC<SdrAreaProps> = ({
                       ? 'Atualizar Prospecção'
                       : 'Salvar Prospecção'}
                 </Button>
-              </div>
+              </div>{' '}
             </form>
           </div>
         </div>

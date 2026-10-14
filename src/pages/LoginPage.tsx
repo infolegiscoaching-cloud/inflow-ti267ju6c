@@ -158,7 +158,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               {errorMessage && (
                 <Alert
                   variant="destructive"
-                  className="mb-4 bg-rose-950/50 border-rose-800 text-rose-200 text-xs"
+                  className="mb-4 bg-rose-500/10 border-rose-500/25 text-rose-400 text-xs"
                 >
                   <AlertCircle className="w-4 h-4 text-rose-400" />
                   <AlertDescription>{errorMessage}</AlertDescription>
@@ -167,28 +167,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
 
               <form onSubmit={handleSetupFirstAdmin} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="admin-name" className="text-xs font-semibold text-slate-300">
+                  <Label htmlFor="admin-name" className="text-xs font-semibold text-[#94A3B8]">
                     Seu Nome Completo (Gestor)
                   </Label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                     <Input
                       id="admin-name"
                       placeholder="Ex: Carlos Oliveira"
                       value={adminName}
                       onChange={(e) => setAdminName(e.target.value)}
                       required
-                      className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500"
+                      className="pl-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs h-10 focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="admin-email" className="text-xs font-semibold text-slate-300">
+                  <Label htmlFor="admin-email" className="text-xs font-semibold text-[#94A3B8]">
                     Seu E-mail de Acesso
                   </Label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                     <Input
                       id="admin-email"
                       type="email"
@@ -196,17 +196,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                       value={adminEmail}
                       onChange={(e) => setAdminEmail(e.target.value)}
                       required
-                      className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500"
+                      className="pl-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs h-10 focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="admin-pass" className="text-xs font-semibold text-slate-300">
+                  <Label htmlFor="admin-pass" className="text-xs font-semibold text-[#94A3B8]">
                     Definir Senha (mínimo 8 caracteres)
                   </Label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                     <Input
                       id="admin-pass"
                       type="password"
@@ -215,7 +215,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                       onChange={(e) => setAdminPassword(e.target.value)}
                       required
                       minLength={8}
-                      className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500"
+                      className="pl-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs h-10 focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>
@@ -223,12 +223,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="admin-pass-confirm"
-                    className="text-xs font-semibold text-slate-300"
+                    className="text-xs font-semibold text-[#94A3B8]"
                   >
                     Confirmar Senha
                   </Label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                     <Input
                       id="admin-pass-confirm"
                       type="password"
@@ -237,7 +237,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                       onChange={(e) => setAdminPasswordConfirm(e.target.value)}
                       required
                       minLength={8}
-                      className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500"
+                      className="pl-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs h-10 focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>

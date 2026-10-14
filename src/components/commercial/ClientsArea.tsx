@@ -29,7 +29,7 @@ const STATUS_OPTIONS: Array<{ value: string; label: string; badge: string }> = [
   {
     value: 'onboarding',
     label: 'Onboarding',
-    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    badge: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
   },
   {
     value: 'prospect',
@@ -398,14 +398,14 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   )}
 
                   {client.email && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <div className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
                       <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">{client.email}</span>
                     </div>
                   )}
 
                   {client.document && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <div className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
                       <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="font-mono">{client.document}</span>
                     </div>
@@ -415,7 +415,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                     {client.sector && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] text-[#94A3B8] border-slate-200"
+                        className="text-[10px] text-[#94A3B8] border-white/10"
                       >
                         Setor {client.sector}
                       </Badge>
@@ -441,7 +441,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   </div>
 
                   {client.notes && (
-                    <p className="text-[11px] text-slate-500 italic line-clamp-2 pt-1">
+                    <p className="text-[11px] text-[#94A3B8] italic line-clamp-2 pt-1">
                       {client.notes}
                     </p>
                   )}
@@ -483,7 +483,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   <button
                     type="button"
                     onClick={() => openEditModal(client)}
-                    className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-[#1B1F2A] border border-transparent hover:border-white/10 transition-colors"
+                    className="p-2 rounded-lg text-[#64748B] hover:text-indigo-400 hover:bg-[#1B1F2A] border border-transparent hover:border-white/10 transition-colors"
                     title="Editar cliente"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
@@ -493,7 +493,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                     <button
                       type="button"
                       onClick={() => handleDelete(client.id, client.name)}
-                      className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                      className="p-2 rounded-lg text-[#64748B] hover:text-rose-400 hover:bg-[#1B1F2A] border border-transparent hover:border-white/10 transition-colors"
                       title="Remover cliente"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -509,15 +509,15 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
       {/* Modal Criar/Editar Cliente */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-[#0F111A]">
+          <div className="bg-[#161922] rounded-xl max-w-md w-full shadow-2xl border border-white/10 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-[#1B1F2A]/60">
               <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {editingClient ? 'Editar Cliente' : 'Novo Cliente na Carteira'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
+                className="text-[#64748B] hover:text-[#F8FAFC] text-sm font-bold"
               >
                 ✕
               </button>
@@ -525,7 +525,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
 
             <form onSubmit={handleSave} className="p-4 space-y-3.5 overflow-y-auto">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Nome da Empresa / Cliente *
                 </label>
                 <Input
@@ -538,7 +538,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Pessoa de Contato
                 </label>
                 <Input
@@ -551,7 +551,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Telefone / WhatsApp
                   </label>
                   <Input
@@ -563,7 +563,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">E-mail</label>
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">E-mail</label>
                   <Input
                     type="email"
                     placeholder="Ex: contato@empresa.com.br"
@@ -576,7 +576,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     CNPJ / CPF
                   </label>
                   <Input
@@ -588,13 +588,13 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Status do Contrato
                   </label>
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-[#F8FAFC] font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {STATUS_OPTIONS.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -607,7 +607,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Valor Mensal (R$)
                   </label>
                   <Input
@@ -620,11 +620,11 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">Setor</label>
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">Setor</label>
                   <select
                     value={formSector}
                     onChange={(e) => setFormSector(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-[#F8FAFC] font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {SECTORS.map((s) => (
                       <option key={s} value={s}>
@@ -636,7 +636,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Observações
                 </label>
                 <textarea
@@ -644,7 +644,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   placeholder="Serviços contratados, particularidades do contrato, aniversário do cliente..."
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full p-2.5 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                  className="w-full p-2.5 rounded-lg border border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs focus:ring-2 focus:ring-[#D4AF37] focus:outline-hidden"
                 />
               </div>
 
@@ -654,7 +654,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   variant="outline"
                   size="sm"
                   onClick={() => setModalOpen(false)}
-                  className="text-xs"
+                  className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
                 >
                   Cancelar
                 </Button>
@@ -662,7 +662,7 @@ export const ClientsArea: React.FC<ClientsAreaProps> = ({ currentUser, allUsers,
                   type="submit"
                   disabled={saving}
                   size="sm"
-                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11]"
                 >
                   {saving
                     ? 'Salvando...'

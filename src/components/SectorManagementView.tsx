@@ -381,13 +381,13 @@ export const SectorManagementView: React.FC = () => {
   // Verification: Colaborador guard check (even if protected by router/menu)
   if (currentUser?.role !== 'gestor') {
     return (
-      <div className="bg-white rounded-2xl border border-rose-200 p-8 text-center space-y-4 max-w-lg mx-auto shadow-sm">
-        <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto ring-8 ring-rose-50/50">
+      <div className="bg-[#161922] rounded-xl border border-rose-500/20 p-8 text-center space-y-4 max-w-lg mx-auto shadow-sm">
+        <div className="w-14 h-14 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto ring-8 ring-rose-500/5">
           <FolderLock className="w-7 h-7" />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Acesso Restrito ao Gestor</h3>
-          <p className="text-xs text-slate-500 mt-1">
+          <h3 className="text-lg font-bold text-[#F8FAFC]">Acesso Restrito ao Gestor</h3>
+          <p className="text-xs text-[#94A3B8] mt-1">
             Esta tela é exclusiva para administradores e gestores do sistema Inflow para gerenciar
             departamentos, regras e alocação de equipe.
           </p>
@@ -399,26 +399,26 @@ export const SectorManagementView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+      <div className="bg-[#161922] rounded-xl border border-white/10 shadow-xs p-4 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-[#D4AF37]" />
                 Menu Exclusivo do Gestor
               </span>
               <Badge
                 variant="outline"
-                className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-semibold"
+                className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-xs font-semibold"
               >
                 {sectors.length} Setores Cadastrados
               </Badge>
             </div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <Building2 className="w-7 h-7 text-indigo-600" />
+            <h2 className="text-2xl font-black text-[#F8FAFC] tracking-tight flex items-center gap-2">
+              <Building2 className="w-7 h-7 text-[#D4AF37]" />
               Gestão de Setores & Membros
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-3xl">
+            <p className="text-xs sm:text-sm text-[#94A3B8] max-w-3xl">
               Cadastre e edite os departamentos da empresa, adicione colaboradores reais aos setores
               e controle como as informações e regras de visibilidade fluem no Inflow.
             </p>
@@ -430,7 +430,7 @@ export const SectorManagementView: React.FC = () => {
               size="sm"
               onClick={loadSectors}
               disabled={loading}
-              className="h-10 px-3 border-slate-200 text-slate-700 hover:bg-slate-100"
+              className="h-10 px-3 border-white/10 text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC]"
               title="Recarregar setores"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -438,7 +438,7 @@ export const SectorManagementView: React.FC = () => {
 
             <Button
               onClick={handleOpenCreateModal}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm gap-2 font-semibold text-sm h-10 px-4"
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-sm gap-2 font-semibold text-sm h-10 px-4"
             >
               <Plus className="w-4 h-4" />
               Novo Setor
@@ -447,8 +447,8 @@ export const SectorManagementView: React.FC = () => {
         </div>
 
         {/* Explainability Banner */}
-        <div className="mt-5 pt-4 border-t border-slate-100 flex items-start gap-2.5 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100/80 text-xs text-indigo-950">
-          <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+        <div className="mt-5 pt-4 flex items-start gap-2.5 bg-[#D4AF37]/5 p-3 rounded-xl border border-[#D4AF37]/15 text-xs text-[#CBD5E1]">
+          <Info className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
           <div className="leading-relaxed">
             <strong>Como funcionam as regras de setor no Inflow:</strong> Os colaboradores
             pertencentes a cada setor visualizam exclusivamente o conteúdo relacionado à sua área
@@ -462,39 +462,39 @@ export const SectorManagementView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: List of Sectors */}
         <div className="lg:col-span-5 space-y-4">
-          <Card className="border-slate-200 bg-white shadow-xs">
-            <CardHeader className="p-4 border-b border-slate-100 pb-3">
+          <Card className="border-white/10 bg-[#161922] shadow-xs">
+            <CardHeader className="p-4 border-b border-white/5 pb-3">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-indigo-600" />
+                <CardTitle className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#D4AF37]" />
                   Setores da Organização
                 </CardTitle>
-                <span className="text-xs text-slate-500 font-medium">
+                <span className="text-xs text-[#94A3B8] font-medium">
                   {filteredSectors.length} ativos
                 </span>
               </div>
 
               {/* Search Bar */}
               <div className="relative mt-2">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                 <Input
                   placeholder="Buscar setor pelo nome..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8 text-xs h-8 bg-slate-50 border-slate-200"
+                  className="pl-8 text-xs h-8 bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#475569]"
                 />
               </div>
             </CardHeader>
 
             <CardContent className="p-2 space-y-1.5 max-h-[600px] overflow-y-auto">
               {loading ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-600" />
+                <div className="py-12 text-center text-[#64748B] space-y-2">
+                  <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#D4AF37]" />
                   <p className="text-xs font-medium">Carregando setores...</p>
                 </div>
               ) : filteredSectors.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <Building2 className="w-8 h-8 mx-auto text-slate-300" />
+                <div className="py-12 text-center text-[#64748B] space-y-2">
+                  <Building2 className="w-8 h-8 mx-auto text-[#475569]" />
                   <p className="text-xs font-medium">Nenhum setor encontrado.</p>
                 </div>
               ) : (
@@ -508,8 +508,8 @@ export const SectorManagementView: React.FC = () => {
                       onClick={() => setSelectedSectorId(sec.id)}
                       className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                         isSelected
-                          ? 'bg-indigo-50/70 border-indigo-300 ring-1 ring-indigo-200 shadow-2xs'
-                          : 'bg-white border-slate-200/80 hover:bg-slate-50 hover:border-slate-300'
+                          ? 'bg-[#D4AF37]/10 border-[#D4AF37]/40 ring-1 ring-[#D4AF37]/20'
+                          : 'bg-[#0F111A] border-white/10 hover:bg-[#1B1F2A] hover:border-white/20'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -522,11 +522,11 @@ export const SectorManagementView: React.FC = () => {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <h4 className="text-xs font-bold text-slate-900 truncate">
+                            <h4 className="text-xs font-bold text-[#F8FAFC] truncate">
                               {sec.name}
                             </h4>
                           </div>
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                          <p className="text-[11px] text-[#94A3B8] truncate mt-0.5">
                             {sec.description || 'Sem descrição definida'}
                           </p>
                         </div>
@@ -535,14 +535,14 @@ export const SectorManagementView: React.FC = () => {
                       <div className="flex items-center gap-2 shrink-0">
                         <Badge
                           variant="secondary"
-                          className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-700"
+                          className="text-[10px] font-semibold px-2 py-0.5 bg-[#1B1F2A] text-[#94A3B8]"
                         >
-                          <Users className="w-3 h-3 mr-1 text-slate-500" />
+                          <Users className="w-3 h-3 mr-1 text-[#64748B]" />
                           {members.length} {members.length === 1 ? 'membro' : 'membros'}
                         </Badge>
                         <ChevronRight
                           className={`w-4 h-4 transition-transform ${
-                            isSelected ? 'text-indigo-600 translate-x-0.5' : 'text-slate-300'
+                            isSelected ? 'text-[#D4AF37] translate-x-0.5' : 'text-[#475569]'
                           }`}
                         />
                       </div>
@@ -559,8 +559,8 @@ export const SectorManagementView: React.FC = () => {
           {activeSector ? (
             <>
               {/* Active Sector Summary Card */}
-              <Card className="border-slate-200 bg-white shadow-xs">
-                <CardHeader className="p-4 sm:p-5 border-b border-slate-100">
+              <Card className="border-white/10 bg-[#161922] shadow-xs">
+                <CardHeader className="p-4 sm:p-5 border-b border-white/5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div
@@ -572,7 +572,7 @@ export const SectorManagementView: React.FC = () => {
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-lg font-black text-slate-900">{activeSector.name}</h3>
+                          <h3 className="text-lg font-black text-[#F8FAFC]">{activeSector.name}</h3>
                           <Badge
                             variant="outline"
                             className={`text-xs font-bold ${getSectorColor(activeSector.name)}`}
@@ -580,7 +580,7 @@ export const SectorManagementView: React.FC = () => {
                             Setor Ativo
                           </Badge>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-[#94A3B8] mt-0.5">
                           {activeSector.description || 'Sem descrição cadastrada'}
                         </p>
                       </div>
@@ -591,9 +591,9 @@ export const SectorManagementView: React.FC = () => {
                         variant="outline"
                         size="sm"
                         onClick={() => handleOpenEditModal(activeSector)}
-                        className="h-8 text-xs font-semibold border-slate-300 text-slate-700 hover:bg-slate-100 gap-1.5"
+                        className="h-8 text-xs font-semibold border-white/10 bg-[#0F111A] text-[#CBD5E1] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] gap-1.5"
                       >
-                        <Edit2 className="w-3.5 h-3.5 text-indigo-600" />
+                        <Edit2 className="w-3.5 h-3.5 text-[#D4AF37]" />
                         Editar Setor
                       </Button>
 
@@ -601,7 +601,7 @@ export const SectorManagementView: React.FC = () => {
                         variant="destructive"
                         size="sm"
                         onClick={() => handleOpenDeleteModal(activeSector)}
-                        className="h-8 text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 hover:text-rose-700 gap-1.5"
+                        className="h-8 text-xs font-semibold bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/30 hover:text-rose-300 gap-1.5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Excluir
@@ -611,55 +611,55 @@ export const SectorManagementView: React.FC = () => {
                 </CardHeader>
 
                 {/* Integration touchpoints summary */}
-                <CardContent className="p-4 sm:p-5 bg-slate-50/50">
+                <CardContent className="p-4 sm:p-5 bg-[#0F111A]/60">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#161922] border border-white/10">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block mb-0.5">
                         Membros
                       </span>
-                      <span className="text-base font-extrabold text-slate-900">
+                      <span className="text-base font-extrabold text-[#F8FAFC]">
                         {(sectorMembersMap.get(activeSector.name) || []).length}
                       </span>
-                      <span className="text-[10px] text-slate-500 block">colaboradores</span>
+                      <span className="text-[10px] text-[#94A3B8] block">colaboradores</span>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#161922] border border-white/10">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block mb-0.5">
                         Quadro
                       </span>
-                      <span className="text-base font-extrabold text-indigo-600">Ativo</span>
-                      <span className="text-[10px] text-slate-500 block">Visibilidade Kanban</span>
+                      <span className="text-base font-extrabold text-[#D4AF37]">Ativo</span>
+                      <span className="text-[10px] text-[#94A3B8] block">Visibilidade Kanban</span>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#161922] border border-white/10">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block mb-0.5">
                         Agenda
                       </span>
-                      <span className="text-base font-extrabold text-sky-600">Integrada</span>
-                      <span className="text-[10px] text-slate-500 block">Urgências e prazos</span>
+                      <span className="text-base font-extrabold text-sky-400">Integrada</span>
+                      <span className="text-[10px] text-[#94A3B8] block">Urgências e prazos</span>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#161922] border border-white/10">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block mb-0.5">
                         Chat
                       </span>
-                      <span className="text-base font-extrabold text-violet-600">Habilitado</span>
-                      <span className="text-[10px] text-slate-500 block">Canais do setor</span>
+                      <span className="text-base font-extrabold text-violet-400">Habilitado</span>
+                      <span className="text-[10px] text-[#94A3B8] block">Canais do setor</span>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Sector Members Management */}
-              <Card className="border-slate-200 bg-white shadow-xs">
-                <CardHeader className="p-4 sm:p-5 border-b border-slate-100">
+              <Card className="border-white/10 bg-[#161922] shadow-xs">
+                <CardHeader className="p-4 sm:p-5 border-b border-white/5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <Users className="w-5 h-5 text-indigo-600" />
+                      <CardTitle className="text-base font-bold text-[#F8FAFC] flex items-center gap-2">
+                        <Users className="w-5 h-5 text-[#D4AF37]" />
                         Membros do Setor ({activeSector.name})
                       </CardTitle>
-                      <CardDescription className="text-xs text-slate-500">
+                      <CardDescription className="text-xs text-[#94A3B8]">
                         Colaboradores com acesso concedido a este setor nas regras de visibilidade
                       </CardDescription>
                     </div>
@@ -667,7 +667,7 @@ export const SectorManagementView: React.FC = () => {
                     <Button
                       size="sm"
                       onClick={() => handleOpenAddMemberModal(activeSector)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5 shadow-2xs"
+                      className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold gap-1.5 shadow-2xs"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       Adicionar Colaborador
@@ -675,17 +675,17 @@ export const SectorManagementView: React.FC = () => {
                   </div>
                 </CardHeader>
 
-                <CardContent className="p-0 divide-y divide-slate-100">
+                <CardContent className="p-0 divide-y divide-white/5">
                   {(sectorMembersMap.get(activeSector.name) || []).length === 0 ? (
-                    <div className="py-12 text-center text-slate-500 space-y-3 p-4">
-                      <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+                    <div className="py-12 text-center text-[#94A3B8] space-y-3 p-4">
+                      <div className="w-12 h-12 rounded-full bg-[#1B1F2A] flex items-center justify-center mx-auto text-[#475569]">
                         <Users className="w-6 h-6" />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-slate-700">
+                        <h4 className="text-sm font-bold text-[#CBD5E1]">
                           Nenhum membro vinculado
                         </h4>
-                        <p className="text-xs text-slate-400 max-w-sm mx-auto mt-0.5">
+                        <p className="text-xs text-[#64748B] max-w-sm mx-auto mt-0.5">
                           Este setor ainda não possui colaboradores vinculados. Clique em "Adicionar
                           Colaborador" para alocar membros da equipe cadastrados no sistema.
                         </p>
@@ -694,7 +694,7 @@ export const SectorManagementView: React.FC = () => {
                         size="sm"
                         variant="outline"
                         onClick={() => handleOpenAddMemberModal(activeSector)}
-                        className="text-xs font-semibold text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                        className="text-xs font-semibold text-[#D4AF37] border-[#D4AF37]/30 hover:bg-[#D4AF37]/10"
                       >
                         <UserPlus className="w-3.5 h-3.5 mr-1" />
                         Alocar Primeiro Colaborador
@@ -704,32 +704,32 @@ export const SectorManagementView: React.FC = () => {
                     (sectorMembersMap.get(activeSector.name) || []).map((user) => (
                       <div
                         key={user.id}
-                        className="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors"
+                        className="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-[#1B1F2A]/60 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <UserAvatar
                             user={user}
                             name={user.name}
-                            className="w-9 h-9 ring-1 ring-slate-200 shadow-2xs"
+                            className="w-9 h-9 ring-1 ring-white/10 shadow-2xs"
                             fallbackClassName="text-xs font-bold"
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <h5 className="text-xs font-bold text-slate-900 truncate">
+                              <h5 className="text-xs font-bold text-[#F8FAFC] truncate">
                                 {user.name}
                               </h5>
                               <Badge
                                 variant="outline"
                                 className={`text-[9px] px-1.5 py-0 rounded ${
                                   user.role === 'gestor'
-                                    ? 'bg-amber-50 text-amber-700 border-amber-300'
-                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                                    : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30'
                                 }`}
                               >
                                 {user.role === 'gestor' ? 'Gestor' : 'Colaborador'}
                               </Badge>
                             </div>
-                            <span className="text-[11px] text-slate-500 truncate block">
+                            <span className="text-[11px] text-[#94A3B8] truncate block">
                               {user.email}
                             </span>
                           </div>
@@ -740,10 +740,10 @@ export const SectorManagementView: React.FC = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleOpenRemoveMemberModal(user)}
-                            className="h-8 px-2.5 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 gap-1 rounded-lg"
+                            className="h-8 px-2.5 text-xs text-[#94A3B8] hover:text-rose-400 hover:bg-rose-500/10 gap-1 rounded-lg"
                             title="Remover deste setor"
                           >
-                            <UserMinus className="w-3.5 h-3.5 text-rose-500" />
+                            <UserMinus className="w-3.5 h-3.5 text-rose-400" />
                             <span className="hidden sm:inline">Remover do Setor</span>
                           </Button>
                         </div>
@@ -754,8 +754,8 @@ export const SectorManagementView: React.FC = () => {
               </Card>
             </>
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400 space-y-2">
-              <Building2 className="w-10 h-10 mx-auto text-slate-300" />
+            <div className="bg-[#161922] rounded-xl border border-white/10 p-12 text-center text-[#64748B] space-y-2">
+              <Building2 className="w-10 h-10 mx-auto text-[#475569]" />
               <p className="text-sm font-medium">
                 Selecione um setor ao lado para visualizar os detalhes.
               </p>
@@ -768,12 +768,12 @@ export const SectorManagementView: React.FC = () => {
       {/* DIALOG 1: CRIAR / EDITAR SETOR                           */}
       {/* ======================================================== */}
       <Dialog open={isSectorModalOpen} onOpenChange={setIsSectorModalOpen}>
-        <DialogContent className="sm:max-w-[480px] bg-white border-slate-200">
+        <DialogContent className="sm:max-w-[480px] bg-[#161922] border-white/10">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-slate-900">
+            <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
               {sectorToEdit ? 'Editar Setor' : 'Novo Setor'}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-[#94A3B8]">
               {sectorToEdit
                 ? 'Atualize o nome e descrição do setor. As mudanças refletem instantaneamente em todo o sistema.'
                 : 'Cadastre um novo setor organizacional para segmentar tarefas, prazos, checklists e canais.'}
@@ -782,7 +782,7 @@ export const SectorManagementView: React.FC = () => {
 
           <form onSubmit={handleSaveSector} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="sector-name" className="text-xs font-semibold text-slate-700">
+              <Label htmlFor="sector-name" className="text-xs font-semibold text-[#94A3B8]">
                 Nome do Setor <span className="text-rose-500">*</span>
               </Label>
               <Input
@@ -790,14 +790,14 @@ export const SectorManagementView: React.FC = () => {
                 placeholder="Ex: Comercial, Financeiro, Jurídico..."
                 value={sectorName}
                 onChange={(e) => setSectorName(e.target.value)}
-                className="border-slate-300 text-sm focus-visible:ring-indigo-500"
+                className="bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-sm focus-visible:ring-[#D4AF37]"
                 required
                 autoFocus
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="sector-desc" className="text-xs font-semibold text-slate-700">
+              <Label htmlFor="sector-desc" className="text-xs font-semibold text-[#94A3B8]">
                 Descrição ou Atribuições
               </Label>
               <Textarea
@@ -806,24 +806,24 @@ export const SectorManagementView: React.FC = () => {
                 rows={3}
                 value={sectorDesc}
                 onChange={(e) => setSectorDesc(e.target.value)}
-                className="border-slate-300 text-sm focus-visible:ring-indigo-500"
+                className="bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-sm focus-visible:ring-[#D4AF37]"
               />
             </div>
 
-            <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+            <DialogFooter className="pt-3 border-t border-white/10 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsSectorModalOpen(false)}
                 disabled={savingSector}
-                className="border-slate-300 text-slate-700 text-xs"
+                className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] text-xs"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={savingSector || !sectorName.trim()}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5"
+                className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold gap-1.5"
               >
                 {savingSector && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 {sectorToEdit ? 'Salvar Alterações' : 'Cadastrar Setor'}
@@ -837,30 +837,33 @@ export const SectorManagementView: React.FC = () => {
       {/* DIALOG 2: ADICIONAR COLABORADOR A UM SETOR               */}
       {/* ======================================================== */}
       <Dialog open={isAddMemberModalOpen} onOpenChange={setIsAddMemberModalOpen}>
-        <DialogContent className="sm:max-w-[480px] bg-white border-slate-200">
+        <DialogContent className="sm:max-w-[480px] bg-[#161922] border-white/10">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <UserPlus className="w-5 h-5 text-indigo-600" />
+            <DialogTitle className="text-lg font-bold text-[#F8FAFC] flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-[#D4AF37]" />
               Adicionar Colaborador ao Setor
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-[#94A3B8]">
               Selecione um usuário cadastrado na base do sistema para alocá-lo no setor{' '}
-              <strong className="text-slate-900">{targetSectorForMember?.name}</strong>.
+              <strong className="text-[#F8FAFC]">{targetSectorForMember?.name}</strong>.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleAddMember} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="select-user-member" className="text-xs font-semibold text-slate-700">
+              <Label htmlFor="select-user-member" className="text-xs font-semibold text-[#94A3B8]">
                 Colaborador Disponível <span className="text-rose-500">*</span>
               </Label>
               <Select value={selectedUserIdToAdd} onValueChange={setSelectedUserIdToAdd}>
-                <SelectTrigger id="select-user-member" className="border-slate-300 text-xs">
+                <SelectTrigger
+                  id="select-user-member"
+                  className="border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC]"
+                >
                   <SelectValue placeholder="Selecione um colaborador da lista..." />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-slate-200">
+                <SelectContent className="bg-[#161922] border-white/10">
                   {availableUsersToAdd.length === 0 ? (
-                    <div className="p-3 text-xs text-slate-400 text-center">
+                    <div className="p-3 text-xs text-[#64748B] text-center">
                       Todos os usuários cadastrados já pertencem a este setor.
                     </div>
                   ) : (
@@ -873,8 +876,8 @@ export const SectorManagementView: React.FC = () => {
                             className="w-5 h-5"
                             fallbackClassName="text-[8px] font-bold"
                           />
-                          <span className="font-semibold">{u.name}</span>
-                          <span className="text-slate-400 text-[10px]">
+                          <span className="font-semibold text-[#F8FAFC]">{u.name}</span>
+                          <span className="text-[#64748B] text-[10px]">
                             (Setor atual: {u.sector || 'Sem setor'})
                           </span>
                         </div>
@@ -885,26 +888,26 @@ export const SectorManagementView: React.FC = () => {
               </Select>
             </div>
 
-            <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200 leading-relaxed">
+            <p className="text-[11px] text-[#94A3B8] bg-[#0F111A] p-2.5 rounded-lg border border-white/10 leading-relaxed">
               💡 <strong>Regra:</strong> Ao adicionar o colaborador, ele passará a visualizar o
               quadro, agenda, rotinas e canais de chat do setor{' '}
               <strong>"{targetSectorForMember?.name}"</strong>.
             </p>
 
-            <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+            <DialogFooter className="pt-3 border-t border-white/10 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsAddMemberModalOpen(false)}
                 disabled={addingMember}
-                className="border-slate-300 text-slate-700 text-xs"
+                className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] text-xs"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={addingMember || !selectedUserIdToAdd}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5"
+                className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold gap-1.5"
               >
                 {addingMember && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 Confirmar Alocação
@@ -918,30 +921,30 @@ export const SectorManagementView: React.FC = () => {
       {/* ALERT DIALOG: EXCLUIR SETOR COM AVISO DE VÍNCULOS        */}
       {/* ======================================================== */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-        <AlertDialogContent className="bg-white border-slate-200 sm:max-w-[500px]">
+        <AlertDialogContent className="bg-[#161922] border-white/10 sm:max-w-[500px]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2 text-rose-600">
-              <AlertTriangle className="w-5 h-5 text-rose-600" />
+            <AlertDialogTitle className="text-lg font-bold flex items-center gap-2 text-rose-400">
+              <AlertTriangle className="w-5 h-5 text-rose-400" />
               Confirmar exclusão de setor?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600 leading-relaxed space-y-3">
+            <AlertDialogDescription className="text-xs text-[#94A3B8] leading-relaxed space-y-3">
               <p>
                 Você está prestes a excluir o setor{' '}
-                <strong className="text-slate-900">"{sectorToDelete?.name}"</strong>.
+                <strong className="text-[#F8FAFC]">"{sectorToDelete?.name}"</strong>.
               </p>
 
               {loadingDeleteStats ? (
-                <div className="py-4 text-center text-slate-400">
-                  <RefreshCw className="w-4 h-4 animate-spin mx-auto text-indigo-600 mb-1" />
+                <div className="py-4 text-center text-[#64748B]">
+                  <RefreshCw className="w-4 h-4 animate-spin mx-auto text-[#D4AF37] mb-1" />
                   <span>Verificando membros e tarefas vinculadas...</span>
                 </div>
               ) : deleteStats ? (
-                <div className="p-3 bg-amber-50/80 rounded-xl border border-amber-200 text-amber-950 text-xs space-y-2">
-                  <div className="font-bold flex items-center gap-1.5 text-amber-900">
-                    <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0" />
+                <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-xs space-y-2">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-400">
+                    <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
                     <span>Aviso de Dependências Vinculadas:</span>
                   </div>
-                  <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-900/90 pl-1">
+                  <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-400/90 pl-1">
                     <li>
                       <strong>{deleteStats.usersCount}</strong> membro(s) cadastrado(s) neste setor.
                     </li>
@@ -959,7 +962,7 @@ export const SectorManagementView: React.FC = () => {
                       <strong>{deleteStats.channelsCount}</strong> canal(is) de chat vinculados.
                     </li>
                   </ul>
-                  <p className="text-[11px] text-amber-800 pt-1 border-t border-amber-200/60 font-medium">
+                  <p className="text-[11px] text-amber-400/80 pt-1 border-t border-amber-500/20 font-medium">
                     Ao confirmar a exclusão, este setor deixará de estar disponível nos filtros e
                     cadastros do sistema.
                   </p>
@@ -971,7 +974,7 @@ export const SectorManagementView: React.FC = () => {
           <AlertDialogFooter className="gap-2 sm:gap-0 pt-2">
             <AlertDialogCancel
               disabled={deletingSector}
-              className="border-slate-300 text-slate-700 text-xs"
+              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] text-xs"
             >
               Cancelar
             </AlertDialogCancel>
@@ -994,14 +997,14 @@ export const SectorManagementView: React.FC = () => {
       {/* ALERT DIALOG: DESVINCULAR COLABORADOR DO SETOR          */}
       {/* ======================================================== */}
       <AlertDialog open={isRemoveMemberModalOpen} onOpenChange={setIsRemoveMemberModalOpen}>
-        <AlertDialogContent className="bg-white border-slate-200">
+        <AlertDialogContent className="bg-[#161922] border-white/10">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-slate-900">
+            <AlertDialogTitle className="text-base font-bold text-[#F8FAFC]">
               Desvincular Colaborador do Setor?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600 leading-relaxed">
-              Deseja remover <strong className="text-slate-900">"{memberToRemove?.name}"</strong> do
-              setor <strong className="text-slate-900">"{memberToRemove?.sector}"</strong>? O
+            <AlertDialogDescription className="text-xs text-[#94A3B8] leading-relaxed">
+              Deseja remover <strong className="text-[#F8FAFC]">"{memberToRemove?.name}"</strong> do
+              setor <strong className="text-[#F8FAFC]">"{memberToRemove?.sector}"</strong>? O
               colaborador deixará de ter visibilidade restrita a este setor até que seja alocado em
               outro.
             </AlertDialogDescription>
@@ -1009,7 +1012,7 @@ export const SectorManagementView: React.FC = () => {
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel
               disabled={removingMember}
-              className="border-slate-300 text-slate-700 text-xs"
+              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] text-xs"
             >
               Cancelar
             </AlertDialogCancel>

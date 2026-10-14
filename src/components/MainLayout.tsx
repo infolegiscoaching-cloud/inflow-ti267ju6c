@@ -280,12 +280,12 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           {/* Brand Header */}
           <div className="h-16 px-4 flex items-center justify-between border-b border-[#222736]/80 shrink-0">
             <div className="flex items-center gap-3 overflow-hidden min-w-0">
-              {/* Símbolo do Inflow adaptado ao Dourado #E2C06B */}
+              {/* Símbolo do Inflow com o dourado oficial #D4AF37 */}
               <div
-                className="w-9 h-9 rounded-lg bg-[#161922] border border-[#222736] flex items-center justify-center text-[#E2C06B] shrink-0 shadow-xs transition-colors hover:border-[#E2C06B]/40"
+                className="w-9 h-9 rounded-lg bg-[#161922] border border-[#222736] flex items-center justify-center text-[#D4AF37] shrink-0 shadow-xs transition-colors hover:border-[#D4AF37]/40"
                 title="Inflow by Infolegis"
               >
-                <Layers className="w-5 h-5 text-[#E2C06B]" />
+                <Layers className="w-5 h-5 text-[#D4AF37]" />
               </div>
 
               {!sidebarCollapsed && (
@@ -294,7 +294,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                     <span className="text-[17px] font-black tracking-tight text-[#F3F4F6]">
                       Inflow
                     </span>
-                    <span className="text-[10px] font-semibold text-[#E2C06B] tracking-wider uppercase">
+                    <span className="text-[10px] font-semibold text-[#D4AF37] tracking-wider uppercase">
                       Infolegis
                     </span>
                   </div>
@@ -309,7 +309,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
               onClick={toggleSidebar}
               aria-label={sidebarCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
               aria-expanded={!sidebarCollapsed}
-              className="p-1.5 rounded-md text-[#A7ADBA] hover:text-[#E2C06B] hover:bg-[#151821] transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded-md text-[#A7ADBA] hover:text-[#D4AF37] hover:bg-[#151821] transition-colors cursor-pointer shrink-0"
               title={sidebarCollapsed ? 'Expandir menu (Ctrl+B)' : 'Recolher menu'}
             >
               {sidebarCollapsed ? (
@@ -353,7 +353,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                           sidebarCollapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2'
                         } ${
                           isTabActive
-                            ? 'bg-[#E2C06B]/10 text-[#E2C06B] font-semibold border-l-2 border-[#E2C06B]'
+                            ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-semibold border-l-2 border-[#D4AF37]'
                             : 'text-[#A7ADBA] hover:bg-[#151821] hover:text-[#F3F4F6] border-l-2 border-transparent'
                         }`}
                       >
@@ -362,7 +362,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                           <Icon
                             className={`w-4 h-4 transition-colors ${
                               isTabActive
-                                ? 'text-[#E2C06B]'
+                                ? 'text-[#D4AF37]'
                                 : 'text-[#A7ADBA] group-hover:text-[#F3F4F6]'
                             }`}
                           />
@@ -433,7 +433,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                       <UserAvatar
                         user={currentUser}
                         name={userName}
-                        className="w-8 h-8 ring-1 ring-[#222736] hover:ring-[#E2C06B]/50 transition-all cursor-pointer"
+                        className="w-8 h-8 ring-1 ring-[#222736] hover:ring-[#D4AF37]/50 transition-all cursor-pointer"
                         fallbackClassName="text-[10px] font-bold"
                       />
                     </button>
@@ -480,11 +480,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                   <UserAvatar
                     user={currentUser}
                     name={userName}
-                    className="w-8 h-8 ring-1 ring-[#222736] group-hover:ring-[#E2C06B]/50 transition-all cursor-pointer"
+                    className="w-8 h-8 ring-1 ring-[#222736] group-hover:ring-[#D4AF37]/50 transition-all cursor-pointer"
                     fallbackClassName="text-xs font-bold"
                   />
                   <span className="absolute inset-0 bg-black/60 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
-                    <Camera className="w-3 h-3 text-[#E2C06B]" />
+                    <Camera className="w-3 h-3 text-[#D4AF37]" />
                   </span>
                 </button>
 
@@ -493,10 +493,10 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                   onClick={() => setProfileModalOpen(true)}
                 >
                   <div className="flex items-center gap-1.5">
-                    <h4 className="text-xs font-bold text-[#F3F4F6] truncate hover:text-[#E2C06B] transition-colors">
+                    <h4 className="text-xs font-bold text-[#F3F4F6] truncate hover:text-[#D4AF37] transition-colors">
                       {userName}
                     </h4>
-                    <span className="text-[9px] px-1 py-0.2 rounded uppercase font-bold bg-[#1B1F2A] text-[#E2C06B] border border-[#222736] shrink-0">
+                    <span className="text-[9px] px-1 py-0.2 rounded uppercase font-bold bg-[#1B1F2A] text-[#D4AF37] border border-[#222736] shrink-0">
                       {userRole}
                     </span>
                   </div>
@@ -542,8 +542,8 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
             <div className="relative w-72 max-w-[85vw] bg-[#0B0C11] text-[#F3F4F6] border-r border-[#222736] flex flex-col h-full z-10 shadow-2xl animate-fade-in">
               <div className="h-14 px-4 flex items-center justify-between border-b border-[#222736]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#151821] border border-[#222736] flex items-center justify-center text-[#E2C06B]">
-                    <Layers className="w-4 h-4 text-[#E2C06B]" />
+                  <div className="w-8 h-8 rounded-lg bg-[#151821] border border-[#222736] flex items-center justify-center text-[#D4AF37]">
+                    <Layers className="w-4 h-4 text-[#D4AF37]" />
                   </div>
                   <div>
                     <span className="font-bold text-sm text-[#F3F4F6] block leading-tight">
@@ -589,13 +589,13 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                             onClick={() => handleSelectTab(item.id)}
                             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-left min-h-[44px] ${
                               isTabActive
-                                ? 'bg-[#E2C06B]/10 text-[#E2C06B] font-semibold border-l-2 border-[#E2C06B]'
+                                ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-semibold border-l-2 border-[#D4AF37]'
                                 : 'text-[#A7ADBA] hover:bg-[#151821] hover:text-[#F3F4F6]'
                             }`}
                           >
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isTabActive ? 'text-[#E2C06B]' : 'text-[#A7ADBA]'
+                                isTabActive ? 'text-[#D4AF37]' : 'text-[#A7ADBA]'
                               }`}
                             />
                             <div className="flex-1 min-w-0">
@@ -698,7 +698,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                     onChange={(e) => setGlobalSearch(e.target.value)}
                     placeholder="Buscar no Inflow..."
                     aria-label="Buscar no Inflow"
-                    className="w-full h-8 pl-8 pr-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
+                    className="w-full h-8 pl-8 pr-3 rounded-lg bg-[#151821] border border-[#222736] text-xs text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#D4AF37]/50 transition-colors"
                   />
                 </div>
               </div>
@@ -710,7 +710,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                   type="button"
                   onClick={() => handleSelectTab('chat')}
                   aria-label="Notificações de mensagens"
-                  className="relative p-2 rounded-md text-[#A7ADBA] hover:text-[#E2C06B] hover:bg-[#151821] transition-colors"
+                  className="relative p-2 rounded-md text-[#A7ADBA] hover:text-[#D4AF37] hover:bg-[#151821] transition-colors"
                   title="Chat e Notificações"
                 >
                   <Bell className="w-4 h-4" />
@@ -725,7 +725,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                     type="button"
                     onClick={() => setProfileModalOpen(true)}
                     aria-label="Gerenciar perfil de usuário"
-                    className="flex items-center gap-2 px-2 py-1 rounded-lg bg-[#151821] hover:bg-[#1B1F2A] border border-[#222736] hover:border-[#E2C06B]/40 transition-colors text-left"
+                    className="flex items-center gap-2 px-2 py-1 rounded-lg bg-[#151821] hover:bg-[#1B1F2A] border border-[#222736] hover:border-[#D4AF37]/40 transition-colors text-left"
                     title="Clique para ver seu perfil"
                   >
                     <UserAvatar
@@ -737,7 +737,7 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                     <span className="hidden sm:inline-block text-xs font-semibold text-[#F3F4F6] max-w-[120px] truncate">
                       {userName}
                     </span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-[#1B1F2A] text-[#E2C06B] border border-[#222736]">
+                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-[#1B1F2A] text-[#D4AF37] border border-[#222736]">
                       {userRole}
                     </span>
                   </button>

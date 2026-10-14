@@ -130,13 +130,13 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
   return (
     <div className="space-y-4">
       {/* Barra de Introdução e Filtros */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161922] p-4 rounded-xl border border-white/10 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-700 border border-amber-200 shrink-0">
-            <ShieldAlert className="w-5 h-5 text-amber-600" />
+          <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
+            <ShieldAlert className="w-5 h-5 text-amber-400" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
               <span>
                 {isGestor ? 'Liberação de Tarefas Pendentes' : 'Minhas Tarefas em Análise'}
               </span>
@@ -146,7 +146,7 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                 </span>
               )}
             </h3>
-            <p className="text-xs text-slate-500 leading-snug mt-0.5">
+            <p className="text-xs text-[#94A3B8] leading-snug mt-0.5">
               {isGestor
                 ? 'Tarefas retidas pelo radar por serem idênticas ou similares a outras existentes. Avalie e decida pela aprovação ou reprovação.'
                 : 'Acompanhe as tarefas que foram enviadas para avaliação da gestão devido ao radar de similaridade/duplicidade.'}
@@ -155,14 +155,14 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
         </div>
 
         {/* Filtros por status */}
-        <div className="flex items-center gap-1.5 self-start sm:self-auto bg-slate-100 p-1 rounded-xl text-xs">
+        <div className="flex items-center gap-1.5 self-start sm:self-auto bg-[#0F111A] border border-white/10 p-1 rounded-xl text-xs">
           <button
             type="button"
             onClick={() => setFilter('all')}
             className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
               filter === 'all'
-                ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#1B1F2A] text-[#D4AF37] shadow-xs font-bold'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             Todas
@@ -172,8 +172,8 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
             onClick={() => setFilter('em_analise')}
             className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
               filter === 'em_analise'
-                ? 'bg-white text-amber-700 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#1B1F2A] text-amber-400 shadow-xs font-bold'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             Em Análise
@@ -183,8 +183,8 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
             onClick={() => setFilter('aprovada')}
             className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
               filter === 'aprovada'
-                ? 'bg-white text-emerald-700 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#1B1F2A] text-emerald-400 shadow-xs font-bold'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             Aprovadas
@@ -194,8 +194,8 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
             onClick={() => setFilter('reprovada')}
             className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
               filter === 'reprovada'
-                ? 'bg-white text-rose-700 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#1B1F2A] text-rose-400 shadow-xs font-bold'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             Reprovadas
@@ -205,12 +205,12 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
 
       {/* Lista de Tarefas Pendentes */}
       {visibleTasks.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
-            <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+        <div className="bg-[#161922] rounded-xl border border-white/10 p-8 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#1B1F2A] text-[#475569] mx-auto flex items-center justify-center mb-3">
+            <CheckCircle2 className="w-6 h-6 text-emerald-400" />
           </div>
-          <h4 className="text-sm font-bold text-slate-800">Nenhuma tarefa pendente</h4>
-          <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+          <h4 className="text-sm font-bold text-[#F8FAFC]">Nenhuma tarefa pendente</h4>
+          <p className="text-xs text-[#94A3B8] max-w-md mx-auto mt-1">
             {filter === 'em_analise'
               ? 'Tudo em dia! Nenhuma tarefa aguardando análise de duplicidade no momento.'
               : 'Não há registros para os filtros selecionados.'}
@@ -235,12 +235,12 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl border p-4 sm:p-5 transition-all shadow-xs bg-white ${
+                className={`rounded-xl border p-4 sm:p-5 transition-all shadow-xs bg-[#161922] ${
                   isAnalyzing
-                    ? 'border-amber-300 ring-2 ring-amber-100/60'
+                    ? 'border-amber-500/40 ring-2 ring-amber-500/10'
                     : isApproved
-                      ? 'border-emerald-200 bg-emerald-50/20'
-                      : 'border-rose-200 bg-rose-50/20'
+                      ? 'border-emerald-500/30 bg-emerald-500/5'
+                      : 'border-rose-500/30 bg-rose-500/5'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -250,27 +250,27 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                       {isAnalyzing && (
                         <Badge
                           variant="outline"
-                          className="bg-amber-50 text-amber-800 border-amber-300 gap-1 text-[11px] font-bold"
+                          className="bg-amber-500/10 text-amber-400 border-amber-500/30 gap-1 text-[11px] font-bold"
                         >
-                          <Clock className="w-3 h-3 text-amber-600" />
+                          <Clock className="w-3 h-3 text-amber-400" />
                           Aguardando Liberação do Gestor
                         </Badge>
                       )}
                       {isApproved && (
                         <Badge
                           variant="outline"
-                          className="bg-emerald-50 text-emerald-800 border-emerald-300 gap-1 text-[11px] font-bold"
+                          className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 gap-1 text-[11px] font-bold"
                         >
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
                           Aprovada & Cadastrada
                         </Badge>
                       )}
                       {isRejected && (
                         <Badge
                           variant="outline"
-                          className="bg-rose-50 text-rose-800 border-rose-300 gap-1 text-[11px] font-bold"
+                          className="bg-rose-500/10 text-rose-400 border-rose-500/30 gap-1 text-[11px] font-bold"
                         >
-                          <XCircle className="w-3 h-3 text-rose-600" />
+                          <XCircle className="w-3 h-3 text-rose-400" />
                           Reprovada (Não Cadastrada)
                         </Badge>
                       )}
@@ -278,47 +278,47 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                       {item.sector && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] bg-slate-100 text-slate-700 border-slate-200 font-medium"
+                          className="text-[10px] bg-[#1B1F2A] text-[#94A3B8] border-white/10 font-medium"
                         >
                           {item.sector}
                         </Badge>
                       )}
 
-                      <span className="text-[11px] text-slate-400 flex items-center gap-1 ml-auto">
+                      <span className="text-[11px] text-[#64748B] flex items-center gap-1 ml-auto">
                         <Calendar className="w-3 h-3" />
                         {formattedCreated}
                       </span>
                     </div>
 
                     {/* Título da tarefa */}
-                    <h4 className="text-base font-bold text-slate-900 leading-snug">
+                    <h4 className="text-base font-bold text-[#F8FAFC] leading-snug">
                       "{item.title}"
                     </h4>
 
                     {/* Descrição */}
                     {item.description && (
-                      <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.description}</p>
+                      <p className="text-xs text-[#94A3B8] mt-1 line-clamp-2">{item.description}</p>
                     )}
 
                     {/* Informações de solicitante e responsável */}
-                    <div className="flex items-center gap-4 text-[11px] text-slate-500 mt-2.5 flex-wrap">
+                    <div className="flex items-center gap-4 text-[11px] text-[#94A3B8] mt-2.5 flex-wrap">
                       <span className="flex items-center gap-1">
-                        <User className="w-3 h-3 text-slate-400" />
+                        <User className="w-3 h-3 text-[#64748B]" />
                         Cadastrada por:{' '}
-                        <strong className="text-slate-700">
+                        <strong className="text-[#CBD5E1]">
                           {item.creator_name || 'Colaborador'}
                         </strong>
                       </span>
                       {item.expand?.assignee?.name && (
                         <span>
                           Responsável planejado:{' '}
-                          <strong className="text-slate-700">{item.expand.assignee.name}</strong>
+                          <strong className="text-[#CBD5E1]">{item.expand.assignee.name}</strong>
                         </span>
                       )}
                       {item.deadline && (
                         <span>
                           Prazo pretendido:{' '}
-                          <strong className="text-slate-700">
+                          <strong className="text-[#CBD5E1]">
                             {new Date(item.deadline).toLocaleDateString('pt-BR')}
                           </strong>
                         </span>
@@ -327,12 +327,12 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
 
                     {/* Box de Tarefas Similares Encontradas */}
                     {similarList.length > 0 && (
-                      <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                      <div className="mt-3 rounded-xl bg-[#0F111A] border border-white/10 p-3 space-y-2">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#CBD5E1]">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                           <span>
                             Identificada como similar ou duplicada de:{' '}
-                            <span className="font-normal text-slate-500">
+                            <span className="font-normal text-[#94A3B8]">
                               (o radar reteve o cadastro automático)
                             </span>
                           </span>
@@ -341,12 +341,12 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                           {similarList.map((sim, idx) => (
                             <div
                               key={sim.id || idx}
-                              className="flex items-center justify-between text-xs bg-white border border-slate-200/90 rounded-lg px-2.5 py-1.5 shadow-2xs"
+                              className="flex items-center justify-between text-xs bg-[#161922] border border-white/10 rounded-lg px-2.5 py-1.5"
                             >
                               <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                <ArrowRight className="w-3 h-3 text-amber-500 shrink-0" />
+                                <ArrowRight className="w-3 h-3 text-amber-400 shrink-0" />
                                 <span
-                                  className="font-medium text-slate-800 truncate"
+                                  className="font-medium text-[#F8FAFC] truncate"
                                   title={sim.title}
                                 >
                                   "{sim.title}"
@@ -354,12 +354,12 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0 ml-2">
                                 {sim.sector && (
-                                  <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                                  <span className="text-[10px] text-[#94A3B8] bg-[#1B1F2A] px-1.5 py-0.5 rounded">
                                     {sim.sector}
                                   </span>
                                 )}
                                 {sim.status && (
-                                  <span className="text-[10px] text-indigo-600 font-semibold">
+                                  <span className="text-[10px] text-[#D4AF37] font-semibold">
                                     ({sim.status})
                                   </span>
                                 )}
@@ -375,8 +375,8 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                       <div
                         className={`mt-3 rounded-xl p-3 border text-xs flex items-start gap-2.5 ${
                           isApproved
-                            ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
-                            : 'bg-rose-50/80 border-rose-200 text-rose-900'
+                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                            : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
                         }`}
                       >
                         <Info className="w-4 h-4 shrink-0 mt-0.5" />
@@ -384,14 +384,14 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                           <span className="font-bold block">
                             {isApproved ? 'Liberação Aprovada' : 'Cadastro Reprovado'}:
                           </span>
-                          <p className="mt-0.5 text-slate-700">
+                          <p className="mt-0.5 text-[#CBD5E1]">
                             {item.review_note
                               ? item.review_note
                               : isApproved
                                 ? 'O gestor avaliou que a tarefa é pertinente e liberou a inclusão no quadro.'
                                 : 'O gestor optou por não cadastrar para evitar duplicidade com tarefas em andamento.'}
                           </p>
-                          <span className="text-[10px] text-slate-500 mt-1 block">
+                          <span className="text-[10px] text-[#94A3B8] mt-1 block">
                             Avaliado por {item.reviewer_name || 'Gestor'} em{' '}
                             {item.reviewed_at
                               ? new Date(item.reviewed_at).toLocaleString('pt-BR')
@@ -414,7 +414,7 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                           }}
                           disabled={isActing}
                           variant="outline"
-                          className="h-8 px-3 text-xs border-rose-200 text-rose-700 hover:bg-rose-50 hover:border-rose-300 gap-1.5"
+                          className="h-8 px-3 text-xs border-rose-500/30 text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/50 gap-1.5"
                         >
                           <X className="w-3.5 h-3.5" />
                           Reprovar
@@ -443,7 +443,7 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                         size="icon"
                         variant="ghost"
                         onClick={() => handleDeleteRecord(item.id)}
-                        className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                        className="h-7 w-7 text-[#64748B] hover:text-rose-400 hover:bg-[#1B1F2A]"
                         title="Excluir histórico de análise"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -454,12 +454,12 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
 
                 {/* Sub-painel inline para confirmação de Aprovação */}
                 {activeApproveId === item.id && (
-                  <div className="mt-3.5 p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-300 animate-in fade-in space-y-2">
-                    <span className="text-xs font-bold text-emerald-900 block flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <div className="mt-3.5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 animate-in fade-in space-y-2">
+                    <span className="text-xs font-bold text-emerald-400 block flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                       Confirmar Aprovação da Tarefa
                     </span>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-[#CBD5E1]">
                       Ao aprovar, a tarefa entrará imediatamente no Kanban operacional e o
                       colaborador será notificado da liberação.
                     </p>
@@ -468,7 +468,7 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                       rows={2}
                       value={approveNote}
                       onChange={(e) => setApproveNote(e.target.value)}
-                      className="bg-white border-emerald-200 text-xs"
+                      className="bg-[#0B0C11] border-emerald-500/20 text-[#F8FAFC] text-xs"
                     />
                     <div className="flex items-center justify-end gap-2 pt-1">
                       <Button
@@ -479,7 +479,7 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                           setApproveNote('')
                         }}
                         disabled={isActing}
-                        className="h-7 text-xs"
+                        className="h-7 text-xs text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]"
                       >
                         Cancelar
                       </Button>
@@ -498,12 +498,12 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
 
                 {/* Sub-painel inline para confirmação de Reprovação */}
                 {activeRejectId === item.id && (
-                  <div className="mt-3.5 p-3.5 rounded-xl bg-rose-50/90 border border-rose-300 animate-in fade-in space-y-2">
-                    <span className="text-xs font-bold text-rose-900 block flex items-center gap-1.5">
-                      <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                  <div className="mt-3.5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 animate-in fade-in space-y-2">
+                    <span className="text-xs font-bold text-rose-400 block flex items-center gap-1.5">
+                      <XCircle className="w-3.5 h-3.5 text-rose-400" />
                       Reprovar Cadastro da Tarefa
                     </span>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-[#CBD5E1]">
                       A tarefa NÃO será cadastrada no Kanban. Informe o motivo para que o
                       colaborador entenda o cancelamento.
                     </p>
@@ -512,7 +512,7 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                       rows={2}
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
-                      className="bg-white border-rose-200 text-xs"
+                      className="bg-[#0B0C11] border-rose-500/20 text-[#F8FAFC] text-xs"
                     />
                     <div className="flex items-center justify-end gap-2 pt-1">
                       <Button
@@ -523,7 +523,7 @@ export const PendingTasksManagerView: React.FC<PendingTasksManagerViewProps> = (
                           setRejectReason('')
                         }}
                         disabled={isActing}
-                        className="h-7 text-xs"
+                        className="h-7 text-xs text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]"
                       >
                         Cancelar
                       </Button>

@@ -199,21 +199,21 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px] bg-white border-slate-200 p-0 overflow-hidden shadow-2xl">
+      <DialogContent className="sm:max-w-[500px] bg-[#161922] border-white/10 p-0 overflow-hidden shadow-2xl">
         {/* Minimalist Header */}
-        <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-600 p-5 text-white">
+        <div className="bg-gradient-to-r from-[#B8962E] via-[#D4AF37] to-[#8B6F1F] p-5 text-[#0B0C11]">
           <DialogHeader className="text-left space-y-1">
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-xs text-white">
+              <span className="p-1.5 rounded-lg bg-black/20 backdrop-blur-xs text-[#0B0C11]">
                 <Bell className="w-4 h-4" />
               </span>
-              <DialogTitle className="text-lg font-bold text-white tracking-tight">
+              <DialogTitle className="text-lg font-bold text-[#0B0C11] tracking-tight">
                 Novo Lembrete Rápido
               </DialogTitle>
             </div>
-            <DialogDescription className="text-xs text-amber-100/90 leading-relaxed">
+            <DialogDescription className="text-xs text-[#0B0C11]/80 leading-relaxed">
               Captura imediata sem burocracia. O responsável é registrado automaticamente como{' '}
-              <strong className="text-white underline">{currentUser?.name || 'Você'}</strong>.
+              <strong className="text-[#0B0C11] underline">{currentUser?.name || 'Você'}</strong>.
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -224,7 +224,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
             <div className="flex items-center justify-between">
               <Label
                 htmlFor="reminder-text"
-                className="text-xs font-bold uppercase tracking-wider text-slate-700"
+                className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]"
               >
                 O que você precisa lembrar? <span className="text-rose-500">*</span>
               </Label>
@@ -239,7 +239,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
                   className={`h-7 px-2.5 text-xs gap-1.5 transition-all shadow-xs ${
                     isListening
                       ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
-                      : 'border-amber-300 text-amber-800 bg-amber-50/50 hover:bg-amber-100 hover:text-amber-900'
+                      : 'border-amber-500/30 text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 hover:text-amber-300'
                   }`}
                   title={isListening ? 'Parar gravação' : 'Ditar lembrete por voz'}
                 >
@@ -250,13 +250,13 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
                     </>
                   ) : (
                     <>
-                      <Mic className="w-3.5 h-3.5 text-amber-700" />
+                      <Mic className="w-3.5 h-3.5 text-amber-400" />
                       <span>Gravar por Voz</span>
                     </>
                   )}
                 </Button>
               ) : (
-                <span className="text-[11px] text-amber-600 flex items-center gap-1">
+                <span className="text-[11px] text-amber-400 flex items-center gap-1">
                   <AlertTriangle className="w-3 h-3" />
                   Voz indisponível
                 </span>
@@ -275,18 +275,18 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 autoFocus
-                className={`resize-none border-slate-300 focus-visible:ring-amber-500 text-sm leading-relaxed transition-all ${
-                  isListening ? 'border-rose-400 bg-rose-50/30 ring-2 ring-rose-300' : ''
+                className={`resize-none bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#475569] focus-visible:ring-[#D4AF37] text-sm leading-relaxed transition-all ${
+                  isListening ? 'border-rose-500/50 bg-rose-500/5 ring-2 ring-rose-500/30' : ''
                 }`}
               />
             </div>
 
             {/* Live voice feedback */}
             {isListening && interimTranscript && (
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900 animate-fade-in">
-                <Volume2 className="w-3.5 h-3.5 text-rose-600 shrink-0 animate-pulse" />
+              <div className="flex items-center gap-2 p-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400 animate-fade-in">
+                <Volume2 className="w-3.5 h-3.5 text-rose-400 shrink-0 animate-pulse" />
                 <div className="truncate">
-                  <span className="font-semibold text-rose-700">Ouvindo: </span>
+                  <span className="font-semibold text-rose-400">Ouvindo: </span>
                   <span className="italic">"{interimTranscript}"</span>
                 </div>
               </div>
@@ -295,7 +295,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
 
           {/* Urgency Selector Cards */}
           <div className="space-y-2 pt-1">
-            <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <Label className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
               Nível de Urgência
             </Label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -310,27 +310,27 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
                     className={`flex flex-col text-left p-2.5 rounded-xl border transition-all text-xs relative ${
                       isSelected
                         ? `${opt.activeBorder} ${opt.activeBg} shadow-sm`
-                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        : 'border-white/10 hover:border-white/20 hover:bg-[#1B1F2A]'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full mb-1">
                       <div className="flex items-center gap-1.5 font-bold">
                         <Icon className={`w-4 h-4 ${opt.textColor}`} />
-                        <span className="text-slate-800 text-[12px]">{opt.label}</span>
+                        <span className="text-[#F8FAFC] text-[12px]">{opt.label}</span>
                       </div>
                       {isSelected && (
-                        <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center shrink-0">
+                        <span className="w-4 h-4 rounded-full bg-[#D4AF37] text-[#0B0C11] flex items-center justify-center shrink-0">
                           <Check className="w-2.5 h-2.5" />
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-500 leading-tight">{opt.desc}</span>
+                    <span className="text-[10px] text-[#94A3B8] leading-tight">{opt.desc}</span>
                   </button>
                 )
               })}
             </div>
             {urgency === 'Extremamente Urgente' && (
-              <p className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2 flex items-center gap-1.5 font-medium animate-fade-in">
+              <p className="text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2 flex items-center gap-1.5 font-medium animate-fade-in">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 Ao salvar, emitirá um alerta visual e sonoro em tempo real para todos os colegas com
                 acesso a este setor.
@@ -339,20 +339,20 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
           </div>
 
           {/* Minimalist Footer */}
-          <DialogFooter className="pt-3 border-t border-slate-100 flex flex-row items-center justify-end gap-2">
+          <DialogFooter className="pt-3 border-t border-white/10 flex flex-row items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={loading}
-              className="border-slate-300 text-slate-700 text-xs h-9 px-3"
+              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] text-xs h-9 px-3"
             >
               Cancelar
             </Button>
             <Button
               type="submit"
               disabled={loading || !text.trim()}
-              className="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs h-9 px-4 gap-1.5 shadow-sm"
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs h-9 px-4 gap-1.5 shadow-sm"
             >
               {loading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

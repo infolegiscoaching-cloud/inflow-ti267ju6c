@@ -93,23 +93,26 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Informative Header Banner */}
-      <div className="bg-gradient-to-r from-sky-50 via-indigo-50 to-white p-5 rounded-2xl border border-sky-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[#161922] p-5 rounded-xl border border-white/10 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-sky-600 text-white shadow-xs">
+            <span className="p-1.5 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/20 shadow-xs">
               <Inbox className="w-4 h-4" />
             </span>
-            <h3 className="text-lg font-bold text-slate-900">Área de Tarefas Disponíveis</h3>
-            <Badge variant="outline" className="bg-white text-sky-700 border-sky-300 font-bold">
+            <h3 className="text-lg font-bold text-[#F8FAFC]">Área de Tarefas Disponíveis</h3>
+            <Badge
+              variant="outline"
+              className="bg-sky-500/10 text-sky-400 border-sky-500/20 font-bold"
+            >
               {availableTasks.length} {availableTasks.length === 1 ? 'disponível' : 'disponíveis'}
             </Badge>
           </div>
-          <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
+          <p className="text-xs text-[#94A3B8] max-w-2xl leading-relaxed">
             Tarefas cadastradas pelo gestor sem atribuição prévia. Qualquer colaborador pode entrar,
             analisar o escopo e <strong>assumir</strong> a tarefa para si.
           </p>
-          <div className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-lg mt-2">
-            <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+          <div className="flex items-center gap-2 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg mt-2">
+            <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>
               <strong>Atenção à regra de responsabilidade:</strong> Após assumir uma tarefa, ela não
               poderá ser devolvida ou cancelada sem prévia autorização do gestor.
@@ -120,13 +123,13 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
         <div className="flex items-center gap-2 flex-wrap self-start md:self-auto">
           {/* Sector filter */}
           {sectors.length > 0 && (
-            <div className="flex items-center bg-white border border-slate-200 p-1 rounded-xl text-xs gap-1">
+            <div className="flex items-center bg-[#0F111A] border border-white/10 p-1 rounded-xl text-xs gap-1">
               <button
                 onClick={() => setSectorFilter('all')}
                 className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
                   sectorFilter === 'all'
-                    ? 'bg-sky-600 text-white shadow-xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#D4AF37] text-[#0B0C11] shadow-xs font-semibold'
+                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                 }`}
               >
                 Todos
@@ -137,8 +140,8 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
                   onClick={() => setSectorFilter(sec)}
                   className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
                     sectorFilter === sec
-                      ? 'bg-sky-600 text-white shadow-xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#D4AF37] text-[#0B0C11] shadow-xs font-semibold'
+                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                   }`}
                 >
                   {sec}
@@ -150,7 +153,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
           {isGestor && onOpenNewTaskModal && (
             <Button
               onClick={onOpenNewTaskModal}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5 shadow-xs"
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold gap-1.5 shadow-xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Criar Tarefa Disponível
@@ -161,15 +164,15 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
 
       {/* Available Tasks Cards Grid */}
       {availableTasks.length === 0 ? (
-        <div className="p-16 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mx-auto">
+        <div className="p-16 text-center text-[#94A3B8] bg-[#161922] rounded-xl border border-white/10 shadow-xs space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h4 className="text-sm font-bold text-slate-800">
+            <h4 className="text-sm font-bold text-[#F8FAFC]">
               Nenhuma tarefa disponível no momento
             </h4>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            <p className="text-xs text-[#94A3B8] max-w-sm mx-auto">
               Todas as tarefas já foram atribuídas ou assumidas por membros da equipe.
             </p>
           </div>
@@ -177,7 +180,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
             <Button
               size="sm"
               onClick={onOpenNewTaskModal}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1.5"
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs gap-1.5"
             >
               Disponibilizar Nova Tarefa
             </Button>
@@ -195,7 +198,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
             return (
               <Card
                 key={task.id}
-                className="border-slate-200 bg-white shadow-xs hover:shadow-md hover:border-sky-300 transition-all flex flex-col justify-between overflow-hidden group"
+                className="border-white/10 bg-[#161922] shadow-xs hover:shadow-md hover:border-sky-500/40 transition-all flex flex-col justify-between overflow-hidden group"
               >
                 <div>
                   <CardHeader className="p-4 pb-2">
@@ -211,7 +214,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
 
                       <Badge
                         variant="outline"
-                        className="bg-sky-50 text-sky-700 border-sky-200 text-[10px] font-semibold"
+                        className="bg-sky-500/10 text-sky-400 border-sky-500/20 text-[10px] font-semibold"
                       >
                         Aguardando Colaborador
                       </Badge>
@@ -219,7 +222,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
 
                     <h4
                       onClick={() => onSelectTask(task)}
-                      className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors pt-2 cursor-pointer leading-snug line-clamp-2"
+                      className="text-sm font-bold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors pt-2 cursor-pointer leading-snug line-clamp-2"
                     >
                       {task.title}
                     </h4>
@@ -227,39 +230,39 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
 
                   <CardContent className="p-4 pt-1 space-y-3">
                     {task.description && (
-                      <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
+                      <p className="text-xs text-[#94A3B8] line-clamp-3 leading-relaxed">
                         {task.description}
                       </p>
                     )}
 
                     {/* Checklist info if available */}
                     {totalChk > 0 ? (
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
+                      <div className="p-2.5 rounded-xl bg-[#0F111A] border border-white/5 space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-600 font-medium flex items-center gap-1.5">
-                            <ListChecks className="w-3.5 h-3.5 text-indigo-600" />
+                          <span className="text-[#94A3B8] font-medium flex items-center gap-1.5">
+                            <ListChecks className="w-3.5 h-3.5 text-[#D4AF37]" />
                             Pontos a fazer:
                           </span>
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-[#F8FAFC]">
                             {doneChk}/{totalChk} ({pct}%)
                           </span>
                         </div>
                         <Progress
                           value={pct}
-                          className={`h-2 bg-slate-200 ${
-                            pct === 100 ? '[&>div]:bg-emerald-600' : '[&>div]:bg-indigo-600'
+                          className={`h-2 bg-[#1B1F2A] ${
+                            pct === 100 ? '[&>div]:bg-emerald-500' : '[&>div]:bg-[#D4AF37]'
                           }`}
                         />
                       </div>
                     ) : (
-                      <div className="text-[11px] text-slate-400 italic">
+                      <div className="text-[11px] text-[#64748B] italic">
                         Sem pontos de checklist cadastrados.
                       </div>
                     )}
 
                     {/* Deadline info */}
-                    <div className="flex items-center gap-2 text-xs pt-1 border-t border-slate-100 text-slate-600">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    <div className="flex items-center gap-2 text-xs pt-1 border-t border-white/5 text-[#94A3B8]">
+                      <Calendar className="w-3.5 h-3.5 text-[#64748B]" />
                       <span>
                         Prazo:{' '}
                         <strong>
@@ -271,13 +274,13 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
                 </div>
 
                 {/* Footer Claim Action */}
-                <div className="p-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="p-3 bg-[#0F111A] border-t border-white/5 flex items-center justify-between gap-2">
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={() => onSelectTask(task)}
-                    className="text-xs text-slate-600 hover:text-slate-900 h-8"
+                    className="text-xs text-[#94A3B8] hover:text-[#F8FAFC] h-8"
                   >
                     Ver detalhes
                   </Button>
@@ -286,7 +289,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
                     type="button"
                     size="sm"
                     onClick={() => setSelectedTaskToClaim(task)}
-                    className="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold gap-1.5 h-8 shadow-xs"
+                    className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold gap-1.5 h-8 shadow-xs"
                   >
                     <UserCheck className="w-3.5 h-3.5" />
                     Assumir Tarefa
@@ -303,20 +306,20 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
         open={!!selectedTaskToClaim}
         onOpenChange={(open) => !open && setSelectedTaskToClaim(null)}
       >
-        <AlertDialogContent className="bg-white border-slate-200 sm:max-w-[480px]">
+        <AlertDialogContent className="bg-[#161922] border-white/10 sm:max-w-[480px]">
           <AlertDialogHeader>
-            <div className="w-10 h-10 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center mb-1">
+            <div className="w-10 h-10 rounded-full bg-sky-500/10 text-sky-400 flex items-center justify-center mb-1">
               <UserCheck className="w-5 h-5" />
             </div>
-            <AlertDialogTitle className="text-lg font-bold text-slate-900">
+            <AlertDialogTitle className="text-lg font-bold text-[#F8FAFC]">
               Confirmar e Assumir Tarefa?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600 leading-relaxed space-y-2">
+            <AlertDialogDescription className="text-xs text-[#94A3B8] leading-relaxed space-y-2">
               <p>
                 Você está prestes a assumir a responsabilidade pela tarefa{' '}
-                <strong className="text-slate-900">"{selectedTaskToClaim?.title}"</strong>.
+                <strong className="text-[#F8FAFC]">"{selectedTaskToClaim?.title}"</strong>.
               </p>
-              <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-medium">
+              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 font-medium">
                 ⚠️ <strong>Regra do Sistema:</strong> Depois que você assumir esta tarefa, você não
                 poderá devolvê-la, transferi-la ou cancelar por conta própria. Toda alteração
                 exigirá autorização do gestor.
@@ -326,7 +329,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel
               disabled={claimLoading}
-              className="border-slate-300 text-slate-700 text-xs"
+              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] text-xs"
             >
               Cancelar
             </AlertDialogCancel>
@@ -336,7 +339,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
                 handleConfirmClaim()
               }}
               disabled={claimLoading}
-              className="bg-sky-600 hover:bg-sky-700 text-white gap-2 font-semibold text-xs"
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-2 font-semibold text-xs"
             >
               {claimLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Sim, Assumir Tarefa

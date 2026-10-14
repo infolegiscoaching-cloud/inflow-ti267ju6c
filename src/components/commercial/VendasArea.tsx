@@ -72,9 +72,9 @@ const STAGE_CONFIGS: Record<DealStage, StageConfig> = {
   },
   Apresentação: {
     title: 'Apresentação',
-    badgeColor: 'bg-[#E2C06B]/15 text-[#E2C06B] border-[#E2C06B]/30',
-    columnHeaderBg: 'bg-[#151821] text-[#E2C06B] border-[#222736]',
-    accentColor: 'border-l-[#E2C06B]',
+    badgeColor: 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/30',
+    columnHeaderBg: 'bg-[#151821] text-[#D4AF37] border-[#222736]',
+    accentColor: 'border-l-[#D4AF37]',
     borderColor: 'border-[#222736]',
   },
   Proposta: {
@@ -86,9 +86,9 @@ const STAGE_CONFIGS: Record<DealStage, StageConfig> = {
   },
   Negociação: {
     title: 'Negociação',
-    badgeColor: 'bg-[#E2C06B]/20 text-[#E2C06B] border-[#E2C06B]/40',
-    columnHeaderBg: 'bg-[#151821] text-[#E2C06B] border-[#222736]',
-    accentColor: 'border-l-[#E2C06B]',
+    badgeColor: 'bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37]/40',
+    columnHeaderBg: 'bg-[#151821] text-[#D4AF37] border-[#222736]',
+    accentColor: 'border-l-[#D4AF37]',
     borderColor: 'border-[#222736]',
   },
   Ganha: {
@@ -455,11 +455,11 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
         </div>
 
         <div className="p-3.5 rounded-lg bg-[#151821] border border-[#222736]">
-          <span className="text-[11px] font-medium text-[#E2C06B] uppercase tracking-wider block">
+          <span className="text-[11px] font-medium text-[#D4AF37] uppercase tracking-wider block">
             Valor em Negociação
           </span>
           <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-lg sm:text-xl font-black text-[#E2C06B] truncate">
+            <span className="text-lg sm:text-xl font-black text-[#D4AF37] truncate">
               {formatCurrency(valorEmAberto)}
             </span>
           </div>
@@ -485,7 +485,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
             placeholder="Buscar por título, cliente ou telefone..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 h-8 text-xs rounded-lg bg-[#0B0C11] border border-[#222736] text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#E2C06B]/50 transition-colors"
+            className="w-full pl-9 pr-3 h-8 text-xs rounded-lg bg-[#0B0C11] border border-[#222736] text-[#F3F4F6] placeholder:text-[#A7ADBA]/60 focus:border-[#D4AF37]/50 transition-colors"
           />
         </div>
 
@@ -497,7 +497,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
               onClick={() => setViewMode('kanban')}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'kanban'
-                  ? 'bg-[#151821] text-[#E2C06B] border border-[#222736]'
+                  ? 'bg-[#151821] text-[#D4AF37] border border-[#222736]'
                   : 'text-[#A7ADBA] hover:text-[#F3F4F6]'
               }`}
               title="Visualização Kanban por Etapas"
@@ -510,7 +510,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
               onClick={() => setViewMode('list')}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-[#151821] text-[#E2C06B] border border-[#222736]'
+                  ? 'bg-[#151821] text-[#D4AF37] border border-[#222736]'
                   : 'text-[#A7ADBA] hover:text-[#F3F4F6]'
               }`}
               title="Visualização em Lista"
@@ -551,7 +551,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="text-xs h-8 px-3 bg-[#E2C06B] hover:bg-[#B8962E] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
+            className="text-xs h-8 px-3 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold gap-1.5 shrink-0 inline-flex items-center rounded-lg transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Nova Venda</span>
@@ -563,20 +563,20 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
         <div className="space-y-2">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
                 Quadro de Oportunidades (Pipeline)
               </h3>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#94A3B8]">
                 • Arraste os cartões entre as colunas para atualizar a etapa
               </span>
             </div>
-            <span className="text-xs text-slate-500 font-medium">
+            <span className="text-xs text-[#94A3B8] font-medium">
               {filtrados.length} {filtrados.length === 1 ? 'oportunidade' : 'oportunidades'}
             </span>
           </div>
 
           {loading ? (
-            <div className="p-16 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
+            <div className="p-16 text-center text-xs text-[#64748B] bg-[#161922] rounded-xl border border-white/10">
               Carregando pipeline de vendas...
             </div>
           ) : (
@@ -596,7 +596,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                       onDrop={(e) => handleDrop(e, stage)}
                       className={`flex-1 min-w-[210px] max-w-[280px] rounded-lg flex flex-col transition-all duration-150 ${
                         isOver
-                          ? 'bg-[#151821] ring-2 ring-[#E2C06B] border-[#E2C06B]'
+                          ? 'bg-[#151821] ring-2 ring-[#D4AF37] border-[#D4AF37]'
                           : 'bg-[#151821] border border-[#222736]'
                       }`}
                     >
@@ -612,7 +612,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                                   ? 'bg-[#10B981]'
                                   : stage === 'Perdida'
                                     ? 'bg-[#EF4444]'
-                                    : 'bg-[#E2C06B]'
+                                    : 'bg-[#D4AF37]'
                               }`}
                             />
                             {stage}
@@ -635,8 +635,8 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                           <div
                             className={`h-28 rounded-xl border border-dashed flex flex-col items-center justify-center p-3 text-center transition-colors ${
                               isOver
-                                ? 'border-indigo-400 bg-indigo-100/50 text-indigo-700'
-                                : 'border-slate-200 text-slate-400'
+                                ? 'border-[#D4AF37] bg-[#D4AF37]/10 text-[#D4AF37]'
+                                : 'border-white/10 text-[#475569]'
                             }`}
                           >
                             <span className="text-[11px] font-medium">
@@ -645,7 +645,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                             <button
                               type="button"
                               onClick={() => openCreateModal(stage)}
-                              className="text-[10px] text-indigo-600 hover:underline mt-1 font-semibold"
+                              className="text-[10px] text-[#D4AF37] hover:underline mt-1 font-semibold"
                             >
                               + Adicionar aqui
                             </button>
@@ -674,7 +674,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                                     <button
                                       type="button"
                                       onClick={() => openEditModal(deal)}
-                                      className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                                      className="p-1 rounded text-[#64748B] hover:text-[#D4AF37] hover:bg-[#161922] transition-colors"
                                       title="Editar"
                                     >
                                       <Edit2 className="w-3 h-3" />
@@ -683,7 +683,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                                       <button
                                         type="button"
                                         onClick={() => handleDelete(deal.id, deal.title)}
-                                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                                        className="p-1 rounded text-[#64748B] hover:text-rose-400 hover:bg-[#161922] transition-colors"
                                         title="Excluir"
                                       >
                                         <Trash2 className="w-3 h-3" />
@@ -716,32 +716,32 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                                 </div>
 
                                 {/* Responsável e Tags */}
-                                <div className="mt-1.5 pt-1.5 border-t border-slate-50 flex items-center justify-between text-[10px] text-slate-500 gap-1">
+                                <div className="mt-1.5 pt-1.5 border-t border-white/5 flex items-center justify-between text-[10px] text-[#94A3B8] gap-1">
                                   <div
                                     className="flex items-center gap-1 truncate"
                                     title={assignedUser ? assignedUser.name : 'Não atribuído'}
                                   >
-                                    <User className="w-3 h-3 text-slate-400 shrink-0" />
-                                    <span className="truncate font-medium text-slate-700">
+                                    <User className="w-3 h-3 text-[#64748B] shrink-0" />
+                                    <span className="truncate font-medium text-[#CBD5E1]">
                                       {assignedUser ? assignedUser.name.split(' ')[0] : 'Sem resp.'}
                                     </span>
                                   </div>
 
                                   {deal.sector && (
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] bg-slate-100 text-slate-600 border border-slate-200 shrink-0 font-medium">
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] bg-[#1B1F2A] text-[#94A3B8] border border-white/10 shrink-0 font-medium">
                                       {deal.sector}
                                     </span>
                                   )}
                                 </div>
 
                                 {/* Mudança rápida de etapa pelo botão inferior */}
-                                <div className="mt-2.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
+                                <div className="mt-2.5 pt-1.5 border-t border-white/5 flex items-center justify-between gap-1">
                                   <select
                                     value={deal.stage}
                                     onChange={(e) =>
                                       handleStageChange(deal.id, e.target.value as DealStage)
                                     }
-                                    className="h-6 text-[10px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded px-1.5 py-0 w-full focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                                    className="h-6 text-[10px] font-semibold text-[#CBD5E1] bg-[#0F111A] border border-white/10 rounded px-1.5 py-0 w-full focus:outline-hidden focus:ring-1 focus:ring-[#D4AF37]"
                                     title="Mover para outra etapa"
                                   >
                                     {STAGES.map((s) => (
@@ -758,12 +758,12 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                       </div>
 
                       {/* Botão de adicionar no rodapé da coluna */}
-                      <div className="p-2 border-t border-slate-200/80 bg-white/50 rounded-b-2xl">
+                      <div className="p-2 border-t border-white/10 bg-[#0F111A]/60 rounded-b-xl">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => openCreateModal(stage)}
-                          className="w-full h-7 text-[11px] text-slate-600 hover:text-indigo-600 hover:bg-slate-100 gap-1 font-semibold"
+                          className="w-full h-7 text-[11px] text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A] gap-1 font-semibold"
                         >
                           <Plus className="w-3 h-3" />
                           Adicionar {stage}
@@ -780,56 +780,56 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
 
       {/* VISÃO EM LISTA (Alternativa à visão Kanban) */}
       {viewMode === 'list' && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="bg-[#161922] rounded-xl border border-white/10 shadow-2xs overflow-hidden">
+          <div className="p-4 border-b border-white/5 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Pipeline de Vendas (Visão Lista)</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">Pipeline de Vendas (Visão Lista)</h3>
+              <p className="text-xs text-[#94A3B8]">
                 Acompanhamento detalhado em tabela com ações diretas
               </p>
             </div>
-            <span className="text-xs text-slate-500 font-medium">
+            <span className="text-xs text-[#94A3B8] font-medium">
               {filtrados.length} {filtrados.length === 1 ? 'oportunidade' : 'oportunidades'}
             </span>
           </div>
 
           {loading ? (
-            <div className="p-12 text-center text-xs text-slate-400">
+            <div className="p-12 text-center text-xs text-[#64748B]">
               Carregando oportunidades...
             </div>
           ) : filtrados.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-500 space-y-2">
-              <TrendingUp className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="font-semibold text-slate-700">Nenhuma oportunidade encontrada</p>
-              <p className="text-slate-400 max-w-sm mx-auto">
+            <div className="p-12 text-center text-xs text-[#94A3B8] space-y-2">
+              <TrendingUp className="w-8 h-8 text-[#475569] mx-auto" />
+              <p className="font-semibold text-[#CBD5E1]">Nenhuma oportunidade encontrada</p>
+              <p className="text-[#64748B] max-w-sm mx-auto">
                 Crie uma nova oportunidade de venda ou converta leads captados diretamente para o
                 pipeline.
               </p>
               <Button
                 size="sm"
                 onClick={() => openCreateModal()}
-                className="text-xs mt-2 bg-emerald-600 text-white"
+                className="text-xs mt-2 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11]"
               >
                 Cadastrar Oportunidade
               </Button>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-white/5">
               {filtrados.map((deal) => {
                 const assignedUser = allUsers.find((u) => u.id === deal.assignee)
                 return (
                   <div
                     key={deal.id}
-                    className="p-4 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
+                    className="p-4 hover:bg-[#1B1F2A]/60 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-sm text-slate-900">{deal.title}</span>
+                        <span className="font-bold text-sm text-[#F8FAFC]">{deal.title}</span>
                         {getStageBadge(deal.stage)}
                         {deal.channel && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] text-slate-600 border-slate-200"
+                            className="text-[10px] text-[#94A3B8] border-white/10"
                           >
                             Canal: {deal.channel}
                           </Badge>
@@ -837,47 +837,47 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                         {deal.sector && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] text-slate-600 border-slate-200"
+                            className="text-[10px] text-[#94A3B8] border-white/10"
                           >
                             Setor {deal.sector}
                           </Badge>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap">
-                        <span className="font-semibold text-slate-700 flex items-center gap-1">
-                          <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                      <div className="flex items-center gap-3 text-xs text-[#94A3B8] flex-wrap">
+                        <span className="font-semibold text-[#CBD5E1] flex items-center gap-1">
+                          <Building2 className="w-3.5 h-3.5 text-[#64748B]" />
                           Cliente: {deal.customer_name}
                         </span>
                         {deal.customer_contact && (
-                          <span className="flex items-center gap-1 text-slate-500">
-                            <Phone className="w-3.5 h-3.5 text-slate-400" />
+                          <span className="flex items-center gap-1 text-[#94A3B8]">
+                            <Phone className="w-3.5 h-3.5 text-[#64748B]" />
                             {deal.customer_contact}
                           </span>
                         )}
                         {deal.value !== undefined && deal.value > 0 && (
-                          <span className="font-bold text-emerald-700 flex items-center gap-1">
+                          <span className="font-bold text-emerald-400 flex items-center gap-1">
                             <DollarSign className="w-3.5 h-3.5" />
                             {formatCurrency(deal.value)}
                           </span>
                         )}
                         {deal.expected_close_date && (
-                          <span className="flex items-center gap-1 text-slate-400">
+                          <span className="flex items-center gap-1 text-[#64748B]">
                             <Calendar className="w-3.5 h-3.5" />
                             Previsão:{' '}
                             {new Date(deal.expected_close_date).toLocaleDateString('pt-BR')}
                           </span>
                         )}
                         {assignedUser && (
-                          <span className="text-slate-400">
+                          <span className="text-[#64748B]">
                             Vendedor:{' '}
-                            <strong className="text-slate-700">{assignedUser.name}</strong>
+                            <strong className="text-[#CBD5E1]">{assignedUser.name}</strong>
                           </span>
                         )}
                       </div>
 
                       {deal.notes && (
-                        <p className="text-xs text-slate-600 italic line-clamp-1">
+                        <p className="text-xs text-[#94A3B8] italic line-clamp-1">
                           &quot;{deal.notes}&quot;
                         </p>
                       )}
@@ -888,7 +888,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                         <Button
                           size="sm"
                           onClick={() => handleQuickAdvanceStage(deal)}
-                          className="text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                          className="text-xs h-8 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1"
                         >
                           <ArrowRight className="w-3.5 h-3.5" />
                           {deal.stage === 'Negociação' ? 'Concluir Venda' : 'Avançar Etapa'}
@@ -898,7 +898,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                       <button
                         type="button"
                         onClick={() => openEditModal(deal)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                        className="p-1.5 rounded-lg text-[#64748B] hover:text-[#D4AF37] hover:bg-[#1B1F2A] transition-colors"
                         title="Editar Venda"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -908,7 +908,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                         <button
                           type="button"
                           onClick={() => handleDelete(deal.id, deal.title)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                          className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-400 hover:bg-[#1B1F2A] transition-colors"
                           title="Excluir Oportunidade"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -926,15 +926,15 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
       {/* Modal Criar/Editar Venda */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className="bg-[#161922] rounded-xl max-w-md w-full shadow-2xl border border-white/10 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-[#1B1F2A]/60">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {editingDeal ? 'Editar Oportunidade' : 'Nova Oportunidade de Venda'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
+                className="text-[#64748B] hover:text-[#F8FAFC] text-sm font-bold"
               >
                 ✕
               </button>
@@ -943,13 +943,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
             <form onSubmit={handleSave} className="p-4 space-y-3.5 overflow-y-auto">
               {!editingDeal && leads.length > 0 && (
                 <div>
-                  <label className="text-xs font-semibold text-indigo-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#D4AF37] block mb-1">
                     Vincular a um Lead Existente (Opcional)
                   </label>
                   <select
                     value={formLeadId}
                     onChange={(e) => handleLeadSelected(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-indigo-200 bg-indigo-50/40 text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-[#D4AF37]/30 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     <option value="">Selecione um lead para preenchimento rápido...</option>
                     {leads.map((l) => (
@@ -962,7 +962,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
               )}
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Título da Oportunidade / Proposta *
                 </label>
                 <Input
@@ -975,7 +975,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Nome do Cliente / Empresa *
                 </label>
                 <Input
@@ -988,7 +988,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Telefone / WhatsApp / E-mail de Contato
                 </label>
                 <Input
@@ -1001,13 +1001,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Etapa Atual
                   </label>
                   <select
                     value={formStage}
                     onChange={(e) => setFormStage(e.target.value as DealStage)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {STAGES.map((s) => (
                       <option key={s} value={s}>
@@ -1018,7 +1018,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Valor da Venda (R$)
                   </label>
                   <Input
@@ -1033,13 +1033,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Canal Comercial
                   </label>
                   <select
                     value={formChannel}
                     onChange={(e) => setFormChannel(e.target.value as LeadChannel)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     {CHANNELS.map((c) => (
                       <option key={c} value={c}>
@@ -1050,13 +1050,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Setor Envolvido
                   </label>
                   <select
                     value={formSector}
                     onChange={(e) => setFormSector(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     <option value="Administrativo">Administrativo</option>
                     <option value="Cursos">Cursos</option>
@@ -1070,7 +1070,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Previsão de Fechamento
                   </label>
                   <Input
@@ -1082,13 +1082,13 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                     Vendedor Responsável
                   </label>
                   <select
                     value={formAssignee}
                     onChange={(e) => setFormAssignee(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     <option value="">Não atribuído</option>
                     {allUsers.map((u) => (
@@ -1101,7 +1101,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-[#94A3B8] block mb-1">
                   Notas / Condições da Negociação
                 </label>
                 <textarea
@@ -1109,17 +1109,17 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                   placeholder="Itens da proposta, desconto negociado, forma de pagamento, prazo de entrega..."
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full p-2.5 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                  className="w-full p-2.5 rounded-lg border border-white/10 bg-[#0B0C11] text-[#F8FAFC] text-xs focus:ring-2 focus:ring-[#D4AF37] focus:outline-hidden"
                 />
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-2 border-t border-white/10 flex items-center justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setModalOpen(false)}
-                  className="text-xs"
+                  className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
                 >
                   Cancelar
                 </Button>
@@ -1127,7 +1127,7 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                   type="submit"
                   disabled={saving}
                   size="sm"
-                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11]"
                 >
                   {saving ? 'Salvando...' : editingDeal ? 'Atualizar Venda' : 'Registrar Venda'}
                 </Button>

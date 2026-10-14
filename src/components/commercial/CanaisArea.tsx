@@ -655,7 +655,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
           {igChannels.length === 0 ? (
             <div className="p-5 rounded-xl bg-[#161922] border border-white/10 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
+                <div className="w-9 h-9 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400">
                   <Instagram className="w-5 h-5" />
                 </div>
                 <Badge
@@ -709,7 +709,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-pink-600">
+                      <div className="w-9 h-9 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400">
                         <Instagram className="w-5 h-5" />
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -742,7 +742,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-[#94A3B8]">Setor:</span>
-                        <span className="text-indigo-600 font-semibold">
+                        <span className="text-indigo-400 font-semibold">
                           {ig.sector || 'Comercial'}
                         </span>
                       </div>
@@ -759,7 +759,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     </div>
 
                     {/* Webhook copy pill */}
-                    <div className="p-2 bg-[#0B0C11] text-slate-200 rounded-lg text-[11px] flex items-center justify-between gap-2">
+                    <div className="p-2 bg-[#0B0C11] text-[#CBD5E1] rounded-lg text-[11px] flex items-center justify-between gap-2">
                       <div className="truncate font-mono text-emerald-300">
                         /backend/v1/instagram/webhook
                       </div>
@@ -781,7 +781,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       variant="outline"
                       size="sm"
                       onClick={() => setConfigModalIg(ig)}
-                      className="w-full text-xs h-8 border-pink-200 hover:bg-pink-50 text-pink-700 font-semibold gap-1.5"
+                      className="w-full text-xs h-8 border-pink-500/30 hover:bg-pink-500/10 text-pink-400 font-semibold gap-1.5"
                     >
                       <Settings className="w-3.5 h-3.5" />
                       {isGestor ? 'Configurar Credenciais' : 'Ver Credenciais'}
@@ -795,9 +795,9 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
           {/* Canal Telefone / Voz */}
           <div className="p-5 rounded-xl bg-[#161922] border border-white/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+              <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
                 <PhoneCall className="w-5 h-5" />
-              </div>
+              </div>{' '}
               <Badge
                 variant="outline"
                 className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
@@ -819,7 +819,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               </div>
               <div className="flex justify-between">
                 <span>Ramal Principal:</span>
-                <span className="text-indigo-600 font-semibold">Ramal 101 - Recepção</span>
+                <span className="text-indigo-400 font-semibold">Ramal 101 - Recepção</span>
               </div>
             </div>
             <p className="text-[11px] text-[#64748B]">
@@ -830,7 +830,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
           {/* Canal Presencial / Sede */}
           <div className="p-5 rounded-xl bg-[#161922] border border-white/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
-              <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
+              <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
                 <Users className="w-5 h-5" />
               </div>
               <Badge
@@ -854,7 +854,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
               </div>
               <div className="flex justify-between">
                 <span>Horário Comercial:</span>
-                <span className="text-indigo-600 font-semibold">08:00 às 18:00</span>
+                <span className="text-indigo-400 font-semibold">08:00 às 18:00</span>
               </div>
             </div>
             <p className="text-[11px] text-[#64748B]">
@@ -939,7 +939,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       {assign.is_active ? 'Ativo Atualmente' : 'Encerrado'}
                     </Badge>
                   </div>
-                  <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                  <div className="text-[11px] text-[#94A3B8] flex items-center gap-2">
                     <Clock className="w-3 h-3 text-[#64748B]" />
                     <span>
                       Início:{' '}

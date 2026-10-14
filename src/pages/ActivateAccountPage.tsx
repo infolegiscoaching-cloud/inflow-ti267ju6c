@@ -131,9 +131,9 @@ export const ActivateAccountPage: React.FC = () => {
           {' '}
           {isValidating ? (
             <CardContent className="p-8 text-center space-y-3">
-              <RefreshCw className="w-8 h-8 animate-spin mx-auto text-indigo-500" />
-              <p className="text-sm font-medium text-slate-300">Validando link de acesso...</p>
-              <p className="text-xs text-slate-500">Aguarde enquanto verificamos seu convite.</p>
+              <RefreshCw className="w-8 h-8 animate-spin mx-auto text-[#D4AF37]" />
+              <p className="text-sm font-medium text-[#CBD5E1]">Validando link de acesso...</p>
+              <p className="text-xs text-[#94A3B8]">Aguarde enquanto verificamos seu convite.</p>
             </CardContent>
           ) : !tokenValid ? (
             <CardContent className="p-8 text-center space-y-4">
@@ -149,7 +149,7 @@ export const ActivateAccountPage: React.FC = () => {
               </div>
               <Button
                 onClick={() => navigate('/')}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold h-9 px-4 w-full"
+                className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold h-9 px-4 w-full"
               >
                 Ir para a Tela de Login
               </Button>
@@ -167,7 +167,7 @@ export const ActivateAccountPage: React.FC = () => {
               </div>
               <Button
                 onClick={() => navigate('/')}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold h-10 px-4 w-full gap-2 shadow-lg shadow-indigo-600/30"
+                className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold h-10 px-4 w-full gap-2 shadow-lg shadow-[#D4AF37]/30"
               >
                 <ArrowRight className="w-4 h-4" />
                 Acessar o Inflow Agora
@@ -175,32 +175,32 @@ export const ActivateAccountPage: React.FC = () => {
             </CardContent>
           ) : (
             <>
-              <CardHeader className="p-6 pb-3 border-b border-slate-800/80">
+              <CardHeader className="p-6 pb-3 border-b border-white/10">
                 <div className="flex items-center gap-2">
-                  <UserCheck className="w-5 h-5 text-indigo-400" />
-                  <CardTitle className="text-lg font-bold text-white">
+                  <UserCheck className="w-5 h-5 text-[#D4AF37]" />
+                  <CardTitle className="text-lg font-bold text-[#F8FAFC]">
                     Validação de Cadastro
                   </CardTitle>
                 </div>
-                <CardDescription className="text-xs text-slate-400">
+                <CardDescription className="text-xs text-[#94A3B8]">
                   Defina sua senha de acesso para liberar a sua conta de operador.
                 </CardDescription>
 
                 {/* Operator Details Badge */}
                 {operatorInfo && (
-                  <div className="mt-3 p-3 bg-slate-950/70 rounded-xl border border-slate-800 text-xs space-y-1 text-slate-300">
+                  <div className="mt-3 p-3 bg-[#0F111A] rounded-xl border border-white/10 text-xs space-y-1 text-[#CBD5E1]">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-white">{operatorInfo.name}</span>
+                      <span className="font-bold text-[#F8FAFC]">{operatorInfo.name}</span>
                       <Badge
                         variant="outline"
-                        className="bg-indigo-500/20 text-indigo-300 border-indigo-500/30 text-[10px]"
+                        className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30 text-[10px]"
                       >
                         {operatorInfo.role === 'gestor' ? 'Gestor' : 'Colaborador'}
                       </Badge>
                     </div>
-                    <div className="text-[11px] text-slate-400 flex items-center justify-between">
+                    <div className="text-[11px] text-[#94A3B8] flex items-center justify-between">
                       <span>{operatorInfo.email}</span>
-                      <span className="flex items-center gap-1 text-indigo-300 font-medium">
+                      <span className="flex items-center gap-1 text-[#D4AF37] font-medium">
                         <Building2 className="w-3 h-3" />
                         {operatorInfo.sector}
                       </span>
@@ -213,7 +213,7 @@ export const ActivateAccountPage: React.FC = () => {
                 {submitError && (
                   <Alert
                     variant="destructive"
-                    className="mb-4 bg-rose-950/50 border-rose-800 text-rose-200 text-xs"
+                    className="mb-4 bg-rose-500/10 border-rose-500/25 text-rose-400 text-xs"
                   >
                     <AlertCircle className="w-4 h-4 text-rose-400" />
                     <AlertDescription>{submitError}</AlertDescription>
@@ -222,11 +222,11 @@ export const ActivateAccountPage: React.FC = () => {
 
                 <form onSubmit={handleActivate} className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="new-pass" className="text-xs font-semibold text-slate-300">
+                    <Label htmlFor="new-pass" className="text-xs font-semibold text-[#94A3B8]">
                       Crie sua Senha (mínimo 8 caracteres)
                     </Label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                      <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                       <Input
                         id="new-pass"
                         type="password"
@@ -235,19 +235,19 @@ export const ActivateAccountPage: React.FC = () => {
                         onChange={(e) => setPassword(e.target.value)}
                         required
                         minLength={8}
-                        className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500 placeholder:text-slate-600"
+                        className="pl-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs h-10 focus:border-[#D4AF37] placeholder:text-[#64748B]"
                       />
                     </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="new-pass-confirm"
-                      className="text-xs font-semibold text-slate-300"
+                      className="text-xs font-semibold text-[#94A3B8]"
                     >
                       Confirme a Nova Senha
                     </Label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                      <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                       <Input
                         id="new-pass-confirm"
                         type="password"
@@ -256,14 +256,14 @@ export const ActivateAccountPage: React.FC = () => {
                         onChange={(e) => setPasswordConfirm(e.target.value)}
                         required
                         minLength={8}
-                        className="pl-9 bg-slate-950/80 border-slate-800 text-white text-xs h-10 focus:border-indigo-500 placeholder:text-slate-600"
+                        className="pl-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] text-xs h-10 focus:border-[#D4AF37] placeholder:text-[#64748B]"
                       />
                     </div>
                   </div>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full h-10 bg-[#E2C06B] hover:bg-[#B8962E] text-[#0B0C11] font-bold text-xs gap-2 rounded-lg mt-2 inline-flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-full h-10 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-bold text-xs gap-2 rounded-lg mt-2 inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />

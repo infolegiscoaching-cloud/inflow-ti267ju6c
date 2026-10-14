@@ -83,13 +83,13 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Sector filter tabs for Collaborator Cards */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161922] p-4 rounded-xl border border-white/10 shadow-xs">
         <div>
-          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Layers className="w-5 h-5 text-indigo-600" />
+          <h3 className="text-base font-bold text-[#F8FAFC] flex items-center gap-2">
+            <Layers className="w-5 h-5 text-[#D4AF37]" />
             Cartões de Colaboradores & Lançamento Direto
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#94A3B8]">
             {isGestor
               ? 'Visualize a carga de trabalho de cada colaborador e lance tarefas diretamente no cartão dele com checklist.'
               : 'Visualize os membros da equipe e suas tarefas em andamento.'}
@@ -97,13 +97,13 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-semibold text-slate-500 mr-1">Filtrar:</span>
+          <span className="text-xs font-semibold text-[#94A3B8] mr-1">Filtrar:</span>
           <button
             onClick={() => setSelectedSectorFilter('all')}
             className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all ${
               selectedSectorFilter === 'all'
-                ? 'bg-indigo-600 text-white shadow-xs font-semibold'
-                : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                ? 'bg-[#D4AF37] text-[#0B0C11] shadow-xs font-semibold'
+                : 'bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             Todos ({collaborators.length})
@@ -114,8 +114,8 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
               onClick={() => setSelectedSectorFilter(sec)}
               className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all ${
                 selectedSectorFilter === sec
-                  ? 'bg-indigo-600 text-white shadow-xs font-semibold'
-                  : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#D4AF37] text-[#0B0C11] shadow-xs font-semibold'
+                  : 'bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
               {sec}
@@ -126,7 +126,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
 
       {/* Grid of Collaborator Cards */}
       {filteredCollaborators.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+        <div className="p-12 text-center text-[#64748B] bg-[#161922] rounded-xl border border-white/10">
           Nenhum colaborador encontrado com os filtros selecionados.
         </div>
       ) : (
@@ -203,21 +203,21 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
             return (
               <Card
                 key={collaborator.id}
-                className="border-slate-200 bg-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
+                className="border-white/10 bg-[#161922] shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
               >
                 <div>
                   {/* Card Header: Collaborator identity and quick launch button */}
-                  <CardHeader className="p-4 pb-3 bg-slate-50/70 border-b border-slate-100">
+                  <CardHeader className="p-4 pb-3 bg-[#1B1F2A]/60 border-b border-white/5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <UserAvatar
                           user={collaborator}
                           name={collaborator.name}
-                          className="w-11 h-11 ring-2 ring-white shadow-xs shrink-0"
+                          className="w-11 h-11 ring-2 ring-white/10 shadow-xs shrink-0"
                           fallbackClassName="text-sm font-bold"
                         />
                         <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-slate-900 truncate">
+                          <h4 className="text-sm font-bold text-[#F8FAFC] truncate">
                             {collaborator.name}
                           </h4>
                           <div className="flex items-center gap-1.5 mt-0.5">
@@ -229,7 +229,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                             >
                               {collaborator.sector || 'Geral'}
                             </Badge>
-                            <span className="text-[10px] text-slate-400 capitalize">
+                            <span className="text-[10px] text-[#64748B] capitalize">
                               {collaborator.role}
                             </span>
                           </div>
@@ -266,8 +266,8 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                               onClick={() => handleStartChatWith(collaborator)}
                               className={`h-8 w-8 p-0 rounded-lg transition-all ${
                                 canChat
-                                  ? 'border-indigo-200 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 shadow-2xs'
-                                  : 'border-slate-200 text-slate-300 cursor-not-allowed bg-slate-50'
+                                  ? 'border-[#D4AF37]/30 text-[#D4AF37] hover:bg-[#D4AF37]/10 hover:text-[#D4AF37] hover:border-[#D4AF37]/50 shadow-2xs'
+                                  : 'border-white/10 text-[#475569] cursor-not-allowed bg-[#0F111A]'
                               }`}
                               aria-label={`Conversar com ${collaborator.name}`}
                             >
@@ -298,7 +298,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                             onClick={() =>
                               onOpenNewTaskForCollaborator(collaborator.id, collaborator.sector)
                             }
-                            className="h-8 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold gap-1 shadow-xs shrink-0"
+                            className="h-8 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold gap-1 shadow-xs shrink-0"
                             title={`Lançar tarefa direto para ${collaborator.name}`}
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -310,53 +310,53 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                   </CardHeader>
 
                   {/* Summary progress bar & Complexity Points */}
-                  <div className="p-4 py-3 bg-indigo-50/40 border-b border-indigo-100/60 space-y-2">
+                  <div className="p-4 py-3 bg-[#0F111A] border-b border-white/5 space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-700 font-semibold flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                      <span className="text-[#CBD5E1] font-semibold flex items-center gap-1">
+                        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
                         Complexidade Acumulada:
                       </span>
                       <Badge
                         variant="outline"
-                        className="bg-indigo-600 text-white font-extrabold text-[11px] px-2 py-0 border-none shadow-xs"
+                        className="bg-[#D4AF37] text-[#0B0C11] font-extrabold text-[11px] px-2 py-0 border-none shadow-xs"
                       >
-                        <Award className="w-3 h-3 mr-1 text-amber-300" />
+                        <Award className="w-3 h-3 mr-1 text-[#0B0C11]" />
                         {totalComplexityPoints} pts
                       </Badge>
                     </div>
 
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-600 font-medium flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-[#94A3B8] font-medium flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                         Conclusão de Tarefas ({completedTasks.length}/{userTasks.length})
                       </span>
-                      <span className="font-bold text-emerald-700">{completionPercent}%</span>
+                      <span className="font-bold text-emerald-400">{completionPercent}%</span>
                     </div>
-                    <Progress value={completionPercent} className="h-2 bg-slate-200" />
+                    <Progress value={completionPercent} className="h-2 bg-[#1B1F2A]" />
 
                     {/* Contadores rápidos: No Prazo, Atrasadas, Adiada */}
                     <div className="grid grid-cols-3 gap-1 pt-1 text-center text-[10px]">
-                      <div className="bg-white/80 border border-emerald-200 rounded p-1">
-                        <span className="text-emerald-800 font-semibold block">No Prazo</span>
-                        <span className="font-bold text-emerald-700">{noPrazoCount}</span>
+                      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded p-1">
+                        <span className="text-emerald-400 font-semibold block">No Prazo</span>
+                        <span className="font-bold text-emerald-400">{noPrazoCount}</span>
                       </div>
-                      <div className="bg-white/80 border border-rose-200 rounded p-1">
-                        <span className="text-rose-800 font-semibold block">Atrasadas</span>
-                        <span className="font-bold text-rose-700">{atrasadasCount}</span>
+                      <div className="bg-rose-500/10 border border-rose-500/20 rounded p-1">
+                        <span className="text-rose-400 font-semibold block">Atrasadas</span>
+                        <span className="font-bold text-rose-400">{atrasadasCount}</span>
                       </div>
-                      <div className="bg-white/80 border border-amber-200 rounded p-1">
-                        <span className="text-amber-800 font-semibold block">Adiada</span>
-                        <span className="font-bold text-amber-700">{adiadasCount}</span>
+                      <div className="bg-amber-500/10 border border-amber-500/20 rounded p-1">
+                        <span className="text-amber-400 font-semibold block">Adiada</span>
+                        <span className="font-bold text-amber-400">{adiadasCount}</span>
                       </div>
                     </div>
 
                     {suspiciousCount > 0 && (
-                      <div className="flex items-center justify-between bg-amber-100/70 border border-amber-300/80 px-2 py-1 rounded-md text-[10px] text-amber-900 font-semibold">
+                      <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded-md text-[10px] text-amber-400 font-semibold">
                         <span className="flex items-center gap-1">
-                          <ShieldAlert className="w-3 h-3 text-amber-600" />
+                          <ShieldAlert className="w-3 h-3 text-amber-400" />
                           Tarefas para revisão anti-inchaço:
                         </span>
-                        <span className="bg-amber-500 text-white font-black px-1.5 py-0.2 rounded-full">
+                        <span className="bg-amber-500 text-[#0B0C11] font-black px-1.5 py-0.2 rounded-full">
                           {suspiciousCount}
                         </span>
                       </div>
@@ -365,15 +365,15 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
 
                   {/* Task list inside this collaborator card */}
                   <CardContent className="p-4 space-y-2.5 max-h-[360px] overflow-y-auto">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#CBD5E1]">
                       <span>Tarefas Atribuídas ({userTasks.length})</span>
-                      <span className="text-[11px] text-slate-500 font-normal">
+                      <span className="text-[11px] text-[#94A3B8] font-normal">
                         {activeTasks.length} ativas • {completedTasks.length} concluídas
                       </span>
                     </div>
 
                     {userTasks.length === 0 ? (
-                      <div className="py-6 text-center text-slate-400 text-xs italic bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+                      <div className="py-6 text-center text-[#64748B] text-xs italic bg-[#0F111A]/50 rounded-xl border border-dashed border-white/10">
                         Nenhuma tarefa atribuída a este colaborador.
                       </div>
                     ) : (
@@ -387,10 +387,10 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                           <div
                             key={t.id}
                             onClick={() => onSelectTask(t)}
-                            className="p-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-indigo-300 hover:shadow-xs transition-all cursor-pointer space-y-1.5 text-left group"
+                            className="p-2.5 rounded-xl border border-white/10 bg-[#0F111A] hover:border-[#D4AF37]/40 hover:shadow-xs transition-all cursor-pointer space-y-1.5 text-left group"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="text-xs font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors leading-tight line-clamp-1">
+                              <span className="text-xs font-semibold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors leading-tight line-clamp-1">
                                 {t.title}
                               </span>
                               <div className="flex items-center gap-1 shrink-0">
@@ -398,7 +398,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                                   typeof t.complexity_score === 'number' && (
                                     <Badge
                                       variant="outline"
-                                      className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[9px] font-bold px-1.5 py-0"
+                                      className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30 text-[9px] font-bold px-1.5 py-0"
                                     >
                                       {t.complexity_score} pts
                                     </Badge>
@@ -407,10 +407,10 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                                   variant="outline"
                                   className={`text-[9px] px-1.5 py-0 font-medium ${
                                     t.status === 'Concluído'
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                                       : t.status === 'Em Revisão'
-                                        ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                        : 'bg-slate-50 text-slate-700 border-slate-200'
+                                        ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                                        : 'bg-[#1B1F2A] text-[#94A3B8] border-white/10'
                                   }`}
                                 >
                                   {t.status}
@@ -421,13 +421,13 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                             {/* Checklist mini progress inside task */}
                             {taskChk.length > 0 ? (
                               <div className="space-y-1 pt-0.5">
-                                <div className="flex items-center justify-between text-[10px] text-slate-500">
+                                <div className="flex items-center justify-between text-[10px] text-[#94A3B8]">
                                   <span>
                                     Pontos: {doneChk} de {taskChk.length}
                                   </span>
                                   <span
                                     className={`font-bold ${
-                                      pct === 100 ? 'text-emerald-700' : 'text-indigo-700'
+                                      pct === 100 ? 'text-emerald-400' : 'text-[#D4AF37]'
                                     }`}
                                   >
                                     {pct}%
@@ -435,13 +435,13 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                                 </div>
                                 <Progress
                                   value={pct}
-                                  className={`h-1.5 bg-slate-100 ${
-                                    pct === 100 ? '[&>div]:bg-emerald-600' : '[&>div]:bg-indigo-600'
+                                  className={`h-1.5 bg-[#1B1F2A] ${
+                                    pct === 100 ? '[&>div]:bg-emerald-500' : '[&>div]:bg-[#D4AF37]'
                                   }`}
                                 />
                               </div>
                             ) : (
-                              <span className="text-[10px] text-slate-400 italic block">
+                              <span className="text-[10px] text-[#64748B] italic block">
                                 Sem pontos anexados
                               </span>
                             )}
@@ -453,8 +453,8 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                 </div>
 
                 {/* Footer Action */}
-                <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500 text-[11px]">
+                <div className="p-3 bg-[#1B1F2A]/60 border-t border-white/5 flex items-center justify-between text-xs">
+                  <span className="text-[#94A3B8] text-[11px]">
                     {activeTasks.length > 0
                       ? `${activeTasks.length} tarefa(s) pendente(s)`
                       : 'Sem tarefas pendentes'}
@@ -464,7 +464,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                       onClick={() =>
                         onOpenNewTaskForCollaborator(collaborator.id, collaborator.sector)
                       }
-                      className="text-indigo-600 hover:text-indigo-800 font-semibold text-xs flex items-center gap-1 transition-colors"
+                      className="text-[#D4AF37] hover:text-[#B8962E] font-semibold text-xs flex items-center gap-1 transition-colors"
                     >
                       <span>Lançar Tarefa</span>
                       <ChevronRight className="w-3.5 h-3.5" />

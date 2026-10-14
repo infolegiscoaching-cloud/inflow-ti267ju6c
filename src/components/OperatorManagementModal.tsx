@@ -296,17 +296,17 @@ export const OperatorManagementModal: React.FC<{
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-[760px] max-h-[90vh] overflow-y-auto bg-white border-slate-200 p-0">
-          <DialogHeader className="p-6 pb-4 border-b border-slate-100 bg-slate-50/60">
+        <DialogContent className="sm:max-w-[760px] max-h-[90vh] overflow-y-auto bg-[#161922] border-white/10 p-0">
+          <DialogHeader className="p-6 pb-4 border-b border-white/10 bg-[#1B1F2A]/60">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/20">
-                <Users className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-xl bg-[#D4AF37] flex items-center justify-center text-[#0B0C11] shadow-md shadow-[#D4AF37]/20">
+                <Users className="w-5 h-5 text-[#0B0C11]" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-bold text-slate-900">
+                <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
                   Cadastro & Gestão de Operadores
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                <DialogDescription className="text-xs text-[#94A3B8] mt-0.5">
                   Cadastre novos operadores com envio de e-mail com link de validação e ativação de
                   acesso.
                 </DialogDescription>
@@ -316,13 +316,13 @@ export const OperatorManagementModal: React.FC<{
 
           <div className="p-6 space-y-6">
             {/* New Operator Form */}
-            <Card className="border-indigo-100 bg-gradient-to-br from-indigo-50/40 via-white to-white shadow-xs">
-              <CardHeader className="p-4 pb-2 border-b border-indigo-100/60">
-                <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-indigo-600" />
+            <Card className="border-[#D4AF37]/20 bg-[#1B1F2A]/60 shadow-xs">
+              <CardHeader className="p-4 pb-2 border-b border-[#D4AF37]/10">
+                <CardTitle className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-[#D4AF37]" />
                   Cadastrar Novo Operador
                 </CardTitle>
-                <CardDescription className="text-xs text-slate-500">
+                <CardDescription className="text-xs text-[#94A3B8]">
                   O operador receberá um e-mail transacional com link para validar o cadastro e
                   criar a própria senha.
                 </CardDescription>
@@ -332,7 +332,7 @@ export const OperatorManagementModal: React.FC<{
                 <form onSubmit={handleInvite} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label htmlFor="op-name" className="text-xs font-semibold text-slate-700">
+                      <Label htmlFor="op-name" className="text-xs font-semibold text-[#94A3B8]">
                         Nome Completo <span className="text-rose-500">*</span>
                       </Label>
                       <Input
@@ -341,12 +341,12 @@ export const OperatorManagementModal: React.FC<{
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         required
-                        className="text-xs h-9 bg-white"
+                        className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#475569]"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <Label htmlFor="op-email" className="text-xs font-semibold text-slate-700">
+                      <Label htmlFor="op-email" className="text-xs font-semibold text-[#94A3B8]">
                         E-mail Corporativo <span className="text-rose-500">*</span>
                       </Label>
                       <Input
@@ -356,21 +356,24 @@ export const OperatorManagementModal: React.FC<{
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
-                        className="text-xs h-9 bg-white"
+                        className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#475569]"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label htmlFor="op-sector" className="text-xs font-semibold text-slate-700">
+                      <Label htmlFor="op-sector" className="text-xs font-semibold text-[#94A3B8]">
                         Setor da Empresa <span className="text-rose-500">*</span>
                       </Label>
                       <Select value={sector} onValueChange={setSector}>
-                        <SelectTrigger id="op-sector" className="text-xs h-9 bg-white">
+                        <SelectTrigger
+                          id="op-sector"
+                          className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
+                        >
                           <SelectValue placeholder="Selecione o setor" />
                         </SelectTrigger>
-                        <SelectContent className="bg-white">
+                        <SelectContent className="bg-[#161922] border-white/10">
                           {allSectors.map((s) => (
                             <SelectItem key={s.id} value={s.name} className="text-xs">
                               {s.name}
@@ -381,17 +384,20 @@ export const OperatorManagementModal: React.FC<{
                     </div>
 
                     <div className="space-y-1">
-                      <Label htmlFor="op-role" className="text-xs font-semibold text-slate-700">
+                      <Label htmlFor="op-role" className="text-xs font-semibold text-[#94A3B8]">
                         Nível de Acesso (Perfil) <span className="text-rose-500">*</span>
                       </Label>
                       <Select
                         value={role}
                         onValueChange={(v) => setRole(v as 'gestor' | 'colaborador')}
                       >
-                        <SelectTrigger id="op-role" className="text-xs h-9 bg-white">
+                        <SelectTrigger
+                          id="op-role"
+                          className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
+                        >
                           <SelectValue placeholder="Selecione o perfil" />
                         </SelectTrigger>
-                        <SelectContent className="bg-white">
+                        <SelectContent className="bg-[#161922] border-white/10">
                           <SelectItem value="colaborador" className="text-xs">
                             Colaborador (Vê apenas seu setor)
                           </SelectItem>
@@ -404,15 +410,15 @@ export const OperatorManagementModal: React.FC<{
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
-                    <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <p className="text-[11px] text-[#94A3B8] flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                       O acesso só é liberado após a validação e definição de senha pelo link.
                     </p>
 
                     <Button
                       type="submit"
                       disabled={isSubmitting || !name.trim() || !email.trim()}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs h-9 gap-1.5 shadow-sm"
+                      className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs h-9 gap-1.5 shadow-sm"
                     >
                       {isSubmitting ? (
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -426,32 +432,32 @@ export const OperatorManagementModal: React.FC<{
 
                 {/* Banner with last invite generated */}
                 {lastInviteResult && (
-                  <div className="mt-4 p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2 animate-fade-in text-xs text-emerald-950">
+                  <div className="mt-4 p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 space-y-2 animate-fade-in text-xs text-emerald-400">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold flex items-center gap-1.5 text-emerald-800">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span className="font-bold flex items-center gap-1.5 text-emerald-400">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                         Convite gerado para {lastInviteResult.name} ({lastInviteResult.email})
                       </span>
                       <Badge
                         variant="outline"
-                        className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px]"
+                        className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px]"
                       >
                         {lastInviteResult.emailSent ? 'E-mail Enviado' : 'Link Pronto'}
                       </Badge>
                     </div>
-                    <p className="text-[11px] text-emerald-800/90 leading-relaxed">
+                    <p className="text-[11px] text-emerald-400/90 leading-relaxed">
                       Link de ativação gerado. O operador pode clicar no link do e-mail ou você pode
                       copiar diretamente:
                     </p>
-                    <div className="flex items-center gap-2 bg-white p-2 rounded-lg border border-emerald-200">
-                      <code className="text-[11px] text-slate-700 font-mono truncate flex-1">
+                    <div className="flex items-center gap-2 bg-[#0B0C11] p-2 rounded-lg border border-emerald-500/20">
+                      <code className="text-[11px] text-emerald-400 font-mono truncate flex-1">
                         {lastInviteResult.activationUrl}
                       </code>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => handleCopyLink(lastInviteResult.activationUrl)}
-                        className="h-7 px-2 text-xs font-semibold gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                        className="h-7 px-2 text-xs font-semibold gap-1 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
                       >
                         <Copy className="w-3 h-3" />
                         Copiar Link
@@ -466,29 +472,29 @@ export const OperatorManagementModal: React.FC<{
             <div className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-indigo-600" />
+                  <h4 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#D4AF37]" />
                     Operadores Registrados ({allUsers.length})
                   </h4>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#94A3B8]">
                     Lista de todos os operadores e seus respectivos status de acesso
                   </p>
                 </div>
 
                 <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                   <Input
                     placeholder="Buscar operador..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 text-xs h-8 bg-slate-50 border-slate-200"
+                    className="pl-8 text-xs h-8 bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#475569]"
                   />
                 </div>
               </div>
 
-              <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-72 overflow-y-auto">
+              <div className="border border-white/10 rounded-xl divide-y divide-white/5 max-h-72 overflow-y-auto">
                 {filteredUsers.length === 0 ? (
-                  <div className="py-8 text-center text-slate-400 text-xs">
+                  <div className="py-8 text-center text-[#64748B] text-xs">
                     Nenhum operador encontrado.
                   </div>
                 ) : (
@@ -497,21 +503,21 @@ export const OperatorManagementModal: React.FC<{
                     return (
                       <div
                         key={user.id}
-                        className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+                        className="p-3 flex items-center justify-between gap-3 hover:bg-[#1B1F2A]/60 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <UserAvatar
                             user={user}
-                            className="w-8 h-8 ring-1 ring-slate-200"
+                            className="w-8 h-8 ring-1 ring-white/10"
                             fallbackClassName="text-xs font-bold"
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-slate-900 truncate">
+                              <span className="text-xs font-bold text-[#F8FAFC] truncate">
                                 {user.name}
                               </span>
                               {isSelf && (
-                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 font-semibold">
+                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#D4AF37]/10 text-[#D4AF37] font-semibold">
                                   Você
                                 </span>
                               )}
@@ -519,17 +525,17 @@ export const OperatorManagementModal: React.FC<{
                                 variant="outline"
                                 className={`text-[9px] px-1.5 py-0 h-4 ${
                                   user.role === 'gestor'
-                                    ? 'bg-amber-50 text-amber-700 border-amber-300'
-                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                                    : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30'
                                 }`}
                               >
                                 {user.role === 'gestor' ? 'Gestor' : 'Colaborador'}
                               </Badge>
                             </div>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                            <div className="flex items-center gap-2 text-[11px] text-[#94A3B8] mt-0.5">
                               <span className="truncate">{user.email}</span>
                               <span>•</span>
-                              <span className="font-medium text-slate-700">
+                              <span className="font-medium text-[#CBD5E1]">
                                 Setor: {user.sector || 'Geral'}
                               </span>
                             </div>
@@ -540,17 +546,17 @@ export const OperatorManagementModal: React.FC<{
                           {user.verified ? (
                             <Badge
                               variant="outline"
-                              className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-semibold gap-1"
+                              className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[10px] font-semibold gap-1"
                             >
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
                               Ativo
                             </Badge>
                           ) : (
                             <Badge
                               variant="outline"
-                              className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-semibold gap-1"
+                              className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[10px] font-semibold gap-1"
                             >
-                              <Clock className="w-3 h-3 text-amber-600" />
+                              <Clock className="w-3 h-3 text-amber-400" />
                               Aguardando Ativação
                             </Badge>
                           )}
@@ -560,7 +566,7 @@ export const OperatorManagementModal: React.FC<{
                             variant="ghost"
                             size="sm"
                             onClick={() => handleOpenEdit(user)}
-                            className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg"
+                            className="h-8 w-8 p-0 text-[#64748B] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-lg"
                             title="Editar operador e setor"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -571,7 +577,7 @@ export const OperatorManagementModal: React.FC<{
                               variant="ghost"
                               size="sm"
                               onClick={() => handleOpenDelete(user)}
-                              className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                              className="h-8 w-8 p-0 text-[#64748B] hover:text-rose-400 hover:bg-[#1B1F2A] rounded-lg"
                               title="Excluir operador"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -586,11 +592,11 @@ export const OperatorManagementModal: React.FC<{
             </div>
           </div>
 
-          <DialogFooter className="p-4 bg-slate-50 border-t border-slate-100">
+          <DialogFooter className="p-4 bg-[#1B1F2A]/60 border-t border-white/10">
             <Button
               variant="outline"
               onClick={onClose}
-              className="text-xs border-slate-300 text-slate-700"
+              className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
             >
               Fechar
             </Button>
@@ -600,13 +606,13 @@ export const OperatorManagementModal: React.FC<{
 
       {/* Edit Operator Modal */}
       <Dialog open={Boolean(userToEdit)} onOpenChange={() => setUserToEdit(null)}>
-        <DialogContent className="sm:max-w-[480px] bg-white border-slate-200">
+        <DialogContent className="sm:max-w-[480px] bg-[#161922] border-white/10">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Edit2 className="w-4 h-4 text-indigo-600" />
+            <DialogTitle className="text-base font-bold text-[#F8FAFC] flex items-center gap-2">
+              <Edit2 className="w-4 h-4 text-[#D4AF37]" />
               Editar Dados do Operador
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-[#94A3B8]">
               Altere o setor ou o nível de acesso de {userToEdit?.name}.
             </DialogDescription>
           </DialogHeader>
@@ -614,28 +620,28 @@ export const OperatorManagementModal: React.FC<{
           {userToEdit && (
             <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
               {/* Operator Avatar preview and upload */}
-              <div className="flex items-center gap-4 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+              <div className="flex items-center gap-4 p-3 bg-[#0F111A] rounded-xl border border-white/10">
                 <div className="relative shrink-0">
                   <UserAvatar
                     user={removeEditAvatar ? { ...userToEdit, avatar: undefined } : userToEdit}
                     avatarUrl={editAvatarPreview || (removeEditAvatar ? null : undefined)}
-                    className="w-14 h-14 ring-2 ring-white shadow-xs text-base"
+                    className="w-14 h-14 ring-2 ring-white/10 shadow-xs text-base"
                   />
                   <button
                     type="button"
                     onClick={() => editFileInputRef.current?.click()}
                     title="Alterar foto do operador"
-                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-xs border border-white"
+                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] flex items-center justify-center shadow-xs border border-white/10"
                   >
                     <Camera className="w-3 h-3" />
                   </button>
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-1">
-                  <span className="text-xs font-semibold text-slate-800 block">
+                  <span className="text-xs font-semibold text-[#F8FAFC] block">
                     Foto de Perfil do Operador
                   </span>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-[#94A3B8]">
                     Defina uma foto ou remova para utilizar as iniciais com cor determinística.
                   </p>
                   <div className="flex items-center gap-2 pt-1">
@@ -644,9 +650,9 @@ export const OperatorManagementModal: React.FC<{
                       variant="outline"
                       size="sm"
                       onClick={() => editFileInputRef.current?.click()}
-                      className="h-7 text-xs px-2 border-slate-200 text-slate-700 hover:bg-white gap-1"
+                      className="h-7 text-xs px-2 border-white/10 text-[#CBD5E1] hover:bg-[#1B1F2A] gap-1"
                     >
-                      <Upload className="w-3 h-3 text-indigo-600" />
+                      <Upload className="w-3 h-3 text-[#D4AF37]" />
                       Alterar Foto
                     </Button>
 
@@ -660,7 +666,7 @@ export const OperatorManagementModal: React.FC<{
                           setEditAvatarPreview(null)
                           setRemoveEditAvatar(true)
                         }}
-                        className="h-7 text-xs px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700 gap-1"
+                        className="h-7 text-xs px-2 text-rose-400 hover:bg-rose-500/10 hover:text-rose-400 gap-1"
                       >
                         <Trash2 className="w-3 h-3" />
                         Remover Foto
@@ -668,7 +674,7 @@ export const OperatorManagementModal: React.FC<{
                     )}
 
                     {removeEditAvatar && (
-                      <span className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      <span className="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
                         Foto será removida ao salvar
                       </span>
                     )}
@@ -685,7 +691,7 @@ export const OperatorManagementModal: React.FC<{
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="edit-name" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="edit-name" className="text-xs font-semibold text-[#94A3B8]">
                   Nome Completo <span className="text-rose-500">*</span>
                 </Label>
                 <Input
@@ -693,31 +699,34 @@ export const OperatorManagementModal: React.FC<{
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   required
-                  className="text-xs h-9 bg-white"
+                  className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
                 />
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-semibold text-slate-700">E-mail Corporativo</Label>
+                <Label className="text-xs font-semibold text-[#94A3B8]">E-mail Corporativo</Label>
                 <Input
                   value={userToEdit.email || 'Não informado'}
                   disabled
-                  className="text-xs h-9 bg-slate-50 text-slate-500 cursor-not-allowed"
+                  className="text-xs h-9 bg-[#0F111A] border-white/10 text-[#64748B] cursor-not-allowed"
                 />
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-[#64748B]">
                   O e-mail é a chave de login e ativação do operador.
                 </p>
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="edit-sector" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="edit-sector" className="text-xs font-semibold text-[#94A3B8]">
                   Setor da Empresa <span className="text-rose-500">*</span>
                 </Label>
                 <Select value={editSector} onValueChange={setEditSector}>
-                  <SelectTrigger id="edit-sector" className="text-xs h-9 bg-white">
+                  <SelectTrigger
+                    id="edit-sector"
+                    className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
+                  >
                     <SelectValue placeholder="Selecione o setor" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#161922] border-white/10">
                     {allSectors.map((s) => (
                       <SelectItem key={s.id} value={s.name} className="text-xs">
                         {s.name}
@@ -728,17 +737,20 @@ export const OperatorManagementModal: React.FC<{
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="edit-role" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="edit-role" className="text-xs font-semibold text-[#94A3B8]">
                   Nível de Acesso (Perfil) <span className="text-rose-500">*</span>
                 </Label>
                 <Select
                   value={editRole}
                   onValueChange={(v) => setEditRole(v as 'gestor' | 'colaborador')}
                 >
-                  <SelectTrigger id="edit-role" className="text-xs h-9 bg-white">
+                  <SelectTrigger
+                    id="edit-role"
+                    className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
+                  >
                     <SelectValue placeholder="Selecione o perfil" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#161922] border-white/10">
                     <SelectItem value="colaborador" className="text-xs">
                       Colaborador (Vê apenas seu setor)
                     </SelectItem>
@@ -755,14 +767,14 @@ export const OperatorManagementModal: React.FC<{
                   variant="outline"
                   onClick={() => setUserToEdit(null)}
                   disabled={isSavingEdit}
-                  className="text-xs border-slate-300 text-slate-700"
+                  className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
                 >
                   Cancelar
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSavingEdit}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5"
+                  className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold gap-1.5"
                 >
                   {isSavingEdit && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   Salvar Alterações
@@ -775,40 +787,40 @@ export const OperatorManagementModal: React.FC<{
 
       {/* Confirm deletion alert dialog */}
       <AlertDialog open={Boolean(userToDelete)} onOpenChange={() => setUserToDelete(null)}>
-        <AlertDialogContent className="bg-white border-slate-200 sm:max-w-[480px]">
+        <AlertDialogContent className="bg-[#161922] border-white/10 sm:max-w-[480px]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2 text-rose-600">
-              <ShieldAlert className="w-5 h-5 text-rose-600" />
+            <AlertDialogTitle className="text-base font-bold flex items-center gap-2 text-rose-400">
+              <ShieldAlert className="w-5 h-5 text-rose-400" />
               Excluir cadastro de operador?
             </AlertDialogTitle>
-            <div className="text-xs text-slate-600 leading-relaxed space-y-3 pt-1">
+            <div className="text-xs text-[#94A3B8] leading-relaxed space-y-3 pt-1">
               <p>
                 Você está prestes a excluir o acesso de{' '}
-                <strong className="text-slate-900">"{userToDelete?.name}"</strong>
+                <strong className="text-[#F8FAFC]">"{userToDelete?.name}"</strong>
                 {userToDelete?.email ? (
                   <>
                     {' '}
-                    (<strong className="text-slate-800">{userToDelete.email}</strong>)
+                    (<strong className="text-[#CBD5E1]">{userToDelete.email}</strong>)
                   </>
                 ) : null}
                 . O operador perderá o acesso ao Inflow imediatamente.
               </p>
 
               {loadingDeleteStats ? (
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-slate-500">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                <div className="p-3 bg-[#0F111A] rounded-xl border border-white/10 flex items-center justify-center gap-2 text-[#94A3B8]">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
                   <span>Verificando vínculos do operador...</span>
                 </div>
               ) : deleteStats &&
                 (deleteStats.tasksCount > 0 ||
                   deleteStats.appointmentsCount > 0 ||
                   deleteStats.leadsCount > 0) ? (
-                <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-950 space-y-1.5">
-                  <div className="font-bold flex items-center gap-1.5 text-amber-900 text-xs">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 space-y-1.5">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-400 text-xs">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                     <span>Aviso de Vínculos Registrados:</span>
                   </div>
-                  <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-900/90 pl-1">
+                  <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-400/90 pl-1">
                     {deleteStats.tasksCount > 0 && (
                       <li>
                         <strong>{deleteStats.tasksCount}</strong> tarefa(s) atribuída(s) no quadro.
@@ -826,7 +838,7 @@ export const OperatorManagementModal: React.FC<{
                       </li>
                     )}
                   </ul>
-                  <p className="text-[11px] text-amber-800 pt-1 border-t border-amber-200/60">
+                  <p className="text-[11px] text-amber-400/80 pt-1 border-t border-amber-500/20">
                     Ao confirmar, os vínculos serão automaticamente desatribuídos mantendo o
                     histórico no sistema.
                   </p>
@@ -837,7 +849,7 @@ export const OperatorManagementModal: React.FC<{
           <AlertDialogFooter className="pt-2">
             <AlertDialogCancel
               disabled={isDeleting}
-              className="text-xs border-slate-300 text-slate-700"
+              className="text-xs border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
             >
               Cancelar
             </AlertDialogCancel>
