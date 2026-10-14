@@ -7,24 +7,35 @@ import {
   Search,
   MessageSquare,
   Clock,
-  CheckCircle2,
+  Check,
+  CheckCheck,
   AlertCircle,
-  HelpCircle,
-  Sparkles,
   RefreshCw,
   PhoneCall,
   UserCheck,
   Bot,
   Flame,
+  Paperclip,
+  Smile,
+  Mic,
+  MoreVertical,
+  ArrowLeft,
+  Calendar,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/UserAvatar'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
-import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
+import {
+  normalizeOperatorName,
+  parseMessageText,
+  getMessageDayKey,
+  formatChatDateDivider,
+  getAvatarColor,
+  getInitials,
+} from '@/lib/formatters'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -55,11 +66,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const [selectedContact, setSelectedContact] = useState<string | null>(null)
   const [newContactNumber, setNewContactNumber] = useState('')
   const [newContactName, setNewContactName] = useState('')
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false)
   const [messageInput, setMessageInput] = useState('')
   const [sending, setSending] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [isTestModeSending, setIsTestModeSending] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const hasCredentials = Boolean(
     (selectedNumber.evolution_server_url && selectedNumber.evolution_api_key) ||
@@ -79,7 +92,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       const list = await whatsappService.getMessages(selectedNumber.id)
       setMessages(list)
 
-      // Se ainda não selecionou contato, pega o último se existir
+      // Se ainda não selecionou contato, pega o último com atividade se existir
       if (!selectedContact && list.length > 0) {
         setSelectedContact(list[list.length - 1].contact_number)
       }
@@ -100,6 +113,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, selectedContact])
+
+  // Ajustar altura dinâmica do textarea de digitação até ~4 linhas (~120px)
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto'
+      const newHeight = Math.min(textareaRef.current.scrollHeight, 120)
+      textareaRef.current.style.height = `${Math.max(40, newHeight)}px`
+    }
+  }, [messageInput])
 
   // Agrupar mensagens por contato externo
   const contactsMap = React.useMemo(() => {
@@ -144,10 +166,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     )
   })
 
-  // Mensagens do contato selecionado
-  const currentConversationMessages = selectedContact
-    ? messages.filter((m) => m.contact_number === selectedContact)
-    : []
+  // Mensagens do contato selecionado ordenadas cronologicamente
+  const currentConversationMessages = React.useMemo(() => {
+    if (!selectedContact) return []
+    return messages
+      .filter((m) => m.contact_number === selectedContact)
+      .sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime())
+  }, [messages, selectedContact])
+
+  const selectedContactInfo = contactsMap.find((c) => c.contactNumber === selectedContact)
 
   const handleStartNewConversation = (e: React.FormEvent) => {
     e.preventDefault()
@@ -167,10 +194,11 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     setSelectedContact(clean)
     setNewContactNumber('')
     setNewContactName('')
+    setIsNewChatOpen(false)
   }
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
     if (!messageInput.trim() || !selectedContact) return
 
     if (!isAuthorizedToSendMessage) {
@@ -187,7 +215,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
     try {
       if (hasCredentials) {
-        // Envio REAL via WhatsApp Cloud API Meta
+        // Envio REAL via WhatsApp Cloud API Meta / Evolution
         const res = await whatsappService.sendMessage({
           whatsappNumberId: selectedNumber.id,
           contactNumber: selectedContact,
@@ -201,7 +229,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
         toast({
           title: 'Mensagem enviada com sucesso!',
-          description: `Identificada como ${currentOperatorName} e disparada via Meta WhatsApp API.`,
+          description: `Identificada como ${currentOperatorName}.`,
         })
       } else {
         // Modo com credenciais pendentes: registra no histórico com aviso amigável
@@ -210,7 +238,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           sector: selectedNumber.sector,
           direction: 'outbound',
           contactNumber: selectedContact,
-          contactName: contactsMap.find((c) => c.contactNumber === selectedContact)?.contactName,
+          contactName: selectedContactInfo?.contactName,
           text: textToSend,
           operatorUserId: currentUser?.id,
           operatorName: currentOperatorName,
@@ -218,17 +246,19 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
         toast({
           title: 'Mensagem registrada no histórico!',
-          description: `Identificada como ${currentOperatorName}. O envio real ocorrerá assim que o gestor cadastrar as credenciais da Meta.`,
+          description: `Identificada como ${currentOperatorName}. O envio externo ocorrerá quando a Evolution API for pareada via QR Code.`,
         })
       }
 
       setMessageInput('')
+      if (textareaRef.current) {
+        textareaRef.current.style.height = '40px'
+      }
       await loadMessages()
     } catch (err: any) {
       toast({
         title: 'Não foi possível enviar',
-        description:
-          err.message || 'Verifique as configurações da WhatsApp Cloud API ou sua conexão.',
+        description: err.message || 'Verifique as configurações da WhatsApp API ou sua conexão.',
         variant: 'destructive',
       })
     } finally {
@@ -246,9 +276,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         sector: selectedNumber.sector,
         direction: 'inbound',
         contactNumber: selectedContact,
-        contactName:
-          contactsMap.find((c) => c.contactNumber === selectedContact)?.contactName ||
-          'Cliente Exemplo',
+        contactName: selectedContactInfo?.contactName || 'Cliente Exemplo',
         text: 'Olá! Gostaria de tirar uma dúvida com a equipe da empresa.',
       })
       toast({
@@ -267,18 +295,38 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }
   }
 
+  // Formatação curta para horário na lista (ex: "14:32" ou "Ontem" ou "12/03")
+  const formatListTimestamp = (dateStr: string) => {
+    try {
+      const d = new Date(dateStr)
+      const now = new Date()
+      const isTodayDate = d.toDateString() === now.toDateString()
+      if (isTodayDate) {
+        return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      }
+      const yesterday = new Date(now)
+      yesterday.setDate(now.getDate() - 1)
+      if (d.toDateString() === yesterday.toDateString()) {
+        return 'Ontem'
+      }
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+    } catch {
+      return ''
+    }
+  }
+
   return (
-    <div className="flex flex-col h-[calc(100vh-210px)] min-h-[580px] bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-      {/* Banner de status da integração (real vs aguardando credenciais) */}
+    <div className="flex flex-col h-[calc(100vh-210px)] min-h-[600px] bg-[#f0f2f5] rounded-2xl border border-slate-300/80 shadow-md overflow-hidden">
+      {/* Banner de status da integração (caso pendente) */}
       {!hasCredentials && (
-        <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-b border-amber-200/80 px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+        <div className="bg-amber-500/10 border-b border-amber-300/80 px-4 py-2 flex items-center justify-between gap-3 text-xs shrink-0">
           <div className="flex items-center gap-2 text-amber-900 min-w-0">
             <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
             <div className="truncate">
-              <strong className="font-semibold">Aguardando Credenciais da Evolution API:</strong>{' '}
+              <strong className="font-semibold">Evolution API pendente de pareamento:</strong>{' '}
               <span>
-                Insira a URL e API Key do seu servidor da Evolution API. O histórico, Agente de IA e
-                identificação de atendentes já estão ativos no sistema.
+                Conecte via QR Code para disparos automáticos. O histórico e identificação de
+                atendentes já estão ativos.
               </span>
             </div>
           </div>
@@ -287,7 +335,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               size="sm"
               variant="outline"
               onClick={onOpenConfig}
-              className="text-xs h-7 border-amber-300 text-amber-900 bg-white hover:bg-amber-50 shrink-0"
+              className="text-xs h-6.5 border-amber-300 text-amber-900 bg-white hover:bg-amber-50 shrink-0 font-medium"
             >
               Configurar Evolution API
             </Button>
@@ -295,70 +343,106 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         </div>
       )}
 
-      {/* Grid Principal: Lista de Contatos à Esquerda + Janela de Atendimento à Direita */}
+      {/* Grid Principal: Lista de Contatos à Esquerda + Janela de Atendimento ao Centro */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Coluna de Contatos */}
-        <div className="w-72 sm:w-80 border-r border-slate-200 flex flex-col bg-slate-50/70">
-          {/* Header da lista de conversas */}
-          <div className="p-3 border-b border-slate-200 bg-white space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                Conversas do Setor
-              </span>
+        {/* =========================================================================
+            COLUNA ESQUERDA: LISTA DE CONVERSAS (Estilo WhatsApp Web)
+           ========================================================================= */}
+        <div className="w-80 sm:w-96 border-r border-[#d1d7db] flex flex-col bg-white shrink-0">
+          {/* Top Bar da Lista de Conversas (avatar setor / ações) */}
+          <div className="h-14 px-4 bg-[#f0f2f5] border-b border-[#e9edef] flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+                <Phone className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-slate-800 truncate block">
+                  {selectedNumber.display_name || `WhatsApp ${selectedNumber.sector}`}
+                </span>
+                <span className="text-[11px] text-slate-500 truncate block">
+                  {selectedNumber.phone_number || `Linha do Setor ${selectedNumber.sector}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={loadMessages}
-                title="Recarregar mensagens"
-                className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+                title="Atualizar mensagens"
+                className="w-8 h-8 rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 flex items-center justify-center transition-colors"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               </button>
-            </div>
-
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-              <Input
-                placeholder="Buscar conversa ou telefone..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="text-xs pl-8 h-8 bg-slate-50"
-              />
+              <button
+                type="button"
+                onClick={() => setIsNewChatOpen(!isNewChatOpen)}
+                title="Iniciar nova conversa com número"
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                  isNewChatOpen
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          {/* Iniciar nova conversa com cliente */}
-          <div className="p-3 border-b border-slate-200 bg-white/60">
-            <details className="group">
-              <summary className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer list-none flex items-center justify-between">
-                <span>+ Iniciar conversa com número</span>
-                <span className="group-open:rotate-180 transition-transform">▾</span>
-              </summary>
-              <form onSubmit={handleStartNewConversation} className="mt-2.5 space-y-2">
+          {/* Form retrátil de Iniciar Nova Conversa */}
+          {isNewChatOpen && (
+            <div className="p-3 bg-[#f7f8fa] border-b border-[#e9edef] space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800">Nova Conversa</span>
+                <button
+                  type="button"
+                  onClick={() => setIsNewChatOpen(false)}
+                  className="text-xs text-slate-400 hover:text-slate-600"
+                >
+                  Fechar
+                </button>
+              </div>
+              <form onSubmit={handleStartNewConversation} className="space-y-2">
                 <Input
                   placeholder="WhatsApp do cliente (DDD + Número)"
                   value={newContactNumber}
                   onChange={(e) => setNewContactNumber(e.target.value)}
-                  className="text-xs h-7.5 bg-white"
+                  className="text-xs h-8 bg-white border-slate-300 focus-visible:ring-emerald-500"
+                  autoFocus
                 />
                 <Button
                   type="submit"
                   size="sm"
-                  className="w-full text-xs h-7 bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="w-full text-xs h-7.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
                 >
                   Abrir Atendimento
                 </Button>
               </form>
-            </details>
+            </div>
+          )}
+
+          {/* Barra de Busca de Conversas */}
+          <div className="p-2 border-b border-[#e9edef] bg-white">
+            <div className="relative flex items-center">
+              <Search className="w-4 h-4 absolute left-3 text-[#54656f] pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Pesquisar ou começar uma nova conversa"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full text-xs pl-9 pr-3 py-1.5 bg-[#f0f2f5] text-[#3b4a54] placeholder-[#8696a0] rounded-lg border-none focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+              />
+            </div>
           </div>
 
-          {/* Lista de Contatos */}
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+          {/* Lista de Contatos / Conversas */}
+          <div className="flex-1 overflow-y-auto divide-y divide-[#f0f2f5]">
             {filteredContacts.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
-                <MessageSquare className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                <p>Nenhuma conversa registrada neste número ainda.</p>
+              <div className="p-8 text-center text-xs text-slate-400">
+                <MessageSquare className="w-9 h-9 mx-auto text-slate-300 mb-2.5" />
+                <p className="font-medium text-slate-600">Nenhuma conversa encontrada</p>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  Inicie um atendimento acima ou aguarde mensagens externas.
+                  Clique no ícone de mensagem acima para iniciar um atendimento digitando o número.
                 </p>
               </div>
             ) : (
@@ -367,75 +451,103 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 const lastMsg = contact.lastMessage
                 const isOutbound = lastMsg.direction === 'outbound'
                 const isHot = Boolean(lastMsg.interest_detected || lastMsg.needs_human_takeover)
+                const avatarPalette = getAvatarColor(contact.contactName || contact.contactNumber)
+                const initials = getInitials(contact.contactName || contact.contactNumber)
 
                 return (
                   <button
                     key={contact.contactNumber}
                     type="button"
                     onClick={() => setSelectedContact(contact.contactNumber)}
-                    className={`w-full text-left p-3 flex items-start gap-2.5 transition-colors ${
+                    className={`w-full text-left px-3.5 py-3 flex items-center gap-3 transition-colors relative ${
                       isSelected
-                        ? 'bg-indigo-50/80 border-r-4 border-indigo-600'
+                        ? 'bg-[#f0f2f5]'
                         : isHot
-                          ? 'bg-amber-50/50 hover:bg-amber-100/60'
-                          : 'hover:bg-slate-100/70'
+                          ? 'bg-amber-50/60 hover:bg-amber-100/60'
+                          : 'hover:bg-[#f5f6f6]'
                     }`}
                   >
+                    {/* Indicador de seleção estilo WhatsApp Web */}
+                    {isSelected && (
+                      <span className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-600 rounded-r" />
+                    )}
+
+                    {/* Avatar Circular */}
                     <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-bold text-xs ring-1 ${
+                      className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 font-bold text-sm select-none shadow-2xs ${
                         isHot
-                          ? 'bg-rose-100 text-rose-700 ring-rose-300'
-                          : 'bg-emerald-100 text-emerald-700 ring-emerald-200'
+                          ? 'bg-rose-100 text-rose-700 ring-2 ring-rose-400/60'
+                          : `${avatarPalette.bg} text-white`
                       }`}
                     >
-                      {contact.contactName ? (
-                        contact.contactName.charAt(0).toUpperCase()
-                      ) : (
-                        <Phone className="w-4 h-4" />
-                      )}
+                      {contact.contactName ? initials : <Phone className="w-5 h-5 text-white/90" />}
                     </div>
+
+                    {/* Conteúdo: Nome + Data + Última Linha */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1 mb-0.5">
-                        <div className="flex items-center gap-1 min-w-0">
-                          <span className="font-semibold text-xs text-slate-800 truncate">
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`text-sm truncate leading-snug ${
+                              isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-800'
+                            }`}
+                          >
                             {contact.contactName || contact.contactNumber}
                           </span>
                           {isHot && (
                             <span
-                              className="text-[9px] bg-rose-500 text-white font-extrabold px-1 rounded flex items-center gap-0.5"
+                              className="text-[9px] bg-rose-500 text-white font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 shrink-0"
                               title="Interesse de contratação detectado"
                             >
                               <Flame className="w-2.5 h-2.5" />
+                              Lead Quente
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400 shrink-0">
-                          {new Date(lastMsg.created).toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                        <span
+                          className={`text-[11px] shrink-0 ${
+                            isSelected ? 'text-emerald-700 font-semibold' : 'text-slate-400'
+                          }`}
+                        >
+                          {formatListTimestamp(lastMsg.created)}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 truncate leading-snug">
-                        {(() => {
-                          const parsed = parseMessageText(
-                            lastMsg.text,
-                            lastMsg.operator_name,
-                            lastMsg.is_ai_response,
-                          )
-                          if (isOutbound) {
-                            const opName =
-                              parsed.operatorName || (lastMsg.is_ai_response ? 'Íris' : 'Você')
-                            return (
-                              <>
-                                <strong className="font-bold text-indigo-700">{opName}: </strong>
-                                <span>{parsed.bodyText}</span>
-                              </>
+
+                      {/* Última mensagem em 1 linha */}
+                      <div className="flex items-center gap-1 text-xs text-slate-500 truncate leading-tight">
+                        {isOutbound && (
+                          <span className="shrink-0 text-slate-400">
+                            {lastMsg.delivery_status === 'read' ? (
+                              <CheckCheck className="w-3.5 h-3.5 text-sky-500 inline" />
+                            ) : lastMsg.delivery_status === 'delivered' ? (
+                              <CheckCheck className="w-3.5 h-3.5 text-slate-400 inline" />
+                            ) : (
+                              <Check className="w-3.5 h-3.5 text-slate-400 inline" />
+                            )}
+                          </span>
+                        )}
+
+                        <p className="truncate text-[12px] text-slate-600">
+                          {(() => {
+                            const parsed = parseMessageText(
+                              lastMsg.text,
+                              lastMsg.operator_name,
+                              lastMsg.is_ai_response,
                             )
-                          }
-                          return <span>{parsed.bodyText}</span>
-                        })()}
-                      </p>
+                            if (isOutbound) {
+                              const opName =
+                                parsed.operatorName || (lastMsg.is_ai_response ? 'Íris' : 'Você')
+                              return (
+                                <>
+                                  <span className="font-semibold text-slate-700">{opName}: </span>
+                                  <span>{parsed.bodyText}</span>
+                                </>
+                              )
+                            }
+                            return <span>{parsed.bodyText}</span>
+                          })()}
+                        </p>
+                      </div>
                     </div>
                   </button>
                 )
@@ -444,25 +556,34 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           </div>
         </div>
 
-        {/* Janela de Atendimento / Histórico de Mensagens */}
-        <div className="flex-1 flex flex-col bg-slate-50/40">
+        {/* =========================================================================
+            ÁREA CENTRAL: CONVERSA ABERTA (WhatsApp Web)
+           ========================================================================= */}
+        <div className="flex-1 flex flex-col bg-[#efeae2] relative min-w-0">
           {selectedContact ? (
             <>
-              {/* Header da Conversa Ativa */}
-              <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm ring-1 ring-emerald-200">
-                    <Phone className="w-4 h-4" />
+              {/* CABEÇALHO DA CONVERSA FIXO NO TOPO */}
+              <div className="h-14 px-4 bg-[#f0f2f5] border-b border-[#d1d7db] flex items-center justify-between shrink-0 shadow-2xs z-10">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white shrink-0 shadow-xs ${
+                      getAvatarColor(selectedContactInfo?.contactName || selectedContact).bg
+                    }`}
+                  >
+                    {selectedContactInfo?.contactName ? (
+                      getInitials(selectedContactInfo.contactName)
+                    ) : (
+                      <Phone className="w-4 h-4" />
+                    )}
                   </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 leading-tight">
-                      {contactsMap.find((c) => c.contactNumber === selectedContact)?.contactName ||
-                        selectedContact}
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[#111b21] truncate leading-tight">
+                      {selectedContactInfo?.contactName || selectedContact}
                     </h3>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                      <span>{selectedContact}</span>
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#667781] truncate">
+                      <span className="font-mono">{selectedContact}</span>
                       <span>•</span>
-                      <span className="text-indigo-600 font-medium">
+                      <span className="text-emerald-700 font-semibold">
                         Linha: {selectedNumber.sector}
                       </span>
                     </div>
@@ -470,15 +591,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 </div>
 
                 {/* Identificação de quem está atendendo no momento */}
-                <div className="flex items-center gap-2">
-                  <div className="text-right hidden sm:block">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right hidden md:block">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
                       Atendente Atual
                     </span>
                     <span className="text-xs font-bold text-indigo-700">{currentOperatorName}</span>
                   </div>
                   {isAuthorizedToSendMessage ? (
-                    <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">
+                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] px-2 py-0.5">
                       Autorizado
                     </Badge>
                   ) : (
@@ -486,7 +607,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                       size="sm"
                       variant="outline"
                       onClick={onOpenAssign}
-                      className="text-xs h-7 text-indigo-600 border-indigo-200"
+                      className="text-xs h-7 text-indigo-700 border-indigo-200 bg-white hover:bg-indigo-50"
                     >
                       Assumir Linha
                     </Button>
@@ -494,150 +615,197 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 </div>
               </div>
 
-              {/* Mensagens do Histórico com Identificação de Atendente */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
+              {/* ÁREA DE MENSAGENS COM TEXTURA SUTIL ESTILO WHATSAPP */}
+              <div
+                className="flex-1 overflow-y-auto px-4 sm:px-8 py-4 space-y-2 select-text"
+                style={{
+                  backgroundImage: `
+                    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                    radial-gradient(circle at 0% 0%, rgba(0, 0, 0, 0.02) 1px, transparent 1px)
+                  `,
+                  backgroundSize: '24px 24px',
+                  backgroundColor: '#efeae2',
+                }}
+              >
                 {currentConversationMessages.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
-                    <PhoneCall className="w-10 h-10 text-emerald-500 mb-2 opacity-60" />
-                    <p className="text-xs font-medium text-slate-700">
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                    <div className="w-14 h-14 rounded-full bg-white/80 shadow-xs flex items-center justify-center mb-3">
+                      <PhoneCall className="w-6 h-6 text-emerald-600" />
+                    </div>
+                    <p className="text-sm font-bold text-slate-800">
                       Atendimento iniciado com {selectedContact}
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-1 max-w-sm">
-                      Escreva a primeira mensagem abaixo. O nome do colaborador (
-                      <strong>{currentOperatorName}</strong>) será incluído automaticamente no
-                      histórico.
+                    <p className="text-xs text-slate-600 mt-1 max-w-sm">
+                      Envie a primeira mensagem abaixo. O nome do atendente (
+                      <strong>{currentOperatorName}</strong>) é identificado automaticamente.
                     </p>
                   </div>
                 ) : (
-                  currentConversationMessages.map((msg) => {
+                  currentConversationMessages.map((msg, index) => {
                     const isOutbound = msg.direction === 'outbound'
-                    const dateFormatted = new Date(msg.created).toLocaleTimeString('pt-BR', {
+                    const timeFormatted = new Date(msg.created).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
                     })
 
+                    // Separador de Data centralizado (ex.: "HOJE", "ONTEM", "Quarta-feira, 15 de Outubro")
+                    const currentDayKey = getMessageDayKey(msg.created)
+                    const prevMsg = index > 0 ? currentConversationMessages[index - 1] : null
+                    const prevDayKey = prevMsg ? getMessageDayKey(prevMsg.created) : null
+                    const isNewDay = index === 0 || currentDayKey !== prevDayKey
+                    const dateDividerLabel = isNewDay ? formatChatDateDivider(msg.created) : null
+
+                    // Parse da mensagem e normalização dos nomes de atendente e IA
+                    const parsed = parseMessageText(msg.text, msg.operator_name, msg.is_ai_response)
+
+                    // Cabeçalho padronizado da IA ou atendente humano
+                    const senderHeader = isOutbound
+                      ? msg.is_ai_response
+                        ? 'Íris • Atendente Virtual'
+                        : normalizeOperatorName(msg.operator_name) ||
+                          currentOperatorName ||
+                          'Atendente'
+                      : msg.contact_name || msg.contact_number
+
                     return (
-                      <div
-                        key={msg.id}
-                        className={`flex flex-col ${isOutbound ? 'items-end' : 'items-start'}`}
-                      >
+                      <React.Fragment key={msg.id}>
+                        {/* Separador de data no meio da conversa (estilo WhatsApp) */}
+                        {isNewDay && dateDividerLabel && (
+                          <div className="flex items-center justify-center my-3 select-none">
+                            <span className="px-3 py-1 rounded-lg bg-white/90 text-[11px] font-semibold text-[#54656f] uppercase tracking-wide shadow-2xs border border-black/5">
+                              {dateDividerLabel}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Linha do Balão */}
                         <div
-                          className={`max-w-[85%] sm:max-w-md rounded-2xl px-4 py-2.5 shadow-xs relative text-xs ${
-                            isOutbound
-                              ? 'bg-emerald-600 text-white rounded-tr-xs'
-                              : 'bg-white text-slate-800 border border-slate-200/90 rounded-tl-xs'
-                          }`}
+                          className={`flex flex-col ${
+                            isOutbound ? 'items-end' : 'items-start'
+                          } my-1`}
                         >
-                          {/* Identificação de quem falou */}
+                          {/* Balão com cauda (rabinho) estilo WhatsApp Web */}
                           <div
-                            className={`flex items-center justify-between gap-3 text-[10px] font-bold mb-1 pb-1 border-b ${
+                            className={`relative max-w-[85%] sm:max-w-md md:max-w-lg px-3.5 pt-2 pb-1.5 shadow-2xs text-[13px] leading-relaxed break-words rounded-2xl ${
                               isOutbound
-                                ? 'text-emerald-100 border-emerald-500/50'
-                                : 'text-slate-500 border-slate-100'
+                                ? 'bg-[#d9fdd3] text-[#111b21] rounded-tr-xs'
+                                : 'bg-white text-[#111b21] rounded-tl-xs'
                             }`}
                           >
-                            <span className="flex items-center gap-1">
-                              {isOutbound ? (
-                                msg.is_ai_response ? (
-                                  <>
-                                    <Bot className="w-3 h-3 text-emerald-200" />
-                                    <span>Atendente Virtual — Íris</span>
-                                  </>
+                            {/* Cauda SVG do Balão do lado do remetente */}
+                            {isOutbound ? (
+                              <svg
+                                viewBox="0 0 8 13"
+                                width="8"
+                                height="13"
+                                className="absolute top-0 -right-2 text-[#d9fdd3] fill-current pointer-events-none"
+                              >
+                                <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
+                              </svg>
+                            ) : (
+                              <svg
+                                viewBox="0 0 8 13"
+                                width="8"
+                                height="13"
+                                className="absolute top-0 -left-2 text-white fill-current pointer-events-none scale-x-[-1]"
+                              >
+                                <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
+                              </svg>
+                            )}
+
+                            {/* Cabeçalho do Balão com Nome do Remetente */}
+                            <div className="flex items-center justify-between gap-3 text-[11px] font-bold mb-1">
+                              <span
+                                className={`flex items-center gap-1.5 ${
+                                  isOutbound
+                                    ? msg.is_ai_response
+                                      ? 'text-emerald-800'
+                                      : 'text-emerald-900'
+                                    : 'text-indigo-800'
+                                }`}
+                              >
+                                {isOutbound ? (
+                                  msg.is_ai_response ? (
+                                    <>
+                                      <Bot className="w-3.5 h-3.5 text-emerald-700" />
+                                      <span className="font-bold">{senderHeader}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
+                                      <span className="font-bold">{senderHeader}</span>
+                                    </>
+                                  )
                                 ) : (
                                   <>
-                                    <UserCheck className="w-3 h-3 text-emerald-200" />
-                                    <span>
-                                      {normalizeOperatorName(msg.operator_name) ||
-                                        'Atendente da Empresa'}
-                                    </span>
+                                    <User className="w-3.5 h-3.5 text-slate-500" />
+                                    <span className="font-bold">{senderHeader}</span>
+                                    {msg.interest_detected && (
+                                      <span className="bg-rose-100 text-rose-700 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 ml-1">
+                                        <Flame className="w-2.5 h-2.5 text-rose-600" />
+                                        Interesse
+                                      </span>
+                                    )}
                                   </>
-                                )
-                              ) : (
+                                )}
+                              </span>
+                            </div>
+
+                            {/* Corpo da Mensagem com prefixo em negrito e sem colchetes */}
+                            <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#111b21] pb-1">
+                              {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
                                 <>
-                                  <User className="w-3 h-3 text-slate-400" />
-                                  <span>{msg.contact_name || msg.contact_number}</span>
-                                  {msg.interest_detected && (
-                                    <span className="bg-rose-100 text-rose-700 text-[9px] font-bold px-1.5 py-0.2 rounded ml-1 flex items-center gap-0.5">
-                                      <Flame className="w-2.5 h-2.5 text-rose-600" />
-                                      Interesse Detectado
+                                  <strong className="font-bold text-[#111b21]">
+                                    {parsed.operatorName ||
+                                      (msg.is_ai_response ? 'Íris' : 'Atendente')}
+                                    :{' '}
+                                  </strong>
+                                  <span>{parsed.bodyText}</span>
+                                </>
+                              ) : (
+                                <span>{parsed.bodyText}</span>
+                              )}
+                            </p>
+
+                            {/* Horário no canto inferior do balão + ticks de entrega */}
+                            <div className="flex items-center justify-end gap-1 text-[10px] text-[#667781] select-none -mt-1">
+                              <span>{timeFormatted}</span>
+                              {isOutbound && (
+                                <>
+                                  {msg.delivery_status === 'failed' ? (
+                                    <span className="text-rose-600 flex items-center gap-0.5 font-medium">
+                                      <AlertCircle className="w-3 h-3" /> Falha
                                     </span>
+                                  ) : msg.delivery_status === 'read' ? (
+                                    <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
+                                  ) : msg.delivery_status === 'delivered' ? (
+                                    <CheckCheck className="w-3.5 h-3.5 text-[#667781]" />
+                                  ) : (
+                                    <Check className="w-3.5 h-3.5 text-[#667781]" />
                                   )}
                                 </>
                               )}
-                            </span>
-                            <span className="opacity-80 font-normal">{dateFormatted}</span>
-                          </div>
-
-                          {/* Conteúdo da Mensagem com remetente em negrito e sem colchetes */}
-                          {(() => {
-                            const parsed = parseMessageText(
-                              msg.text,
-                              msg.operator_name,
-                              msg.is_ai_response,
-                            )
-                            return (
-                              <p className="whitespace-pre-wrap leading-relaxed break-words text-xs">
-                                {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
-                                  <>
-                                    <strong
-                                      className={`font-bold ${
-                                        isOutbound ? 'text-white' : 'text-slate-900'
-                                      }`}
-                                    >
-                                      {parsed.operatorName ||
-                                        (msg.is_ai_response ? 'Íris' : 'Atendente')}
-                                      :{' '}
-                                    </strong>
-                                    <span>{parsed.bodyText}</span>
-                                  </>
-                                ) : (
-                                  <span>{parsed.bodyText}</span>
-                                )}
-                              </p>
-                            )
-                          })()}
-
-                          {/* Status de Entrega (para outbound) */}
-                          {isOutbound && (
-                            <div className="flex items-center justify-end gap-1 mt-1 text-[9px] text-emerald-100 opacity-90">
-                              {msg.delivery_status === 'failed' ? (
-                                <span className="text-rose-200 flex items-center gap-0.5">
-                                  <AlertCircle className="w-2.5 h-2.5" /> Falha no envio
-                                </span>
-                              ) : msg.delivery_status === 'delivered' ||
-                                msg.delivery_status === 'read' ? (
-                                <span className="flex items-center gap-0.5">
-                                  <CheckCircle2 className="w-2.5 h-2.5" /> Entregue
-                                </span>
-                              ) : (
-                                <span>Enviada</span>
-                              )}
                             </div>
-                          )}
+                          </div>
                         </div>
-
-                        {/* Subtexto discreto de auditoria para equipe */}
-                        {isOutbound && (msg.operator_name || msg.is_ai_response) && (
-                          <span className="text-[10px] text-slate-400 mt-0.5 mr-1">
-                            Atendido por:{' '}
-                            {normalizeOperatorName(msg.operator_name, msg.is_ai_response)}
-                          </span>
-                        )}
-                      </div>
+                      </React.Fragment>
                     )
                   })
                 )}
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Caixa de Composição e Envio */}
-              <div className="p-3 bg-white border-t border-slate-200">
+              {/* =========================================================================
+                  ÁREA DE DIGITAÇÃO FIXA EMBAIXO (Estilo WhatsApp Web)
+                 ========================================================================= */}
+              <div className="bg-[#f0f2f5] border-t border-[#d1d7db] shrink-0 p-2 sm:px-4 sm:py-2.5">
                 {isAuthorizedToSendMessage ? (
-                  <form onSubmit={handleSendMessage} className="space-y-2">
+                  <form onSubmit={handleSendMessage} className="space-y-1.5">
+                    {/* Aviso discreto "Enviando como" acima do campo */}
                     <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
-                      <span>
+                      <span className="truncate">
                         Enviando como:{' '}
-                        <strong className="text-indigo-600 font-bold">
+                        <strong className="text-emerald-700 font-bold">
                           {currentOperatorName}:
                         </strong>{' '}
                         pelo número oficial do setor {selectedNumber.sector}
@@ -647,37 +815,62 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                           type="button"
                           onClick={handleSimulateInbound}
                           disabled={isTestModeSending}
-                          className="text-[10px] text-indigo-600 hover:underline"
+                          className="text-[10px] text-emerald-700 hover:underline shrink-0 font-medium"
                         >
                           + Simular resposta do cliente
                         </button>
                       )}
                     </div>
+
+                    {/* Barra de input: ícone de anexo + campo arredondado que cresce + botão circular verde */}
                     <div className="flex items-end gap-2">
-                      <Textarea
-                        rows={2}
-                        placeholder={`Digite sua mensagem como ${currentOperatorName}...`}
-                        value={messageInput}
-                        onChange={(e) => setMessageInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault()
-                            handleSendMessage(e)
-                          }
+                      {/* Ícone de anexo estilo WhatsApp */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toast({
+                            title: 'Envio de anexos',
+                            description: 'Envie textos com links ou simule anexos recebidos.',
+                          })
                         }}
-                        className="text-xs resize-none bg-slate-50 focus:bg-white"
-                      />
-                      <Button
+                        className="w-10 h-10 rounded-full text-[#54656f] hover:text-[#111b21] hover:bg-slate-200/70 flex items-center justify-center shrink-0 transition-colors"
+                        title="Anexar arquivo"
+                      >
+                        <Paperclip className="w-5 h-5 rotate-45" />
+                      </button>
+
+                      {/* Campo de mensagem arredondado que cresce até ~4 linhas */}
+                      <div className="flex-1 bg-white rounded-2xl border border-white focus-within:border-emerald-500 shadow-2xs px-3.5 py-1.5 flex items-center transition-all">
+                        <textarea
+                          ref={textareaRef}
+                          rows={1}
+                          placeholder={`Digite sua mensagem como ${currentOperatorName}...`}
+                          value={messageInput}
+                          onChange={(e) => setMessageInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault()
+                              handleSendMessage()
+                            }
+                          }}
+                          className="w-full text-xs sm:text-[13px] bg-transparent text-[#111b21] placeholder-[#8696a0] resize-none outline-none leading-relaxed max-h-[120px] custom-scrollbar"
+                          style={{ minHeight: '36px' }}
+                        />
+                      </div>
+
+                      {/* Botão de enviar em círculo verde */}
+                      <button
                         type="submit"
                         disabled={sending || !messageInput.trim()}
-                        className="h-14 px-4 bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+                        className="w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white flex items-center justify-center shrink-0 shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed"
+                        title="Enviar mensagem (Enter)"
                       >
-                        <Send className="w-4 h-4" />
-                      </Button>
+                        <Send className="w-4 h-4 translate-x-0.5" />
+                      </button>
                     </div>
                   </form>
                 ) : (
-                  <div className="p-3 bg-slate-100 rounded-xl text-xs text-slate-600 flex items-center justify-between">
+                  <div className="p-3 bg-white rounded-xl text-xs text-slate-600 flex items-center justify-between border border-slate-200">
                     <div>
                       <p className="font-semibold text-slate-800">
                         Você não está vinculado a este número
@@ -690,7 +883,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                     <Button
                       size="sm"
                       onClick={onOpenAssign}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                     >
                       Assumir Atendimento
                     </Button>
@@ -699,16 +892,17 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               </div>
             </>
           ) : (
+            /* Estado quando nenhuma conversa está selecionada */
             <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 shadow-xs">
+              <div className="w-16 h-16 rounded-2xl bg-white text-emerald-600 flex items-center justify-center mb-3 shadow-xs">
                 <Phone className="w-8 h-8" />
               </div>
               <h4 className="text-base font-bold text-slate-800">
-                Atendimento WhatsApp • Setor {selectedNumber.sector}
+                WhatsApp • Setor {selectedNumber.sector}
               </h4>
-              <p className="text-xs text-slate-500 max-w-md mt-1">
-                Selecione uma conversa ao lado para visualizar o histórico de mensagens e responder,
-                ou cadastre novos colaboradores na equipe deste número.
+              <p className="text-xs text-slate-500 max-w-md mt-1 leading-relaxed">
+                Selecione uma conversa à esquerda para visualizar o histórico de mensagens e
+                responder, ou inicie uma nova conversa com o telefone do cliente.
               </p>
             </div>
           )}

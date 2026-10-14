@@ -561,7 +561,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           normalizeOperatorName(item.operatorName) === 'Íris' ? (
                             <>
                               <Bot className="w-3 h-3 text-emerald-600" />
-                              Atendente Virtual: Íris
+                              Íris • Atendente Virtual
                             </>
                           ) : (
                             <>

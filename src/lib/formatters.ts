@@ -276,7 +276,8 @@ export function normalizeOperatorName(rawName?: string, isAi?: boolean): string 
     lower === 'iris' ||
     lower.includes('secretária ia') ||
     lower.includes('secretaria ia') ||
-    lower.includes('ia infolegis')
+    lower.includes('ia infolegis') ||
+    lower.includes('atendente virtual')
   ) {
     return 'Íris'
   }
@@ -339,8 +340,10 @@ export function parseMessageText(
     }
   }
 
-  // 3. Checar se começa com "Íris: " ou "Natasha: " ou "Secretária IA: "
-  const aiPrefixMatch = text.match(/^(Íris|Iris|Natasha|Secretária IA|IA Infolegis):\s*([\s\S]*)$/i)
+  // 3. Checar se começa com "Íris: " ou "Natasha: " ou "Secretária IA: " ou "Atendente Virtual...: "
+  const aiPrefixMatch = text.match(
+    /^(Íris|Iris|Natasha|Secretária IA|IA Infolegis|Atendente Virtual(?:\s*\([^)]*\))?):\s*([\s\S]*)$/i,
+  )
   if (aiPrefixMatch) {
     return {
       operatorName: 'Íris',
