@@ -149,10 +149,15 @@ export const CommercialModule: React.FC = () => {
     loadData()
   }, [])
 
+  const [initialContactNumber, setInitialContactNumber] = useState<string | null>(null)
+
   // Ação para abrir diretamente uma conversa no WhatsApp a partir da tela de Atendimentos
-  const handleOpenWhatsAppChannel = (numberId?: string) => {
+  const handleOpenWhatsAppChannel = (numberId?: string, contactNumber?: string) => {
     if (numberId) {
       setSelectedNumberId(numberId)
+    }
+    if (contactNumber) {
+      setInitialContactNumber(contactNumber)
     }
     setCurrentView('chat')
     setActiveArea('canais')
@@ -290,6 +295,7 @@ export const CommercialModule: React.FC = () => {
           allUsers={allUsers}
           isGestor={isGestor}
           onReload={loadData}
+          initialContactNumber={initialContactNumber}
         />
       )}
 

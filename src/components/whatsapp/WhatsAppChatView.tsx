@@ -50,6 +50,7 @@ interface WhatsAppChatViewProps {
   isGestor: boolean
   onOpenConfig: () => void
   onOpenAssign: () => void
+  initialContactNumber?: string | null
 }
 
 export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
@@ -59,11 +60,20 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   isGestor,
   onOpenConfig,
   onOpenAssign,
+  initialContactNumber,
 }) => {
   const { toast } = useToast()
   const [messages, setMessages] = useState<WhatsAppMessageRecord[]>([])
   const [loading, setLoading] = useState(false)
-  const [selectedContact, setSelectedContact] = useState<string | null>(null)
+  const [selectedContact, setSelectedContact] = useState<string | null>(
+    initialContactNumber || null,
+  )
+  const selectedContactRef = useRef<string | null>(initialContactNumber || null)
+  const lastActiveNumberIdRef = useRef<string>(selectedNumber.id)
+  const prevContactForScrollRef = useRef<string | null>(null)
+  const prevMessagesCountRef = useRef<number>(0)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+
   const [newContactNumber, setNewContactNumber] = useState('')
   const [newContactName, setNewContactName] = useState('')
   const [isNewChatOpen, setIsNewChatOpen] = useState(false)
@@ -86,42 +96,58 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   )
   const isAuthorizedToSendMessage = isGestor || Boolean(myAssignment)
 
-  const loadMessages = async () => {
+  // Mantém a ref sincronizada com o estado selecionado
+  const changeSelectedContact = (contact: string | null) => {
+    selectedContactRef.current = contact
+    setSelectedContact(contact)
+  }
+
+  // Se trocar o número do WhatsApp (setor diferente), reseta a seleção
+  useEffect(() => {
+    if (lastActiveNumberIdRef.current !== selectedNumber.id) {
+      lastActiveNumberIdRef.current = selectedNumber.id
+      changeSelectedContact(initialContactNumber || null)
+    }
+  }, [selectedNumber.id, initialContactNumber])
+
+  // Se initialContactNumber mudar externamente, adota
+  useEffect(() => {
+    if (initialContactNumber) {
+      changeSelectedContact(initialContactNumber)
+    }
+  }, [initialContactNumber])
+
+  const loadMessages = async (silent = false) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       const list = await whatsappService.getMessages(selectedNumber.id)
       setMessages(list)
 
-      // Se ainda não selecionou contato, pega o último com atividade se existir
-      if (!selectedContact && list.length > 0) {
-        setSelectedContact(list[list.length - 1].contact_number)
+      // Se o usuário ainda não tiver nenhum contato selecionado (primeira carga),
+      // seleciona a conversa com atividade mais recente. NUNCA sobrescreve se já houver contato selecionado!
+      if (!selectedContactRef.current && list.length > 0) {
+        const latestMsg = [...list].sort(
+          (a, b) => new Date(b.created).getTime() - new Date(a.created).getTime(),
+        )[0]
+        if (latestMsg?.contact_number) {
+          changeSelectedContact(latestMsg.contact_number)
+        }
       }
     } catch (err) {
       console.error('Erro ao carregar mensagens:', err)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadMessages()
-    // Polling suave a cada 10s caso webhook receba algo
-    const interval = setInterval(loadMessages, 10000)
+    loadMessages(false)
+    // Polling suave em background sem piscar tela de loading
+    const interval = setInterval(() => {
+      loadMessages(true)
+    }, 10000)
     return () => clearInterval(interval)
   }, [selectedNumber.id])
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, selectedContact])
-
-  // Ajustar altura dinâmica do textarea de digitação até ~4 linhas (~120px)
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto'
-      const newHeight = Math.min(textareaRef.current.scrollHeight, 120)
-      textareaRef.current.style.height = `${Math.max(40, newHeight)}px`
-    }
-  }, [messageInput])
 
   // Agrupar mensagens por contato externo
   const contactsMap = React.useMemo(() => {
@@ -174,6 +200,40 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       .sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime())
   }, [messages, selectedContact])
 
+  // Gerenciamento inteligente de scroll para não pular a leitura do usuário
+  useEffect(() => {
+    const contactChanged = prevContactForScrollRef.current !== selectedContact
+    const currentCount = currentConversationMessages.length
+    const hadNewMessages = currentCount > prevMessagesCountRef.current
+
+    prevContactForScrollRef.current = selectedContact
+    prevMessagesCountRef.current = currentCount
+
+    if (contactChanged) {
+      // Ao trocar de conversa pelo clique do usuário, rola até o final
+      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
+    } else if (hadNewMessages) {
+      // Se novas mensagens chegaram na conversa aberta, checa se o usuário estava próximo ao final
+      const container = scrollContainerRef.current
+      if (container) {
+        const isNearBottom =
+          container.scrollHeight - container.scrollTop - container.clientHeight < 160
+        if (isNearBottom) {
+          messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+        }
+      }
+    }
+  }, [messages, selectedContact, currentConversationMessages.length])
+
+  // Ajustar altura dinâmica do textarea de digitação até ~4 linhas (~120px)
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto'
+      const newHeight = Math.min(textareaRef.current.scrollHeight, 120)
+      textareaRef.current.style.height = `${Math.max(40, newHeight)}px`
+    }
+  }, [messageInput])
+
   const selectedContactInfo = contactsMap.find((c) => c.contactNumber === selectedContact)
 
   const handleStartNewConversation = (e: React.FormEvent) => {
@@ -191,7 +251,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       clean = '55' + clean
     }
 
-    setSelectedContact(clean)
+    changeSelectedContact(clean)
     setNewContactNumber('')
     setNewContactName('')
     setIsNewChatOpen(false)
@@ -316,7 +376,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-210px)] min-h-[600px] bg-[#f0f2f5] rounded-2xl border border-slate-300/80 shadow-md overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-190px)] min-h-[620px] w-full bg-[#f0f2f5] rounded-2xl border border-slate-300/80 shadow-md overflow-hidden">
       {/* Banner de status da integração (caso pendente) */}
       {!hasCredentials && (
         <div className="bg-amber-500/10 border-b border-amber-300/80 px-4 py-2 flex items-center justify-between gap-3 text-xs shrink-0">
@@ -348,7 +408,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         {/* =========================================================================
             COLUNA ESQUERDA: LISTA DE CONVERSAS (Estilo WhatsApp Web)
            ========================================================================= */}
-        <div className="w-80 sm:w-96 border-r border-[#d1d7db] flex flex-col bg-white shrink-0">
+        <div className="w-80 sm:w-96 md:w-[380px] lg:w-[420px] xl:w-[440px] border-r border-[#d1d7db] flex flex-col bg-white shrink-0">
           {/* Top Bar da Lista de Conversas (avatar setor / ações) */}
           <div className="h-14 px-4 bg-[#f0f2f5] border-b border-[#e9edef] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -368,7 +428,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={loadMessages}
+                onClick={() => loadMessages(false)}
                 title="Atualizar mensagens"
                 className="w-8 h-8 rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 flex items-center justify-center transition-colors"
               >
@@ -458,7 +518,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                   <button
                     key={contact.contactNumber}
                     type="button"
-                    onClick={() => setSelectedContact(contact.contactNumber)}
+                    onClick={() => changeSelectedContact(contact.contactNumber)}
                     className={`w-full text-left px-3.5 py-3 flex items-center gap-3 transition-colors relative ${
                       isSelected
                         ? 'bg-[#f0f2f5]'
@@ -617,7 +677,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
               {/* ÁREA DE MENSAGENS COM TEXTURA SUTIL ESTILO WHATSAPP */}
               <div
-                className="flex-1 overflow-y-auto px-4 sm:px-8 py-4 space-y-2 select-text"
+                ref={scrollContainerRef}
+                className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-4 space-y-2 select-text w-full"
                 style={{
                   backgroundImage: `
                     radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
@@ -682,14 +743,14 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         <div
                           className={`flex flex-col ${
                             isOutbound ? 'items-end' : 'items-start'
-                          } my-1`}
+                          } my-1 w-full`}
                         >
-                          {/* Balão com cauda (rabinho) estilo WhatsApp Web */}
+                          {/* Balão com cauda (rabinho) estilo WhatsApp Web - bem dimensionado sem corredor estreito */}
                           <div
-                            className={`relative max-w-[85%] sm:max-w-md md:max-w-lg px-3.5 pt-2 pb-1.5 shadow-2xs text-[13px] leading-relaxed break-words rounded-2xl ${
+                            className={`relative w-fit max-w-[90%] sm:max-w-[82%] md:max-w-[78%] lg:max-w-[72%] xl:max-w-[65%] px-4 pt-2.5 pb-2 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl ${
                               isOutbound
-                                ? 'bg-[#d9fdd3] text-[#111b21] rounded-tr-xs'
-                                : 'bg-white text-[#111b21] rounded-tl-xs'
+                                ? 'bg-[#d9fdd3] text-[#111b21] rounded-tr-xs ml-auto'
+                                : 'bg-white text-[#111b21] rounded-tl-xs mr-auto'
                             }`}
                           >
                             {/* Cauda SVG do Balão do lado do remetente */}
@@ -840,7 +901,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                       </button>
 
                       {/* Campo de mensagem arredondado que cresce até ~4 linhas */}
-                      <div className="flex-1 bg-white rounded-2xl border border-white focus-within:border-emerald-500 shadow-2xs px-3.5 py-1.5 flex items-center transition-all">
+                      <div className="flex-1 bg-white rounded-2xl border border-white focus-within:border-emerald-500 shadow-2xs px-4 py-2 flex items-center transition-all">
                         <textarea
                           ref={textareaRef}
                           rows={1}
@@ -853,7 +914,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                               handleSendMessage()
                             }
                           }}
-                          className="w-full text-xs sm:text-[13px] bg-transparent text-[#111b21] placeholder-[#8696a0] resize-none outline-none leading-relaxed max-h-[120px] custom-scrollbar"
+                          className="w-full text-xs sm:text-[13.5px] bg-transparent text-[#111b21] placeholder-[#8696a0] resize-none outline-none leading-relaxed max-h-[120px] custom-scrollbar"
                           style={{ minHeight: '36px' }}
                         />
                       </div>

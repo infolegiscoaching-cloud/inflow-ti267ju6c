@@ -55,6 +55,7 @@ interface CanaisAreaProps {
   allUsers: UserRecord[]
   isGestor: boolean
   onReload: () => Promise<void>
+  initialContactNumber?: string | null
 }
 
 export const CanaisArea: React.FC<CanaisAreaProps> = ({
@@ -68,6 +69,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   allUsers,
   isGestor,
   onReload,
+  initialContactNumber,
 }) => {
   const { toast } = useToast()
   const [activeChannelTab, setActiveChannelTab] = useState<'whatsapp' | 'outros'>('whatsapp')
@@ -749,6 +751,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                 isGestor={isGestor}
                 onOpenConfig={() => setConfigModalNumber(selectedNumber)}
                 onOpenAssign={() => setAssignModalNumber(selectedNumber)}
+                initialContactNumber={initialContactNumber}
               />
             )
           )}
