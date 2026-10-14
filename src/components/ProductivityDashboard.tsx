@@ -434,29 +434,19 @@ export const ProductivityDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header Banner */}
-      <div className="bg-[#161922] rounded-xl border border-white/10 shadow-xs p-4 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30">
-                Módulo 4 • Analytics & Desempenho
-              </span>
-              <Badge
-                variant="outline"
-                className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-xs font-semibold gap-1"
-              >
-                <Activity className="w-3.5 h-3.5" />
-                Tempo Real
-              </Badge>
-            </div>
-            <h2 className="text-2xl font-black text-[#F8FAFC] tracking-tight flex items-center gap-2">
-              <BarChart3 className="w-7 h-7 text-[#D4AF37]" />
-              Dashboard de Produtividade
-            </h2>
-            <p className="text-xs sm:text-sm text-[#94A3B8]">
-              Métricas consolidadas de tarefas concluídas, compromissos por urgência e taxa de
-              entrega da equipe em <strong className="text-[#CBD5E1]">{currentMonthLabel}</strong>.
-            </p>
+      <div className="bg-[#161922] rounded-xl border border-white/10 shadow-xs p-3.5 sm:p-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30">
+              Módulo 4 • Analytics & Desempenho
+            </span>
+            <Badge
+              variant="outline"
+              className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-xs font-semibold gap-1"
+            >
+              <Activity className="w-3.5 h-3.5" />
+              Tempo Real
+            </Badge>
           </div>
 
           {/* Filters: Month and Sector */}

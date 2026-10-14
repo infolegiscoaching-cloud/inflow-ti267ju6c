@@ -416,7 +416,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 <span className="text-xs font-bold text-[#F8FAFC] truncate block">
                   {selectedNumber.display_name || `WhatsApp ${selectedNumber.sector}`}
                 </span>
-                <span className="text-[11px] text-slate-500 truncate block">
+                <span className="text-[11px] text-[#94A3B8] truncate block">
                   {selectedNumber.phone_number || `Linha do Setor ${selectedNumber.sector}`}
                 </span>
               </div>
@@ -493,12 +493,12 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           </div>
 
           {/* Lista de Contatos / Conversas */}
-          <div className="flex-1 overflow-y-auto divide-y divide-[#f0f2f5]">
+          <div className="flex-1 overflow-y-auto divide-y divide-white/5">
             {filteredContacts.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
-                <MessageSquare className="w-9 h-9 mx-auto text-slate-300 mb-2.5" />
-                <p className="font-medium text-[#94A3B8]">Nenhuma conversa encontrada</p>
-                <p className="mt-1 text-[11px] text-slate-400">
+              <div className="p-8 text-center text-xs text-[#94A3B8]">
+                <MessageSquare className="w-9 h-9 mx-auto text-[#475569] mb-2.5" />
+                <p className="font-medium text-[#F8FAFC]">Nenhuma conversa encontrada</p>
+                <p className="mt-1 text-[11px] text-[#94A3B8]">
                   Clique no ícone de mensagem acima para iniciar um atendimento digitando o número.
                 </p>
               </div>
@@ -520,20 +520,20 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                       isSelected
                         ? 'bg-[#0F111A]'
                         : isHot
-                          ? 'bg-amber-50/60 hover:bg-amber-100/60'
-                          : 'hover:bg-[#f5f6f6]'
+                          ? 'bg-amber-500/10 hover:bg-amber-500/15'
+                          : 'hover:bg-[#1B1F2A]/70'
                     }`}
                   >
                     {/* Indicador de seleção estilo WhatsApp Web */}
                     {isSelected && (
-                      <span className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-600 rounded-r" />
+                      <span className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 rounded-r" />
                     )}
 
                     {/* Avatar Circular */}
                     <div
                       className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 font-bold text-sm select-none shadow-2xs ${
                         isHot
-                          ? 'bg-rose-100 text-rose-700 ring-2 ring-rose-400/60'
+                          ? 'bg-rose-500/20 text-rose-300 ring-2 ring-rose-500/50'
                           : `${avatarPalette.bg} text-white`
                       }`}
                     >
@@ -553,17 +553,17 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                           </span>
                           {isHot && (
                             <span
-                              className="text-[9px] bg-rose-500 text-white font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 shrink-0"
+                              className="text-[9px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 shrink-0"
                               title="Interesse de contratação detectado"
                             >
-                              <Flame className="w-2.5 h-2.5" />
+                              <Flame className="w-2.5 h-2.5 text-rose-400" />
                               Lead Quente
                             </span>
                           )}
                         </div>
                         <span
                           className={`text-[11px] shrink-0 ${
-                            isSelected ? 'text-emerald-700 font-semibold' : 'text-slate-400'
+                            isSelected ? 'text-emerald-400 font-semibold' : 'text-[#94A3B8]'
                           }`}
                         >
                           {formatListTimestamp(lastMsg.created)}
@@ -571,15 +571,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                       </div>
 
                       {/* Última mensagem em 1 linha */}
-                      <div className="flex items-center gap-1 text-xs text-slate-500 truncate leading-tight">
+                      <div className="flex items-center gap-1 text-xs text-[#94A3B8] truncate leading-tight">
                         {isOutbound && (
-                          <span className="shrink-0 text-slate-400">
+                          <span className="shrink-0 text-[#94A3B8]">
                             {lastMsg.delivery_status === 'read' ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-sky-500 inline" />
+                              <CheckCheck className="w-3.5 h-3.5 text-sky-400 inline" />
                             ) : lastMsg.delivery_status === 'delivered' ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-slate-400 inline" />
+                              <CheckCheck className="w-3.5 h-3.5 text-[#94A3B8] inline" />
                             ) : (
-                              <Check className="w-3.5 h-3.5 text-slate-400 inline" />
+                              <Check className="w-3.5 h-3.5 text-[#94A3B8] inline" />
                             )}
                           </span>
                         )}
@@ -614,9 +614,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         </div>
 
         {/* =========================================================================
-            ÁREA CENTRAL: CONVERSA ABERTA (WhatsApp Web)
+            ÁREA CENTRAL: CONVERSA ABERTA (WhatsApp Web - DARK UNIFIED THEME)
            ========================================================================= */}
-        <div className="flex-1 flex flex-col bg-[#efeae2] relative min-w-0">
+        <div className="flex-1 flex flex-col bg-[#0B0C11] relative min-w-0">
           {selectedContact ? (
             <>
               {/* CABEÇALHO DA CONVERSA FIXO NO TOPO */}
@@ -637,10 +637,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                     <h3 className="text-sm font-bold text-[#F8FAFC] truncate leading-tight">
                       {selectedContactInfo?.contactName || selectedContact}
                     </h3>
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#667781] truncate">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] truncate">
                       <span className="font-mono">{selectedContact}</span>
                       <span>•</span>
-                      <span className="text-emerald-700 font-semibold">
+                      <span className="text-emerald-400 font-semibold">
                         Linha: {selectedNumber.sector}
                       </span>
                     </div>
@@ -650,13 +650,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 {/* Identificação de quem está atendendo no momento */}
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="text-right hidden md:block">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">
                       Atendente Atual
                     </span>
-                    <span className="text-xs font-bold text-indigo-700">{currentOperatorName}</span>
+                    <span className="text-xs font-bold text-[#D4AF37]">{currentOperatorName}</span>
                   </div>
                   {isAuthorizedToSendMessage ? (
-                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] px-2 py-0.5">
+                    <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px] px-2 py-0.5">
                       Autorizado
                     </Badge>
                   ) : (
@@ -672,30 +672,30 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 </div>
               </div>
 
-              {/* ÁREA DE MENSAGENS COM TEXTURA SUTIL ESTILO WHATSAPP */}
+              {/* ÁREA DE MENSAGENS COM TEXTURA SUTIL ESCURA ESTILO INFLOW */}
               <div
                 ref={scrollContainerRef}
-                className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-6 py-3 space-y-2 select-text w-full"
+                className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-6 py-3 space-y-2 select-text w-full bg-[#0B0C11]"
                 style={{
                   backgroundImage: `
-                    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                    radial-gradient(circle at 0% 0%, rgba(0, 0, 0, 0.02) 1px, transparent 1px)
+                    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                    radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.02) 1px, transparent 1px)
                   `,
                   backgroundSize: '24px 24px',
-                  backgroundColor: '#efeae2',
                 }}
               >
                 {currentConversationMessages.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[#94A3B8]">
                     <div className="w-14 h-14 rounded-full bg-[#1B1F2A] shadow-xs flex items-center justify-center mb-3">
-                      <PhoneCall className="w-6 h-6 text-emerald-600" />
+                      <PhoneCall className="w-6 h-6 text-emerald-400" />
                     </div>
                     <p className="text-sm font-bold text-[#F8FAFC]">
                       Atendimento iniciado com {selectedContact}
                     </p>
                     <p className="text-xs text-[#94A3B8] mt-1 max-w-sm">
                       Envie a primeira mensagem abaixo. O nome do atendente (
-                      <strong>{currentOperatorName}</strong>) é identificado automaticamente.
+                      <strong className="text-[#F8FAFC]">{currentOperatorName}</strong>) é
+                      identificado automaticamente.
                     </p>
                   </div>
                 ) : (
@@ -727,7 +727,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
                     return (
                       <React.Fragment key={msg.id}>
-                        {/* Separador de data no meio da conversa (estilo WhatsApp) */}
+                        {/* Separador de data no meio da conversa (estilo WhatsApp Dark) */}
                         {isNewDay && dateDividerLabel && (
                           <div className="flex items-center justify-center my-3 select-none">
                             <span className="px-3 py-1 rounded-lg bg-[#161922] text-[11px] font-semibold text-[#94A3B8] uppercase tracking-wide shadow-2xs border border-white/10">
@@ -742,21 +742,21 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             isOutbound ? 'items-end' : 'items-start'
                           } my-1 w-full`}
                         >
-                          {/* Balão com cauda (rabinho) estilo WhatsApp Web - bem dimensionado sem corredor estreito */}
+                          {/* Balão escuro unificado: recebidos #161922 com border-white/10, enviados bg-emerald-500/20 com border-emerald-500/30 */}
                           <div
                             className={`relative w-fit max-w-[95%] sm:max-w-[88%] md:max-w-[84%] lg:max-w-[80%] xl:max-w-[75%] px-3.5 pt-2 pb-1.5 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl ${
                               isOutbound
-                                ? 'bg-emerald-500/20 text-[#F8FAFC] rounded-tr-xs ml-auto border border-emerald-500/30'
-                                : 'bg-[#1B1F2A] text-[#F8FAFC] rounded-tl-xs mr-auto border border-white/10'
+                                ? 'bg-emerald-500/20 text-[#F3F4F6] rounded-tr-xs ml-auto border border-emerald-500/30'
+                                : 'bg-[#161922] text-[#F3F4F6] rounded-tl-xs mr-auto border border-white/10'
                             }`}
                           >
-                            {/* Cauda SVG do Balão do lado do remetente */}
+                            {/* Cauda SVG do Balão escura */}
                             {isOutbound ? (
                               <svg
                                 viewBox="0 0 8 13"
                                 width="8"
                                 height="13"
-                                className="absolute top-0 -right-2 text-[#d9fdd3] fill-current pointer-events-none"
+                                className="absolute top-0 -right-2 text-emerald-950/60 fill-current pointer-events-none"
                               >
                                 <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
                               </svg>
@@ -765,7 +765,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                 viewBox="0 0 8 13"
                                 width="8"
                                 height="13"
-                                className="absolute top-0 -left-2 text-white fill-current pointer-events-none scale-x-[-1]"
+                                className="absolute top-0 -left-2 text-[#161922] fill-current pointer-events-none scale-x-[-1]"
                               >
                                 <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
                               </svg>
@@ -777,30 +777,30 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                 className={`flex items-center gap-1.5 ${
                                   isOutbound
                                     ? msg.is_ai_response
-                                      ? 'text-emerald-800'
-                                      : 'text-emerald-900'
-                                    : 'text-indigo-800'
+                                      ? 'text-emerald-300'
+                                      : 'text-emerald-400'
+                                    : 'text-[#D4AF37]'
                                 }`}
                               >
                                 {isOutbound ? (
                                   msg.is_ai_response ? (
                                     <>
-                                      <Bot className="w-3.5 h-3.5 text-emerald-700" />
+                                      <Bot className="w-3.5 h-3.5 text-emerald-400" />
                                       <span className="font-bold">{senderHeader}</span>
                                     </>
                                   ) : (
                                     <>
-                                      <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
+                                      <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
                                       <span className="font-bold">{senderHeader}</span>
                                     </>
                                   )
                                 ) : (
                                   <>
-                                    <User className="w-3.5 h-3.5 text-slate-500" />
+                                    <User className="w-3.5 h-3.5 text-[#94A3B8]" />
                                     <span className="font-bold">{senderHeader}</span>
                                     {msg.interest_detected && (
-                                      <span className="bg-rose-100 text-rose-700 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 ml-1">
-                                        <Flame className="w-2.5 h-2.5 text-rose-600" />
+                                      <span className="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 ml-1">
+                                        <Flame className="w-2.5 h-2.5 text-rose-400" />
                                         Interesse
                                       </span>
                                     )}
@@ -810,10 +810,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             </div>
 
                             {/* Corpo da Mensagem com prefixo em negrito e sem colchetes */}
-                            <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F8FAFC] pb-1">
+                            <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
                               {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
                                 <>
-                                  <strong className="font-bold text-[#F8FAFC]">
+                                  <strong className="font-bold text-[#F3F4F6]">
                                     {parsed.operatorName ||
                                       (msg.is_ai_response ? 'Íris' : 'Atendente')}
                                     :{' '}
@@ -825,21 +825,21 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                               )}
                             </p>
 
-                            {/* Horário no canto inferior do balão + ticks de entrega */}
-                            <div className="flex items-center justify-end gap-1 text-[10px] text-[#667781] select-none -mt-1">
+                            {/* Horário no canto inferior do balão + ticks de entrega adaptados para dark */}
+                            <div className="flex items-center justify-end gap-1 text-[10px] text-[#94A3B8] select-none -mt-1">
                               <span>{timeFormatted}</span>
                               {isOutbound && (
                                 <>
                                   {msg.delivery_status === 'failed' ? (
-                                    <span className="text-rose-600 flex items-center gap-0.5 font-medium">
+                                    <span className="text-rose-400 flex items-center gap-0.5 font-medium">
                                       <AlertCircle className="w-3 h-3" /> Falha
                                     </span>
                                   ) : msg.delivery_status === 'read' ? (
-                                    <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
+                                    <CheckCheck className="w-3.5 h-3.5 text-sky-400" />
                                   ) : msg.delivery_status === 'delivered' ? (
-                                    <CheckCheck className="w-3.5 h-3.5 text-[#667781]" />
+                                    <CheckCheck className="w-3.5 h-3.5 text-[#94A3B8]" />
                                   ) : (
-                                    <Check className="w-3.5 h-3.5 text-[#667781]" />
+                                    <Check className="w-3.5 h-3.5 text-[#94A3B8]" />
                                   )}
                                 </>
                               )}
@@ -854,16 +854,16 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               </div>
 
               {/* =========================================================================
-                  ÁREA DE DIGITAÇÃO FIXA EMBAIXO (Estilo WhatsApp Web)
+                  ÁREA DE DIGITAÇÃO FIXA EMBAIXO (Estilo WhatsApp Web - Dark)
                  ========================================================================= */}
               <div className="bg-[#161922] border-t border-white/10 shrink-0 p-2 sm:px-4 sm:py-2.5">
                 {isAuthorizedToSendMessage ? (
                   <form onSubmit={handleSendMessage} className="space-y-1.5">
                     {/* Aviso discreto "Enviando como" acima do campo */}
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8] px-1">
                       <span className="truncate">
                         Enviando como:{' '}
-                        <strong className="text-emerald-700 font-bold">
+                        <strong className="text-emerald-400 font-bold">
                           {currentOperatorName}:
                         </strong>{' '}
                         pelo número oficial do setor {selectedNumber.sector}
@@ -873,7 +873,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                           type="button"
                           onClick={handleSimulateInbound}
                           disabled={isTestModeSending}
-                          className="text-[10px] text-emerald-700 hover:underline shrink-0 font-medium"
+                          className="text-[10px] text-emerald-400 hover:text-emerald-300 hover:underline shrink-0 font-medium"
                         >
                           + Simular resposta do cliente
                         </button>
@@ -933,7 +933,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                       <p className="font-semibold text-[#F8FAFC]">
                         Você não está vinculado a este número
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-[#94A3B8]">
                         Cadastre seu nome nesta linha para responder as mensagens em nome da
                         empresa.
                       </p>
@@ -951,14 +951,14 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
             </>
           ) : (
             /* Estado quando nenhuma conversa está selecionada */
-            <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400">
-              <div className="w-16 h-16 rounded-2xl bg-[#1B1F2A] text-emerald-400 flex items-center justify-center mb-3 shadow-xs">
+            <div className="h-full flex flex-col items-center justify-center text-center p-8 text-[#94A3B8]">
+              <div className="w-16 h-16 rounded-2xl bg-[#161922] border border-white/10 text-emerald-400 flex items-center justify-center mb-3 shadow-xs">
                 <Phone className="w-8 h-8" />
               </div>
               <h4 className="text-base font-bold text-[#F8FAFC]">
                 WhatsApp • Setor {selectedNumber.sector}
               </h4>
-              <p className="text-xs text-slate-500 max-w-md mt-1 leading-relaxed">
+              <p className="text-xs text-[#94A3B8] max-w-md mt-1 leading-relaxed">
                 Selecione uma conversa à esquerda para visualizar o histórico de mensagens e
                 responder, ou inicie uma nova conversa com o telefone do cliente.
               </p>

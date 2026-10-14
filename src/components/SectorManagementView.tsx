@@ -414,10 +414,6 @@ export const SectorManagementView: React.FC = () => {
                 {sectors.length} Setores Cadastrados
               </Badge>
             </div>
-            <h2 className="text-2xl font-black text-[#F8FAFC] tracking-tight flex items-center gap-2">
-              <Building2 className="w-7 h-7 text-[#D4AF37]" />
-              Gestão de Setores & Membros
-            </h2>
             <p className="text-xs sm:text-sm text-[#94A3B8] max-w-3xl">
               Cadastre e edite os departamentos da empresa, adicione colaboradores reais aos setores
               e controle como as informações e regras de visibilidade fluem no Inflow.

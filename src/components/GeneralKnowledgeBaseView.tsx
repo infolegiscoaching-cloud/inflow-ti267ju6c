@@ -294,9 +294,6 @@ export const GeneralKnowledgeBaseView: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg font-black tracking-tight text-white">
-                  Base de Conhecimento Inflow
-                </h2>
                 <Badge className="bg-amber-500/20 text-amber-300 border-amber-400/30 text-[10px] uppercase font-bold">
                   Exclusivo Gestor
                 </Badge>

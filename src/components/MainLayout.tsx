@@ -23,6 +23,8 @@ import {
   Bell,
   Building2,
   Sparkles,
+  Calendar,
+  Plus,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { OperatorManagementModal } from '@/components/OperatorManagementModal'
@@ -242,6 +244,13 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         return 'Inflow'
     }
   }
+
+  // Período atual formatado (ex: "Outubro de 2026")
+  const currentPeriodLabel = new Date().toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  })
+  const formattedPeriod = currentPeriodLabel.charAt(0).toUpperCase() + currentPeriodLabel.slice(1)
 
   // Fechar gaveta no mobile ao pressionar Escape e devolver foco
   useEffect(() => {
@@ -702,6 +711,28 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                   />
                 </div>
               </div>
+
+              {/* Controles contextuais compactos do Comercial (Período + Cadastrar operadores) */}
+              {(activeTab === 'commercial' || activeTab === 'whatsapp') && (
+                <div className="hidden sm:flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#151821] border border-[#222736] text-[11px] text-[#A7ADBA]">
+                    <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span className="font-medium text-[#F3F4F6]">{formattedPeriod}</span>
+                  </div>
+
+                  {isGestor && (
+                    <button
+                      type="button"
+                      onClick={() => setOperatorsModalOpen(true)}
+                      className="shimmer-sheen inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-lg bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-bold text-xs transition-colors shadow-xs active:translate-y-0.5 cursor-pointer h-7.5"
+                      title="Cadastrar novos operadores da equipe"
+                    >
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>Cadastrar operadores</span>
+                    </button>
+                  )}
+                </div>
+              )}
 
               {/* Direita: Notificações, Perfil e Sair */}
               <div className="flex items-center gap-2 shrink-0">

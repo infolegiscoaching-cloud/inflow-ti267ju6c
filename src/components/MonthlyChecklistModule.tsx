@@ -443,10 +443,6 @@ export const MonthlyChecklistModule: React.FC = () => {
                 )}
               </Badge>
             </div>
-            <h2 className="text-2xl font-black text-[#F8FAFC] tracking-tight flex items-center gap-2">
-              <CheckSquare2 className="w-7 h-7 text-[#D4AF37]" />
-              Checklists de Rotinas Mensais
-            </h2>
             <p className="text-xs sm:text-sm text-[#94A3B8]">
               Acompanhamento de rotinas obrigatórias por setor com registro automático de execução e
               produtividade.

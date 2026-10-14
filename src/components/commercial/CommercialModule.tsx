@@ -158,7 +158,7 @@ export const CommercialModule: React.FC = () => {
     setActiveArea('canais')
   }
 
-  // Período atual formatado (ex: "Outubro 2026" ou mês/ano corrente)
+  // Período atual formatado (ex: "Outubro de 2026") para fallback em telas pequenas
   const currentPeriodLabel = new Date().toLocaleDateString('pt-BR', {
     month: 'long',
     year: 'numeric',
@@ -166,37 +166,23 @@ export const CommercialModule: React.FC = () => {
   const formattedPeriod = currentPeriodLabel.charAt(0).toUpperCase() + currentPeriodLabel.slice(1)
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* CABEÇALHO DA PÁGINA COMERCIAL (Conforme a imagem de referência do Inflow) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-1">
-        <div>
-          <h1 className="text-2xl sm:text-[28px] font-bold text-[#F8FAFC] tracking-tight leading-tight">
-            Comercial
-          </h1>
-          <p className="text-xs sm:text-sm text-[#94A3B8] mt-0.5">
-            Atendimentos, leads, vendas e canais
-          </p>
+    <div className="space-y-3 sm:space-y-4">
+      {/* Controles mobile (em telas pequenas < sm onde a topbar esconde os botões para não estourar) */}
+      <div className="flex sm:hidden items-center justify-between gap-2 pb-1">
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#161922] border border-white/10 text-[11px] text-[#94A3B8]">
+          <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
+          <span className="font-medium text-[#F8FAFC]">{formattedPeriod}</span>
         </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Indicador de período */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#161922] border border-white/10 text-xs text-[#94A3B8]">
-            <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
-            <span className="font-medium text-[#F8FAFC]">{formattedPeriod}</span>
-          </div>
-
-          {/* Botão Principal: Cadastrar operadores em dourado (#D4AF37) com texto escuro (#0B0C11) */}
-          {isGestor && (
-            <button
-              type="button"
-              onClick={() => setOperatorModalOpen(true)}
-              className="shimmer-sheen inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs transition-colors shadow-xs active:translate-y-0.5 cursor-pointer min-h-[36px]"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Cadastrar operadores</span>
-            </button>
-          )}
-        </div>
+        {isGestor && (
+          <button
+            type="button"
+            onClick={() => setOperatorModalOpen(true)}
+            className="shimmer-sheen inline-flex items-center justify-center gap-1 px-3 py-1 rounded-lg bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs transition-colors shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>Cadastrar operadores</span>
+          </button>
+        )}
       </div>
 
       {/* ABAS COM ÍCONES E ROLAGEM HORIZONTAL PRÓPRIA (SEM ESTOURAR A PÁGINA) */}

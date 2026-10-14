@@ -327,28 +327,17 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
   return (
     <div className="space-y-6">
       {/* Header Bar with Action & Explanatory Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#161922] p-4 sm:p-5 rounded-xl border border-white/10 shadow-sm">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-[#F8FAFC] tracking-tight">
-              Gestão de Tarefas & Checklists
-            </h2>
-            <Badge
-              variant="outline"
-              className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/25 font-medium"
-            >
-              Inflow Fluxo
-            </Badge>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-            <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-            <span>
-              Regra ativa:{' '}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161922] p-3 sm:p-4 rounded-xl border border-white/10 shadow-sm">
+        <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+          <Eye className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+          <span>
+            Regra ativa:{' '}
+            <strong className="text-[#F8FAFC]">
               {isGestor
                 ? 'Visão Global Completa (Gestor)'
                 : `Visão Restrita ao Setor ${currentUser?.sector || 'Geral'}`}
-            </span>
-          </div>
+            </strong>
+          </span>
         </div>
 
         {/* View Switcher Tabs: Kanban | Cartões Colaboradores | Tarefas Disponíveis */}

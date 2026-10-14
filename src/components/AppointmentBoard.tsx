@@ -408,28 +408,17 @@ export const AppointmentBoard: React.FC = () => {
       </div>
 
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#161922] p-4 sm:p-5 rounded-xl border border-white/10 shadow-sm">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-[#F8FAFC] tracking-tight">
-              Agenda de Compromissos
-            </h2>
-            <Badge
-              variant="outline"
-              className="bg-sky-500/10 text-sky-400 border-sky-500/20 font-medium"
-            >
-              Por Urgência
-            </Badge>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-            <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-            <span>
-              Regra ativa:{' '}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161922] p-3 sm:p-4 rounded-xl border border-white/10 shadow-sm">
+        <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+          <Eye className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+          <span>
+            Regra ativa:{' '}
+            <strong className="text-[#F8FAFC]">
               {currentUser?.role === 'gestor'
                 ? 'Visão Global Completa (Gestor)'
                 : `Visão Restrita ao Setor ${currentUser?.sector || 'Geral'}`}
-            </span>
-          </div>
+            </strong>
+          </span>
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">

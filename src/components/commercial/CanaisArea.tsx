@@ -238,30 +238,32 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
       </div>
       {activeChannelTab === 'whatsapp' ? (
         <div className="space-y-2.5">
-          {/* Barra Compacta: Webhook Evolution */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#161922] text-[#94A3B8] border border-white/10 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
+          {/* Barra Compacta Única: Status da Evolution API + Webhook Oficial */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#161922] text-[#94A3B8] border border-white/10 text-xs shadow-2xs">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
-              <span className="font-semibold text-[#F8FAFC] truncate text-[11px] sm:text-xs">
-                Webhook Evolution:
-              </span>
-              <code className="text-[11px] font-mono text-[#D4AF37] max-w-[200px] sm:max-w-xs md:max-w-md truncate">
-                {webhookUrl}
-              </code>
-              <button
-                type="button"
-                onClick={handleCopyWebhookUrl}
-                className="inline-flex items-center gap-1 text-[11px] text-[#94A3B8] hover:text-[#F8FAFC] px-2 py-0.5 rounded bg-[#1B1F2A] hover:bg-[#222736] border border-white/10 transition-colors cursor-pointer"
-                title="Copiar URL do Webhook"
-              >
-                {copiedWebhook ? (
-                  <Check className="w-3 h-3 text-[#10B981]" />
-                ) : (
-                  <Copy className="w-3 h-3" />
-                )}
-                <span>{copiedWebhook ? 'Copiado' : 'Copiar'}</span>
-              </button>
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                <span className="font-semibold text-[#F8FAFC] text-[11px] sm:text-xs shrink-0">
+                  Webhook Evolution:
+                </span>
+                <code className="text-[11px] font-mono text-[#D4AF37] bg-[#0F111A] px-2 py-0.5 rounded border border-white/5 max-w-[240px] sm:max-w-sm md:max-w-lg truncate select-all">
+                  {webhookUrl}
+                </code>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleCopyWebhookUrl}
+              className="inline-flex items-center gap-1.5 text-xs text-[#F8FAFC] hover:text-white px-2.5 py-1 rounded-lg bg-[#1B1F2A] hover:bg-[#222736] border border-white/10 transition-colors cursor-pointer shrink-0 font-medium"
+              title="Copiar URL do Webhook da Evolution API"
+            >
+              {copiedWebhook ? (
+                <Check className="w-3.5 h-3.5 text-[#10B981]" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-[#D4AF37]" />
+              )}
+              <span>{copiedWebhook ? 'Copiado!' : 'Copiar Webhook'}</span>
+            </button>
           </div>
 
           {/* Navegação entre Setores / Números */}
@@ -457,39 +459,17 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         </p>
                       )}
 
-                      {/* Status do Webhook MESSAGES_UPSERT no Card */}
+                      {/* Status de Sincronização no Card */}
                       {num.status === 'conectado' && (
-                        <div className="mt-2.5 pt-2 border-t border-white/10/70">
-                          {num.evolution_webhook_status === 'falha' ? (
-                            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[11px] space-y-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-semibold flex items-center gap-1 text-amber-300">
-                                  <ShieldAlert className="w-3 h-3 text-amber-400" /> Webhook
-                                  pendente
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={handleCopyWebhookUrl}
-                                  className="text-[10px] font-semibold text-amber-300 hover:text-amber-200 underline"
-                                >
-                                  Copiar Webhook
-                                </button>
-                              </div>
-                              <p className="text-[10px] text-amber-300/80 leading-tight">
-                                Cadastre manualmente o evento MESSAGES_UPSERT na Evolution.
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
-                              <span className="flex items-center gap-1 text-emerald-400 font-medium">
-                                <Check className="w-3 h-3 text-emerald-400" /> Webhook
-                                MESSAGES_UPSERT ativo
-                              </span>
-                              <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] px-1 py-0">
-                                Automático
-                              </Badge>
-                            </div>
-                          )}
+                        <div className="mt-2.5 pt-2 border-t border-white/10">
+                          <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                            <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                              <Check className="w-3 h-3 text-emerald-400" /> Sincronização ativa
+                            </span>
+                            <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] px-1.5 py-0">
+                              Automático
+                            </Badge>
+                          </div>
                         </div>
                       )}
                     </div>
