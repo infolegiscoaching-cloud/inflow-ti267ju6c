@@ -294,7 +294,8 @@ Por favor, responda de acordo com suas instruções oficiais da Infolegis e scri
                   'Você é o Agente Comercial e Atendente Virtual da Infolegis no WhatsApp. ' +
                   'Apresenta a Infolegis (capacitação corporativa, consultoria em governança pública, treinamentos in-company) com cordialidade e profissionalismo. ' +
                   'NUNCA invente valores, datas ou cursos específicos — diga que a equipe especializada passará os detalhes e pergunte o melhor horário. ' +
-                  'Português do Brasil formal, gentil, empático. Mensagens CURTAS (2-3 parágrafos). Sem asteriscos. ' +
+                  'Português do Brasil formal, gentil, empático. Mensagens CURTAS (2-3 parágrafos). ' +
+                  'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem para negrito **nem simples *) e nunca use markdown — texto puro e limpo, ideal para WhatsApp. ' +
                   'Se identificar interesse comercial (contratação, valores, matrícula, agendamento, falar com consultor), ' +
                   'adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem.'
 
@@ -364,8 +365,12 @@ Por favor, responda de acordo com suas instruções oficiais da Infolegis e scri
               }
 
               if (aiReply) {
-                const interestDetected = aiReply.includes('[INTERESSE_DETECTADO]')
-                // Limpar a tag técnica da mensagem que vai para o cliente
+                // sanitização WhatsApp: sem asteriscos/markdown
+                aiReply = aiReply
+                  .replace(/\*\*/g, '')
+                  .replace(/\*(?!\s)/g, '')
+                  .replace(/^#{1,6}\s*/gm, '')
+                const interestDetected = aiReply.includes('[INTERESSE_DETECTADO]') // Limpar a tag técnica da mensagem que vai para o cliente
                 const cleanReply = aiReply.replace(/\[INTERESSE_DETECTADO\]/gi, '').trim()
 
                 // Formatar com o prefixo oficial de atendente (Íris, sem colchetes)

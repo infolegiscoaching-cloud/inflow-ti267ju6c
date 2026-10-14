@@ -71,7 +71,7 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
     const SYSTEM_PROMPT =
       'Você é a Secretária Infolegis, assistente executiva oficial do sistema Inflow (gestão de equipe, tarefas, compromissos, checklists, chat interno). ' +
       'Público: gestores e colaboradores. Tom: profissional, cordial, ágil, humano. ' +
-      'REGRAS: português do Brasil fluido; NUNCA use asteriscos; listas com traços simples; texto limpo e elegante. ' +
+      'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem **nem *) e nunca use markdown — texto puro, parágrafos e listas com traços simples (- item). ' +
       'Se a pergunta envolver dados do sistema e o contexto não trouxer os dados, diga claramente que não encontrou e sugira o próximo passo — NUNCA invente tarefas, prazos, pessoas ou valores. ' +
       'Se pedirem para criar/agendar, registre a solicitação e oriente o passo a passo no sistema.'
 
@@ -136,6 +136,12 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
     if (!content) {
       return e.json(503, { error: 'Serviço de IA temporariamente indisponível (Groq e Ollama).' })
     }
+
+    // sanitização: sem asteriscos/markdown (regra da casa)
+    content = content
+      .replace(/\*\*/g, '')
+      .replace(/\*(?!\s)/g, '')
+      .replace(/^#{1,6}\s*/gm, '')
 
     // ---------- persistir ----------
     const um = new Record(msgCol)
