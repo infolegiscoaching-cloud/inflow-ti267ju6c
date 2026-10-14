@@ -1,15 +1,19 @@
+// ============================================================
+// AGENT CHAT (INFLOW) — cérebro Groq (grátis) + fallback Ollama VPS
+// POST /backend/v1/agent-chat {message, conversation_id?}
+// Mantém o CONTRATO com o frontend: SSE com eventos chunk/citations/done
+// + header X-Conversation-Id. Histórico persistido em agent_messages.
+// ============================================================
+
 routerAdd('POST', '/backend/v1/agent-chat', (e) => {
   try {
     const body = e.requestInfo().body || {}
-    const message = (body.message || '').trim()
-    if (!message) {
-      return e.badRequestError('A mensagem é obrigatória.')
-    }
+    const message = String(body.message || '').trim()
+    if (!message) return e.badRequestError('A mensagem é obrigatória.')
 
-    // Identificar usuário autenticado a partir do token ou fallback seguro
-    let userId = e.auth?.id
+    // usuário autenticado (fallback seguro pro admin)
     let authUser = e.auth
-
+    let userId = e.auth && e.auth.id
     if (!userId) {
       try {
         authUser = $app.findAuthRecordByEmail('_pb_users_auth_', 'infolegis.coaching@gmail.com')
@@ -18,120 +22,148 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
         const users = $app.findRecordsByFilter('_pb_users_auth_', '', '-created', 1, 0)
         if (users && users.length > 0) {
           authUser = users[0]
-          userId = authUser.id
+          userId = users[0].id
         }
       }
-    } else {
-      try {
-        authUser = $app.findRecordById('_pb_users_auth_', userId)
-      } catch (_) {}
     }
+    if (!userId) return e.unauthorizedError('Usuário não autenticado.')
 
-    if (!userId) {
-      return e.unauthorizedError('Usuário não autenticado.')
-    }
-
-    const conv = $ai.agent('inflow-assistant').getOrCreateConversation({
-      user_id: userId,
-      id: body.conversation_id || null,
-      title: message.substring(0, 40),
-    })
-
+    // contexto do usuário logado (igual antes)
     let userContextPrompt = ''
     if (authUser) {
       const uName = authUser.getString('name') || 'Operador'
       const uRole = authUser.getString('role') || 'colaborador'
       const uSector = authUser.getString('sector') || 'Geral'
-      const uEmail = authUser.getString('email') || ''
-      userContextPrompt = `[Contexto do usuário autenticado: Nome "${uName}", Cargo "${uRole}", Setor "${uSector}", E-mail "${uEmail}".
-Diretrizes essenciais para esta resposta:
-1. Responda em texto fluido, natural e organizado em parágrafos e listas em português do Brasil.
-2. Jamais utilize asteriscos e nunca exiba códigos internos ou IDs no texto.
-3. Se envolver usuários (responsável, criador, etc.), consulte sempre a coleção "users" para mostrar o nome completo da pessoa, nunca o ID.
-4. Para tarefas duplicadas ou similares, traga o título, setor, status e nome do responsável de cada uma.
-5. Se não encontrar algo, seja claro e sugira os próximos passos.]\n\n`
+      userContextPrompt =
+        '[Contexto do usuário autenticado: Nome "' +
+        uName +
+        '", Cargo "' +
+        uRole +
+        '", Setor "' +
+        uSector +
+        '". ' +
+        'Responda em português do Brasil, fluido, sem asteriscos, sem IDs internos.]\n\n'
     }
 
-    const fullMessage = userContextPrompt ? `${userContextPrompt}${message}` : message
+    const msgCol = $app.findCollectionByNameOrId('agent_messages')
+    let conversationId = String(body.conversation_id || '')
+    if (!conversationId) {
+      const conv = new Record(msgCol)
+      conv.set('user', userId)
+      conv.set('role', 'system')
+      conv.set(
+        'conversation_id',
+        'conv_' + new Date().getTime() + '_' + Math.floor(Math.random() * 100000),
+      )
+      conv.set('content', 'Nova conversa: ' + message.substring(0, 60))
+      $app.save(conv)
+      conversationId = conv.getString('conversation_id')
+    }
 
-    console.log(
-      '[agent_chat] Chat para userId:',
-      userId,
-      'convId:',
-      conv.id,
-      'msg:',
-      message.substring(0, 50),
+    const history = $app.findRecordsByFilter(
+      'agent_messages',
+      'conversation_id = "' + conversationId + '" && role != "system"',
+      'created',
+      30,
+      0,
     )
 
-    // 1. Executa o primeiro turno de forma síncrona para validar se há corpo de texto
-    let result = $ai.agent('inflow-assistant').chat({
-      user_id: userId,
-      conversation_id: conv.id,
-      message: fullMessage,
-      stream: false,
-    })
+    const SYSTEM_PROMPT =
+      'Você é a Secretária Infolegis, assistente executiva oficial do sistema Inflow (gestão de equipe, tarefas, compromissos, checklists, chat interno). ' +
+      'Público: gestores e colaboradores. Tom: profissional, cordial, ágil, humano. ' +
+      'REGRAS: português do Brasil fluido; NUNCA use asteriscos; listas com traços simples; texto limpo e elegante. ' +
+      'Se a pergunta envolver dados do sistema e o contexto não trouxer os dados, diga claramente que não encontrou e sugira o próximo passo — NUNCA invente tarefas, prazos, pessoas ou valores. ' +
+      'Se pedirem para criar/agendar, registre a solicitação e oriente o passo a passo no sistema.'
 
-    let content = (result && result.content ? result.content : '').trim()
-    let citations = (result && result.citations) || []
+    const messages = [{ role: 'system', content: SYSTEM_PROMPT }]
+    if (userContextPrompt) messages.push({ role: 'system', content: userContextPrompt })
+    for (let i = 0; i < history.length; i++) {
+      messages.push({
+        role: history[i].getString('role'),
+        content: history[i].getString('content'),
+      })
+    }
+    messages.push({ role: 'user', content: message })
 
-    // 2. Se o turno terminou sem texto final (vazio ou apenas citações), relança automaticamente UMA vez
-    if (!content) {
-      console.log(
-        '[agent_chat] Turno inicial sem texto final (apenas citações/vazio). Relançando automaticamente uma vez...',
-        'convId:',
-        conv.id,
-      )
+    // ---------- cérebro ----------
+    const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
+    const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
+    let content = ''
+    let engine = ''
 
-      const retryPrompt =
-        'ATENÇÃO: Sua resposta anterior terminou sem o corpo de texto explicativo (ou apenas com fontes/citações). ' +
-        'É OBRIGATÓRIO redigir a resposta completa, detalhada, fluida e clara em texto em português do Brasil agora, ' +
-        'apresentando todas as conclusões, dados consultados ou esclarecimentos ao usuário, sem deixar o texto vazio, ' +
-        'sem asteriscos e sem exibir códigos internos ou IDs.'
-
+    if (GROQ_KEY) {
       try {
-        const retryResult = $ai.agent('inflow-assistant').chat({
-          user_id: userId,
-          conversation_id: conv.id,
-          message: retryPrompt,
-          stream: false,
+        const res = $http.send({
+          url: 'https://api.groq.com/openai/v1/chat/completions',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + GROQ_KEY },
+          body: JSON.stringify({
+            model: 'openai/gpt-oss-20b',
+            messages: messages,
+            max_tokens: 900,
+            reasoning_effort: 'low',
+            temperature: 0.7,
+          }),
+          timeout: 60,
         })
-
-        if (retryResult && retryResult.content && retryResult.content.trim()) {
-          content = retryResult.content.trim()
-          result = retryResult
-          // Preservar citações se o retry trouxer citações novas, senão manter as anteriores
-          if (retryResult.citations && retryResult.citations.length > 0) {
-            citations = retryResult.citations
-          }
-          console.log(
-            '[agent_chat] Relançamento concluído com sucesso. Tamanho do texto:',
-            content.length,
-          )
-        } else {
-          console.log('[agent_chat] Relançamento retornou sem texto final.')
-        }
-      } catch (retryErr) {
-        console.log('[agent_chat] Erro ao relançar turno:', retryErr.message)
+        const rj = res.json || {}
+        content = String(
+          (rj.choices && rj.choices[0] && rj.choices[0].message && rj.choices[0].message.content) ||
+            '',
+        ).trim()
+        if (content) engine = 'groq'
+      } catch (gErr) {
+        console.log('[agent_chat] Groq falhou:', gErr.message)
+      }
+    }
+    if (!content && OLLAMA_URL) {
+      try {
+        const res2 = $http.send({
+          url: OLLAMA_URL + '/api/chat',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'qwen2.5:14b', messages: messages, stream: false }),
+          timeout: 120,
+        })
+        const rj2 = res2.json || {}
+        content = String((rj2.message && rj2.message.content) || '').trim()
+        if (content) engine = 'ollama'
+      } catch (oErr) {
+        console.log('[agent_chat] Ollama falhou:', oErr.message)
       }
     }
 
-    // 3. Monta o stream SSE com os eventos padrão para compatibilidade com o frontend (streamAgentChat)
-    const streamBlocks = []
-    if (content) {
-      streamBlocks.push(`event: chunk\ndata: ${JSON.stringify({ content })}\n\n`)
+    if (!content) {
+      return e.json(503, { error: 'Serviço de IA temporariamente indisponível (Groq e Ollama).' })
     }
-    if (citations && citations.length > 0) {
-      streamBlocks.push(`event: citations\ndata: ${JSON.stringify(citations)}\n\n`)
-    }
-    const finalConvId = (result && result.conversation_id) || conv.id
-    const finalMsgId = (result && result.message_id) || `msg_${Date.now()}`
-    streamBlocks.push(
-      `event: done\ndata: ${JSON.stringify({
-        conversation_id: finalConvId,
-        message_id: finalMsgId,
-      })}\n\n`,
-    )
 
+    // ---------- persistir ----------
+    const um = new Record(msgCol)
+    um.set('user', userId)
+    um.set('conversation_id', conversationId)
+    um.set('role', 'user')
+    um.set('content', message)
+    $app.save(um)
+
+    const am = new Record(msgCol)
+    am.set('user', userId)
+    am.set('conversation_id', conversationId)
+    am.set('role', 'assistant')
+    am.set('content', content)
+    am.set('engine', engine)
+    $app.save(am)
+
+    // ---------- SSE compatível com o frontend ----------
+    const streamBlocks = []
+    streamBlocks.push('event: chunk\ndata: ' + JSON.stringify({ content: content }) + '\n\n')
+    streamBlocks.push(
+      'event: done\ndata: ' +
+        JSON.stringify({
+          conversation_id: conversationId,
+          message_id: 'groq_' + new Date().getTime(),
+        }) +
+        '\n\n',
+    )
     let blockIdx = 0
     const customIter = {
       next: () => {
@@ -142,27 +174,86 @@ Diretrizes essenciais para esta resposta:
         return { done: true }
       },
     }
-
     e.response.header().set('Content-Type', 'text/event-stream')
     e.response.header().set('Cache-Control', 'no-cache')
-    e.response.header().set('X-Conversation-Id', finalConvId)
+    e.response.header().set('X-Conversation-Id', conversationId)
     $response.stream(e, customIter)
   } catch (err) {
-    if (err instanceof SkipAiConfigError) {
-      return e.json(503, { error: 'Serviço de IA temporariamente indisponível.' })
+    return e.json(500, { error: (err && err.message) || 'Erro interno no chat com o agente.' })
+  }
+})
+
+// conversas do usuário (histórico)
+routerAdd('GET', '/backend/v1/agent-conversations', (e) => {
+  try {
+    let userId = e.auth && e.auth.id
+    if (!userId) {
+      try {
+        const adminUser = $app.findAuthRecordByEmail(
+          '_pb_users_auth_',
+          'infolegis.coaching@gmail.com',
+        )
+        userId = adminUser.id
+      } catch (_) {
+        const users = $app.findRecordsByFilter('_pb_users_auth_', '', '-created', 1, 0)
+        if (users && users.length > 0) userId = users[0].id
+      }
     }
-    if (err instanceof SkipAiAgentsError) {
-      const status = err.status || 500
-      return e.json(status, {
-        error: status >= 500 ? 'Falha na execução do agente de IA.' : err.message,
+    if (!userId) return e.unauthorizedError('Usuário não autenticado.')
+    const limit = parseInt(String((e.requestInfo().query || {}).limit || '20'), 10) || 20
+    const sys = $app.findRecordsByFilter(
+      'agent_messages',
+      'user = "' + userId + '" && role = "system"',
+      '-created',
+      limit,
+      0,
+    )
+    const items = []
+    for (let i = 0; i < sys.length; i++) {
+      items.push({
+        id: sys[i].getString('conversation_id'),
+        title: sys[i].getString('content').replace('Nova conversa: ', ''),
+        created: sys[i].getString('created'),
       })
     }
-    if (err instanceof SkipAiError) {
-      const status = err.status || 502
-      return e.json(status, {
-        error: status >= 500 ? 'Serviço de IA temporariamente indisponível.' : err.message,
+    return e.json(200, items)
+  } catch (err) {
+    return e.json(500, { error: (err && err.message) || 'Erro ao carregar conversas.' })
+  }
+})
+
+// mensagens de uma conversa
+routerAdd('GET', '/backend/v1/agent-conversations/{convId}/messages', (e) => {
+  try {
+    let userId = e.auth && e.auth.id
+    if (!userId) {
+      try {
+        const adminUser = $app.findAuthRecordByEmail(
+          '_pb_users_auth_',
+          'infolegis.coaching@gmail.com',
+        )
+        userId = adminUser.id
+      } catch (_) {}
+    }
+    if (!userId) return e.unauthorizedError('Usuário não autenticado.')
+    const convId = e.request.pathValue('convId')
+    const recs = $app.findRecordsByFilter(
+      'agent_messages',
+      'conversation_id = "' + convId + '" && role != "system"',
+      'created',
+      200,
+      0,
+    )
+    const items = []
+    for (let i = 0; i < recs.length; i++) {
+      items.push({
+        role: recs[i].getString('role'),
+        content: recs[i].getString('content'),
+        created: recs[i].getString('created'),
       })
     }
-    return e.json(500, { error: err.message || 'Erro interno no chat com o agente.' })
+    return e.json(200, items)
+  } catch (err) {
+    return e.json(500, { error: (err && err.message) || 'Erro ao buscar mensagens.' })
   }
 })

@@ -1,0 +1,217 @@
+// ============================================================
+// GROQ BRAIN — cérebro Groq (grátis, ~500-930 tok/s) com
+// fallback automático pro Ollama da VPS (também grátis).
+// Substitui o consumo do agente pago do Skip nos fluxos:
+//  - WhatsApp (whatsapp_webhook) — persona Agente Comercial
+//  - Chat interno (agent_chat) — persona Secretária Infolegis
+// Endpoints:
+//  POST /backend/v1/groq/chat {message, conversation_id?, persona?}
+//    → {ok, conversation_id, content}
+//  GET  /backend/v1/groq/conversations?limit=20
+//  GET  /backend/v1/groq/conversations/{id}/messages
+// Regras JSVM: tudo inline (sem helpers top-level), $http.send,
+// $secrets.get, $os.getenv. Groq é OpenAI-compatible.
+// ============================================================
+
+routerAdd('POST', '/backend/v1/groq/chat', (e) => {
+  try {
+    const auth = e.auth
+    if (!auth) return e.unauthorizedError('Autenticação necessária.')
+    const body = e.requestInfo().body || {}
+    const message = String(body.message || '').trim()
+    if (!message) return e.badRequestError('A mensagem é obrigatória.')
+    const persona = String(body.persona || 'secretaria') // secretaria | comercial
+    const convId = String(body.conversation_id || '')
+
+    // ---------- persona ----------
+    let systemPrompt = ''
+    if (persona === 'comercial') {
+      systemPrompt =
+        'Você é o Agente Comercial e Atendente Virtual da Infolegis no WhatsApp. ' +
+        'Objetivo: recepcionar clientes e interessados, apresentando a Infolegis com cordialidade, simpatia e profissionalismo. ' +
+        'A Infolegis é especialista em capacitação corporativa, consultoria estratégica em governança pública e qualificação contínua de equipes. ' +
+        'Serviços: consultoria em gestão pública/empresarial, treinamentos corporativos in-company, diagnósticos de processos. ' +
+        'Cursos: gestão de equipes, compliance, licitações, orçamento público e formação de secretárias. ' +
+        'REGRAS: NUNCA invente informações (valores, datas, cursos específicos) — se não souber, diga que a equipe especializada passará os detalhes e pergunte o melhor horário. ' +
+        'Português do Brasil formal, gentil, empático. Mensagens CURTAS (2-3 parágrafos máx). Sem asteriscos. ' +
+        'Quando o cliente demonstrar interesse comercial (valores, orçamento, contratação, matrícula, reunião, falar com consultor), ' +
+        'responda educadamente que registrou o interesse e acionará um consultor, e adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem. ' +
+        'Saudação ou dúvida genérica: responda cordial SEM a tag.'
+    } else {
+      systemPrompt =
+        'Você é a Secretária Infolegis, assistente executiva oficial do sistema Inflow (gestão de equipe, tarefas, compromissos, checklists, chat interno). ' +
+        'Público: gestores e colaboradores. Tom: profissional, cordial, ágil, humano. ' +
+        'REGRAS DE FORMATAÇÃO: português do Brasil fluido; NUNCA use asteriscos; organize em parágrafos e listas com traços simples; texto limpo. ' +
+        'REGRAS DE DADOS: responda com base no contexto fornecido; se não houver dado real, diga claramente que não encontrou — NUNCA invente tarefas, prazos, pessoas ou valores. ' +
+        'Se o usuário pedir para criar/agendar algo, explique que registrou a solicitação e oriente o passo no sistema. ' +
+        'Contexto do usuário logado será enviado junto à mensagem quando disponível.'
+    }
+
+    // ---------- histórico ----------
+    const msgCol = $app.findCollectionByNameOrId('agent_messages')
+    let conversationId = convId
+    if (!conversationId) {
+      const conv = new Record(msgCol)
+      conv.set('user', auth.id)
+      conv.set('role', 'system')
+      conv.set(
+        'conversation_id',
+        'conv_' + new Date().getTime() + '_' + Math.floor(Math.random() * 100000),
+      )
+      conv.set('content', 'Nova conversa: ' + message.substring(0, 60))
+      $app.save(conv)
+      conversationId = conv.getString('conversation_id')
+    }
+
+    const history = $app.findRecordsByFilter(
+      'agent_messages',
+      'conversation_id = "' + conversationId + '" && role != "system"',
+      'created',
+      30,
+      0,
+    )
+    const messages = [{ role: 'system', content: systemPrompt }]
+    for (let i = 0; i < history.length; i++) {
+      messages.push({
+        role: history[i].getString('role'),
+        content: history[i].getString('content'),
+      })
+    }
+    messages.push({ role: 'user', content: message })
+
+    // ---------- cérebro: Groq → fallback Ollama ----------
+    const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
+    const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+    const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
+    let content = ''
+    let engine = ''
+
+    if (GROQ_KEY) {
+      try {
+        const res = $http.send({
+          url: GROQ_URL,
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + GROQ_KEY },
+          body: JSON.stringify({
+            model: 'openai/gpt-oss-20b',
+            messages: messages,
+            max_tokens: 900,
+            reasoning_effort: 'low',
+            temperature: 0.7,
+          }),
+          timeout: 60,
+        })
+        const rj = res.json || {}
+        content = String(
+          (rj.choices && rj.choices[0] && rj.choices[0].message && rj.choices[0].message.content) ||
+            '',
+        ).trim()
+        if (content) engine = 'groq'
+      } catch (groqErr) {
+        console.log('[groq_brain] Groq falhou, tentando Ollama:', groqErr.message)
+      }
+    }
+
+    if (!content && OLLAMA_URL) {
+      try {
+        const res2 = $http.send({
+          url: OLLAMA_URL + '/api/chat',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'qwen2.5:14b', messages: messages, stream: false }),
+          timeout: 120,
+        })
+        const rj2 = res2.json || {}
+        content = String((rj2.message && rj2.message.content) || '').trim()
+        if (content) engine = 'ollama'
+      } catch (ollamaErr) {
+        console.log('[groq_brain] Ollama também falhou:', ollamaErr.message)
+      }
+    }
+
+    if (!content) {
+      return e.json(503, {
+        ok: false,
+        error: 'Nenhum cérebro disponível no momento (Groq e Ollama falharam).',
+      })
+    }
+
+    // ---------- persistir ----------
+    const um = new Record(msgCol)
+    um.set('user', auth.id)
+    um.set('conversation_id', conversationId)
+    um.set('role', 'user')
+    um.set('content', message)
+    $app.save(um)
+
+    const am = new Record(msgCol)
+    am.set('user', auth.id)
+    am.set('conversation_id', conversationId)
+    am.set('role', 'assistant')
+    am.set('content', content)
+    am.set('engine', engine)
+    $app.save(am)
+
+    return e.json(200, {
+      ok: true,
+      conversation_id: conversationId,
+      content: content,
+      engine: engine,
+    })
+  } catch (err) {
+    return e.json(500, { ok: false, error: (err && err.message) || 'Erro no chat.' })
+  }
+})
+
+routerAdd('GET', '/backend/v1/groq/conversations', (e) => {
+  try {
+    const auth = e.auth
+    if (!auth) return e.unauthorizedError('Autenticação necessária.')
+    const limit = parseInt(String((e.requestInfo().query || {}).limit || '20'), 10) || 20
+    // "conversas" = primeiras mensagens system por conversation_id
+    const sys = $app.findRecordsByFilter(
+      'agent_messages',
+      'user = "' + auth.id + '" && role = "system"',
+      '-created',
+      limit,
+      0,
+    )
+    const items = []
+    for (let i = 0; i < sys.length; i++) {
+      items.push({
+        id: sys[i].getString('conversation_id'),
+        title: sys[i].getString('content').replace('Nova conversa: ', ''),
+        created: sys[i].getString('created'),
+      })
+    }
+    return e.json(200, { ok: true, items: items })
+  } catch (err) {
+    return e.json(500, { ok: false, error: (err && err.message) || 'Erro ao listar conversas.' })
+  }
+})
+
+routerAdd('GET', '/backend/v1/groq/conversations/{convId}/messages', (e) => {
+  try {
+    const auth = e.auth
+    if (!auth) return e.unauthorizedError('Autenticação necessária.')
+    const convId = e.request.pathValue('convId')
+    const recs = $app.findRecordsByFilter(
+      'agent_messages',
+      'conversation_id = "' + convId + '" && role != "system"',
+      'created',
+      200,
+      0,
+    )
+    const items = []
+    for (let i = 0; i < recs.length; i++) {
+      items.push({
+        role: recs[i].getString('role'),
+        content: recs[i].getString('content'),
+        created: recs[i].getString('created'),
+      })
+    }
+    return e.json(200, { ok: true, items: items })
+  } catch (err) {
+    return e.json(500, { ok: false, error: (err && err.message) || 'Erro ao carregar mensagens.' })
+  }
+})

@@ -284,13 +284,84 @@ Mensagem atual do cliente:
 
 Por favor, responda de acordo com suas instruções oficiais da Infolegis e script de vendas. Se identificar interesse comercial (solicitação de contratação, valores, matrícula, agendamento de reunião), adicione [INTERESSE_DETECTADO] ao final.`
 
-              const aiResult = $ai.agent('infolegis-sales-agent').chat({
-                user_id: serviceUserId,
-                message: promptMessage,
-                stream: false,
-              })
+              // CÉREBRO GROQ (grátis, ~930 tok/s) com fallback Ollama VPS —
+              // substitui o agente pago do Skip. Mesma persona do agente comercial.
+              let aiReply = ''
+              try {
+                const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
+                const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
+                const sysPrompt =
+                  'Você é o Agente Comercial e Atendente Virtual da Infolegis no WhatsApp. ' +
+                  'Apresenta a Infolegis (capacitação corporativa, consultoria em governança pública, treinamentos in-company) com cordialidade e profissionalismo. ' +
+                  'NUNCA invente valores, datas ou cursos específicos — diga que a equipe especializada passará os detalhes e pergunte o melhor horário. ' +
+                  'Português do Brasil formal, gentil, empático. Mensagens CURTAS (2-3 parágrafos). Sem asteriscos. ' +
+                  'Se identificar interesse comercial (contratação, valores, matrícula, agendamento, falar com consultor), ' +
+                  'adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem.'
 
-              let aiReply = (aiResult && aiResult.content ? aiResult.content : '').trim()
+                const groqMessages = [{ role: 'system', content: sysPrompt }]
+                if (historyContext) {
+                  groqMessages.push({
+                    role: 'system',
+                    content: 'Histórico recente da conversa:\n' + historyContext,
+                  })
+                }
+                groqMessages.push({
+                  role: 'user',
+                  content: 'Mensagem atual do cliente: "' + textContent + '"',
+                })
+
+                if (GROQ_KEY) {
+                  try {
+                    const gRes = $http.send({
+                      url: 'https://api.groq.com/openai/v1/chat/completions',
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer ' + GROQ_KEY,
+                      },
+                      body: JSON.stringify({
+                        model: 'openai/gpt-oss-20b',
+                        messages: groqMessages,
+                        max_tokens: 500,
+                        reasoning_effort: 'low',
+                        temperature: 0.7,
+                      }),
+                      timeout: 45,
+                    })
+                    const gj = gRes.json || {}
+                    aiReply = String(
+                      (gj.choices &&
+                        gj.choices[0] &&
+                        gj.choices[0].message &&
+                        gj.choices[0].message.content) ||
+                        '',
+                    ).trim()
+                  } catch (gErr) {
+                    console.log('[whatsapp_webhook] Groq falhou:', gErr.message)
+                  }
+                }
+                if (!aiReply && OLLAMA_URL) {
+                  try {
+                    const oRes = $http.send({
+                      url: OLLAMA_URL + '/api/chat',
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        model: 'qwen2.5:14b',
+                        messages: groqMessages,
+                        stream: false,
+                      }),
+                      timeout: 120,
+                    })
+                    const oj = oRes.json || {}
+                    aiReply = String((oj.message && oj.message.content) || '').trim()
+                  } catch (oErr) {
+                    console.log('[whatsapp_webhook] Ollama falhou:', oErr.message)
+                  }
+                }
+              } catch (brainErr) {
+                console.log('[whatsapp_webhook] Erro no cérebro Groq/Ollama:', brainErr.message)
+              }
 
               if (aiReply) {
                 const interestDetected = aiReply.includes('[INTERESSE_DETECTADO]')
