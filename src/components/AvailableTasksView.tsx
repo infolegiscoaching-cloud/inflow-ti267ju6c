@@ -53,7 +53,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
 
   // Available tasks are tasks with status='Disponível' OR tasks without assignee and status != Concluído
   const availableTasks = tasks.filter((t) => {
-    const isAvail = t.status === 'Disponível' || (!t.assignee && t.status !== 'Concluído')
+    const isAvail = t.status === 'Disponível'
     if (!isAvail) return false
     if (sectorFilter !== 'all' && t.sector !== sectorFilter) return false
     return true
@@ -65,15 +65,15 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
     if (!selectedTaskToClaim || !currentUser) return
     setClaimLoading(true)
     try {
-      await taskService.claimTask(
+      const updatedTask = await taskService.claimTask(
         selectedTaskToClaim.id,
         currentUser.id,
-        currentUser.sector || selectedTaskToClaim.sector,
+        selectedTaskToClaim.sector || currentUser.sector || 'Geral',
       )
 
       toast({
         title: 'Candidatura confirmada!',
-        description: `Você assumiu "${selectedTaskToClaim.title}". A tarefa agora está em seu quadro com status "A Fazer".`,
+        description: `Você assumiu "${updatedTask?.title || selectedTaskToClaim.title}". A tarefa agora está em seu quadro com status "A Fazer".`,
         className: 'bg-[#161922] text-[#F8FAFC] border-emerald-500/30',
       })
 

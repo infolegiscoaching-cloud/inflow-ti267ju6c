@@ -144,6 +144,16 @@ export const taskService = {
 
   // Colaborador assume tarefa disponível
   async claimTask(taskId: string, userId: string, userSector?: string): Promise<TaskRecord> {
+    const sanitizedUserId = (userId || pb.authStore.model?.id || '').trim()
+    const sanitizedTaskId = (taskId || '').trim()
+
+    if (!sanitizedTaskId) {
+      throw new Error('ID da tarefa inválido.')
+    }
+    if (!sanitizedUserId) {
+      throw new Error('Colaborador não autenticado.')
+    }
+
     try {
       // Prioriza endpoint backend dedicado que faz a verificação e atribuição com privilégios adequados
       const res = await pb.send<{ success: boolean; message?: string; task?: Partial<TaskRecord> }>(
@@ -151,30 +161,31 @@ export const taskService = {
         {
           method: 'POST',
           body: {
-            taskId,
-            userSector,
+            taskId: sanitizedTaskId,
+            userSector: (userSector || '').trim(),
           },
         },
       )
       if (res?.success) {
-        return await this.getById(taskId)
+        return await this.getById(sanitizedTaskId)
       }
-    } catch (endpointErr) {
+    } catch (endpointErr: any) {
       console.warn(
-        'Tentativa via endpoint /tasks/claim falhou, aplicando fallback direto:',
-        endpointErr,
+        'Tentativa via endpoint /tasks/claim falhou, aplicando fallback direto com payload sanitizado:',
+        endpointErr?.message || endpointErr,
       )
     }
 
-    // Fallback: atualização direta via SDK PocketBase (coberta pela regra de update da collection)
-    const task = await this.getById(taskId)
-    if (task.status !== 'Disponível' && task.assignee && task.assignee !== userId) {
+    // Fallback: atualização direta via SDK PocketBase (coberta pela regra de update da collection com validação de status/assignee)
+    const task = await this.getById(sanitizedTaskId)
+    if (task.status !== 'Disponível' && task.assignee && task.assignee !== sanitizedUserId) {
       throw new Error('Esta tarefa já foi assumida por outro colaborador.')
     }
-    return await this.update(taskId, {
-      assignee: userId,
+
+    return await this.update(sanitizedTaskId, {
+      assignee: sanitizedUserId,
       status: 'A Fazer',
-      sector: userSector || task.sector,
+      sector: task.sector || (userSector || '').trim() || 'Geral',
     })
   },
 

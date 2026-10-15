@@ -6,6 +6,7 @@ import {
   ShieldAlert,
   Search,
   MessageSquare,
+  MessageSquarePlus,
   Clock,
   Check,
   CheckCheck,
@@ -527,13 +528,16 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 type="button"
                 onClick={() => setIsNewChatOpen(!isNewChatOpen)}
                 title="Iniciar nova conversa com número"
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                className={`h-8 px-2.5 min-w-fit rounded-lg flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap text-xs font-semibold ${
                   isNewChatOpen
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]'
+                    ? 'bg-[#D4AF37] text-[#0B0C11] shadow-xs'
+                    : 'bg-[#0F111A] text-[#D4AF37] border border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A]'
                 }`}
               >
-                <MessageSquare className="w-4 h-4" />
+                <MessageSquarePlus
+                  className={`w-4 h-4 shrink-0 ${isNewChatOpen ? 'text-[#0B0C11]' : 'text-[#D4AF37]'}`}
+                />
+                <span className="shrink-0 whitespace-nowrap font-semibold">Novo Atendimento</span>
               </button>
             </div>
           </div>

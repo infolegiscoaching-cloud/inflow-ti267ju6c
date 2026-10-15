@@ -3,6 +3,7 @@
 // 1. Se a tarefa foi criada ou atribuída a um gestor (role 'gestor'), NÃO gera alerta de duplicidade.
 // 2. Para colaboradores, aplica critérios anti-falso-positivo e aciona $ai.chat antes de disparar alerta.
 onRecordAfterCreateSuccess((e) => {
+  e.next()
   const newTask = e.record
   const newTaskId = newTask.id
   const newTitle = newTask.getString('title') || ''

@@ -394,10 +394,10 @@ export const WhatsAppModule: React.FC = () => {
                       setSelectedNumberId(num.id)
                       setCurrentView('chat')
                     }}
-                    className="text-xs h-8 flex-1 bg-transparent hover:bg-white/5 text-[#94A3B8] hover:text-[#F8FAFC] border border-white/10 gap-1.5"
+                    className="text-xs h-8 flex-1 min-w-fit px-3 bg-[#161922] hover:bg-[#1B1F2A] text-[#F8FAFC] hover:text-[#D4AF37] border border-white/10 hover:border-[#D4AF37]/40 gap-1.5 shrink-0 whitespace-nowrap font-medium"
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    Abrir Conversas
+                    <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                    <span className="shrink-0 whitespace-nowrap">Abrir Conversas</span>
                   </Button>
 
                   <Button

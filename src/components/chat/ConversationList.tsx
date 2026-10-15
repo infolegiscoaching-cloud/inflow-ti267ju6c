@@ -3,7 +3,7 @@ import {
   Search,
   Hash,
   User,
-  Plus,
+  MessageSquarePlus,
   MessageSquare,
   Sparkles,
   Users,
@@ -171,20 +171,20 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               variant="outline"
               size="sm"
               onClick={onOpenCreateChannel}
-              className="flex-1 h-8 px-2 text-xs text-[#94A3B8] hover:text-[#D4AF37] border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A] gap-1.5 rounded-lg shrink-0 justify-center whitespace-nowrap transition-colors"
+              className="flex-1 min-w-fit h-8 px-3 text-xs text-[#94A3B8] hover:text-[#D4AF37] border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A] gap-1.5 rounded-lg shrink-0 justify-center whitespace-nowrap transition-colors"
               title="Criar novo canal de setor (# Canal)"
             >
               <Hash className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-              <span className="shrink-0 whitespace-nowrap font-medium">Canal</span>
+              <span className="shrink-0 whitespace-nowrap font-medium"># Canal</span>
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={onOpenNewDirect}
-              className="flex-1 h-8 px-2.5 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-bold gap-1.5 rounded-lg shadow-sm shimmer-sheen shrink-0 justify-center whitespace-nowrap transition-colors"
+              className="flex-1 min-w-fit h-8 px-3 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-bold gap-1.5 rounded-lg shadow-sm shimmer-sheen shrink-0 justify-center whitespace-nowrap transition-colors"
               title="Iniciar nova conversa direta (+ Conversas)"
             >
-              <Plus className="w-3.5 h-3.5 shrink-0 text-[#0B0C11]" />
+              <MessageSquarePlus className="w-3.5 h-3.5 shrink-0 text-[#0B0C11]" />
               <span className="shrink-0 whitespace-nowrap font-bold">+ Conversas</span>
             </Button>
           </div>

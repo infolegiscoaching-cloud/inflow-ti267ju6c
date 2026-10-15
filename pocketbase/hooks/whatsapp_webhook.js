@@ -359,7 +359,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
 
         const existingLeads = $app.findRecordsByFilter(
           'leads',
-          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}" || (contact_number != "" && contact_number ~ "${phoneFilter}")`,
+          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
           '-created',
           1,
           0,

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-15T19:50:55.618Z",
+  "generatedAt": "2026-10-15T20:23:10.807Z",
   "collections": [
     {
       "name": "users",
@@ -76,7 +76,7 @@
         "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || status = \"Disponível\"",
         "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || status = \"Disponível\"",
         "create": "@request.auth.id != \"\"",
-        "update": "@request.auth.id != \"\" && (assignee = @request.auth.id || @request.auth.role = \"gestor\" || status = \"Disponível\" || assignee = null || assignee = \"\")",
+        "update": "@request.auth.id != \"\" && (assignee = @request.auth.id || @request.auth.role = \"gestor\" || status = \"Disponível\" || assignee = null || assignee = \"\" || @request.body.assignee = @request.auth.id)",
         "delete": "@request.auth.id != \"\" && @request.auth.role = \"gestor\""
       },
       "fields": [

@@ -3,6 +3,7 @@
 // notificamos os gestores do sistema em tempo real gerando um alerta na coleção 'task_radar_alerts'
 // com action_type = 'review_requested'.
 onRecordAfterUpdateSuccess((e) => {
+  e.next()
   const task = e.record
   const oldStatus = e.record.original().getString('status')
   const newStatus = task.getString('status')

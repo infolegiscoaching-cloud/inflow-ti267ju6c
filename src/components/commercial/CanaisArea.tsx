@@ -557,10 +557,10 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           setSelectedNumberId(num.id)
                           setCurrentView('chat')
                         }}
-                        className="text-xs h-8 flex-1 bg-[#161922] hover:bg-[#1B1F2A] text-[#F8FAFC]/90 gap-1.5"
+                        className="text-xs h-8 flex-1 min-w-fit px-3 bg-[#161922] hover:bg-[#1B1F2A] text-[#F8FAFC] border-white/10 hover:border-[#D4AF37]/40 gap-1.5 shrink-0 whitespace-nowrap font-medium"
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-indigo-400" />
-                        Abrir Conversas
+                        <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                        <span className="shrink-0 whitespace-nowrap">Abrir Conversas</span>
                       </Button>
 
                       <Button
