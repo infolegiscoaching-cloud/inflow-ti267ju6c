@@ -392,10 +392,11 @@
     text-shadow: 0 0 16px rgba(212, 175, 55, 0.25);
   }
 
-  /* Reflexo linear varrendo o botão principal dourado */
+  /* Reflexo linear varrendo o botão principal dourado (sem truncar texto do botão) */
   .shimmer-sheen {
     position: relative;
     overflow: hidden;
+    isolation: isolate;
   }
   .shimmer-sheen::after {
     content: '';
@@ -411,6 +412,11 @@
     background-size: 200% 100%;
     animation: shimmer-sweep 3s linear infinite;
     pointer-events: none;
+    z-index: 1;
+  }
+  .shimmer-sheen > * {
+    position: relative;
+    z-index: 2;
   }
 
   /* ============================================================

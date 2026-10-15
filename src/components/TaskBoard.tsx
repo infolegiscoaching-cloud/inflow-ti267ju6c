@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { taskService, pendingTaskService } from '@/services/dataService'
 import { useAuth } from '@/context/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
@@ -201,6 +201,26 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
     }
   })
 
+  // Setores unificados: allSectors da coleção + setores dinâmicos encontrados nas tarefas (ex: "Cursos")
+  const availableSectors = useMemo(() => {
+    const map = new Map<string, string>() // normalized -> display
+    // Setores pré-cadastrados
+    allSectors.forEach((sec) => {
+      const name = (sec.name || '').trim()
+      if (name) {
+        map.set(name.toLowerCase(), name)
+      }
+    })
+    // Setores presentes nas tarefas cadastradas
+    tasks.forEach((t) => {
+      const name = (t.sector || '').trim()
+      if (name && !map.has(name.toLowerCase())) {
+        map.set(name.toLowerCase(), name)
+      }
+    })
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [allSectors, tasks])
+
   // Count available tasks
   const availableTasksCount = tasks.filter(
     (t) => t.status === 'Disponível' || (!t.assignee && t.status !== 'Concluído'),
@@ -224,16 +244,34 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
   ).length
 
   // Filter for kanban columns (exclude unassigned 'Disponível' from regular Kanban to keep it dedicated)
+  // Regra de exibição e normalização universal:
+  // - Gestor: vê tudo; se houver filtro ativo de setor, compara com trim().toLowerCase()
+  // - Colaborador: isMyTask (assignee === currentUser.id || created_by === currentUser.id) SEMPRE vê (qualquer setor);
+  //   além disso vê tarefas do seu setor (trim().toLowerCase()) ou gerais/não atribuídas
   const kanbanTasks = tasks.filter((t) => {
     if (t.status === 'Disponível') return false
     if (!currentUser) return true
 
+    const taskSectorNorm = (t.sector || '').trim().toLowerCase()
+
     if (isGestor) {
-      if (sectorFilter !== 'all' && t.sector !== sectorFilter) return false
+      if (sectorFilter !== 'all') {
+        const selectedNorm = sectorFilter.trim().toLowerCase()
+        if (taskSectorNorm !== selectedNorm) return false
+      }
       return true
     }
 
-    return canViewItem(t)
+    // Regra do Colaborador:
+    const isMyTask = t.assignee === currentUser.id || t.created_by === currentUser.id
+    if (isMyTask) return true
+
+    const userSectorNorm = (currentUser.sector || '').trim().toLowerCase()
+    const matchesUserSector = Boolean(userSectorNorm && taskSectorNorm === userSectorNorm)
+    const isGeneralOrUnassigned =
+      !taskSectorNorm || taskSectorNorm === 'todos' || taskSectorNorm === 'geral' || !t.assignee
+
+    return matchesUserSector || isGeneralOrUnassigned
   })
   // Drag and Drop handlers
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
@@ -431,10 +469,11 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
 
           <Button
             onClick={() => openNewTaskModal('A Fazer')}
-            className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-xs gap-2 font-semibold text-xs transition-all hover:shadow h-9"
+            className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-xs gap-2 font-semibold text-xs transition-all hover:shadow h-9 shrink-0 min-w-fit whitespace-nowrap"
+            title="Criar nova tarefa (+ Nova Tarefa)"
           >
-            <Plus className="w-4 h-4" />
-            Nova Tarefa
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="shrink-0 whitespace-nowrap">Nova Tarefa</span>
           </Button>
         </div>
       </div>
@@ -459,17 +498,17 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                 >
                   Todos
                 </button>
-                {allSectors.map((sec) => (
+                {availableSectors.map((secName) => (
                   <button
-                    key={sec.id}
-                    onClick={() => setSectorFilter(sec.name)}
+                    key={secName}
+                    onClick={() => setSectorFilter(secName)}
                     className={`px-2.5 py-1 rounded-md transition-all text-xs ${
-                      sectorFilter === sec.name
+                      sectorFilter.trim().toLowerCase() === secName.trim().toLowerCase()
                         ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
                         : 'bg-[#0F111A] text-[#94A3B8] border border-white/10 hover:text-[#F8FAFC]'
                     }`}
                   >
-                    {sec.name}
+                    {secName}
                   </button>
                 ))}
               </div>

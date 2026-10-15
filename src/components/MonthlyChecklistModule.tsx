@@ -567,16 +567,17 @@ export const MonthlyChecklistModule: React.FC = () => {
           </div>
 
           {/* Action buttons on the right */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {activeView === 'checklist' && isGestor && (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setIsCustomItemModalOpen(true)}
-                className="h-9 text-xs font-semibold border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 gap-1.5"
+                className="h-9 text-xs font-semibold border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 gap-1.5 shrink-0 min-w-fit whitespace-nowrap"
+                title="Adicionar Tarefa Avulsa ao Checklist (Gestor)"
               >
-                <Plus className="w-3.5 h-3.5" />
-                Adicionar Tarefa Avulsa (Gestor)
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="shrink-0 whitespace-nowrap">Adicionar Tarefa Avulsa (Gestor)</span>
               </Button>
             )}
 
@@ -587,10 +588,11 @@ export const MonthlyChecklistModule: React.FC = () => {
                   setRoutineToEdit(null)
                   setIsRoutineModalOpen(true)
                 }}
-                className="h-9 text-xs font-semibold bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1.5 shadow-xs shimmer-sheen"
+                className="h-9 text-xs font-semibold bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1.5 shadow-xs shimmer-sheen shrink-0 min-w-fit whitespace-nowrap"
+                title="Criar Nova Rotina Recorrente (Gestor)"
               >
-                <Plus className="w-3.5 h-3.5" />
-                Nova Rotina Recorrente (Gestor)
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="shrink-0 whitespace-nowrap">Nova Rotina Recorrente (Gestor)</span>
               </Button>
             )}
           </div>

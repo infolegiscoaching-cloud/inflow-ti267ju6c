@@ -160,27 +160,27 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           </div>
 
           {/* New Chat & Channel Buttons */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={onOpenCreateChannel}
-              className="h-8 px-2.5 text-xs text-[#94A3B8] hover:text-[#D4AF37] border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A] gap-1 rounded-lg"
-              title="Criar novo canal de setor"
+              className="h-8 px-2.5 text-xs text-[#94A3B8] hover:text-[#D4AF37] border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A] gap-1 rounded-lg shrink-0 min-w-fit whitespace-nowrap"
+              title="Criar novo canal de setor (# Canal)"
             >
-              <Hash className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span className="hidden sm:inline">Canal</span>
+              <Hash className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+              <span className="hidden sm:inline shrink-0 whitespace-nowrap">Canal</span>
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={onOpenNewDirect}
-              className="h-8 px-2.5 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-1 rounded-lg shadow-sm shimmer-sheen"
-              title="Iniciar nova conversa direta"
+              className="h-8 px-2.5 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold gap-1 rounded-lg shadow-sm shimmer-sheen shrink-0 min-w-fit whitespace-nowrap"
+              title="Iniciar nova conversa direta (+ Conversa)"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Conversa</span>
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="shrink-0 whitespace-nowrap">+ Conversa</span>
             </Button>
           </div>
         </div>

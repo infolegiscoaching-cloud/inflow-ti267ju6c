@@ -499,19 +499,21 @@ export const AppointmentBoard: React.FC = () => {
           {/* Novo Lembrete Button (Fast, minimal capture) */}
           <Button
             onClick={() => openNewReminderModal('Pouco Urgente')}
-            className="bg-[#161922] hover:bg-[#1B1F2A] border border-white/10 hover:border-amber-500/40 text-[#F8FAFC] shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
+            className="bg-[#161922] hover:bg-[#1B1F2A] border border-white/10 hover:border-amber-500/40 text-[#F8FAFC] shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow shrink-0 min-w-fit whitespace-nowrap"
+            title="Criar novo lembrete rápido (+ Novo Lembrete)"
           >
-            <Bell className="w-4 h-4" />
-            Novo Lembrete
+            <Bell className="w-4 h-4 shrink-0" />
+            <span className="shrink-0 whitespace-nowrap">Novo Lembrete</span>
           </Button>
 
           {/* Novo Compromisso Button (Full schedule form) */}
           <Button
             onClick={() => openNewAppointmentModal('Pouco Urgente')}
-            className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow"
+            className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-sm gap-1.5 font-semibold text-sm transition-all hover:shadow shrink-0 min-w-fit whitespace-nowrap"
+            title="Criar novo compromisso na agenda (+ Novo Compromisso)"
           >
-            <Plus className="w-4 h-4" />
-            Novo Compromisso
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="shrink-0 whitespace-nowrap">Novo Compromisso</span>
           </Button>
         </div>
       </div>

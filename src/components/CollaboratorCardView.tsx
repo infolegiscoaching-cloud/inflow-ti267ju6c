@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -69,13 +69,25 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
     }
   }
 
-  const sectors = Array.from(
-    new Set(collaborators.map((c) => c.sector).filter(Boolean)),
-  ) as string[]
+  // Setores unificados normalizados para a barra de filtros
+  const sectors = useMemo(() => {
+    const map = new Map<string, string>()
+    collaborators.forEach((c) => {
+      const sec = (c.sector || '').trim()
+      if (sec && !map.has(sec.toLowerCase())) {
+        map.set(sec.toLowerCase(), sec)
+      }
+    })
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [collaborators])
 
   const filteredCollaborators = collaborators.filter((c) => {
-    if (selectedSectorFilter !== 'all' && c.sector !== selectedSectorFilter) {
-      return false
+    if (selectedSectorFilter !== 'all') {
+      const filterNorm = selectedSectorFilter.trim().toLowerCase()
+      const collSectorNorm = (c.sector || '').trim().toLowerCase()
+      if (collSectorNorm !== filterNorm) {
+        return false
+      }
     }
     return true
   })
@@ -113,7 +125,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
               key={sec}
               onClick={() => setSelectedSectorFilter(sec)}
               className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all ${
-                selectedSectorFilter === sec
+                selectedSectorFilter.trim().toLowerCase() === sec.trim().toLowerCase()
                   ? 'bg-[#D4AF37] text-[#0B0C11] shadow-xs font-semibold'
                   : 'bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
@@ -390,9 +402,16 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                             className="p-2.5 rounded-xl border border-white/10 bg-[#0F111A] hover:border-[#D4AF37]/40 hover:shadow-xs transition-all cursor-pointer space-y-1.5 text-left group"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="text-xs font-semibold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors leading-tight line-clamp-1">
-                                {t.title}
-                              </span>
+                              <div className="min-w-0 flex-1">
+                                <span className="text-xs font-semibold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors leading-tight line-clamp-1">
+                                  {t.title}
+                                </span>
+                                {t.sector && (
+                                  <span className="inline-block mt-0.5 text-[9px] px-1.5 py-0 rounded bg-[#1B1F2A] text-[#94A3B8] border border-white/5 font-medium">
+                                    {t.sector}
+                                  </span>
+                                )}
+                              </div>
                               <div className="flex items-center gap-1 shrink-0">
                                 {t.status === 'Concluído' &&
                                   typeof t.complexity_score === 'number' && (

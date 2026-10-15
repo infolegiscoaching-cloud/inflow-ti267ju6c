@@ -106,12 +106,14 @@ export interface TaskRecord {
   title: string
   description?: string
   assignee?: string
+  created_by?: string
   expand?: {
     assignee?: UserRecord
     completed_by?: UserRecord
     reviewed_by?: UserRecord
     dependency_user?: UserRecord
     postponed_by?: UserRecord
+    created_by?: UserRecord
   }
   deadline?: string
   status: TaskStatus

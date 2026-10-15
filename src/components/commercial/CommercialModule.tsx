@@ -177,10 +177,11 @@ export const CommercialModule: React.FC = () => {
           <button
             type="button"
             onClick={() => setOperatorModalOpen(true)}
-            className="shimmer-sheen inline-flex items-center justify-center gap-1 px-3 py-1 rounded-lg bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs transition-colors shadow-xs"
+            className="shimmer-sheen inline-flex items-center justify-center gap-1 px-3 py-1 rounded-lg bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold text-xs transition-colors shadow-xs shrink-0 min-w-fit whitespace-nowrap"
+            title="Cadastrar novos operadores da equipe"
           >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Cadastrar operadores</span>
+            <Plus className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+            <span className="shrink-0 whitespace-nowrap">Cadastrar operadores</span>
           </button>
         )}
       </div>
