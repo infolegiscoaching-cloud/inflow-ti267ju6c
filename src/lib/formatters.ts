@@ -350,8 +350,8 @@ export function parseMessageText(
     return { bodyText: '', hasOperatorPrefix: false }
   }
 
-  // 1. Tentar casar padrão com colchetes: ^\[([^\]]+)\]:\s*([\s\S]*)
-  const bracketMatch = text.match(/^\[([^\]]+)\]:\s*([\s\S]*)$/)
+  // 1. Tentar casar padrão com colchetes: ^\[([^\]]+)\]:\s*([\s\S]*) ou sem os dois pontos: ^\[([^\]]+)\]\s*([\s\S]*)
+  const bracketMatch = text.match(/^\[([^\]]+)\]:?\s*([\s\S]*)$/)
   if (bracketMatch) {
     const rawOp = bracketMatch[1].trim()
     const body = bracketMatch[2]

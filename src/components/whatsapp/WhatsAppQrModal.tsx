@@ -25,6 +25,7 @@ interface WhatsAppQrModalProps {
   isOpen: boolean
   onClose: () => void
   numberRecord: WhatsAppNumberRecord | null
+  isGestor?: boolean
   onStatusChange: () => void
 }
 
@@ -37,6 +38,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
   isOpen,
   onClose,
   numberRecord,
+  isGestor = true,
   onStatusChange,
 }) => {
   const { toast } = useToast()
@@ -408,7 +410,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
           )}
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            {conectado ? (
+            {conectado && isGestor ? (
               <Button
                 type="button"
                 variant="outline"

@@ -133,7 +133,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   const userSector = currentUser?.sector || 'Geral'
 
   // Visibilidade:
-  // Gestor vê os 3 números de setores.
+  // Gestor vê os números de todos os setores.
   // Colaborador vê o número do seu setor ou os aos quais tem atribuição ativa.
   const visibleNumbers = numbers.filter((num) => {
     if (isGestor) return true
@@ -143,6 +143,13 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
     )
     return hasAssignment
   })
+
+  // Permissões do usuário para o número selecionado:
+  // O colaborador pode conectar QR code apenas para o SEU setor (ou se gestor).
+  const canConnectQr = (num: WhatsAppNumberRecord) => {
+    if (isGestor) return true
+    return num.sector.toLowerCase() === userSector.toLowerCase()
+  }
 
   const selectedNumber = numbers.find((n) => n.id === selectedNumberId) || visibleNumbers[0]
 
@@ -238,34 +245,6 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
       </div>
       {activeChannelTab === 'whatsapp' ? (
         <div className="space-y-2.5">
-          {/* Barra Compacta Única: Status da Evolution API + Webhook Oficial */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#161922] text-[#94A3B8] border border-white/10 text-xs shadow-2xs">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
-              <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                <span className="font-semibold text-[#F8FAFC] text-[11px] sm:text-xs shrink-0">
-                  Webhook Evolution:
-                </span>
-                <code className="text-[11px] font-mono text-[#D4AF37] bg-[#0F111A] px-2 py-0.5 rounded border border-white/5 max-w-[240px] sm:max-w-sm md:max-w-lg truncate select-all">
-                  {webhookUrl}
-                </code>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopyWebhookUrl}
-              className="inline-flex items-center gap-1.5 text-xs text-[#F8FAFC] hover:text-white px-2.5 py-1 rounded-lg bg-[#1B1F2A] hover:bg-[#222736] border border-white/10 transition-colors cursor-pointer shrink-0 font-medium"
-              title="Copiar URL do Webhook da Evolution API"
-            >
-              {copiedWebhook ? (
-                <Check className="w-3.5 h-3.5 text-[#10B981]" />
-              ) : (
-                <Copy className="w-3.5 h-3.5 text-[#D4AF37]" />
-              )}
-              <span>{copiedWebhook ? 'Copiado!' : 'Copiar Webhook'}</span>
-            </button>
-          </div>
-
           {/* Navegação entre Setores / Números */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full">
@@ -322,12 +301,17 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
 
             {selectedNumber && (
               <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                {isGestor && (
+                {canConnectQr(selectedNumber) && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setQrModalNumber(selectedNumber)}
                     className="text-xs h-7.5 px-2.5 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 gap-1 font-semibold"
+                    title={
+                      isGestor
+                        ? 'Conectar WhatsApp via QR Code'
+                        : `Conectar celular do setor ${selectedNumber.sector} via QR Code`
+                    }
                   >
                     <QrCode className="w-3.5 h-3.5" />
                     <span>
@@ -588,12 +572,16 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         {isGestor ? 'Alocar' : 'Assumir'}
                       </Button>
 
-                      {isGestor && (
+                      {canConnectQr(num) && (
                         <button
                           type="button"
-                          title="Conectar WhatsApp via QR code"
+                          title={
+                            isGestor
+                              ? 'Conectar WhatsApp via QR code'
+                              : `Conectar celular do setor ${num.sector} via QR code`
+                          }
                           onClick={() => setQrModalNumber(num)}
-                          className="p-2 rounded-lg text-emerald-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors"
+                          className="p-2 rounded-lg text-emerald-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors cursor-pointer"
                         >
                           <QrCode className="w-4 h-4" />
                         </button>
@@ -856,6 +844,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         isOpen={Boolean(qrModalNumber)}
         onClose={() => setQrModalNumber(null)}
         numberRecord={qrModalNumber}
+        isGestor={isGestor}
         onStatusChange={onReload}
       />
       {/* Modal de Configuração do Instagram (Gestor) */}{' '}

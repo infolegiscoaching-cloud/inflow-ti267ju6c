@@ -662,7 +662,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                   (lastMsg.is_ai_response ? 'Íris' : 'Você')
                                 return (
                                   <>
-                                    <span className="font-semibold text-[#F8FAFC]">{opName}: </span>
+                                    <strong className="font-bold text-[#F8FAFC]">{opName}: </strong>
                                     <span>{summary}</span>
                                   </>
                                 )
@@ -677,10 +677,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             )
                             if (isOutbound) {
                               const opName =
-                                parsed.operatorName || (lastMsg.is_ai_response ? 'Íris' : 'Você')
+                                parsed.operatorName ||
+                                (lastMsg.is_ai_response
+                                  ? 'Íris'
+                                  : normalizeOperatorName(lastMsg.operator_name) || 'Você')
                               return (
                                 <>
-                                  <span className="font-semibold text-[#F8FAFC]">{opName}: </span>
+                                  <strong className="font-bold text-[#F8FAFC]">{opName}: </strong>
                                   <span>{parsed.bodyText}</span>
                                 </>
                               )
@@ -915,11 +918,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             {(!msg.media_type ||
                               (parsed.bodyText && !parsed.bodyText.startsWith('['))) && (
                               <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
-                                {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
+                                {isOutbound ? (
                                   <>
-                                    <strong className="font-bold text-[#F3F4F6]">
+                                    <strong className="font-bold text-[#F8FAFC]">
                                       {parsed.operatorName ||
-                                        (msg.is_ai_response ? 'Íris' : 'Atendente')}
+                                        (msg.is_ai_response
+                                          ? 'Íris'
+                                          : normalizeOperatorName(msg.operator_name) ||
+                                            currentOperatorName ||
+                                            'Atendente')}
                                       :{' '}
                                     </strong>
                                     <span>{parsed.bodyText}</span>
