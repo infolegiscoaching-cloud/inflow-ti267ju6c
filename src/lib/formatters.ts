@@ -345,9 +345,22 @@ export function parseMessageText(
   explicitOperatorName?: string,
   isAi?: boolean,
 ): ParsedMessageContent {
-  const text = (rawText || '').trim()
+  let text = (rawText || '').trim()
   if (!text) {
     return { bodyText: '', hasOperatorPrefix: false }
+  }
+
+  // 0. Caso venha no formato WhatsApp markdown '*Nome*: texto' ou '*Nome:* texto'
+  const waBoldPrefixMatch = text.match(/^\*([^*]+)\*:?\s*([\s\S]*)$/)
+  if (waBoldPrefixMatch) {
+    const rawOp = waBoldPrefixMatch[1].replace(/:$/, '').trim()
+    const body = waBoldPrefixMatch[2]
+    const normalizedOp = normalizeOperatorName(rawOp, isAi)
+    return {
+      operatorName: normalizedOp,
+      bodyText: body,
+      hasOperatorPrefix: true,
+    }
   }
 
   // 1. Tentar casar padrão com colchetes: ^\[([^\]]+)\]:\s*([\s\S]*) ou sem os dois pontos: ^\[([^\]]+)\]\s*([\s\S]*)
@@ -363,31 +376,33 @@ export function parseMessageText(
     }
   }
 
-  // 2. Tentar casar padrão sem colchetes já aplicado: ^([A-Za-zÀ-ÖØ-öø-ÿ0-9_.\- ]{2,40}):\s*([\s\S]*)
-  // Se houver explicitOperatorName, checar se começa com ele
+  // 2. Se houver explicitOperatorName, checar se começa com ele (com ou sem dois pontos / asteriscos)
   if (explicitOperatorName) {
     const normExplicit = normalizeOperatorName(explicitOperatorName, isAi)
-    const cleanPrefix = `${normExplicit}: `
-    const origPrefix = `${explicitOperatorName}: `
-    if (text.startsWith(cleanPrefix)) {
-      return {
-        operatorName: normExplicit,
-        bodyText: text.slice(cleanPrefix.length),
-        hasOperatorPrefix: true,
-      }
-    }
-    if (text.startsWith(origPrefix)) {
-      return {
-        operatorName: normExplicit,
-        bodyText: text.slice(origPrefix.length),
-        hasOperatorPrefix: true,
+    const prefixes = [
+      `*${normExplicit}*: `,
+      `*${normExplicit}:* `,
+      `*${explicitOperatorName}*: `,
+      `*${explicitOperatorName}:* `,
+      `${normExplicit}: `,
+      `${explicitOperatorName}: `,
+      `[${normExplicit}]: `,
+      `[${explicitOperatorName}]: `,
+    ]
+    for (const p of prefixes) {
+      if (text.startsWith(p)) {
+        return {
+          operatorName: normExplicit,
+          bodyText: text.slice(p.length),
+          hasOperatorPrefix: true,
+        }
       }
     }
   }
 
   // 3. Checar se começa com "Íris: " ou "Natasha: " ou "Secretária IA: " ou "Atendente Virtual...: "
   const aiPrefixMatch = text.match(
-    /^(Íris|Iris|Natasha|Secretária IA|IA Infolegis|Atendente Virtual(?:\s*\([^)]*\))?):\s*([\s\S]*)$/i,
+    /^\*?(Íris|Iris|Natasha|Secretária IA|IA Infolegis|Atendente Virtual(?:\s*\([^)]*\))?)\*?:?\s*([\s\S]*)$/i,
   )
   if (aiPrefixMatch) {
     return {
@@ -412,13 +427,17 @@ export function parseMessageText(
     }
   }
 
-  // Fallback: sem prefixo no corpo do texto
+  // Fallback: se explicitOperatorName foi fornecido, o operador é ele, mesmo sem prefixo no texto
+  const resolvedOp = explicitOperatorName
+    ? normalizeOperatorName(explicitOperatorName, isAi)
+    : isAi
+      ? 'Íris'
+      : undefined
+
   return {
-    operatorName: explicitOperatorName
-      ? normalizeOperatorName(explicitOperatorName, isAi)
-      : undefined,
+    operatorName: resolvedOp,
     bodyText: text,
-    hasOperatorPrefix: false,
+    hasOperatorPrefix: Boolean(resolvedOp),
   }
 }
 

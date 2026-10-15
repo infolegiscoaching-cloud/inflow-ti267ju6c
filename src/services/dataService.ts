@@ -1493,9 +1493,12 @@ export const whatsappService = {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
       const cleanPrefix = `${params.operatorName}: `
+      const boldPrefix = `*${params.operatorName}*: `
       const bracketPrefix = `[${params.operatorName}]: `
       if (formattedText.startsWith(bracketPrefix)) {
         formattedText = `${cleanPrefix}${formattedText.slice(bracketPrefix.length)}`
+      } else if (formattedText.startsWith(boldPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText.slice(boldPrefix.length)}`
       } else if (!formattedText.startsWith(cleanPrefix)) {
         formattedText = `${cleanPrefix}${formattedText}`
       }
@@ -1562,6 +1565,57 @@ export const whatsappService = {
     numberId: string,
   ): Promise<{ success: boolean; message?: string; error?: string }> {
     return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/connect`, { method: 'DELETE' })
+  },
+
+  // 4. Busca unificada de contatos em todas as fontes (clients, leads, conversas, evolution)
+  async searchUnifiedContacts(
+    query: string,
+    sector?: string,
+  ): Promise<{
+    success: boolean
+    total: number
+    contacts: Array<{
+      phone: string
+      rawPhone?: string
+      name?: string
+      sources: string[]
+      sectors?: string[]
+      lastInteraction?: string | null
+      instanceName?: string | null
+    }>
+  }> {
+    const qs = new URLSearchParams()
+    if (query) qs.set('q', query)
+    if (sector) qs.set('sector', sector)
+    const qStr = qs.toString() ? `?${qs.toString()}` : ''
+    try {
+      return await pb.send(`/backend/v1/whatsapp/contacts-search${qStr}`, { method: 'GET' })
+    } catch (err: any) {
+      console.warn('Fallback na busca remota de contatos:', err?.message)
+      return { success: false, total: 0, contacts: [] }
+    }
+  },
+
+  // Checagem de duplicidade entre instâncias/linhas
+  async checkDuplicateContact(params: { phone?: string; name?: string; sector?: string }): Promise<{
+    isDuplicate: boolean
+    occurrences: Array<{
+      source: string
+      sector?: string
+      operator?: string
+      contactName?: string
+      date?: string
+    }>
+    message?: string
+  }> {
+    try {
+      return await pb.send('/backend/v1/whatsapp/check-duplicate', {
+        method: 'POST',
+        body: params,
+      })
+    } catch (err: any) {
+      return { isDuplicate: false, occurrences: [], message: undefined }
+    }
   },
 
   // Painel de atendimentos por atendente (CRM)
@@ -1830,9 +1884,12 @@ export const instagramService = {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
       const cleanPrefix = `${params.operatorName}: `
+      const boldPrefix = `*${params.operatorName}*: `
       const bracketPrefix = `[${params.operatorName}]: `
       if (formattedText.startsWith(bracketPrefix)) {
         formattedText = `${cleanPrefix}${formattedText.slice(bracketPrefix.length)}`
+      } else if (formattedText.startsWith(boldPrefix)) {
+        formattedText = `${cleanPrefix}${formattedText.slice(boldPrefix.length)}`
       } else if (!formattedText.startsWith(cleanPrefix)) {
         formattedText = `${cleanPrefix}${formattedText}`
       }

@@ -62,13 +62,29 @@ routerAdd(
       // Regra de negócio mantida: Toda mensagem enviada pela empresa deve identificar quem é o colaborador
       // Ex: "Cleiton: Olá, como posso ajudar?" (sem colchetes)
       let formattedText = text
-      const cleanPrefix = `${operatorName}: `
+      // Normalizar colchetes prévios
       const bracketPrefix = `[${operatorName}]: `
       if (formattedText.startsWith(bracketPrefix)) {
-        formattedText = `${cleanPrefix}${formattedText.slice(bracketPrefix.length)}`
-      } else if (!formattedText.startsWith(cleanPrefix)) {
-        formattedText = `${cleanPrefix}${formattedText}`
+        formattedText = formattedText.slice(bracketPrefix.length)
       }
+      const plainPrefix = `${operatorName}: `
+      if (formattedText.startsWith(plainPrefix)) {
+        formattedText = formattedText.slice(plainPrefix.length)
+      }
+      const boldPrefix = `*${operatorName}*: `
+      if (formattedText.startsWith(boldPrefix)) {
+        formattedText = formattedText.slice(boldPrefix.length)
+      }
+      const boldColonPrefix = `*${operatorName}:* `
+      if (formattedText.startsWith(boldColonPrefix)) {
+        formattedText = formattedText.slice(boldColonPrefix.length)
+      }
+
+      // No WhatsApp externo, remetente em negrito sem colchetes: *Nome*: mensagem
+      const evoBoldPrefix = `*${operatorName}*: `
+      let externalFormattedText = `${evoBoldPrefix}${formattedText}`
+      // Para o banco e histórico local: "Nome: mensagem"
+      let dbFormattedText = `${plainPrefix}${formattedText}`
 
       // 3. Formatar número do destinatário (apenas dígitos, código do país)
       let cleanedPhone = contactNumber.replace(/\D/g, '')
@@ -121,7 +137,7 @@ routerAdd(
         const evoUrl = `${evolutionServerUrl}/message/sendText/${encodeURIComponent(evolutionInstance)}`
         const evoPayload = {
           number: cleanedPhone,
-          text: formattedText,
+          text: externalFormattedText,
           delay: 1200,
           linkPreview: false,
         }
@@ -170,7 +186,7 @@ routerAdd(
           type: 'text',
           text: {
             preview_url: false,
-            body: formattedText,
+            body: externalFormattedText,
           },
         }
 
@@ -212,7 +228,7 @@ routerAdd(
         failedMsg.set('direction', 'outbound')
         failedMsg.set('contact_number', cleanedPhone)
         failedMsg.set('contact_name', body.contact_name || '')
-        failedMsg.set('text', formattedText)
+        failedMsg.set('text', dbFormattedText)
         failedMsg.set('operator_user', authRecord.id)
         failedMsg.set('operator_name', operatorName)
         failedMsg.set('delivery_status', 'failed')
@@ -232,7 +248,7 @@ routerAdd(
       newMsg.set('direction', 'outbound')
       newMsg.set('contact_number', cleanedPhone)
       newMsg.set('contact_name', body.contact_name || '')
-      newMsg.set('text', formattedText)
+      newMsg.set('text', dbFormattedText)
       newMsg.set('operator_user', authRecord.id)
       newMsg.set('operator_name', operatorName)
       newMsg.set('wam_id', wamId)
@@ -261,7 +277,7 @@ routerAdd(
           const curCount = lead.getInt('interaction_count') || 0
           lead.set('last_interaction_at', nowIso)
           lead.set('last_interaction_channel', 'WhatsApp')
-          lead.set('last_interaction_text', formattedText)
+          lead.set('last_interaction_text', dbFormattedText)
           lead.set('interaction_count', curCount + 1)
           if (!lead.getString('assignee')) {
             lead.set('assignee', authRecord.id)
@@ -277,7 +293,7 @@ routerAdd(
         message_id: newMsg.id,
         wam_id: wamId,
         operator_name: operatorName,
-        text: formattedText,
+        text: dbFormattedText,
       })
     } catch (err) {
       return e.json(500, {

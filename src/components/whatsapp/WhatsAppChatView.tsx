@@ -38,6 +38,7 @@ import {
   formatMessageSummary,
 } from '@/lib/formatters'
 import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
+import { WhatsAppNewChatInput } from './WhatsAppNewChatInput'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -76,8 +77,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const prevMessagesCountRef = useRef<number>(0)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
 
-  const [newContactNumber, setNewContactNumber] = useState('')
-  const [newContactName, setNewContactName] = useState('')
+  const [customContactNames, setCustomContactNames] = useState<Record<string, string>>({})
   const [isNewChatOpen, setIsNewChatOpen] = useState(false)
   const [messageInput, setMessageInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -166,17 +166,44 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     messages.forEach((msg) => {
       const key = msg.contact_number
       const existing = map.get(key)
+      const resolvedCustom = customContactNames[key]
       if (!existing || new Date(msg.created) > new Date(existing.lastMessage.created)) {
         map.set(key, {
           contactNumber: key,
-          contactName: msg.contact_name || existing?.contactName,
+          contactName: resolvedCustom || msg.contact_name || existing?.contactName,
           lastMessage: msg,
           total: (existing?.total || 0) + 1,
         })
       } else {
+        if (resolvedCustom && !existing.contactName) {
+          existing.contactName = resolvedCustom
+        }
         existing.total += 1
       }
     })
+
+    // Se houver selectedContact sem mensagens ainda (ex: novo contato aberto agora)
+    if (selectedContact && !map.has(selectedContact)) {
+      map.set(selectedContact, {
+        contactNumber: selectedContact,
+        contactName: customContactNames[selectedContact] || undefined,
+        lastMessage: {
+          id: 'temp-new',
+          whatsapp_number: selectedNumber.id,
+          sector: selectedNumber.sector,
+          direction: 'outbound',
+          contact_number: selectedContact,
+          contact_name: customContactNames[selectedContact] || undefined,
+          text: 'Novo atendimento aberto',
+          delivery_status: 'sent',
+          created: new Date().toISOString(),
+          updated: new Date().toISOString(),
+          collectionId: 'whatsapp_messages',
+          collectionName: 'whatsapp_messages',
+        } as WhatsAppMessageRecord,
+        total: 0,
+      })
+    }
 
     return Array.from(map.values()).sort(
       (a, b) =>
@@ -238,25 +265,21 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
   const selectedContactInfo = contactsMap.find((c) => c.contactNumber === selectedContact)
 
-  const handleStartNewConversation = (e: React.FormEvent) => {
-    e.preventDefault()
-    let clean = newContactNumber.replace(/\D/g, '')
-    if (!clean) {
-      toast({
-        title: 'Número inválido',
-        description: 'Digite o telefone do cliente com DDD.',
-        variant: 'destructive',
-      })
-      return
+  const handleSelectNewContact = ({ phone, name }: { phone: string; name?: string }) => {
+    if (name) {
+      setCustomContactNames((prev) => ({
+        ...prev,
+        [phone]: name,
+      }))
     }
-    if (clean.length === 10 || clean.length === 11) {
-      clean = '55' + clean
-    }
-
-    changeSelectedContact(clean)
-    setNewContactNumber('')
-    setNewContactName('')
+    changeSelectedContact(phone)
     setIsNewChatOpen(false)
+    toast({
+      title: 'Conversa iniciada',
+      description: name
+        ? `Atendimento aberto com ${name} (${phone}).`
+        : `Atendimento aberto com ${phone}.`,
+    })
   }
 
   const handleSendMessage = async (e?: React.FormEvent) => {
@@ -514,36 +537,14 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
             </div>
           </div>
 
-          {/* Form retrátil de Iniciar Nova Conversa */}
+          {/* Form retrátil de Iniciar Nova Conversa com Autocomplete e Cadastro Inline */}
           {isNewChatOpen && (
-            <div className="p-3 bg-[#0F111A] border-b border-white/10 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#F8FAFC]">Nova Conversa</span>
-                <button
-                  type="button"
-                  onClick={() => setIsNewChatOpen(false)}
-                  className="text-xs text-[#64748B] hover:text-[#F8FAFC]"
-                >
-                  Fechar
-                </button>
-              </div>
-              <form onSubmit={handleStartNewConversation} className="space-y-2">
-                <Input
-                  placeholder="WhatsApp do cliente (DDD + Número)"
-                  value={newContactNumber}
-                  onChange={(e) => setNewContactNumber(e.target.value)}
-                  className="text-xs h-8 bg-[#0B0C11] border-white/10 text-[#F8FAFC] focus-visible:ring-[#D4AF37]/50"
-                  autoFocus
-                />
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="w-full text-xs h-7.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
-                >
-                  Abrir Atendimento
-                </Button>
-              </form>
-            </div>
+            <WhatsAppNewChatInput
+              sector={selectedNumber.sector}
+              onSelectContact={handleSelectNewContact}
+              onClose={() => setIsNewChatOpen(false)}
+              existingNumbers={contactsMap.map((c) => c.contactNumber)}
+            />
           )}
 
           {/* Barra de Busca de Conversas */}

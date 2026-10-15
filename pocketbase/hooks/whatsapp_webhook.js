@@ -535,6 +535,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
 
               const operatorName = 'Íris'
               const formattedOutbound = `${operatorName}: ${cleanReply}`
+              const evoBoldOutbound = `*${operatorName}*: ${cleanReply}`
 
               const aiMsgRecord = new Record(msgCol)
               aiMsgRecord.set('whatsapp_number', targetNumberId)
@@ -577,7 +578,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
                 const evoSendUrl = `${serverUrl}/message/sendText/${encodeURIComponent(instance)}`
                 const evoPayload = {
                   number: cleanPhone,
-                  text: formattedOutbound,
+                  text: evoBoldOutbound,
                   delay: 1200,
                   linkPreview: false,
                 }
