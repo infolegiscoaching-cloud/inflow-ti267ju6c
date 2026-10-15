@@ -226,6 +226,28 @@
     }
   }
 
+  @keyframes pulse-subtle {
+    0%,
+    100% {
+      opacity: 0.15;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.28;
+      transform: scale(1.04);
+    }
+  }
+
+  .animate-pulse-subtle {
+    animation: pulse-subtle 8s ease-in-out infinite;
+  }
+
+  /* Dot grid pattern de fundo moderno estilo Linear / Vercel */
+  .bg-dot-grid {
+    background-image: radial-gradient(rgba(212, 175, 55, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
   .animate-accordion-down {
     animation: accordion-down 0.2s ease-out;
   }

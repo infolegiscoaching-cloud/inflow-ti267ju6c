@@ -143,44 +143,49 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   return (
     <div className="flex flex-col h-full min-h-0 bg-[#161922] border-r border-white/10 overflow-hidden">
       {/* Header & Action Buttons */}
-      <div className="p-4 border-b border-white/10 space-y-3 shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#D4AF37] flex items-center justify-center text-[#0B0C11] shadow-sm shadow-[#D4AF37]/30">
-              <MessageSquare className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#F8FAFC] leading-tight">Comunicação</h2>
-              <p className="text-[11px] text-[#94A3B8]">
-                {currentUser?.role === 'gestor'
-                  ? 'Visão do Gestor (Todos os canais & chats)'
-                  : `Setor: ${currentUser?.sector || 'Geral'}`}
-              </p>
+      <div className="p-3 sm:p-4 border-b border-white/10 space-y-3 shrink-0">
+        <div className="flex flex-col gap-2.5">
+          {/* Linha superior: Título e identificação do setor/gestor */}
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#D4AF37] flex items-center justify-center text-[#0B0C11] shadow-sm shadow-[#D4AF37]/30 shrink-0">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-[#F8FAFC] leading-tight truncate">
+                  Comunicação
+                </h2>
+                <p className="text-[11px] text-[#94A3B8] truncate">
+                  {currentUser?.role === 'gestor'
+                    ? 'Visão do Gestor (Todos os canais & chats)'
+                    : `Setor: ${currentUser?.sector || 'Geral'}`}
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* New Chat & Channel Buttons */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Linha inferior de ações: botões acomodados com folga sem aperto ou corte */}
+          <div className="flex items-center gap-2 w-full">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={onOpenCreateChannel}
-              className="h-8 px-2.5 text-xs text-[#94A3B8] hover:text-[#D4AF37] border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A] gap-1 rounded-lg shrink-0 min-w-fit whitespace-nowrap"
+              className="flex-1 h-8 px-2 text-xs text-[#94A3B8] hover:text-[#D4AF37] border-white/10 hover:border-[#D4AF37]/40 hover:bg-[#1B1F2A] gap-1.5 rounded-lg shrink-0 justify-center whitespace-nowrap transition-colors"
               title="Criar novo canal de setor (# Canal)"
             >
               <Hash className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-              <span className="hidden sm:inline shrink-0 whitespace-nowrap">Canal</span>
+              <span className="shrink-0 whitespace-nowrap font-medium">Canal</span>
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={onOpenNewDirect}
-              className="h-8 px-2.5 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-semibold gap-1 rounded-lg shadow-sm shimmer-sheen shrink-0 min-w-fit whitespace-nowrap"
-              title="Iniciar nova conversa direta (+ Conversa)"
+              className="flex-1 h-8 px-2.5 text-xs bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-bold gap-1.5 rounded-lg shadow-sm shimmer-sheen shrink-0 justify-center whitespace-nowrap transition-colors"
+              title="Iniciar nova conversa direta (+ Conversas)"
             >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span className="shrink-0 whitespace-nowrap">+ Conversa</span>
+              <Plus className="w-3.5 h-3.5 shrink-0 text-[#0B0C11]" />
+              <span className="shrink-0 whitespace-nowrap font-bold">+ Conversas</span>
             </Button>
           </div>
         </div>
