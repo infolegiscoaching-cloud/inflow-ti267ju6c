@@ -37,6 +37,7 @@ import {
   getInitials,
   formatMessageSummary,
 } from '@/lib/formatters'
+import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
 import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
 import { WhatsAppNewChatInput } from './WhatsAppNewChatInput'
 import type {
@@ -658,12 +659,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             if (lastMsg.media_type) {
                               const summary = formatMessageSummary(lastMsg)
                               if (isOutbound) {
-                                const opName =
-                                  normalizeOperatorName(lastMsg.operator_name) ||
-                                  (lastMsg.is_ai_response ? 'Íris' : 'Você')
                                 return (
                                   <>
-                                    <strong className="font-bold text-[#F8FAFC]">{opName}: </strong>
+                                    <OutboundSenderBadge
+                                      operatorName={lastMsg.operator_name}
+                                      isAi={lastMsg.is_ai_response}
+                                      fallbackName="Você"
+                                    />
                                     <span>{summary}</span>
                                   </>
                                 )
@@ -677,14 +679,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                               lastMsg.is_ai_response,
                             )
                             if (isOutbound) {
-                              const opName =
-                                parsed.operatorName ||
-                                (lastMsg.is_ai_response
-                                  ? 'Íris'
-                                  : normalizeOperatorName(lastMsg.operator_name) || 'Você')
                               return (
                                 <>
-                                  <strong className="font-bold text-[#F8FAFC]">{opName}: </strong>
+                                  <OutboundSenderBadge
+                                    operatorName={parsed.operatorName || lastMsg.operator_name}
+                                    isAi={lastMsg.is_ai_response}
+                                    fallbackName="Você"
+                                  />
                                   <span>{parsed.bodyText}</span>
                                 </>
                               )
@@ -874,12 +875,22 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                   msg.is_ai_response ? (
                                     <>
                                       <Bot className="w-3.5 h-3.5 text-emerald-400" />
-                                      <span className="font-bold">{senderHeader}</span>
+                                      <OutboundSenderBadge
+                                        operatorName={senderHeader}
+                                        isAi={true}
+                                        suffix=""
+                                        className="font-bold text-emerald-300"
+                                      />
                                     </>
                                   ) : (
                                     <>
                                       <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                                      <span className="font-bold">{senderHeader}</span>
+                                      <OutboundSenderBadge
+                                        operatorName={senderHeader}
+                                        isAi={false}
+                                        suffix=""
+                                        className="font-bold text-emerald-400"
+                                      />
                                     </>
                                   )
                                 ) : (
@@ -921,15 +932,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                               <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
                                 {isOutbound ? (
                                   <>
-                                    <strong className="font-bold text-[#F8FAFC]">
-                                      {parsed.operatorName ||
-                                        (msg.is_ai_response
-                                          ? 'Íris'
-                                          : normalizeOperatorName(msg.operator_name) ||
-                                            currentOperatorName ||
-                                            'Atendente')}
-                                      :{' '}
-                                    </strong>
+                                    <OutboundSenderBadge
+                                      operatorName={
+                                        parsed.operatorName ||
+                                        msg.operator_name ||
+                                        currentOperatorName
+                                      }
+                                      isAi={msg.is_ai_response}
+                                      fallbackName={currentOperatorName || 'Atendente'}
+                                    />
                                     <span>{parsed.bodyText}</span>
                                   </>
                                 ) : (

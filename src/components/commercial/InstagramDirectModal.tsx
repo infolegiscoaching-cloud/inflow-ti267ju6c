@@ -14,6 +14,7 @@ import { InstagramMessageRecord, UserRecord, InstagramChannelRecord } from '@/ty
 import { instagramService } from '@/services/dataService'
 import { useToast } from '@/hooks/use-toast'
 import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
+import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
 import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
 import {
   Instagram,
@@ -224,9 +225,10 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
                         <p className="whitespace-pre-wrap">
                           {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
                             <>
-                              <strong className="font-bold text-white">
-                                {parsed.operatorName || operatorDisplayName}:{' '}
-                              </strong>
+                              <OutboundSenderBadge
+                                operatorName={parsed.operatorName || operatorDisplayName}
+                                className="font-bold text-white"
+                              />
                               <span>{parsed.bodyText}</span>
                             </>
                           ) : (
@@ -255,7 +257,12 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
                   {isOutbound && (msg.operator_name || operatorDisplayName) && (
                     <span className="text-[10px] text-[#64748B] mt-0.5 pr-1 flex items-center gap-1">
                       <User className="w-3 h-3 text-[#64748B]" />
-                      Enviado por {normalizeOperatorName(msg.operator_name || operatorDisplayName)}
+                      Enviado por{' '}
+                      <OutboundSenderBadge
+                        operatorName={msg.operator_name || operatorDisplayName}
+                        suffix=""
+                        className="font-bold text-[#94A3B8]"
+                      />
                     </span>
                   )}
                 </div>

@@ -204,7 +204,7 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
     setSavingClient(true)
     try {
       // 1. Salva cliente na coleção 'clients'
-      await clientService.createClient({
+      await clientService.create({
         name: nameTrim,
         phone: finalPhone,
         sector: sector,

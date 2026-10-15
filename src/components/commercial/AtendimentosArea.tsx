@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input'
 import { whatsappService, instagramService } from '@/services/dataService'
 import { AtendimentosPorAtendente } from '@/components/commercial/AtendimentosPorAtendente'
 import { InstagramDirectModal } from '@/components/commercial/InstagramDirectModal'
+import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
 import { normalizeOperatorName, parseMessageText, formatMessageSummary } from '@/lib/formatters'
 import type {
   WhatsAppNumberRecord,
@@ -498,9 +499,10 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           if (item.operatorName) {
                             return (
                               <>
-                                <strong className="font-bold text-[#F8FAFC]">
-                                  {normalizeOperatorName(item.operatorName)}:{' '}
-                                </strong>
+                                <OutboundSenderBadge
+                                  operatorName={item.operatorName}
+                                  isAi={item.isAiResponse}
+                                />
                                 <span className="text-amber-400/90 font-medium">
                                   {mediaSummary}
                                 </span>
@@ -520,9 +522,10 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                         if (parsed.hasOperatorPrefix && parsed.operatorName) {
                           return (
                             <>
-                              <strong className="font-bold text-[#F8FAFC]">
-                                {parsed.operatorName}:{' '}
-                              </strong>
+                              <OutboundSenderBadge
+                                operatorName={parsed.operatorName}
+                                isAi={item.isAiResponse}
+                              />
                               <span>{parsed.bodyText}</span>
                             </>
                           )
@@ -549,12 +552,24 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           normalizeOperatorName(item.operatorName) === 'Íris' ? (
                             <span className="inline-flex items-center gap-1 text-[#D4AF37] font-medium">
                               <Bot className="w-3 h-3 text-[#D4AF37]" />
-                              Íris (Atendente Virtual)
+                              <OutboundSenderBadge
+                                isAi={true}
+                                suffix=""
+                                className="font-bold text-[#D4AF37]"
+                              />
+                              <span className="font-normal text-xs text-[#D4AF37]/80">
+                                (Atendente Virtual)
+                              </span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[#94A3B8]">
                               <User className="w-3 h-3 text-[#94A3B8]/60" />
-                              {normalizeOperatorName(item.operatorName)}
+                              <OutboundSenderBadge
+                                operatorName={item.operatorName}
+                                isAi={false}
+                                suffix=""
+                                className="font-bold text-[#94A3B8]"
+                              />
                             </span>
                           )}
                         </span>

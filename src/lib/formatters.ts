@@ -457,6 +457,70 @@ export function formatMessagePlainText(
   return parsed.bodyText || rawText || ''
 }
 
+/**
+ * Formata um número de telefone com máscara DDI/DDD + número.
+ * Trata formatos brasileiros (10 ou 11 dígitos, ou 12-13 com DDI 55)
+ * e números gerais internacionais.
+ * Exemplos:
+ *  - "5561998765432" -> "+55 (61) 99876-5432"
+ *  - "61998765432" -> "(61) 99876-5432"
+ *  - "6133445566" -> "(61) 3344-5566"
+ */
+export function formatPhone(phone?: string | null): string {
+  if (!phone) return ''
+  const digits = String(phone).replace(/\D/g, '')
+  if (!digits) return String(phone)
+
+  // Brasil com DDI 55: celular de 11 dígitos (total 13) ex: 5561998765432
+  if (digits.length === 13 && digits.startsWith('55')) {
+    const ddd = digits.slice(2, 4)
+    const part1 = digits.slice(4, 9)
+    const part2 = digits.slice(9)
+    return `+55 (${ddd}) ${part1}-${part2}`
+  }
+
+  // Brasil com DDI 55: fixo de 10 dígitos (total 12) ex: 556133445566
+  if (digits.length === 12 && digits.startsWith('55')) {
+    const ddd = digits.slice(2, 4)
+    const part1 = digits.slice(4, 8)
+    const part2 = digits.slice(8)
+    return `+55 (${ddd}) ${part1}-${part2}`
+  }
+
+  // Brasil sem DDI: 11 dígitos (DDD + celular) ex: 61998765432
+  if (digits.length === 11) {
+    const ddd = digits.slice(0, 2)
+    const part1 = digits.slice(2, 7)
+    const part2 = digits.slice(7)
+    return `(${ddd}) ${part1}-${part2}`
+  }
+
+  // Brasil sem DDI: 10 dígitos (DDD + fixo) ex: 6133445566
+  if (digits.length === 10) {
+    const ddd = digits.slice(0, 2)
+    const part1 = digits.slice(2, 6)
+    const part2 = digits.slice(6)
+    return `(${ddd}) ${part1}-${part2}`
+  }
+
+  // Celular sem DDD (9 dígitos)
+  if (digits.length === 9) {
+    return `${digits.slice(0, 5)}-${digits.slice(5)}`
+  }
+
+  // Fixo sem DDD (8 dígitos)
+  if (digits.length === 8) {
+    return `${digits.slice(0, 4)}-${digits.slice(4)}`
+  }
+
+  // Outros números internacionais
+  if (digits.length > 11) {
+    return `+${digits}`
+  }
+
+  return phone
+}
+
 export function getUrgencyStyle(urgency: string) {
   switch (urgency) {
     case 'Pouco Urgente':

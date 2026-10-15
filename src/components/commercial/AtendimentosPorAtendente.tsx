@@ -12,6 +12,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
 import { cn } from '@/lib/utils'
+import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
 
 interface AtendenteStats {
   operator_name: string
@@ -173,9 +174,12 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
                   {/* Informações centrais e barra fina */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-[#F8FAFC] truncate">
-                        {displayName}
-                      </span>
+                      <OutboundSenderBadge
+                        operatorName={a.operator_name}
+                        isAi={isAi}
+                        suffix=""
+                        className="text-xs font-bold text-[#F8FAFC] truncate"
+                      />
                       {isAi && (
                         <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 uppercase tracking-wider">
                           IA
