@@ -72,8 +72,9 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
       )
 
       toast({
-        title: 'Tarefa assumida com sucesso!',
-        description: `Você assumiu "${selectedTaskToClaim.title}". Ela agora é de sua responsabilidade com o checklist para executar.`,
+        title: 'Candidatura confirmada!',
+        description: `Você assumiu "${selectedTaskToClaim.title}". A tarefa agora está em seu quadro com status "A Fazer".`,
+        className: 'bg-[#161922] text-[#F8FAFC] border-emerald-500/30',
       })
 
       setSelectedTaskToClaim(null)
@@ -292,7 +293,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
                     className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] text-xs font-semibold gap-1.5 h-8 shadow-xs"
                   >
                     <UserCheck className="w-3.5 h-3.5" />
-                    Assumir Tarefa
+                    Candidatar-se / Assumir
                   </Button>
                 </div>
               </Card>
@@ -312,17 +313,17 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
               <UserCheck className="w-5 h-5" />
             </div>
             <AlertDialogTitle className="text-lg font-bold text-[#F8FAFC]">
-              Confirmar e Assumir Tarefa?
+              Confirmar Candidatura na Tarefa?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-[#94A3B8] leading-relaxed space-y-2">
               <p>
-                Você está prestes a assumir a responsabilidade pela tarefa{' '}
+                Você está prestes a se candidatar e assumir a responsabilidade pela tarefa{' '}
                 <strong className="text-[#F8FAFC]">"{selectedTaskToClaim?.title}"</strong>.
               </p>
               <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 font-medium">
-                ⚠️ <strong>Regra do Sistema:</strong> Depois que você assumir esta tarefa, você não
-                poderá devolvê-la, transferi-la ou cancelar por conta própria. Toda alteração
-                exigirá autorização do gestor.
+                ⚠️ <strong>Regra do Sistema:</strong> Depois que você assumir esta tarefa, ela
+                passará para a sua fila "A Fazer" e você não poderá devolvê-la ou cancelá-la sem
+                autorização do gestor.
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -342,7 +343,7 @@ export const AvailableTasksView: React.FC<AvailableTasksViewProps> = ({
               className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-2 font-semibold text-xs"
             >
               {claimLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Sim, Assumir Tarefa
+              Sim, Confirmar e Assumir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

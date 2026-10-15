@@ -144,8 +144,31 @@ export const taskService = {
 
   // Colaborador assume tarefa disponível
   async claimTask(taskId: string, userId: string, userSector?: string): Promise<TaskRecord> {
+    try {
+      // Prioriza endpoint backend dedicado que faz a verificação e atribuição com privilégios adequados
+      const res = await pb.send<{ success: boolean; message?: string; task?: Partial<TaskRecord> }>(
+        '/backend/v1/tasks/claim',
+        {
+          method: 'POST',
+          body: {
+            taskId,
+            userSector,
+          },
+        },
+      )
+      if (res?.success) {
+        return await this.getById(taskId)
+      }
+    } catch (endpointErr) {
+      console.warn(
+        'Tentativa via endpoint /tasks/claim falhou, aplicando fallback direto:',
+        endpointErr,
+      )
+    }
+
+    // Fallback: atualização direta via SDK PocketBase (coberta pela regra de update da collection)
     const task = await this.getById(taskId)
-    if (task.status !== 'Disponível' && task.assignee) {
+    if (task.status !== 'Disponível' && task.assignee && task.assignee !== userId) {
       throw new Error('Esta tarefa já foi assumida por outro colaborador.')
     }
     return await this.update(taskId, {
