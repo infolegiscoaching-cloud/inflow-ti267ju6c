@@ -35,7 +35,9 @@ import {
   formatChatDateDivider,
   getAvatarColor,
   getInitials,
+  formatMessageSummary,
 } from '@/lib/formatters'
+import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -355,6 +357,72 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }
   }
 
+  // Simular recebimento de áudio / mensagem de voz
+  const handleSimulateAudioInbound = async () => {
+    if (!selectedContact) return
+    setIsTestModeSending(true)
+    try {
+      await whatsappService.saveLocalMessage({
+        whatsappNumberId: selectedNumber.id,
+        sector: selectedNumber.sector,
+        direction: 'inbound',
+        contactNumber: selectedContact,
+        contactName: selectedContactInfo?.contactName || 'Cliente Exemplo',
+        text: '[Áudio recebido]',
+        media_type: 'audio',
+        media_filename: `audio_cliente_${Date.now()}.ogg`,
+        media_mime: 'audio/ogg; codecs=opus',
+        media_size: 48200,
+      })
+      toast({
+        title: 'Mensagem de voz recebida!',
+        description: 'Simulação de áudio do cliente adicionada com player.',
+      })
+      await loadMessages()
+    } catch (e: any) {
+      toast({
+        title: 'Erro na simulação',
+        description: e.message,
+        variant: 'destructive',
+      })
+    } finally {
+      setIsTestModeSending(false)
+    }
+  }
+
+  // Simular recebimento de documento
+  const handleSimulateDocInbound = async () => {
+    if (!selectedContact) return
+    setIsTestModeSending(true)
+    try {
+      await whatsappService.saveLocalMessage({
+        whatsappNumberId: selectedNumber.id,
+        sector: selectedNumber.sector,
+        direction: 'inbound',
+        contactNumber: selectedContact,
+        contactName: selectedContactInfo?.contactName || 'Cliente Exemplo',
+        text: '[Documento recebido: Proposta_Comercial_Infolegis.pdf]',
+        media_type: 'document',
+        media_filename: 'Proposta_Comercial_Infolegis.pdf',
+        media_mime: 'application/pdf',
+        media_size: 245000,
+      })
+      toast({
+        title: 'Documento recebido!',
+        description: 'Simulação de PDF recebido adicionada com botão de download.',
+      })
+      await loadMessages()
+    } catch (e: any) {
+      toast({
+        title: 'Erro na simulação',
+        description: e.message,
+        variant: 'destructive',
+      })
+    } finally {
+      setIsTestModeSending(false)
+    }
+  }
+
   // Formatação curta para horário na lista (ex: "14:32" ou "Ontem" ou "12/03")
   const formatListTimestamp = (dateStr: string) => {
     try {
@@ -586,6 +654,22 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
                         <p className="truncate text-[12px] text-[#94A3B8]">
                           {(() => {
+                            if (lastMsg.media_type) {
+                              const summary = formatMessageSummary(lastMsg)
+                              if (isOutbound) {
+                                const opName =
+                                  normalizeOperatorName(lastMsg.operator_name) ||
+                                  (lastMsg.is_ai_response ? 'Íris' : 'Você')
+                                return (
+                                  <>
+                                    <span className="font-semibold text-[#F8FAFC]">{opName}: </span>
+                                    <span>{summary}</span>
+                                  </>
+                                )
+                              }
+                              return <span>{summary}</span>
+                            }
+
                             const parsed = parseMessageText(
                               lastMsg.text,
                               lastMsg.operator_name,
@@ -809,21 +893,42 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                               </span>
                             </div>
 
-                            {/* Corpo da Mensagem com prefixo em negrito e sem colchetes */}
-                            <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
-                              {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
-                                <>
-                                  <strong className="font-bold text-[#F3F4F6]">
-                                    {parsed.operatorName ||
-                                      (msg.is_ai_response ? 'Íris' : 'Atendente')}
-                                    :{' '}
-                                  </strong>
+                            {/* Player ou visualizador de anexo de mídia */}
+                            {(msg.media_type || msg.media_file) && (
+                              <ChatMediaAttachment
+                                mediaType={msg.media_type}
+                                mediaFile={msg.media_file}
+                                mediaFilename={msg.media_filename}
+                                mediaMime={msg.media_mime}
+                                mediaSize={msg.media_size}
+                                mediaUrl={msg.media_url}
+                                record={{
+                                  id: msg.id,
+                                  collectionId: msg.collectionId,
+                                  collectionName: msg.collectionName || 'whatsapp_messages',
+                                }}
+                                isOutbound={isOutbound}
+                              />
+                            )}
+
+                            {/* Corpo da Mensagem com prefixo em negrito e sem colchetes (se houver texto ou se não for apenas o placeholder de mídia) */}
+                            {(!msg.media_type ||
+                              (parsed.bodyText && !parsed.bodyText.startsWith('['))) && (
+                              <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
+                                {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
+                                  <>
+                                    <strong className="font-bold text-[#F3F4F6]">
+                                      {parsed.operatorName ||
+                                        (msg.is_ai_response ? 'Íris' : 'Atendente')}
+                                      :{' '}
+                                    </strong>
+                                    <span>{parsed.bodyText}</span>
+                                  </>
+                                ) : (
                                   <span>{parsed.bodyText}</span>
-                                </>
-                              ) : (
-                                <span>{parsed.bodyText}</span>
-                              )}
-                            </p>
+                                )}
+                              </p>
+                            )}
 
                             {/* Horário no canto inferior do balão + ticks de entrega adaptados para dark */}
                             <div className="flex items-center justify-end gap-1 text-[10px] text-[#94A3B8] select-none -mt-1">
@@ -868,16 +973,34 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         </strong>{' '}
                         pelo número oficial do setor {selectedNumber.sector}
                       </span>
-                      {!hasCredentials && (
+                      <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={handleSimulateInbound}
                           disabled={isTestModeSending}
-                          className="text-[10px] text-emerald-400 hover:text-emerald-300 hover:underline shrink-0 font-medium"
+                          className="text-[10px] text-emerald-400 hover:text-emerald-300 hover:underline font-medium"
                         >
-                          + Simular resposta do cliente
+                          + Simular texto
                         </button>
-                      )}
+                        <span className="text-slate-600">•</span>
+                        <button
+                          type="button"
+                          onClick={handleSimulateAudioInbound}
+                          disabled={isTestModeSending}
+                          className="text-[10px] text-amber-400 hover:text-amber-300 hover:underline font-medium"
+                        >
+                          + 🎤 Simular áudio
+                        </button>
+                        <span className="text-slate-600">•</span>
+                        <button
+                          type="button"
+                          onClick={handleSimulateDocInbound}
+                          disabled={isTestModeSending}
+                          className="text-[10px] text-sky-400 hover:text-sky-300 hover:underline font-medium"
+                        >
+                          + 📄 Simular PDF
+                        </button>
+                      </div>
                     </div>
 
                     {/* Barra de input: ícone de anexo + campo arredondado que cresce + botão circular verde */}

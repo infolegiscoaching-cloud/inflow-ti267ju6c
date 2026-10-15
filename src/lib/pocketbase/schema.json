@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-15T05:37:23.938Z",
+  "generatedAt": "2026-10-15T14:56:03.003Z",
   "collections": [
     {
       "name": "users",
@@ -1674,6 +1674,43 @@
           "type": "bool",
           "required": false,
           "system": false
+        },
+        {
+          "name": "media_file",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_type",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["audio", "document", "image", "video", "other"]
+        },
+        {
+          "name": "media_filename",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_mime",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_size",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_url",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -2169,6 +2206,43 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "media_file",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_type",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["audio", "document", "image", "video", "other"]
+        },
+        {
+          "name": "media_filename",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_mime",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_size",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_url",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

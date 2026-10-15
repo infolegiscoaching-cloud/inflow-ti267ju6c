@@ -516,6 +516,8 @@ export interface InstagramChannelRecord {
   notes?: string
 }
 
+export type MessageMediaType = 'audio' | 'document' | 'image' | 'video' | 'other'
+
 export interface InstagramMessageRecord {
   id: string
   collectionId: string
@@ -534,6 +536,12 @@ export interface InstagramMessageRecord {
   delivery_status?: WhatsAppDeliveryStatus
   sector?: string
   error_message?: string
+  media_file?: string
+  media_type?: MessageMediaType
+  media_filename?: string
+  media_mime?: string
+  media_size?: number
+  media_url?: string
   expand?: {
     operator_user?: UserRecord
     instagram_channel?: InstagramChannelRecord
@@ -619,6 +627,12 @@ export interface WhatsAppMessageRecord {
   is_ai_response?: boolean
   interest_detected?: boolean
   needs_human_takeover?: boolean
+  media_file?: string
+  media_type?: MessageMediaType
+  media_filename?: string
+  media_mime?: string
+  media_size?: number
+  media_url?: string
   expand?: {
     operator_user?: UserRecord
     whatsapp_number?: WhatsAppNumberRecord

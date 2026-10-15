@@ -30,6 +30,56 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
     const body = e.requestInfo().body || {}
     const msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
 
+    // Helper interno para decodificar Base64 puro para array de bytes
+    const base64ToBytes = (b64) => {
+      try {
+        const clean = String(b64).replace(/\s+/g, '')
+        const b64chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+        const bytes = []
+        let buffer = 0
+        let bits = 0
+
+        for (let i = 0; i < clean.length; i++) {
+          const c = clean.charAt(i)
+          if (c === '=') break
+          const idx = b64chars.indexOf(c)
+          if (idx === -1) continue
+          buffer = (buffer << 6) | idx
+          bits += 6
+          if (bits >= 8) {
+            bits -= 8
+            bytes.push((buffer >> bits) & 0xff)
+          }
+        }
+        return bytes
+      } catch (err) {
+        console.log('[whatsapp_webhook] Erro ao decodificar base64:', err.message)
+        return null
+      }
+    }
+
+    // Helper interno para salvar arquivo de mídia
+    const saveMediaFile = (base64Data, filename, directUrl) => {
+      try {
+        if (base64Data) {
+          let rawB64 = base64Data
+          if (rawB64.includes('base64,')) {
+            rawB64 = rawB64.split('base64,')[1]
+          }
+          const bytes = base64ToBytes(rawB64)
+          if (bytes && bytes.length > 0) {
+            return $filesystem.fileFromBytes(bytes, filename)
+          }
+        }
+        if (directUrl && (directUrl.startsWith('http://') || directUrl.startsWith('https://'))) {
+          return $filesystem.fileFromURL(directUrl, 30)
+        }
+      } catch (err) {
+        console.log('[whatsapp_webhook] saveMediaFile falhou:', err.message)
+      }
+      return null
+    }
+
     // =========================================================================
     // 1. FORMATO EVOLUTION API (v2: event === 'messages.upsert' ou similar)
     // =========================================================================
@@ -60,27 +110,98 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       const wamId = key.id || data.id || ''
       const pushName = data.pushName || data.name || fromNumber
 
-      // Extrair o texto da mensagem nos diversos formatos suportados pela Evolution API
+      // Extrair o conteúdo e detectar tipo de mídia
       let textContent = ''
+      let mediaType = '' // 'audio' | 'document' | 'image' | 'video'
+      let mediaFilename = ''
+      let mediaMime = ''
+      let mediaSize = 0
+      let directMediaUrl = ''
+      let inlineBase64 = ''
+
       const messageObj = data.message || {}
-      if (messageObj.conversation) {
+      const rawMediaType = String(data.messageType || '').toLowerCase()
+
+      // 1. ÁUDIO
+      if (
+        messageObj.audioMessage ||
+        rawMediaType.includes('audio') ||
+        rawMediaType.includes('ptt')
+      ) {
+        const audio = messageObj.audioMessage || {}
+        mediaType = 'audio'
+        mediaMime = audio.mimetype || 'audio/ogg; codecs=opus'
+        mediaSize = Number(audio.fileLength) || 0
+        directMediaUrl = audio.url || ''
+        const ext = mediaMime.includes('mp4') || mediaMime.includes('m4a') ? 'm4a' : 'ogg'
+        mediaFilename = `audio_${Date.now()}.${ext}`
+        textContent = '[Áudio recebido]'
+      }
+      // 2. DOCUMENTO
+      else if (
+        messageObj.documentMessage ||
+        messageObj.documentWithCaptionMessage ||
+        rawMediaType.includes('document')
+      ) {
+        const docWrapper =
+          messageObj.documentWithCaptionMessage?.message?.documentMessage ||
+          messageObj.documentMessage ||
+          {}
+        mediaType = 'document'
+        mediaMime = docWrapper.mimetype || 'application/octet-stream'
+        mediaSize = Number(docWrapper.fileLength) || 0
+        directMediaUrl = docWrapper.url || ''
+        mediaFilename = docWrapper.fileName || `documento_${Date.now()}`
+        const caption = docWrapper.caption ? `: ${docWrapper.caption}` : ''
+        textContent = `[Documento recebido: ${mediaFilename}${caption}]`
+      }
+      // 3. IMAGEM
+      else if (messageObj.imageMessage || rawMediaType.includes('image')) {
+        const img = messageObj.imageMessage || {}
+        mediaType = 'image'
+        mediaMime = img.mimetype || 'image/jpeg'
+        mediaSize = Number(img.fileLength) || 0
+        directMediaUrl = img.url || ''
+        const ext = mediaMime.includes('png') ? 'png' : mediaMime.includes('webp') ? 'webp' : 'jpg'
+        mediaFilename = `imagem_${Date.now()}.${ext}`
+        const caption = img.caption ? `: ${img.caption}` : ''
+        textContent = `[Foto recebida${caption}]`.trim()
+      }
+      // 4. VÍDEO
+      else if (messageObj.videoMessage || rawMediaType.includes('video')) {
+        const vid = messageObj.videoMessage || {}
+        mediaType = 'video'
+        mediaMime = vid.mimetype || 'video/mp4'
+        mediaSize = Number(vid.fileLength) || 0
+        directMediaUrl = vid.url || ''
+        mediaFilename = `video_${Date.now()}.mp4`
+        const caption = vid.caption ? `: ${vid.caption}` : ''
+        textContent = `[Vídeo recebido${caption}]`.trim()
+      }
+      // 5. TEXTO CONVENCIONAL
+      else if (messageObj.conversation) {
         textContent = messageObj.conversation
       } else if (messageObj.extendedTextMessage && messageObj.extendedTextMessage.text) {
         textContent = messageObj.extendedTextMessage.text
       } else if (data.messageBody) {
         textContent = data.messageBody
-      } else if (messageObj.imageMessage) {
-        textContent = `[Foto recebida: ${messageObj.imageMessage.caption || ''}]`.trim()
-      } else if (messageObj.audioMessage) {
-        textContent = '[Áudio recebido]'
-      } else if (messageObj.documentMessage) {
-        textContent = `[Documento recebido: ${messageObj.documentMessage.fileName || 'arquivo'}]`
       } else if (data.messageType) {
         textContent = `[Mensagem: ${data.messageType}]`
       }
 
-      if (!textContent) {
+      // Se a Evolution já mandou base64 diretamente nos dados
+      if (data.base64) {
+        inlineBase64 = data.base64
+      } else if (messageObj.base64) {
+        inlineBase64 = messageObj.base64
+      }
+
+      if (!textContent && !mediaType) {
         return e.json(200, { status: 'empty_message' })
+      }
+      if (!textContent && mediaType) {
+        textContent =
+          mediaType === 'audio' ? '[Áudio recebido]' : `[Arquivo recebido: ${mediaFilename}]`
       }
 
       // Evitar duplicidade pelo wamId
@@ -98,7 +219,6 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       }
 
       // Localizar o número da empresa (whatsapp_numbers) correspondente:
-      // 1. Por evolution_instance_name
       let targetNumber = null
       if (instanceName) {
         const byInstance = $app.findRecordsByFilter(
@@ -113,7 +233,6 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         }
       }
 
-      // 2. Fallback por setor deduzido ou primeiro número conectado
       if (!targetNumber) {
         const fallbackList = $app.findRecordsByFilter(
           'whatsapp_numbers',
@@ -127,7 +246,6 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         }
       }
 
-      // 3. Fallback final pelo setor Administrativo
       if (!targetNumber) {
         const adminNumbers = $app.findRecordsByFilter(
           'whatsapp_numbers',
@@ -148,6 +266,66 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       const targetSector = targetNumber.getString('sector') || 'Administrativo'
       const targetNumberId = targetNumber.id
 
+      // Se a mensagem for de mídia, tentar baixar via Evolution API getBase64FromMediaMessage
+      let pbMediaFile = null
+      if (mediaType) {
+        let evoServerUrl =
+          targetNumber.getString('evolution_server_url') || $os.getenv('EVOLUTION_API_URL') || ''
+        let evoApiKey =
+          targetNumber.getString('evolution_api_key') ||
+          $os.getenv('EVOLUTION_API_KEY') ||
+          $os.getenv('EVOLUTION_APIKEY') ||
+          ''
+        let evoInstance = targetNumber.getString('evolution_instance_name') || instanceName || ''
+
+        // Tenta obter base64 se ainda não veio inline
+        if (!inlineBase64 && evoServerUrl && evoApiKey && evoInstance && wamId) {
+          try {
+            if (evoServerUrl.endsWith('/')) {
+              evoServerUrl = evoServerUrl.slice(0, -1)
+            }
+            const getB64Url = `${evoServerUrl}/chat/getBase64FromMediaMessage/${encodeURIComponent(evoInstance)}`
+            const b64Res = $http.send({
+              url: getB64Url,
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: evoApiKey,
+              },
+              body: JSON.stringify({
+                message: {
+                  key: {
+                    id: wamId,
+                  },
+                },
+                convertToMp4: false,
+              }),
+              timeout: 25,
+            })
+
+            const b64Json = b64Res.json || {}
+            if (b64Json.base64) {
+              inlineBase64 = b64Json.base64
+            }
+            if (b64Json.mimetype && !mediaMime) {
+              mediaMime = b64Json.mimetype
+            }
+          } catch (fetchB64Err) {
+            console.log(
+              '[whatsapp_webhook] Falha ao obter base64 via Evolution:',
+              fetchB64Err.message,
+            )
+          }
+        }
+
+        // Tentar salvar o arquivo PocketBase
+        try {
+          pbMediaFile = saveMediaFile(inlineBase64, mediaFilename, directMediaUrl)
+        } catch (saveErr) {
+          console.log('[whatsapp_webhook] Falha ao instanciar arquivo PocketBase:', saveErr.message)
+        }
+      }
+
       // Salvar a mensagem inbound no banco de dados
       const newRecord = new Record(msgCol)
       newRecord.set('whatsapp_number', targetNumberId)
@@ -158,10 +336,21 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       newRecord.set('text', textContent)
       newRecord.set('wam_id', wamId)
       newRecord.set('delivery_status', 'received')
+
+      if (mediaType) {
+        newRecord.set('media_type', mediaType)
+        newRecord.set('media_filename', mediaFilename)
+        if (mediaMime) newRecord.set('media_mime', mediaMime)
+        if (mediaSize) newRecord.set('media_size', mediaSize)
+        if (directMediaUrl) newRecord.set('media_url', directMediaUrl)
+        if (pbMediaFile) {
+          newRecord.set('media_file', pbMediaFile)
+        }
+      }
+
       $app.save(newRecord)
 
-      // CRM LEADS: Quando chega mensagem nova no WhatsApp de contato não cadastrado, cria lead no CRM.
-      // Se já existir, não duplica — atualiza dados e registra a nova interação.
+      // CRM LEADS: Sincronização
       try {
         const leadsCol = $app.findCollectionByNameOrId('leads')
         const nowIso = new Date().toISOString()
@@ -176,12 +365,18 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           0,
         )
 
+        const summaryText = mediaType
+          ? mediaType === 'audio'
+            ? '🎤 Mensagem de voz'
+            : `📄 Documento: ${mediaFilename}`
+          : textContent
+
         if (existingLeads && existingLeads.length > 0) {
           const lead = existingLeads[0]
           const curCount = lead.getInt('interaction_count') || 0
           lead.set('last_interaction_at', nowIso)
           lead.set('last_interaction_channel', 'WhatsApp')
-          lead.set('last_interaction_text', textContent)
+          lead.set('last_interaction_text', summaryText)
           lead.set('interaction_count', curCount + 1)
           if (!lead.getString('phone_number')) {
             lead.set('phone_number', fromNumber)
@@ -198,30 +393,28 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           newLead.set('sector', targetSector)
           newLead.set(
             'notes',
-            `Lead criado via mensagem no WhatsApp (${targetSector}): "${textContent}"`,
+            `Lead criado via mensagem no WhatsApp (${targetSector}): "${summaryText}"`,
           )
           newLead.set('last_interaction_at', nowIso)
           newLead.set('last_interaction_channel', 'WhatsApp')
-          newLead.set('last_interaction_text', textContent)
+          newLead.set('last_interaction_text', summaryText)
           newLead.set('interaction_count', 1)
           $app.save(newLead)
         }
       } catch (crmLeadErr) {
         console.log('[whatsapp_webhook] Erro ao sincronizar CRM Lead:', crmLeadErr.message)
       }
+
       // =======================================================================
-      // FLUXO DO AGENTE DE IA DA INFOLEGIS
-      // Se o número tiver ai_auto_reply = true (ou vazio por padrão)
-      // e o atendimento ainda não tiver sido assumido por um atendente humano
+      // FLUXO DO AGENTE DE IA DA INFOLEGIS (somente para mensagens de texto)
+      // Áudios e arquivos não disparam resposta automática de IA nesta fase
       // =======================================================================
       const aiEnabled = targetNumber.getBool('ai_auto_reply') !== false
 
-      if (aiEnabled) {
-        // Verificar se algum operador humano já assumiu ou enviou mensagens manuais nesta conversa
+      if (aiEnabled && !mediaType) {
         let hasHumanAttendant = false
         let hasHumanIntervention = false
 
-        // Checar mensagens anteriores desse contato no mesmo número
         const recentHistory = $app.findRecordsByFilter(
           'whatsapp_messages',
           `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}"`,
@@ -241,256 +434,183 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           }
         }
 
-        // Se NÃO foi assumido por humano e não está aguardando intervenção humana, a IA responde
         if (!hasHumanAttendant && !hasHumanIntervention) {
           try {
-            // Obter ID de usuário de sistema para o agente do Skip Cloud
-            let serviceUserId = ''
-            try {
-              const adminUser = $app.findAuthRecordByEmail(
-                '_pb_users_auth_',
-                'infolegis.coaching@gmail.com',
-              )
-              serviceUserId = adminUser.id
-            } catch (_) {
-              const anyUsers = $app.findRecordsByFilter('_pb_users_auth_', '', '-created', 1, 0)
-              if (anyUsers && anyUsers.length > 0) {
-                serviceUserId = anyUsers[0].id
-              }
+            let historyContext = ''
+            if (recentHistory && recentHistory.length > 0) {
+              const chronological = recentHistory.slice().reverse()
+              historyContext = chronological
+                .map((m) => {
+                  const dir = m.getString('direction') === 'inbound' ? 'Cliente' : 'Infolegis'
+                  return `${dir}: ${m.getString('text')}`
+                })
+                .join('\n')
             }
 
-            if (serviceUserId) {
-              // Montar histórico recente para contexto do agente
-              let historyContext = ''
-              if (recentHistory && recentHistory.length > 0) {
-                const chronological = recentHistory.slice().reverse()
-                historyContext = chronological
-                  .map((m) => {
-                    const dir = m.getString('direction') === 'inbound' ? 'Cliente' : 'Infolegis'
-                    return `${dir}: ${m.getString('text')}`
-                  })
-                  .join('\n')
-              }
+            let aiReply = ''
+            try {
+              const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
+              const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
+              const sysPrompt =
+                'Você é o Agente Comercial e Atendente Virtual da Infolegis no WhatsApp. ' +
+                'Apresenta a Infolegis (capacitação corporativa, consultoria em governança pública, treinamentos in-company) com cordialidade e profissionalismo. ' +
+                'NUNCA invente valores, datas ou cursos específicos — diga que a equipe especializada passará os detalhes e pergunte o melhor horário. ' +
+                'Português do Brasil formal, gentil, empático. Mensagens CURTAS (2-3 parágrafos). ' +
+                'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem para negrito **nem simples *) e nunca use markdown — texto puro e limpo, ideal para WhatsApp. ' +
+                'Se identificar interesse comercial (contratação, valores, matrícula, agendamento, falar com consultor), ' +
+                'adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem.'
 
-              const promptMessage = `[Nova mensagem de cliente recebida no WhatsApp do Setor ${targetSector}]
-Nome do Contato: ${pushName}
-Telefone: ${fromNumber}
-
-Histórico recente da conversa:
-${historyContext || textContent}
-
-Mensagem atual do cliente:
-"${textContent}"
-
-Por favor, responda de acordo com suas instruções oficiais da Infolegis e script de vendas. Se identificar interesse comercial (solicitação de contratação, valores, matrícula, agendamento de reunião), adicione [INTERESSE_DETECTADO] ao final.`
-
-              // CÉREBRO GROQ (grátis, ~930 tok/s) com fallback Ollama VPS —
-              // substitui o agente pago do Skip. Mesma persona do agente comercial.
-              let aiReply = ''
-              try {
-                const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
-                const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
-                const sysPrompt =
-                  'Você é o Agente Comercial e Atendente Virtual da Infolegis no WhatsApp. ' +
-                  'Apresenta a Infolegis (capacitação corporativa, consultoria em governança pública, treinamentos in-company) com cordialidade e profissionalismo. ' +
-                  'NUNCA invente valores, datas ou cursos específicos — diga que a equipe especializada passará os detalhes e pergunte o melhor horário. ' +
-                  'Português do Brasil formal, gentil, empático. Mensagens CURTAS (2-3 parágrafos). ' +
-                  'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem para negrito **nem simples *) e nunca use markdown — texto puro e limpo, ideal para WhatsApp. ' +
-                  'Se identificar interesse comercial (contratação, valores, matrícula, agendamento, falar com consultor), ' +
-                  'adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem.'
-
-                const groqMessages = [{ role: 'system', content: sysPrompt }]
-                if (historyContext) {
-                  groqMessages.push({
-                    role: 'system',
-                    content: 'Histórico recente da conversa:\n' + historyContext,
-                  })
-                }
+              const groqMessages = [{ role: 'system', content: sysPrompt }]
+              if (historyContext) {
                 groqMessages.push({
-                  role: 'user',
-                  content: 'Mensagem atual do cliente: "' + textContent + '"',
+                  role: 'system',
+                  content: 'Histórico recente da conversa:\n' + historyContext,
                 })
+              }
+              groqMessages.push({
+                role: 'user',
+                content: 'Mensagem atual do cliente: "' + textContent + '"',
+              })
 
-                if (GROQ_KEY) {
-                  try {
-                    const gRes = $http.send({
-                      url: 'https://api.groq.com/openai/v1/chat/completions',
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: 'Bearer ' + GROQ_KEY,
-                      },
-                      body: JSON.stringify({
-                        model: 'openai/gpt-oss-20b',
-                        messages: groqMessages,
-                        max_tokens: 500,
-                        reasoning_effort: 'low',
-                        temperature: 0.7,
-                      }),
-                      timeout: 45,
-                    })
-                    const gj = gRes.json || {}
-                    aiReply = String(
-                      (gj.choices &&
-                        gj.choices[0] &&
-                        gj.choices[0].message &&
-                        gj.choices[0].message.content) ||
-                        '',
-                    ).trim()
-                  } catch (gErr) {
-                    console.log('[whatsapp_webhook] Groq falhou:', gErr.message)
-                  }
+              if (GROQ_KEY) {
+                try {
+                  const gRes = $http.send({
+                    url: 'https://api.groq.com/openai/v1/chat/completions',
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: 'Bearer ' + GROQ_KEY,
+                    },
+                    body: JSON.stringify({
+                      model: 'openai/gpt-oss-20b',
+                      messages: groqMessages,
+                      max_tokens: 500,
+                      reasoning_effort: 'low',
+                      temperature: 0.7,
+                    }),
+                    timeout: 45,
+                  })
+                  const gj = gRes.json || {}
+                  aiReply = String(
+                    (gj.choices &&
+                      gj.choices[0] &&
+                      gj.choices[0].message &&
+                      gj.choices[0].message.content) ||
+                      '',
+                  ).trim()
+                } catch (gErr) {
+                  console.log('[whatsapp_webhook] Groq falhou:', gErr.message)
                 }
-                if (!aiReply && OLLAMA_URL) {
-                  try {
-                    const oRes = $http.send({
-                      url: OLLAMA_URL + '/api/chat',
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        model: 'qwen2.5:14b',
-                        messages: groqMessages,
-                        stream: false,
-                      }),
-                      timeout: 120,
-                    })
-                    const oj = oRes.json || {}
-                    aiReply = String((oj.message && oj.message.content) || '').trim()
-                  } catch (oErr) {
-                    console.log('[whatsapp_webhook] Ollama falhou:', oErr.message)
-                  }
+              }
+              if (!aiReply && OLLAMA_URL) {
+                try {
+                  const oRes = $http.send({
+                    url: OLLAMA_URL + '/api/chat',
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      model: 'qwen2.5:14b',
+                      messages: groqMessages,
+                      stream: false,
+                    }),
+                    timeout: 120,
+                  })
+                  const oj = oRes.json || {}
+                  aiReply = String((oj.message && oj.message.content) || '').trim()
+                } catch (oErr) {
+                  console.log('[whatsapp_webhook] Ollama falhou:', oErr.message)
                 }
-              } catch (brainErr) {
-                console.log('[whatsapp_webhook] Erro no cérebro Groq/Ollama:', brainErr.message)
+              }
+            } catch (brainErr) {
+              console.log('[whatsapp_webhook] Erro no cérebro Groq/Ollama:', brainErr.message)
+            }
+
+            if (aiReply) {
+              aiReply = aiReply
+                .replace(/\*\*/g, '')
+                .replace(/\*(?!\s)/g, '')
+                .replace(/^#{1,6}\s*/gm, '')
+              const interestDetected = aiReply.includes('[INTERESSE_DETECTADO]')
+              const cleanReply = aiReply.replace(/\[INTERESSE_DETECTADO\]/gi, '').trim()
+
+              const operatorName = 'Íris'
+              const formattedOutbound = `${operatorName}: ${cleanReply}`
+
+              const aiMsgRecord = new Record(msgCol)
+              aiMsgRecord.set('whatsapp_number', targetNumberId)
+              aiMsgRecord.set('sector', targetSector)
+              aiMsgRecord.set('direction', 'outbound')
+              aiMsgRecord.set('contact_number', fromNumber)
+              aiMsgRecord.set('contact_name', pushName)
+              aiMsgRecord.set('text', formattedOutbound)
+              aiMsgRecord.set('operator_name', operatorName)
+              aiMsgRecord.set('is_ai_response', true)
+              aiMsgRecord.set('interest_detected', interestDetected)
+              aiMsgRecord.set('needs_human_takeover', interestDetected)
+              aiMsgRecord.set('delivery_status', 'sent')
+              $app.save(aiMsgRecord)
+
+              if (interestDetected) {
+                newRecord.set('interest_detected', true)
+                newRecord.set('needs_human_takeover', true)
+                $app.save(newRecord)
               }
 
-              if (aiReply) {
-                // sanitização WhatsApp: sem asteriscos/markdown
-                aiReply = aiReply
-                  .replace(/\*\*/g, '')
-                  .replace(/\*(?!\s)/g, '')
-                  .replace(/^#{1,6}\s*/gm, '')
-                const interestDetected = aiReply.includes('[INTERESSE_DETECTADO]') // Limpar a tag técnica da mensagem que vai para o cliente
-                const cleanReply = aiReply.replace(/\[INTERESSE_DETECTADO\]/gi, '').trim()
+              let serverUrl =
+                targetNumber.getString('evolution_server_url') ||
+                $os.getenv('EVOLUTION_API_URL') ||
+                ''
+              let apikey =
+                targetNumber.getString('evolution_api_key') || $os.getenv('EVOLUTION_APIKEY') || ''
+              let instance = targetNumber.getString('evolution_instance_name') || ''
 
-                // Formatar com o prefixo oficial de atendente (Íris, sem colchetes)
-                const operatorName = 'Íris'
-                const formattedOutbound = `${operatorName}: ${cleanReply}`
-
-                // 1. Salvar resposta da IA no histórico de mensagens
-                const aiMsgRecord = new Record(msgCol)
-                aiMsgRecord.set('whatsapp_number', targetNumberId)
-                aiMsgRecord.set('sector', targetSector)
-                aiMsgRecord.set('direction', 'outbound')
-                aiMsgRecord.set('contact_number', fromNumber)
-                aiMsgRecord.set('contact_name', pushName)
-                aiMsgRecord.set('text', formattedOutbound)
-                aiMsgRecord.set('operator_name', operatorName)
-                aiMsgRecord.set('is_ai_response', true)
-                aiMsgRecord.set('interest_detected', interestDetected)
-                aiMsgRecord.set('needs_human_takeover', interestDetected)
-                aiMsgRecord.set('delivery_status', 'sent')
-                $app.save(aiMsgRecord)
-
-                // 2. Se interesse for detectado, marcar também a mensagem inbound com alerta
-                if (interestDetected) {
-                  newRecord.set('interest_detected', true)
-                  newRecord.set('needs_human_takeover', true)
-                  $app.save(newRecord)
+              if (serverUrl && apikey && instance) {
+                if (serverUrl.endsWith('/')) {
+                  serverUrl = serverUrl.slice(0, -1)
                 }
 
-                // 3. Disparar o envio real da resposta para a Evolution API (ou Meta API como fallback)
-                let serverUrl =
-                  targetNumber.getString('evolution_server_url') ||
-                  $os.getenv('EVOLUTION_API_URL') ||
-                  ''
-                let apikey =
-                  targetNumber.getString('evolution_api_key') ||
-                  $os.getenv('EVOLUTION_APIKEY') ||
-                  ''
-                let instance = targetNumber.getString('evolution_instance_name') || ''
+                let cleanPhone = fromNumber.replace(/\D/g, '')
+                if (cleanPhone.length === 10 || cleanPhone.length === 11) {
+                  cleanPhone = '55' + cleanPhone
+                }
 
-                if (serverUrl && apikey && instance) {
-                  if (serverUrl.endsWith('/')) {
-                    serverUrl = serverUrl.slice(0, -1)
-                  }
+                const evoSendUrl = `${serverUrl}/message/sendText/${encodeURIComponent(instance)}`
+                const evoPayload = {
+                  number: cleanPhone,
+                  text: formattedOutbound,
+                  delay: 1200,
+                  linkPreview: false,
+                }
 
-                  let cleanPhone = fromNumber.replace(/\D/g, '')
-                  if (cleanPhone.length === 10 || cleanPhone.length === 11) {
-                    cleanPhone = '55' + cleanPhone
-                  }
+                try {
+                  const sendRes = $http.send({
+                    url: evoSendUrl,
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      apikey: apikey,
+                    },
+                    body: JSON.stringify(evoPayload),
+                    timeout: 15,
+                  })
 
-                  const evoSendUrl = `${serverUrl}/message/sendText/${encodeURIComponent(instance)}`
-                  const evoPayload = {
-                    number: cleanPhone,
-                    text: formattedOutbound,
-                    delay: 1200,
-                    linkPreview: false,
+                  const sendResJson = sendRes.json || {}
+                  const evoMsgId =
+                    (sendResJson.key && sendResJson.key.id) ||
+                    (sendResJson.messages &&
+                      sendResJson.messages[0] &&
+                      sendResJson.messages[0].key &&
+                      sendResJson.messages[0].key.id) ||
+                    ''
+                  if (evoMsgId) {
+                    aiMsgRecord.set('wam_id', evoMsgId)
+                    $app.save(aiMsgRecord)
                   }
-
-                  try {
-                    const sendRes = $http.send({
-                      url: evoSendUrl,
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        apikey: apikey,
-                      },
-                      body: JSON.stringify(evoPayload),
-                      timeout: 15,
-                    })
-
-                    const sendResJson = sendRes.json || {}
-                    const evoMsgId =
-                      (sendResJson.key && sendResJson.key.id) ||
-                      (sendResJson.messages &&
-                        sendResJson.messages[0] &&
-                        sendResJson.messages[0].key &&
-                        sendResJson.messages[0].key.id) ||
-                      ''
-                    if (evoMsgId) {
-                      aiMsgRecord.set('wam_id', evoMsgId)
-                      $app.save(aiMsgRecord)
-                    }
-                  } catch (sendErr) {
-                    console.log(
-                      '[whatsapp_webhook] Erro ao enviar resposta da IA via Evolution API:',
-                      sendErr.message,
-                    )
-                  }
-                } else {
-                  // Fallback para WhatsApp Cloud API Meta se configurado
-                  const phoneNumberId = targetNumber.getString('phone_number_id')
-                  const accessToken = targetNumber.getString('access_token')
-                  if (phoneNumberId && accessToken) {
-                    let cleanPhone = fromNumber.replace(/\D/g, '')
-                    if (cleanPhone.length === 10 || cleanPhone.length === 11) {
-                      cleanPhone = '55' + cleanPhone
-                    }
-                    try {
-                      $http.send({
-                        url: `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`,
-                        method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          Authorization: `Bearer ${accessToken}`,
-                        },
-                        body: JSON.stringify({
-                          messaging_product: 'whatsapp',
-                          recipient_type: 'individual',
-                          to: cleanPhone,
-                          type: 'text',
-                          text: { body: formattedOutbound },
-                        }),
-                        timeout: 15,
-                      })
-                    } catch (metaErr) {
-                      console.log(
-                        '[whatsapp_webhook] Erro ao enviar resposta da IA via Meta API:',
-                        metaErr.message,
-                      )
-                    }
-                  }
+                } catch (sendErr) {
+                  console.log(
+                    '[whatsapp_webhook] Erro ao enviar resposta da IA via Evolution API:',
+                    sendErr.message,
+                  )
                 }
               }
             }
@@ -565,14 +685,23 @@ Por favor, responda de acordo com suas instruções oficiais da Infolegis e scri
             }
 
             let textContent = ''
+            let mediaType = ''
+            let mediaFilename = ''
+
             if (msg.type === 'text' && msg.text && msg.text.body) {
               textContent = msg.text.body
             } else if (msg.type === 'image') {
+              mediaType = 'image'
+              mediaFilename = `imagem_${Date.now()}.jpg`
               textContent = '[Foto recebida]'
             } else if (msg.type === 'audio') {
+              mediaType = 'audio'
+              mediaFilename = `audio_${Date.now()}.ogg`
               textContent = '[Áudio recebido]'
             } else if (msg.type === 'document') {
-              textContent = `[Documento recebido: ${msg.document?.filename || 'arquivo'}]`
+              mediaType = 'document'
+              mediaFilename = msg.document?.filename || 'documento'
+              textContent = `[Documento recebido: ${mediaFilename}]`
             } else {
               textContent = `[Mensagem recebida: ${msg.type || 'conteúdo'}]`
             }
@@ -600,50 +729,11 @@ Por favor, responda de acordo com suas instruções oficiais da Infolegis e scri
               newRecord.set('text', textContent)
               newRecord.set('wam_id', wamId)
               newRecord.set('delivery_status', 'received')
-              $app.save(newRecord)
-
-              // CRM LEADS: Meta inbound
-              try {
-                const leadsCol = $app.findCollectionByNameOrId('leads')
-                const nowIso = new Date().toISOString()
-                const cleanNumber = from.replace(/\D/g, '')
-                const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
-
-                const existingLeads = $app.findRecordsByFilter(
-                  'leads',
-                  `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
-                  '-created',
-                  1,
-                  0,
-                )
-
-                if (existingLeads && existingLeads.length > 0) {
-                  const lead = existingLeads[0]
-                  const curCount = lead.getInt('interaction_count') || 0
-                  lead.set('last_interaction_at', nowIso)
-                  lead.set('last_interaction_channel', 'WhatsApp')
-                  lead.set('last_interaction_text', textContent)
-                  lead.set('interaction_count', curCount + 1)
-                  $app.save(lead)
-                } else {
-                  const newLead = new Record(leadsCol)
-                  newLead.set('name', contactName || from)
-                  newLead.set('contact', from)
-                  newLead.set('phone_number', from)
-                  newLead.set('channel', 'WhatsApp')
-                  newLead.set('stage', 'Novo Lead')
-                  newLead.set('status', 'Novo')
-                  newLead.set('sector', targetSector)
-                  newLead.set('notes', `Lead criado via WhatsApp: "${textContent}"`)
-                  newLead.set('last_interaction_at', nowIso)
-                  newLead.set('last_interaction_channel', 'WhatsApp')
-                  newLead.set('last_interaction_text', textContent)
-                  newLead.set('interaction_count', 1)
-                  $app.save(newLead)
-                }
-              } catch (crmMetaErr) {
-                console.log('[whatsapp_webhook] Erro ao sincronizar CRM Meta:', crmMetaErr.message)
+              if (mediaType) {
+                newRecord.set('media_type', mediaType)
+                newRecord.set('media_filename', mediaFilename)
               }
+              $app.save(newRecord)
             }
           }
 

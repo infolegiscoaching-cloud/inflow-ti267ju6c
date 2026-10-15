@@ -1483,6 +1483,12 @@ export const whatsappService = {
     isAiResponse?: boolean
     interestDetected?: boolean
     needsHumanTakeover?: boolean
+    media_file?: string
+    media_type?: import('@/types').MessageMediaType
+    media_filename?: string
+    media_mime?: string
+    media_size?: number
+    media_url?: string
   }): Promise<WhatsAppMessageRecord> {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
@@ -1508,6 +1514,12 @@ export const whatsappService = {
       is_ai_response: Boolean(params.isAiResponse),
       interest_detected: Boolean(params.interestDetected),
       needs_human_takeover: Boolean(params.needsHumanTakeover),
+      media_file: params.media_file,
+      media_type: params.media_type,
+      media_filename: params.media_filename,
+      media_mime: params.media_mime,
+      media_size: params.media_size,
+      media_url: params.media_url,
     })
   },
 
@@ -1808,6 +1820,12 @@ export const instagramService = {
     operatorUserId?: string
     operatorName?: string
     sector?: string
+    media_file?: string
+    media_type?: import('@/types').MessageMediaType
+    media_filename?: string
+    media_mime?: string
+    media_size?: number
+    media_url?: string
   }): Promise<import('@/types').InstagramMessageRecord> {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
@@ -1833,6 +1851,12 @@ export const instagramService = {
         operator_name: params.operatorName,
         delivery_status: params.direction === 'outbound' ? 'sent' : 'received',
         sector: params.sector || 'Cursos & Comercial',
+        media_file: params.media_file,
+        media_type: params.media_type,
+        media_filename: params.media_filename,
+        media_mime: params.media_mime,
+        media_size: params.media_size,
+        media_url: params.media_url,
       })
 
     // Se for inbound, atualiza ou cria o lead no CRM

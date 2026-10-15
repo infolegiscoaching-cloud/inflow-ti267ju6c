@@ -14,6 +14,7 @@ import { InstagramMessageRecord, UserRecord, InstagramChannelRecord } from '@/ty
 import { instagramService } from '@/services/dataService'
 import { useToast } from '@/hooks/use-toast'
 import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
+import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
 import {
   Instagram,
   Send,
@@ -192,11 +193,33 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
                       </span>
                     )}
 
+                    {/* Exibir mídia se presente */}
+                    {(msg.media_type || msg.media_file) && (
+                      <ChatMediaAttachment
+                        mediaType={msg.media_type}
+                        mediaFile={msg.media_file}
+                        mediaFilename={msg.media_filename}
+                        mediaMime={msg.media_mime}
+                        mediaSize={msg.media_size}
+                        mediaUrl={msg.media_url}
+                        record={{
+                          id: msg.id,
+                          collectionId: msg.collectionId,
+                          collectionName: msg.collectionName || 'instagram_messages',
+                        }}
+                        isOutbound={isOutbound}
+                      />
+                    )}
+
                     {(() => {
                       const parsed = parseMessageText(
                         msg.text,
                         msg.operator_name || (isOutbound ? operatorDisplayName : undefined),
                       )
+                      // Se tem mídia e o texto é apenas o placeholder [Áudio recebido...], omitir o texto redundante
+                      if (msg.media_type && parsed.bodyText && parsed.bodyText.startsWith('[')) {
+                        return null
+                      }
                       return (
                         <p className="whitespace-pre-wrap">
                           {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (

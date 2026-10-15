@@ -164,6 +164,51 @@ export function formatAppointmentDate(dateStr?: string, timeStr?: string) {
 /**
  * Retorna uma chave única YYYY-MM-DD para agrupamento por dia
  */
+/**
+ * Constrói a URL para download/visualização de mídia salva no PocketBase
+ */
+export function getPocketBaseFileUrl(
+  record: { id: string; collectionId?: string; collectionName?: string },
+  filename?: string,
+): string {
+  if (!filename) return ''
+  if (filename.startsWith('http://') || filename.startsWith('https://')) return filename
+  return pb.files.getURL(record, filename)
+}
+
+/**
+ * Formata tamanho de arquivo em bytes para KB/MB legível
+ */
+export function formatFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/**
+ * Resumo de mensagem para exibição na lista de atendimentos/fila
+ */
+export function formatMessageSummary(item: {
+  text?: string
+  media_type?: string
+  media_filename?: string
+}): string {
+  if (item.media_type === 'audio') {
+    return '🎤 Mensagem de voz'
+  }
+  if (item.media_type === 'document') {
+    return item.media_filename ? `📄 Documento: ${item.media_filename}` : '📄 Documento'
+  }
+  if (item.media_type === 'image') {
+    return '📷 Foto'
+  }
+  if (item.media_type === 'video') {
+    return '🎥 Vídeo'
+  }
+  return item.text || ''
+}
+
 export function getMessageDayKey(dateStr?: string): string {
   if (!dateStr) return 'unknown'
   try {

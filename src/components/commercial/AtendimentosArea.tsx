@@ -27,7 +27,7 @@ import { Input } from '@/components/ui/input'
 import { whatsappService, instagramService } from '@/services/dataService'
 import { AtendimentosPorAtendente } from '@/components/commercial/AtendimentosPorAtendente'
 import { InstagramDirectModal } from '@/components/commercial/InstagramDirectModal'
-import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
+import { normalizeOperatorName, parseMessageText, formatMessageSummary } from '@/lib/formatters'
 import type {
   WhatsAppNumberRecord,
   WhatsAppMessageRecord,
@@ -41,21 +41,22 @@ export interface AtendimentoItem {
   id: string
   channel: 'WhatsApp' | 'Instagram' | 'Telefone' | 'Presencial'
   contactNumber?: string
-  contactName: string
   contactUsername?: string
   senderId?: string
+  contactName: string
   sector: string
   lastMessageText: string
   lastMessageTime: string
   operatorName?: string
   status: 'aberto' | 'em_atendimento' | 'finalizado'
   whatsappNumberId?: string
+  instagramChannelId?: string
   interestDetected?: boolean
   needsHumanTakeover?: boolean
   isAiResponse?: boolean
-  instagramChannelId?: string
+  mediaType?: string
+  mediaFilename?: string
 }
-
 interface AtendimentosAreaProps {
   currentUser: UserRecord | null
   isGestor: boolean
@@ -163,6 +164,8 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
         interestDetected: item.interest,
         needsHumanTakeover: item.takeover,
         isAiResponse: Boolean(msg.is_ai_response),
+        mediaType: msg.media_type,
+        mediaFilename: msg.media_filename,
       }
     })
   }, [messages, numbers])
@@ -204,6 +207,8 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
             ? 'aberto'
             : 'em_atendimento',
         instagramChannelId: msg.instagram_channel,
+        mediaType: msg.media_type,
+        mediaFilename: msg.media_filename,
       }
     })
   }, [igMessages])
@@ -481,9 +486,32 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                       {getStatusBadge(item.status)}
                     </div>
 
-                    {/* Resumo da mensagem (negrito no remetente sem colchetes) */}
+                    {/* Resumo da mensagem (negrito no remetente sem colchetes ou indicação de mídia) */}
                     <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed">
                       {(() => {
+                        if (item.mediaType) {
+                          const mediaSummary = formatMessageSummary({
+                            text: item.lastMessageText,
+                            media_type: item.mediaType,
+                            media_filename: item.mediaFilename,
+                          })
+                          if (item.operatorName) {
+                            return (
+                              <>
+                                <strong className="font-bold text-[#F8FAFC]">
+                                  {normalizeOperatorName(item.operatorName)}:{' '}
+                                </strong>
+                                <span className="text-amber-400/90 font-medium">
+                                  {mediaSummary}
+                                </span>
+                              </>
+                            )
+                          }
+                          return (
+                            <span className="text-amber-400/90 font-medium">{mediaSummary}</span>
+                          )
+                        }
+
                         const parsed = parseMessageText(
                           item.lastMessageText,
                           item.operatorName,
