@@ -415,7 +415,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }
   }
 
-  // Simular recebimento de documento
+  // Simular recebimento de documento PDF
   const handleSimulateDocInbound = async () => {
     if (!selectedContact) return
     setIsTestModeSending(true)
@@ -431,10 +431,11 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         media_filename: 'Proposta_Comercial_Infolegis.pdf',
         media_mime: 'application/pdf',
         media_size: 245000,
+        media_url: 'https://pdfobject.com/pdf/sample.pdf',
       })
       toast({
         title: 'Documento recebido!',
-        description: 'Simulação de PDF recebido adicionada com botão de download.',
+        description: 'Simulação de PDF adicionada com visualizador inline.',
       })
       await loadMessages()
     } catch (e: any) {

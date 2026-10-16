@@ -112,8 +112,11 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           conv.set('status', dir === 'outbound' ? 'em_atendimento' : 'aberta')
         }
 
-        if (contactNm && !conv.getString('contact_name')) {
-          conv.set('contact_name', contactNm)
+        if (contactNm) {
+          const currentName = conv.getString('contact_name')
+          if (!currentName || currentName === contactNum) {
+            conv.set('contact_name', contactNm)
+          }
         }
         if (sec) conv.set('sector', sec)
         conv.set('last_message_at', nowIso)
@@ -156,16 +159,32 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       const key = data.key || {}
       const isFromMe = key.fromMe === true
 
-      // Obter remoteJid (ex: '5567999999999@s.whatsapp.net')
-      const remoteJid = key.remoteJid || data.remoteJid || ''
+      // Obter remoteJid do chat (ex: '556799231931@s.whatsapp.net')
+      // No WhatsApp/Evolution, para mensagens 1:1 (tanto recebidas quanto enviadas pelo celular conectado),
+      // key.remoteJid representa a conversa com o CLIENTE.
+      let chatJid = key.remoteJid || data.remoteJid || ''
+
+      // Se for @lid ou vazio em caso especial, tentar participant / recipient / data.key
+      if (!chatJid || chatJid.includes('@lid')) {
+        const candidateAlt = key.participant || data.participant || data.recipient || ''
+        if (candidateAlt && !candidateAlt.includes('@lid')) {
+          chatJid = candidateAlt
+        }
+      }
+
       // Ignorar mensagens de grupos (@g.us) ou status/broadcast
-      if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
+      if (chatJid.includes('@g.us') || chatJid.includes('status@broadcast')) {
         return e.json(200, { status: 'ignored_group_or_status' })
       }
 
-      let fromNumber = remoteJid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+      let targetContactNumber = chatJid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+      if (!targetContactNumber) {
+        return e.json(200, { status: 'missing_contact_jid' })
+      }
+
+      let fromNumber = targetContactNumber
       const wamId = key.id || data.id || ''
-      const pushName = data.pushName || data.name || fromNumber
+      const rawPushName = data.pushName || data.name || ''
 
       // Extrair o conteúdo e detectar tipo de mídia
       let textContent = ''
@@ -388,6 +407,122 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       }
 
       // =========================================================================
+      // RESOLUÇÃO INTELIGENTE DO NOME DO CLIENTE
+      // Se for outbound (fromMe: true), pushName do payload geralmente é da instância conectada.
+      // O nome do cliente NÃO PODE ser o nome da instância conectada!
+      // Buscamos o nome do cliente em:
+      // 1. Mensagens anteriores (inbound) daquele contato
+      // 2. whatsapp_conversations existente daquele contact_number
+      // 3. CRM Leads pelo telefone
+      // 4. Clients pelo telefone
+      // =========================================================================
+      const instanceDisplayName = (targetNumber.getString('display_name') || '').trim()
+      const isInstancePushName = (name) => {
+        if (!name) return false
+        const nLower = name.trim().toLowerCase()
+        if (instanceName && nLower === instanceName.toLowerCase()) return true
+        if (instanceDisplayName && nLower === instanceDisplayName.toLowerCase()) return true
+        if (
+          nLower.includes('infolegis') ||
+          nLower.includes('cursos') ||
+          nLower.includes('administrativo') ||
+          nLower.includes('contábil') ||
+          nLower.includes('contabil')
+        ) {
+          // Se for parecido com o nome da instância da empresa
+          return true
+        }
+        return false
+      }
+
+      const resolveClientName = (contactNum, candidateName) => {
+        // Se temos um candidateName que não é a própria instância nem o número
+        if (candidateName && candidateName !== contactNum && !isInstancePushName(candidateName)) {
+          return candidateName
+        }
+
+        // Tenta achar em conversas já existentes
+        try {
+          const convs = $app.findRecordsByFilter(
+            'whatsapp_conversations',
+            `whatsapp_number = "${targetNumberId}" && contact_number = "${contactNum}"`,
+            '-created',
+            1,
+            0,
+          )
+          if (convs && convs.length > 0) {
+            const cName = convs[0].getString('contact_name')
+            if (cName && cName !== contactNum && !isInstancePushName(cName)) {
+              return cName
+            }
+          }
+        } catch (_) {}
+
+        // Tenta achar na última mensagem inbound desse cliente
+        try {
+          const priorInbounds = $app.findRecordsByFilter(
+            'whatsapp_messages',
+            `contact_number = "${contactNum}" && direction = "inbound"`,
+            '-created',
+            1,
+            0,
+          )
+          if (priorInbounds && priorInbounds.length > 0) {
+            const inbName = priorInbounds[0].getString('contact_name')
+            if (inbName && inbName !== contactNum && !isInstancePushName(inbName)) {
+              return inbName
+            }
+          }
+        } catch (_) {}
+
+        // Tenta achar no CRM Leads
+        try {
+          const cleanPhone = contactNum.replace(/\D/g, '')
+          const phoneFilter = cleanPhone.length >= 8 ? cleanPhone.slice(-8) : cleanPhone
+          const leads = $app.findRecordsByFilter(
+            'leads',
+            `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+            '-created',
+            1,
+            0,
+          )
+          if (leads && leads.length > 0) {
+            const lName = leads[0].getString('name')
+            if (lName && !isInstancePushName(lName)) {
+              return lName
+            }
+          }
+        } catch (_) {}
+
+        // Tenta achar na coleção clients
+        try {
+          const cleanPhone = contactNum.replace(/\D/g, '')
+          const phoneFilter = cleanPhone.length >= 8 ? cleanPhone.slice(-8) : cleanPhone
+          const clientRecs = $app.findRecordsByFilter(
+            'clients',
+            `phone ~ "${phoneFilter}"`,
+            '-created',
+            1,
+            0,
+          )
+          if (clientRecs && clientRecs.length > 0) {
+            const clName =
+              clientRecs[0].getString('name') || clientRecs[0].getString('contact_name')
+            if (clName && !isInstancePushName(clName)) {
+              return clName
+            }
+          }
+        } catch (_) {}
+
+        // Fallback: se o candidateName não for vazio e não for a instância
+        if (candidateName && !isInstancePushName(candidateName)) {
+          return candidateName
+        }
+
+        return contactNum
+      }
+
+      // =========================================================================
       // TRATAMENTO DE MENSAGENS OUTBOUND ENVIADAS PELO CELULAR (fromMe: true)
       // =========================================================================
       if (isFromMe) {
@@ -449,7 +584,8 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           if (
             potentialOp.length > 1 &&
             potentialOp.length < 30 &&
-            potentialOp.toLowerCase() !== 'cliente'
+            potentialOp.toLowerCase() !== 'cliente' &&
+            !isInstancePushName(potentialOp)
           ) {
             operatorName = potentialOp
             dbText = `${potentialOp}: ${matchPrefix[2].trim()}`
@@ -458,6 +594,9 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           dbText = `${operatorName}: ${dbText}`
         }
 
+        // Resolver o nome real do cliente (destinatário da mensagem), nunca a instância
+        const clientResolvedName = resolveClientName(fromNumber, '')
+
         // Salvar como mensagem outbound vinda do celular
         const outRecord = new Record(msgCol)
         outRecord.set('whatsapp_number', targetNumberId)
@@ -465,7 +604,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         outRecord.set('direction', 'outbound')
         outRecord.set('origin', 'celular')
         outRecord.set('contact_number', fromNumber)
-        outRecord.set('contact_name', pushName)
+        outRecord.set('contact_name', clientResolvedName)
         outRecord.set('text', dbText)
         outRecord.set('operator_name', operatorName)
         if (operatorUserId) outRecord.set('operator_user', operatorUserId)
@@ -487,11 +626,11 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
 
         $app.save(outRecord)
 
-        // Sincronizar conversa do WhatsApp
+        // Sincronizar conversa do WhatsApp com o CLIENTE
         syncWhatsAppConversation(
           targetNumberId,
           fromNumber,
-          pushName,
+          clientResolvedName,
           targetSector,
           dbText,
           'outbound',
@@ -538,13 +677,15 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       // =========================================================================
       // TRATAMENTO DE MENSAGENS INBOUND (fromMe: false)
       // =========================================================================
+      const clientResolvedName = resolveClientName(fromNumber, rawPushName)
+
       const newRecord = new Record(msgCol)
       newRecord.set('whatsapp_number', targetNumberId)
       newRecord.set('sector', targetSector)
       newRecord.set('direction', 'inbound')
       newRecord.set('origin', 'celular')
       newRecord.set('contact_number', fromNumber)
-      newRecord.set('contact_name', pushName)
+      newRecord.set('contact_name', clientResolvedName)
       newRecord.set('text', textContent)
       newRecord.set('wam_id', wamId)
       newRecord.set('delivery_status', 'received')
@@ -566,7 +707,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       syncWhatsAppConversation(
         targetNumberId,
         fromNumber,
-        pushName,
+        clientResolvedName,
         targetSector,
         textContent,
         'inbound',
@@ -605,10 +746,15 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           if (!lead.getString('phone_number')) {
             lead.set('phone_number', fromNumber)
           }
+          if (!lead.getString('name') || lead.getString('name') === fromNumber) {
+            if (clientResolvedName && clientResolvedName !== fromNumber) {
+              lead.set('name', clientResolvedName)
+            }
+          }
           $app.save(lead)
         } else {
           const newLead = new Record(leadsCol)
-          newLead.set('name', pushName || fromNumber)
+          newLead.set('name', clientResolvedName || fromNumber)
           newLead.set('contact', fromNumber)
           newLead.set('phone_number', fromNumber)
           newLead.set('channel', 'WhatsApp')
@@ -808,7 +954,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
               aiMsgRecord.set('direction', 'outbound')
               aiMsgRecord.set('origin', 'inflow')
               aiMsgRecord.set('contact_number', fromNumber)
-              aiMsgRecord.set('contact_name', pushName)
+              aiMsgRecord.set('contact_name', clientResolvedName)
               aiMsgRecord.set('text', formattedOutbound)
               aiMsgRecord.set('operator_name', operatorName)
               aiMsgRecord.set('is_ai_response', true)
@@ -820,7 +966,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
               syncWhatsAppConversation(
                 targetNumberId,
                 fromNumber,
-                pushName,
+                clientResolvedName,
                 targetSector,
                 formattedOutbound,
                 'outbound',

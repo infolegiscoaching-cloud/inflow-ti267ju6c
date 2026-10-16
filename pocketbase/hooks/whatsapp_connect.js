@@ -198,10 +198,87 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
       }
     }
 
+    var isInstancePushName = function (name) {
+      if (!name) return false
+      var nLower = String(name).trim().toLowerCase()
+      if (instanceName && nLower === instanceName.toLowerCase()) return true
+      var instDisplay = String(numberRecord.getString('display_name') || '').toLowerCase()
+      if (instDisplay && nLower === instDisplay) return true
+      if (
+        nLower.indexOf('infolegis') !== -1 ||
+        nLower.indexOf('cursos') !== -1 ||
+        nLower.indexOf('administrativo') !== -1 ||
+        nLower.indexOf('contábil') !== -1 ||
+        nLower.indexOf('contabil') !== -1
+      ) {
+        return true
+      }
+      return false
+    }
+
+    var resolveClientNameForHistory = function (contactNum, candidateName) {
+      if (candidateName && candidateName !== contactNum && !isInstancePushName(candidateName)) {
+        return candidateName
+      }
+      try {
+        var convs = $app.findRecordsByFilter(
+          'whatsapp_conversations',
+          `whatsapp_number = "${targetNumberId}" && contact_number = "${contactNum}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (convs && convs.length > 0) {
+          var cName = convs[0].getString('contact_name')
+          if (cName && cName !== contactNum && !isInstancePushName(cName)) return cName
+        }
+      } catch (_) {}
+
+      try {
+        var priorInbounds = $app.findRecordsByFilter(
+          'whatsapp_messages',
+          `contact_number = "${contactNum}" && direction = "inbound"`,
+          '-created',
+          1,
+          0,
+        )
+        if (priorInbounds && priorInbounds.length > 0) {
+          var inbName = priorInbounds[0].getString('contact_name')
+          if (inbName && inbName !== contactNum && !isInstancePushName(inbName)) return inbName
+        }
+      } catch (_) {}
+
+      try {
+        var cleanPhone = contactNum.replace(/\D/g, '')
+        var phoneFilter = cleanPhone.length >= 8 ? cleanPhone.slice(-8) : cleanPhone
+        var leads = $app.findRecordsByFilter(
+          'leads',
+          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (leads && leads.length > 0) {
+          var lName = leads[0].getString('name')
+          if (lName && !isInstancePushName(lName)) return lName
+        }
+      } catch (_) {}
+
+      if (candidateName && !isInstancePushName(candidateName)) {
+        return candidateName
+      }
+      return contactNum
+    }
+
     var processSingleMessage = function (m, defaultJid, defaultName) {
       try {
         var keyObj = m.key || {}
+        // O remoteJid é o jid da conversa (o cliente), não da instância
         var remoteJid = keyObj.remoteJid || m.remoteJid || defaultJid || ''
+        if (!remoteJid || remoteJid.indexOf('@lid') !== -1) {
+          var altJid = keyObj.participant || m.participant || defaultJid || ''
+          if (altJid && altJid.indexOf('@lid') === -1) remoteJid = altJid
+        }
         if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
           return false
         }
@@ -224,7 +301,8 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
         }
 
         var isFromMe = keyObj.fromMe === true || m.fromMe === true
-        var pushName = m.pushName || m.name || defaultName || fromNumber
+        var rawName = defaultName || m.pushName || m.name || ''
+        var clientName = resolveClientNameForHistory(fromNumber, isFromMe ? defaultName : rawName)
 
         var textContent = ''
         var mediaType = ''
@@ -260,7 +338,7 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
         rec.set('direction', isFromMe ? 'outbound' : 'inbound')
         rec.set('origin', 'histórico')
         rec.set('contact_number', fromNumber)
-        rec.set('contact_name', pushName)
+        rec.set('contact_name', clientName)
         rec.set('wam_id', wamId)
         rec.set('delivery_status', isFromMe ? 'sent' : 'received')
         rec.set('is_ai_response', false)
@@ -303,8 +381,11 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
               conv.set('contact_number', fromNumber)
               conv.set('status', isFromMe ? 'em_atendimento' : 'aberta')
             }
-            if (pushName && !conv.getString('contact_name')) {
-              conv.set('contact_name', pushName)
+            if (clientName) {
+              var curName = conv.getString('contact_name')
+              if (!curName || curName === fromNumber || isInstancePushName(curName)) {
+                conv.set('contact_name', clientName)
+              }
             }
             conv.set('sector', targetSector)
             conv.set('origin', 'histórico')
@@ -708,10 +789,86 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
       }
     }
 
+    var isInstancePushName = function (name) {
+      if (!name) return false
+      var nLower = String(name).trim().toLowerCase()
+      if (instanceName && nLower === instanceName.toLowerCase()) return true
+      var instDisplay = String(numberRecord.getString('display_name') || '').toLowerCase()
+      if (instDisplay && nLower === instDisplay) return true
+      if (
+        nLower.indexOf('infolegis') !== -1 ||
+        nLower.indexOf('cursos') !== -1 ||
+        nLower.indexOf('administrativo') !== -1 ||
+        nLower.indexOf('contábil') !== -1 ||
+        nLower.indexOf('contabil') !== -1
+      ) {
+        return true
+      }
+      return false
+    }
+
+    var resolveClientNameForHistory = function (contactNum, candidateName) {
+      if (candidateName && candidateName !== contactNum && !isInstancePushName(candidateName)) {
+        return candidateName
+      }
+      try {
+        var convs = $app.findRecordsByFilter(
+          'whatsapp_conversations',
+          `whatsapp_number = "${targetNumberId}" && contact_number = "${contactNum}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (convs && convs.length > 0) {
+          var cName = convs[0].getString('contact_name')
+          if (cName && cName !== contactNum && !isInstancePushName(cName)) return cName
+        }
+      } catch (_) {}
+
+      try {
+        var priorInbounds = $app.findRecordsByFilter(
+          'whatsapp_messages',
+          `contact_number = "${contactNum}" && direction = "inbound"`,
+          '-created',
+          1,
+          0,
+        )
+        if (priorInbounds && priorInbounds.length > 0) {
+          var inbName = priorInbounds[0].getString('contact_name')
+          if (inbName && inbName !== contactNum && !isInstancePushName(inbName)) return inbName
+        }
+      } catch (_) {}
+
+      try {
+        var cleanPhone = contactNum.replace(/\D/g, '')
+        var phoneFilter = cleanPhone.length >= 8 ? cleanPhone.slice(-8) : cleanPhone
+        var leads = $app.findRecordsByFilter(
+          'leads',
+          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (leads && leads.length > 0) {
+          var lName = leads[0].getString('name')
+          if (lName && !isInstancePushName(lName)) return lName
+        }
+      } catch (_) {}
+
+      if (candidateName && !isInstancePushName(candidateName)) {
+        return candidateName
+      }
+      return contactNum
+    }
+
     var processSingleMessage = function (m, defaultJid, defaultName) {
       try {
         var keyObj = m.key || {}
         var remoteJid = keyObj.remoteJid || m.remoteJid || defaultJid || ''
+        if (!remoteJid || remoteJid.indexOf('@lid') !== -1) {
+          var altJid = keyObj.participant || m.participant || defaultJid || ''
+          if (altJid && altJid.indexOf('@lid') === -1) remoteJid = altJid
+        }
         if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
           return false
         }
@@ -734,7 +891,8 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
         }
 
         var isFromMe = keyObj.fromMe === true || m.fromMe === true
-        var pushName = m.pushName || m.name || defaultName || fromNumber
+        var rawName = defaultName || m.pushName || m.name || ''
+        var clientName = resolveClientNameForHistory(fromNumber, isFromMe ? defaultName : rawName)
 
         var textContent = ''
         var mediaType = ''
@@ -770,7 +928,7 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
         rec.set('direction', isFromMe ? 'outbound' : 'inbound')
         rec.set('origin', 'histórico')
         rec.set('contact_number', fromNumber)
-        rec.set('contact_name', pushName)
+        rec.set('contact_name', clientName)
         rec.set('wam_id', wamId)
         rec.set('delivery_status', isFromMe ? 'sent' : 'received')
         rec.set('is_ai_response', false)

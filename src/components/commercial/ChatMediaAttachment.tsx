@@ -11,9 +11,11 @@ import {
   FileArchive,
   Image as ImageIcon,
   AlertCircle,
+  Eye,
 } from 'lucide-react'
 import { formatFileSize, getPocketBaseFileUrl } from '@/lib/formatters'
 import { MessageMediaType } from '@/types'
+import { PdfPreviewModal } from '@/components/commercial/PdfPreviewModal'
 
 interface ChatMediaAttachmentProps {
   mediaType?: MessageMediaType | string
@@ -36,7 +38,9 @@ export const ChatMediaAttachment: React.FC<ChatMediaAttachmentProps> = ({
   record,
   isOutbound = false,
 }) => {
-  // Obter a URL real para tocar ou baixar
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false)
+
+  // Obter a URL real para tocar, visualizar ou baixar
   const fileUrl = mediaFile ? getPocketBaseFileUrl(record, mediaFile) : mediaUrl || ''
 
   const filename = mediaFilename || (mediaType === 'audio' ? 'Mensagem de voz.ogg' : 'Arquivo')
@@ -99,44 +103,91 @@ export const ChatMediaAttachment: React.FC<ChatMediaAttachmentProps> = ({
 
     const Icon = isPdf ? FileText : isSpreadsheet ? FileSpreadsheet : isZip ? FileArchive : FileCode
 
+    const handleDocClick = (e: React.MouseEvent) => {
+      if (isPdf && fileUrl) {
+        e.preventDefault()
+        setIsPdfModalOpen(true)
+      }
+    }
+
     return (
-      <div
-        className={`my-1.5 flex items-center justify-between gap-3 rounded-lg border p-2.5 transition-colors max-w-[320px] ${
-          isOutbound
-            ? 'border-emerald-700/50 bg-emerald-950/40 hover:bg-emerald-950/60'
-            : 'border-slate-700/70 bg-[#161922] hover:bg-[#1a1e2a]'
-        }`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <Icon className="h-5 w-5" />
+      <>
+        <div
+          className={`my-1.5 flex items-center justify-between gap-3 rounded-lg border p-2.5 transition-colors max-w-[320px] ${
+            isPdf ? 'cursor-pointer' : ''
+          } ${
+            isOutbound
+              ? 'border-emerald-700/50 bg-emerald-950/40 hover:bg-emerald-950/60'
+              : 'border-slate-700/70 bg-[#161922] hover:bg-[#1a1e2a]'
+          }`}
+          onClick={handleDocClick}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border ${
+                isPdf
+                  ? 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/30'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p
+                className={`truncate text-xs font-medium ${isPdf ? 'text-[#F8FAFC] group-hover:text-[#D4AF37]' : 'text-slate-100'}`}
+                title={filename}
+              >
+                {filename}
+              </p>
+              <p className="text-[10px] text-slate-400 flex items-center gap-1.5">
+                <span className={isPdf ? 'text-[#D4AF37] font-semibold' : ''}>
+                  {isPdf ? 'Visualizar PDF' : isSpreadsheet ? 'Planilha' : 'Documento'}
+                </span>
+                {mediaSize ? <span>• {formatFileSize(mediaSize)}</span> : null}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-slate-100" title={filename}>
-              {filename}
-            </p>
-            <p className="text-[10px] text-slate-400 flex items-center gap-1.5">
-              <span>{isPdf ? 'PDF' : isSpreadsheet ? 'Planilha' : 'Documento'}</span>
-              {mediaSize ? <span>• {formatFileSize(mediaSize)}</span> : null}
-            </p>
+
+          <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+            {isPdf && fileUrl && (
+              <button
+                type="button"
+                onClick={() => setIsPdfModalOpen(true)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37] hover:text-black transition-colors"
+                title="Visualizar PDF no Inflow"
+              >
+                <Eye className="h-4 w-4" />
+              </button>
+            )}
+
+            {fileUrl ? (
+              <a
+                href={fileUrl}
+                download={filename}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-800 text-slate-300 hover:bg-[#D4AF37] hover:text-black transition-colors"
+                title="Baixar arquivo"
+              >
+                <Download className="h-4 w-4" />
+              </a>
+            ) : (
+              <span className="text-[10px] text-slate-500 shrink-0 italic">Sem link</span>
+            )}
           </div>
         </div>
 
-        {fileUrl ? (
-          <a
-            href={fileUrl}
-            download={filename}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-800 text-slate-300 hover:bg-amber-500 hover:text-black transition-colors"
-            title="Baixar arquivo"
-          >
-            <Download className="h-4 w-4" />
-          </a>
-        ) : (
-          <span className="text-[10px] text-slate-500 shrink-0 italic">Sem download</span>
+        {/* Modal de Visualização de PDF embutido */}
+        {isPdf && fileUrl && (
+          <PdfPreviewModal
+            isOpen={isPdfModalOpen}
+            onClose={() => setIsPdfModalOpen(false)}
+            url={fileUrl}
+            filename={filename}
+            fileSize={mediaSize}
+          />
         )}
-      </div>
+      </>
     )
   }
 
