@@ -4,12 +4,13 @@ import {
   UserPlus,
   Phone,
   User,
-  AlertTriangle,
   Loader2,
-  CheckCircle2,
-  Building2,
-  History,
   Sparkles,
+  Building2,
+  MessageSquare,
+  Users,
+  Smartphone,
+  ChevronRight,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -24,9 +25,12 @@ export interface ContactSuggestion {
   rawPhone?: string
   name?: string
   sources: string[]
+  primarySource?: string
   sectors?: string[]
   lastInteraction?: string | null
   instanceName?: string | null
+  hasInteraction?: boolean
+  isEvolutionAgendaOnly?: boolean
 }
 
 interface WhatsAppNewChatInputProps {
@@ -34,6 +38,68 @@ interface WhatsAppNewChatInputProps {
   onSelectContact: (params: { phone: string; name?: string }) => void
   onClose?: () => void
   existingNumbers?: string[]
+}
+
+// Hierarquia para ranqueamento e badge da melhor fonte
+const SOURCE_PRIORITY: Record<string, number> = {
+  clients: 100,
+  siaf: 90,
+  whatsapp_conversations: 80,
+  whatsapp_messages: 75,
+  instagram_messages: 70,
+  leads: 60,
+  evolution_instance: 20,
+}
+
+// Normaliza números para formato internacional completo (+55 DD XXXXX-XXXX)
+export function normalizePhoneInternational(raw: string, defaultDDD = '67'): string {
+  if (!raw) return ''
+  const digits = raw.replace(/\D/g, '')
+  if (!digits) return ''
+
+  // 12 ou 13 dígitos começando com 55 (ex: 556799915464 ou 5561998765432)
+  if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) {
+    return digits
+  }
+
+  // 10 ou 11 dígitos (com DDD) -> prefixa DDI 55
+  if (digits.length === 10 || digits.length === 11) {
+    return '55' + digits
+  }
+
+  // 8 ou 9 dígitos (agenda de celular da Evolution sem DDD tipo 7379-9255) -> infere DDD
+  if (digits.length === 8 || digits.length === 9) {
+    return '55' + defaultDDD + digits
+  }
+
+  return digits
+}
+
+// Regra de match mais rígido:
+// - Nome: APENAS em início de palavras (\btermo), não substring solta no meio
+// - Número: APENAS se a query tiver 4+ dígitos contíguos
+export function matchesRigidQuery(name: string | undefined, phone: string, query: string): boolean {
+  const trimmed = query.trim()
+  if (!trimmed) return true
+
+  const digitsQuery = trimmed.replace(/\D/g, '')
+  const queryLower = trimmed.toLowerCase()
+
+  // Match por número: apenas em sequências contíguas de 4+ dígitos
+  if (digitsQuery.length >= 4) {
+    const phoneDigits = phone.replace(/\D/g, '')
+    if (phoneDigits.includes(digitsQuery)) return true
+  }
+
+  // Match por nome: início de palavra
+  if (queryLower.length >= 2 && name) {
+    const words = name.toLowerCase().split(/\s+/)
+    for (const w of words) {
+      if (w.startsWith(queryLower)) return true
+    }
+  }
+
+  return false
 }
 
 export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
@@ -45,7 +111,10 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
   const listboxId = useId()
 
   const [inputQuery, setInputQuery] = useState('')
-  const [suggestions, setSuggestions] = useState<ContactSuggestion[]>([])
+  const [prioritySuggestions, setPrioritySuggestions] = useState<ContactSuggestion[]>([])
+  const [evolutionFallbackSuggestions, setEvolutionFallbackSuggestions] = useState<
+    ContactSuggestion[]
+  >([])
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState<number>(-1)
@@ -62,6 +131,9 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
   // Normaliza telefone digitado
   const cleanDigits = inputQuery.replace(/\D/g, '')
 
+  // Lista plana unificada para navegação por teclado (Enter, setas)
+  const flatSuggestions = [...prioritySuggestions, ...evolutionFallbackSuggestions]
+
   // Fecha dropdown ao clicar fora
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -73,13 +145,14 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // Busca sugestões em todas as fontes
+  // Busca sugestões em todas as fontes com regras rígidas de ranqueamento e deduplicação
   useEffect(() => {
     if (showInlineCreate) return
 
     const trimmed = inputQuery.trim()
     if (!trimmed) {
-      setSuggestions([])
+      setPrioritySuggestions([])
+      setEvolutionFallbackSuggestions([])
       setIsDropdownOpen(false)
       return
     }
@@ -92,95 +165,148 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
       setLoadingSuggestions(true)
       try {
         // Consulta em paralelo:
-        // 1. Busca unificada no Inflow (clients, leads, whatsapp, instagram, evolution)
-        // 2. Consulta direta à base de clientes do SIAF Financeiro
+        // 1. Busca unificada no Inflow (clients, siaf, whatsapp, instagram, evolution)
+        // 2. Consulta direta à base de clientes do SIAF Financeiro para redundância segura
         const [unifiedRes, siafRes] = await Promise.allSettled([
           whatsappService.searchUnifiedContacts(trimmed, sector),
           siafIntegrationService.searchContacts({ query: trimmed }),
         ])
 
-        const combinedMap: Record<string, ContactSuggestion> = {}
+        // Mapa indexado por telefone internacional normalizado (+55...)
+        const unifiedMap: Record<string, ContactSuggestion> = {}
 
-        // Adiciona contatos do Inflow
+        // 1. Processa retorno da busca unificada do Inflow
         if (
           unifiedRes.status === 'fulfilled' &&
           unifiedRes.value?.success &&
           Array.isArray(unifiedRes.value.contacts)
         ) {
           for (const c of unifiedRes.value.contacts) {
-            const key = c.phone || c.rawPhone || ''
-            if (key) {
-              combinedMap[key] = { ...c }
+            const normKey = normalizePhoneInternational(c.phone || c.rawPhone || '')
+            if (!normKey || normKey.length < 10) continue
+
+            const isAgendaOnly =
+              c.sources.length === 1 && c.sources[0] === 'evolution_instance' && !c.hasInteraction
+
+            unifiedMap[normKey] = {
+              ...c,
+              phone: normKey,
+              isEvolutionAgendaOnly: isAgendaOnly,
             }
           }
         }
 
-        // Adiciona / mescla contatos do SIAF Financeiro
+        // 2. Mescla / enriquece com dados diretos do SIAF Financeiro
         if (
           siafRes.status === 'fulfilled' &&
           siafRes.value?.success &&
           Array.isArray(siafRes.value.contacts)
         ) {
           for (const sc of siafRes.value.contacts) {
-            let key = (sc.phone || sc.rawPhone || '').replace(/\D/g, '')
-            if (key.length === 10 || key.length === 11) key = '55' + key
-            if (!key) continue
+            const normKey = normalizePhoneInternational(sc.phone || sc.rawPhone || '')
+            if (!normKey || normKey.length < 10) continue
 
-            const existing = combinedMap[key]
+            const existing = unifiedMap[normKey]
             if (existing) {
               if (!existing.sources.includes('siaf')) {
                 existing.sources.unshift('siaf')
               }
+              existing.primarySource = 'siaf'
+              existing.isEvolutionAgendaOnly = false
               if (!existing.name && sc.name) {
                 existing.name = sc.name
               }
             } else {
-              combinedMap[key] = {
-                phone: key,
+              unifiedMap[normKey] = {
+                phone: normKey,
                 rawPhone: sc.rawPhone || sc.phone,
                 name: sc.name || 'Cliente SIAF',
                 sources: ['siaf'],
+                primarySource: 'siaf',
                 sectors: ['Financeiro'],
                 instanceName:
                   sc.city || sc.state
                     ? [sc.city, sc.state].filter(Boolean).join('/')
                     : 'SIAF Financeiro',
                 lastInteraction: null,
+                isEvolutionAgendaOnly: false,
               }
             }
           }
         }
 
-        const combinedList = Object.values(combinedMap)
+        // 3. Aplica filtro rígido em memória:
+        // - Nome: início de palavra
+        // - Número: apenas 4+ dígitos contíguos
+        const allCandidates = Object.values(unifiedMap).filter((item) =>
+          matchesRigidQuery(item.name, item.phone, trimmed),
+        )
 
-        setSuggestions(combinedList)
+        // 4. Separa em dois grupos:
+        // Grupo A: Prioritários (Clientes, SIAF Financeiro, conversas reais, leads, e evolution COM interação)
+        // Grupo B: Agenda da Evolution sem interação
+        const priorityList: ContactSuggestion[] = []
+        const evolutionAgendaList: ContactSuggestion[] = []
+
+        for (const item of allCandidates) {
+          const isPureAgenda = Boolean(item.isEvolutionAgendaOnly)
+          if (isPureAgenda) {
+            // Regra 2: Agenda da Evolution sem interação só aparece se a busca tiver 3+ caracteres
+            if (trimmed.length >= 3) {
+              evolutionAgendaList.push(item)
+            }
+          } else {
+            priorityList.push(item)
+          }
+        }
+
+        // Ordenação estrita do Grupo Prioritário:
+        // 1. Clientes / SIAF primeiro
+        // 2. Conversas reais / quem tem interação
+        // 3. Leads
+        priorityList.sort((a, b) => {
+          const aSource = a.primarySource || a.sources[0] || ''
+          const bSource = b.primarySource || b.sources[0] || ''
+          const aRank = SOURCE_PRIORITY[aSource] || 0
+          const bRank = SOURCE_PRIORITY[bSource] || 0
+          if (aRank !== bRank) return bRank - aRank
+
+          if (a.hasInteraction && !b.hasInteraction) return -1
+          if (!a.hasInteraction && b.hasInteraction) return 1
+
+          if (a.name && !b.name) return -1
+          if (!a.name && b.name) return 1
+
+          if (a.lastInteraction && b.lastInteraction) {
+            return a.lastInteraction < b.lastInteraction ? 1 : -1
+          }
+          return 0
+        })
+
+        // Ordena grupo de agenda da Evolution alfabeticamente
+        evolutionAgendaList.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+
+        setPrioritySuggestions(priorityList.slice(0, 30))
+        setEvolutionFallbackSuggestions(evolutionAgendaList.slice(0, 15))
         setIsDropdownOpen(true)
         setSelectedIndex(-1)
       } catch (err) {
         console.warn('Erro ao buscar contatos unificados com SIAF:', err)
-        setSuggestions([])
+        setPrioritySuggestions([])
+        setEvolutionFallbackSuggestions([])
       } finally {
         setLoadingSuggestions(false)
       }
-    }, 220)
+    }, 200)
 
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
     }
   }, [inputQuery, sector, showInlineCreate])
 
-  // Formata o número padrão Brasil se necessário
-  const normalizeFinalPhone = (raw: string) => {
-    let digits = raw.replace(/\D/g, '')
-    if (digits.length === 10 || digits.length === 11) {
-      digits = '55' + digits
-    }
-    return digits
-  }
-
   // Ao selecionar um contato da lista de autocomplete
   const handleSelectSuggestion = (item: ContactSuggestion) => {
-    const finalPhone = normalizeFinalPhone(item.phone)
+    const finalPhone = normalizePhoneInternational(item.phone)
     setIsDropdownOpen(false)
     onSelectContact({
       phone: finalPhone,
@@ -201,13 +327,13 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
     }
 
     // Se estiver com item selecionado na navegação por teclado
-    if (selectedIndex >= 0 && suggestions[selectedIndex]) {
-      handleSelectSuggestion(suggestions[selectedIndex])
+    if (selectedIndex >= 0 && flatSuggestions[selectedIndex]) {
+      handleSelectSuggestion(flatSuggestions[selectedIndex])
       return
     }
 
     // Se a query bater exatamente com alguma sugestão
-    const exact = suggestions.find(
+    const exact = flatSuggestions.find(
       (s) => s.phone.includes(cleanDigits) || cleanDigits.includes(s.phone.replace(/^55/, '')),
     )
     if (exact) {
@@ -215,7 +341,7 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
       return
     }
 
-    const finalPhone = normalizeFinalPhone(cleanDigits)
+    const finalPhone = normalizePhoneInternational(cleanDigits)
     setIsDropdownOpen(false)
     onSelectContact({
       phone: finalPhone,
@@ -255,7 +381,7 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
       return
     }
 
-    const finalPhone = normalizeFinalPhone(rawPhoneDigits)
+    const finalPhone = normalizePhoneInternational(rawPhoneDigits)
 
     setSavingClient(true)
     try {
@@ -329,25 +455,32 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
 
   // Teclado: setas para cima/baixo e enter
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isDropdownOpen || suggestions.length === 0) return
+    if (!isDropdownOpen || flatSuggestions.length === 0) return
 
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setSelectedIndex((prev) => (prev + 1 < suggestions.length ? prev + 1 : 0))
+      setSelectedIndex((prev) => (prev + 1 < flatSuggestions.length ? prev + 1 : 0))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setSelectedIndex((prev) => (prev - 1 >= 0 ? prev - 1 : suggestions.length - 1))
+      setSelectedIndex((prev) => (prev - 1 >= 0 ? prev - 1 : flatSuggestions.length - 1))
     } else if (e.key === 'Enter' && selectedIndex >= 0) {
       e.preventDefault()
-      if (suggestions[selectedIndex]) {
-        handleSelectSuggestion(suggestions[selectedIndex])
+      if (flatSuggestions[selectedIndex]) {
+        handleSelectSuggestion(flatSuggestions[selectedIndex])
       }
     } else if (e.key === 'Escape') {
       setIsDropdownOpen(false)
     }
   }
 
-  const formatSourceBadge = (source: string) => {
+  // Badges por melhor fonte identificada
+  const formatSourceBadge = (source: string, isAgendaFallback?: boolean) => {
+    if (isAgendaFallback) {
+      return {
+        label: 'Agenda Celular',
+        color: 'bg-slate-700/40 text-slate-300 border-slate-600/40',
+      }
+    }
     switch (source) {
       case 'siaf':
         return {
@@ -357,21 +490,34 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
       case 'clients':
         return {
           label: 'Cliente',
-          color: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-semibold',
+        }
+      case 'whatsapp_conversations':
+      case 'whatsapp_messages':
+        return {
+          label: 'Conversa WhatsApp',
+          color: 'bg-sky-500/20 text-sky-300 border-sky-500/40 font-medium',
+        }
+      case 'instagram_messages':
+        return {
+          label: 'Instagram Direct',
+          color: 'bg-pink-500/20 text-pink-300 border-pink-500/40 font-medium',
         }
       case 'leads':
-        return { label: 'CRM Lead', color: 'bg-amber-500/15 text-amber-300 border-amber-500/30' }
+        return {
+          label: 'CRM Lead',
+          color: 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-medium',
+        }
       case 'evolution_instance':
         return {
-          label: 'Evolution API',
-          color: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
+          label: 'WhatsApp Instância',
+          color: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
         }
-      case 'whatsapp_messages':
-        return { label: 'WhatsApp Antigo', color: 'bg-sky-500/15 text-sky-300 border-sky-500/30' }
-      case 'instagram_messages':
-        return { label: 'Instagram', color: 'bg-pink-500/15 text-pink-300 border-pink-500/30' }
       default:
-        return { label: 'Histórico', color: 'bg-slate-500/15 text-slate-300 border-slate-500/30' }
+        return {
+          label: 'Histórico',
+          color: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
+        }
     }
   }
 
@@ -482,7 +628,7 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
         <form onSubmit={handleSubmitDirect} className="space-y-2 relative">
           <div className="relative">
             <Input
-              placeholder="WhatsApp do cliente (DDD + Número) ou Nome..."
+              placeholder="Buscar por nome (início de palavra) ou número (4+ dígitos)..."
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
               onFocus={() => {
@@ -510,12 +656,12 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
             <div
               id={listboxId}
               role="listbox"
-              className="absolute left-0 right-0 top-[38px] z-50 bg-[#161922] border border-[#D4AF37]/40 rounded-lg shadow-2xl overflow-hidden max-h-64 flex flex-col divide-y divide-white/5 animate-in fade-in-50 duration-100"
+              className="absolute left-0 right-0 top-[38px] z-50 bg-[#161922] border border-[#D4AF37]/40 rounded-lg shadow-2xl overflow-hidden max-h-72 flex flex-col divide-y divide-white/5 animate-in fade-in-50 duration-100"
             >
-              {suggestions.length === 0 ? (
+              {flatSuggestions.length === 0 ? (
                 <div className="p-3 text-center space-y-1.5">
                   <p className="text-xs text-[#94A3B8]">
-                    Nenhum contato encontrado para{' '}
+                    Nenhum contato relevante encontrado para{' '}
                     <strong className="text-[#F8FAFC]">"{inputQuery}"</strong>.
                   </p>
                   <p className="text-[11px] text-[#64748B]">
@@ -523,57 +669,134 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className="overflow-y-auto max-h-48 divide-y divide-white/5">
-                  {suggestions.map((item, idx) => {
-                    const isSelected = idx === selectedIndex
-                    const mainSource = item.sources[0] || 'clients'
-                    const badge = formatSourceBadge(mainSource)
+                <div className="overflow-y-auto max-h-56 divide-y divide-white/5">
+                  {/* SEÇÃO 1: SUGESTÕES PRIORITÁRIAS (Clientes, SIAF, Conversas Reais, Leads) */}
+                  {prioritySuggestions.length > 0 && (
+                    <div>
+                      <div className="px-3 py-1 bg-[#10121A] text-[10px] font-bold text-[#D4AF37] uppercase tracking-wider flex items-center justify-between">
+                        <span className="flex items-center gap-1.5">
+                          <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+                          Clientes & Conversas Reais ({prioritySuggestions.length})
+                        </span>
+                        <span className="text-[9px] text-[#64748B] font-normal normal-case">
+                          Prioridade alta
+                        </span>
+                      </div>
 
-                    return (
-                      <button
-                        key={`${item.phone}-${idx}`}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => handleSelectSuggestion(item)}
-                        className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#D4AF37]/20 border-l-2 border-[#D4AF37]'
-                            : 'hover:bg-[#1B1F2A]'
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <User className="w-3 h-3 text-[#D4AF37] shrink-0" />
-                            <span className="text-xs font-semibold text-[#F8FAFC] truncate">
-                              {item.name || 'Contato sem nome'}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-[#94A3B8] font-mono mt-0.5">
-                            <span>{formatPhone(item.phone) || item.phone}</span>
-                            {item.instanceName && (
-                              <span className="text-[10px] text-[#64748B] font-sans truncate">
-                                • {item.instanceName}
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                      {prioritySuggestions.map((item, idx) => {
+                        const isSelected = idx === selectedIndex
+                        const mainSource = item.primarySource || item.sources[0] || 'clients'
+                        const badge = formatSourceBadge(mainSource, false)
 
-                        <div className="flex flex-col items-end gap-0.5 shrink-0">
-                          <span
-                            className={`text-[9px] font-medium px-1.5 py-0.5 rounded border ${badge.color}`}
+                        return (
+                          <button
+                            key={`priority-${item.phone}-${idx}`}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => handleSelectSuggestion(item)}
+                            className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer border-l-2 ${
+                              isSelected
+                                ? 'bg-[#D4AF37]/20 border-[#D4AF37]'
+                                : 'border-transparent hover:bg-[#1B1F2A]'
+                            }`}
                           >
-                            {badge.label}
-                          </span>
-                          {item.sectors && item.sectors.length > 0 && (
-                            <span className="text-[9px] text-[#64748B]">
-                              {item.sectors.join(', ')}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    )
-                  })}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <User className="w-3 h-3 text-[#D4AF37] shrink-0" />
+                                <span className="text-xs font-semibold text-[#F8FAFC] truncate">
+                                  {item.name || 'Contato sem nome'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] text-[#94A3B8] font-mono mt-0.5">
+                                <span>{formatPhone(item.phone) || item.phone}</span>
+                                {item.instanceName && (
+                                  <span className="text-[10px] text-[#64748B] font-sans truncate">
+                                    • {item.instanceName}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col items-end gap-0.5 shrink-0">
+                              <span
+                                className={`text-[9px] font-medium px-1.5 py-0.5 rounded border ${badge.color}`}
+                              >
+                                {badge.label}
+                              </span>
+                              {item.sectors && item.sectors.length > 0 && (
+                                <span className="text-[9px] text-[#64748B]">
+                                  {item.sectors.join(', ')}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {/* SEÇÃO 2: CONTATOS DA INSTÂNCIA / AGENDA EVOLUTION (Fallback / Secundário) */}
+                  {evolutionFallbackSuggestions.length > 0 && (
+                    <div>
+                      <div className="px-3 py-1 bg-[#0D0F16] text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider flex items-center justify-between border-t border-white/5">
+                        <span className="flex items-center gap-1.5">
+                          <Smartphone className="w-3 h-3 text-slate-400" />
+                          Contatos da Instância (Agenda sem atendimento) (
+                          {evolutionFallbackSuggestions.length})
+                        </span>
+                        <span className="text-[9px] text-[#64748B] font-normal normal-case">
+                          Fallback
+                        </span>
+                      </div>
+
+                      {evolutionFallbackSuggestions.map((item, fallbackIdx) => {
+                        const globalIdx = prioritySuggestions.length + fallbackIdx
+                        const isSelected = globalIdx === selectedIndex
+                        const badge = formatSourceBadge('evolution_instance', true)
+
+                        return (
+                          <button
+                            key={`evo-${item.phone}-${fallbackIdx}`}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => handleSelectSuggestion(item)}
+                            className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer border-l-2 opacity-85 hover:opacity-100 ${
+                              isSelected
+                                ? 'bg-white/10 border-slate-400'
+                                : 'border-transparent hover:bg-[#1B1F2A]'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <User className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="text-xs font-medium text-slate-300 truncate">
+                                  {item.name || 'Contato da Agenda'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono mt-0.5">
+                                <span>{formatPhone(item.phone) || item.phone}</span>
+                                {item.instanceName && (
+                                  <span className="text-[10px] text-slate-500 font-sans truncate">
+                                    • {item.instanceName}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col items-end gap-0.5 shrink-0">
+                              <span
+                                className={`text-[9px] px-1.5 py-0.5 rounded border ${badge.color}`}
+                              >
+                                {badge.label}
+                              </span>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 

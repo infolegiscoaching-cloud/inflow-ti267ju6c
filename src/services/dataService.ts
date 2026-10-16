@@ -1613,10 +1613,38 @@ export const whatsappService = {
       rawPhone?: string
       name?: string
       sources: string[]
+      primarySource?: string
       sectors?: string[]
       lastInteraction?: string | null
       instanceName?: string | null
+      hasInteraction?: boolean
     }>
+    priorityContacts?: Array<{
+      phone: string
+      rawPhone?: string
+      name?: string
+      sources: string[]
+      primarySource?: string
+      sectors?: string[]
+      lastInteraction?: string | null
+      instanceName?: string | null
+      hasInteraction?: boolean
+    }>
+    evolutionFallbackContacts?: Array<{
+      phone: string
+      rawPhone?: string
+      name?: string
+      sources: string[]
+      primarySource?: string
+      sectors?: string[]
+      lastInteraction?: string | null
+      instanceName?: string | null
+      hasInteraction?: boolean
+    }>
+    meta?: {
+      query: string
+      hasPriorityResults: boolean
+    }
   }> {
     const qs = new URLSearchParams()
     if (query) qs.set('q', query)
