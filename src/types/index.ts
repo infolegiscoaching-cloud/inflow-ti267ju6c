@@ -616,6 +616,7 @@ export interface WhatsAppMessageRecord {
   whatsapp_number: string
   sector: string
   direction: WhatsAppMessageDirection
+  origin?: 'inflow' | 'celular' | 'histórico' | string
   contact_number: string
   contact_name?: string
   text: string

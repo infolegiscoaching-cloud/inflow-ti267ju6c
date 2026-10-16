@@ -1,15 +1,14 @@
-// ============================================================
-// Conexão Evolution API por número do INFLOW (QR na tela)
-// Endpoints (autenticados):
-//   GET    /backend/v1/whatsapp-numbers/{id}/connect — cria (se preciso) + QR/pairing + status
-//   GET    /backend/v1/whatsapp-numbers/{id}/status  — sincroniza status com a Evolution + registra webhook MESSAGES_UPSERT
-//   DELETE /backend/v1/whatsapp-numbers/{id}/connect — desconecta e apaga a instância
-//
-// REGRA DA PLATAFORMA: toda a lógica fica DENTRO dos callbacks (routerAdd).
-// ATENÇÃO GOJA: sem object spread ({...obj}), sem optional chaining (?.), sem nullish coalescing (??).
-// ============================================================
+/// <reference path="../pb_data/types.d.ts" />
 
-routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
+/**
+ * Endpoint para conectar instância do WhatsApp na Evolution API via QR code / pairingCode,
+ * checar status, registrar webhooks automaticamente e importar histórico de mensagens.
+ * NOTA DE ARQUITETURA JSVM (PocketBase): todas as funções/helpers devem ficar estritamente
+ * INLINE dentro dos callbacks de routerAdd, pois o JSVM executa em pools separados e
+ * referências top-level disparam erro de deploy ("Hook scoping error").
+ */
+
+routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
   function evoBase() {
     var base = $os.getenv('EVOLUTION_API_URL') || $os.getenv('EVOLUTION_SERVER_URL') || ''
     if (base.endsWith('/')) base = base.slice(0, -1)
@@ -21,16 +20,22 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
   function evoCall(metodo, path, body) {
     var base = evoBase()
     var key = evoKey()
-    if (!base || !key)
-      return { ok: false, status: 0, erro: 'Evolution API não configurada no servidor.' }
+    if (!base || !key) {
+      return { ok: false, status: 0, erro: 'Evolution API não configurada.' }
+    }
     try {
       var opts = {
         url: base + path,
         method: metodo,
-        headers: { 'Content-Type': 'application/json', apikey: key },
-        timeout: 25,
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: key,
+        },
+        timeout: 30,
       }
-      if (body !== undefined && body !== null) opts.body = JSON.stringify(body)
+      if (body !== undefined && body !== null) {
+        opts.body = JSON.stringify(body)
+      }
       var res = $http.send(opts)
       var parsed = {}
       try {
@@ -45,24 +50,24 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
       return { ok: false, status: 0, erro: String(err && err.message ? err.message : err) }
     }
   }
+
+  function sanitizarInstancia(nome) {
+    var s = String(nome || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '')
+    if (!s) s = 'inflow_wa'
+    return s.slice(0, 40)
+  }
+
   function estadoParaStatus(estado) {
     var s = String(estado || '').toLowerCase()
     if (s === 'open') return 'conectado'
     if (s === 'connecting') return 'connecting'
     return 'aguardando_credenciais'
-  }
-  function slugSetor(sector) {
-    var s = String(sector || 'setor').toLowerCase()
-    s = s
-      .replace(/[áàãâ]/g, 'a')
-      .replace(/[éê]/g, 'e')
-      .replace(/[í]/g, 'i')
-    s = s
-      .replace(/[óôõ]/g, 'o')
-      .replace(/[ú]/g, 'u')
-      .replace(/[ç]/g, 'c')
-    s = s.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
-    return s || 'setor'
   }
 
   function getWebhookUrl(request) {
@@ -109,24 +114,336 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
     return { ok: false, url: webhookTargetUrl, error: msg }
   }
 
+  function importarHistoricoInline(instanceName, numberRecord) {
+    var base =
+      numberRecord.getString('evolution_server_url') ||
+      $os.getenv('EVOLUTION_API_URL') ||
+      $os.getenv('EVOLUTION_SERVER_URL') ||
+      ''
+    if (base.endsWith('/')) base = base.slice(0, -1)
+    var key =
+      numberRecord.getString('evolution_api_key') ||
+      $os.getenv('EVOLUTION_APIKEY') ||
+      $os.getenv('EVOLUTION_API_KEY') ||
+      ''
+
+    if (!base || !key || !instanceName) {
+      return {
+        success: false,
+        imported: 0,
+        reason: 'Evolution API não configurada ou sem instanceName',
+        raw_response: null,
+      }
+    }
+
+    var targetNumberId = numberRecord.id
+    var targetSector = numberRecord.getString('sector') || 'Administrativo'
+    var msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
+    var convCol = null
+    try {
+      convCol = $app.findCollectionByNameOrId('whatsapp_conversations')
+    } catch (_) {}
+
+    var totalImported = 0
+    var rawResponseDetails = []
+
+    var chatsList = []
+    var findChatsRes = null
+    try {
+      findChatsRes = $http.send({
+        url: base + '/chat/findChats/' + encodeURIComponent(instanceName),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: key },
+        body: JSON.stringify({}),
+        timeout: 25,
+      })
+    } catch (err) {
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        error: String(err && err.message ? err.message : err),
+      })
+    }
+
+    if (findChatsRes && findChatsRes.json) {
+      var j = findChatsRes.json
+      if (Array.isArray(j)) {
+        chatsList = j
+      } else if (Array.isArray(j.chats)) {
+        chatsList = j.chats
+      } else if (Array.isArray(j.data)) {
+        chatsList = j.data
+      }
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        status: findChatsRes.statusCode,
+        chats_found: chatsList.length,
+      })
+    } else if (findChatsRes) {
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        status: findChatsRes.statusCode,
+        body: String(findChatsRes.raw || '').slice(0, 300),
+      })
+    }
+
+    var candidateJids = []
+    for (var ci = 0; ci < chatsList.length && ci < 30; ci++) {
+      var c = chatsList[ci] || {}
+      var jid = c.id || c.remoteJid || c.jid || ''
+      if (jid && !jid.includes('@g.us') && !jid.includes('status@broadcast')) {
+        candidateJids.push({
+          jid: jid,
+          name: c.name || c.pushName || '',
+        })
+      }
+    }
+
+    var processSingleMessage = function (m, defaultJid, defaultName) {
+      try {
+        var keyObj = m.key || {}
+        var remoteJid = keyObj.remoteJid || m.remoteJid || defaultJid || ''
+        if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
+          return false
+        }
+
+        var fromNumber = remoteJid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+        if (!fromNumber) return false
+
+        var wamId = keyObj.id || m.id || ''
+        if (wamId) {
+          var existing = $app.findRecordsByFilter(
+            'whatsapp_messages',
+            `wam_id = "${wamId}"`,
+            '-created',
+            1,
+            0,
+          )
+          if (existing && existing.length > 0) {
+            return false
+          }
+        }
+
+        var isFromMe = keyObj.fromMe === true || m.fromMe === true
+        var pushName = m.pushName || m.name || defaultName || fromNumber
+
+        var textContent = ''
+        var mediaType = ''
+        var msgObj = m.message || {}
+
+        if (msgObj.conversation) {
+          textContent = msgObj.conversation
+        } else if (msgObj.extendedTextMessage && msgObj.extendedTextMessage.text) {
+          textContent = msgObj.extendedTextMessage.text
+        } else if (m.messageBody) {
+          textContent = m.messageBody
+        } else if (msgObj.audioMessage) {
+          mediaType = 'audio'
+          textContent = isFromMe ? '[Áudio enviado pelo celular]' : '[Áudio recebido]'
+        } else if (msgObj.imageMessage) {
+          mediaType = 'image'
+          textContent = '[Foto recebida]'
+        } else if (msgObj.documentMessage || msgObj.documentWithCaptionMessage) {
+          mediaType = 'document'
+          textContent = '[Documento]'
+        } else if (msgObj.videoMessage) {
+          mediaType = 'video'
+          textContent = '[Vídeo]'
+        } else if (m.messageType) {
+          textContent = `[Mensagem: ${m.messageType}]`
+        }
+
+        if (!textContent && !mediaType) return false
+
+        var rec = new Record(msgCol)
+        rec.set('whatsapp_number', targetNumberId)
+        rec.set('sector', targetSector)
+        rec.set('direction', isFromMe ? 'outbound' : 'inbound')
+        rec.set('origin', 'histórico')
+        rec.set('contact_number', fromNumber)
+        rec.set('contact_name', pushName)
+        rec.set('wam_id', wamId)
+        rec.set('delivery_status', isFromMe ? 'sent' : 'received')
+        rec.set('is_ai_response', false)
+        rec.set('needs_human_takeover', false)
+
+        if (isFromMe) {
+          var opName = 'Atendente (Celular)'
+          rec.set('operator_name', opName)
+          if (!textContent.startsWith(opName + ': ')) {
+            rec.set('text', opName + ': ' + textContent)
+          } else {
+            rec.set('text', textContent)
+          }
+        } else {
+          rec.set('text', textContent)
+        }
+
+        if (mediaType) {
+          rec.set('media_type', mediaType)
+        }
+
+        $app.save(rec)
+        totalImported++
+
+        if (convCol) {
+          try {
+            var convs = $app.findRecordsByFilter(
+              'whatsapp_conversations',
+              `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}"`,
+              '-created',
+              1,
+              0,
+            )
+            var conv = null
+            if (convs && convs.length > 0) {
+              conv = convs[0]
+            } else {
+              conv = new Record(convCol)
+              conv.set('whatsapp_number', targetNumberId)
+              conv.set('contact_number', fromNumber)
+              conv.set('status', isFromMe ? 'em_atendimento' : 'aberta')
+            }
+            if (pushName && !conv.getString('contact_name')) {
+              conv.set('contact_name', pushName)
+            }
+            conv.set('sector', targetSector)
+            conv.set('origin', 'histórico')
+            if (!conv.getString('last_message_text')) {
+              conv.set('last_message_text', rec.getString('text'))
+              conv.set('last_message_direction', isFromMe ? 'outbound' : 'inbound')
+              conv.set('last_message_at', new Date().toISOString())
+            }
+            $app.save(conv)
+          } catch (_) {}
+        }
+
+        return true
+      } catch (saveErr) {
+        console.log('[whatsapp_connect] Erro ao salvar mensagem do histórico:', saveErr.message)
+        return false
+      }
+    }
+
+    if (candidateJids.length > 0) {
+      for (var ji = 0; ji < candidateJids.length; ji++) {
+        var targetChat = candidateJids[ji]
+        var chatNum = targetChat.jid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+
+        var msgs = []
+        try {
+          var fetchRes = $http.send({
+            url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: key },
+            body: JSON.stringify({
+              where: {
+                key: {
+                  remoteJid: targetChat.jid,
+                },
+              },
+              limit: 50,
+            }),
+            timeout: 20,
+          })
+          if (fetchRes.json) {
+            var fj = fetchRes.json
+            if (Array.isArray(fj)) msgs = fj
+            else if (Array.isArray(fj.messages)) msgs = fj.messages
+            else if (Array.isArray(fj.data)) msgs = fj.data
+            else if (fj.records && Array.isArray(fj.records)) msgs = fj.records
+          }
+        } catch (_) {}
+
+        if (msgs.length === 0) {
+          try {
+            var fetchRes2 = $http.send({
+              url: base + '/chat/fetchMessages/' + encodeURIComponent(instanceName),
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: key },
+              body: JSON.stringify({
+                number: chatNum,
+                limit: 50,
+              }),
+              timeout: 20,
+            })
+            if (fetchRes2.json) {
+              var f2 = fetchRes2.json
+              if (Array.isArray(f2)) msgs = f2
+              else if (Array.isArray(f2.messages)) msgs = f2.messages
+              else if (Array.isArray(f2.data)) msgs = f2.data
+            }
+          } catch (_) {}
+        }
+
+        for (var mi = 0; mi < msgs.length; mi++) {
+          processSingleMessage(msgs[mi], targetChat.jid, targetChat.name)
+        }
+      }
+    } else {
+      try {
+        var globalRes = $http.send({
+          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: key },
+          body: JSON.stringify({
+            limit: 100,
+          }),
+          timeout: 25,
+        })
+        var gmList = []
+        if (globalRes.json) {
+          var gj = globalRes.json
+          if (Array.isArray(gj)) gmList = gj
+          else if (Array.isArray(gj.messages)) gmList = gj.messages
+          else if (Array.isArray(gj.data)) gmList = gj.data
+          else if (gj.records && Array.isArray(gj.records)) gmList = gj.records
+          rawResponseDetails.push({
+            endpoint: '/chat/findMessages (global)',
+            status: globalRes.statusCode,
+            messages_found: gmList.length,
+          })
+        } else {
+          rawResponseDetails.push({
+            endpoint: '/chat/findMessages (global)',
+            status: globalRes.statusCode,
+            body: String(globalRes.raw || '').slice(0, 300),
+          })
+        }
+
+        for (var gmi = 0; gmi < gmList.length; gmi++) {
+          processSingleMessage(gmList[gmi], '', '')
+        }
+      } catch (gErr) {
+        rawResponseDetails.push({
+          endpoint: '/chat/findMessages (global)',
+          error: String(gErr && gErr.message ? gErr.message : gErr),
+        })
+      }
+    }
+
+    return {
+      success: totalImported > 0,
+      imported: totalImported,
+      chats_count: candidateJids.length,
+      raw_response: rawResponseDetails,
+    }
+  }
+
   try {
     var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_numbers', id)
-    var sector = rec.getString('sector')
+    var num = rec.getString('phone_number') || ''
+    var numeroLimpo = num.replace(/\D/g, '')
 
-    // Nome da instância: inflow_<setor> (determinístico por número)
     var instanceName = rec.getString('evolution_instance_name')
-    if (!instanceName) instanceName = 'inflow_' + slugSetor(sector)
+    if (!instanceName) {
+      var baseNome = rec.getString('name') || rec.getString('sector') || 'wa'
+      instanceName = sanitizarInstancia('inflow_' + baseNome + '_' + id.slice(0, 6))
+    }
 
-    var numero = rec.getString('phone_number') || ''
-    var numeroLimpo = numero.replace(/\D/g, '')
+    var check = evoCall('GET', '/instance/connectionState/' + encodeURIComponent(instanceName))
 
-    // 1. Verifica se a instância já existe na Evolution
-    var st = evoCall('GET', '/instance/connectionState/' + encodeURIComponent(instanceName))
-    var existe = st.ok
-
-    // 2. Se não existe, cria
-    if (!existe) {
+    if (!check.ok && check.status === 404) {
       var criacao = evoCall('POST', '/instance/create', {
         instanceName: instanceName,
         qrcode: true,
@@ -146,7 +463,6 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
       }
     }
 
-    // 3. Pede QR/pairing
     var path = '/instance/connect/' + encodeURIComponent(instanceName)
     if (numeroLimpo) path += '?number=' + numeroLimpo
     var res = evoCall('GET', path)
@@ -154,14 +470,12 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
     var qrBase64 = res.ok && res.data ? res.data.base64 || '' : ''
     var pairingCode = res.ok && res.data ? res.data.pairingCode || '' : ''
 
-    // 4. Status atual
     var statusAtual = 'aguardando_credenciais'
     var st2 = evoCall('GET', '/instance/connectionState/' + encodeURIComponent(instanceName))
     if (st2.ok && st2.data && st2.data.instance) {
       statusAtual = estadoParaStatus(st2.data.instance.state)
     }
 
-    // 5. Persiste credenciais no número (a apikey é a global da VPS)
     rec.set('evolution_instance_name', instanceName)
     rec.set('evolution_server_url', evoBase())
     rec.set('evolution_api_key', evoKey())
@@ -170,9 +484,10 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
       rec.set('status', 'conectado')
     }
 
-    // 6. Se já estiver conectado no momento do connect, garantir webhook registrado
     var webhookRes = null
     var webhookUrl = getWebhookUrl(e.request)
+    var importResult = null
+
     if (statusAtual === 'conectado') {
       var jaRegistrado =
         rec.getString('evolution_webhook_status') === 'configurado' &&
@@ -194,6 +509,12 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
         url: webhookUrl,
         error: rec.getString('evolution_webhook_error') || '',
       }
+
+      try {
+        importResult = importarHistoricoInline(instanceName, rec)
+      } catch (impErr) {
+        importResult = { success: false, error: String(impErr) }
+      }
     } else {
       webhookRes = {
         status: rec.getString('evolution_webhook_status') || 'pendente',
@@ -212,6 +533,7 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
       pairingCode: pairingCode,
       expiraEmSegundos: 60,
       webhook: webhookRes,
+      history_import: importResult,
     })
   } catch (err) {
     return e.json(500, { success: false, error: String(err) })
@@ -302,6 +624,321 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
     return { ok: false, url: webhookTargetUrl, error: msg }
   }
 
+  function importarHistoricoInline(instanceName, numberRecord) {
+    var base =
+      numberRecord.getString('evolution_server_url') ||
+      $os.getenv('EVOLUTION_API_URL') ||
+      $os.getenv('EVOLUTION_SERVER_URL') ||
+      ''
+    if (base.endsWith('/')) base = base.slice(0, -1)
+    var key =
+      numberRecord.getString('evolution_api_key') ||
+      $os.getenv('EVOLUTION_APIKEY') ||
+      $os.getenv('EVOLUTION_API_KEY') ||
+      ''
+
+    if (!base || !key || !instanceName) {
+      return {
+        success: false,
+        imported: 0,
+        reason: 'Evolution API não configurada ou sem instanceName',
+        raw_response: null,
+      }
+    }
+
+    var targetNumberId = numberRecord.id
+    var targetSector = numberRecord.getString('sector') || 'Administrativo'
+    var msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
+    var convCol = null
+    try {
+      convCol = $app.findCollectionByNameOrId('whatsapp_conversations')
+    } catch (_) {}
+
+    var totalImported = 0
+    var rawResponseDetails = []
+
+    var chatsList = []
+    var findChatsRes = null
+    try {
+      findChatsRes = $http.send({
+        url: base + '/chat/findChats/' + encodeURIComponent(instanceName),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: key },
+        body: JSON.stringify({}),
+        timeout: 25,
+      })
+    } catch (err) {
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        error: String(err && err.message ? err.message : err),
+      })
+    }
+
+    if (findChatsRes && findChatsRes.json) {
+      var j = findChatsRes.json
+      if (Array.isArray(j)) {
+        chatsList = j
+      } else if (Array.isArray(j.chats)) {
+        chatsList = j.chats
+      } else if (Array.isArray(j.data)) {
+        chatsList = j.data
+      }
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        status: findChatsRes.statusCode,
+        chats_found: chatsList.length,
+      })
+    } else if (findChatsRes) {
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        status: findChatsRes.statusCode,
+        body: String(findChatsRes.raw || '').slice(0, 300),
+      })
+    }
+
+    var candidateJids = []
+    for (var ci = 0; ci < chatsList.length && ci < 30; ci++) {
+      var c = chatsList[ci] || {}
+      var jid = c.id || c.remoteJid || c.jid || ''
+      if (jid && !jid.includes('@g.us') && !jid.includes('status@broadcast')) {
+        candidateJids.push({
+          jid: jid,
+          name: c.name || c.pushName || '',
+        })
+      }
+    }
+
+    var processSingleMessage = function (m, defaultJid, defaultName) {
+      try {
+        var keyObj = m.key || {}
+        var remoteJid = keyObj.remoteJid || m.remoteJid || defaultJid || ''
+        if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
+          return false
+        }
+
+        var fromNumber = remoteJid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+        if (!fromNumber) return false
+
+        var wamId = keyObj.id || m.id || ''
+        if (wamId) {
+          var existing = $app.findRecordsByFilter(
+            'whatsapp_messages',
+            `wam_id = "${wamId}"`,
+            '-created',
+            1,
+            0,
+          )
+          if (existing && existing.length > 0) {
+            return false
+          }
+        }
+
+        var isFromMe = keyObj.fromMe === true || m.fromMe === true
+        var pushName = m.pushName || m.name || defaultName || fromNumber
+
+        var textContent = ''
+        var mediaType = ''
+        var msgObj = m.message || {}
+
+        if (msgObj.conversation) {
+          textContent = msgObj.conversation
+        } else if (msgObj.extendedTextMessage && msgObj.extendedTextMessage.text) {
+          textContent = msgObj.extendedTextMessage.text
+        } else if (m.messageBody) {
+          textContent = m.messageBody
+        } else if (msgObj.audioMessage) {
+          mediaType = 'audio'
+          textContent = isFromMe ? '[Áudio enviado pelo celular]' : '[Áudio recebido]'
+        } else if (msgObj.imageMessage) {
+          mediaType = 'image'
+          textContent = '[Foto recebida]'
+        } else if (msgObj.documentMessage || msgObj.documentWithCaptionMessage) {
+          mediaType = 'document'
+          textContent = '[Documento]'
+        } else if (msgObj.videoMessage) {
+          mediaType = 'video'
+          textContent = '[Vídeo]'
+        } else if (m.messageType) {
+          textContent = `[Mensagem: ${m.messageType}]`
+        }
+
+        if (!textContent && !mediaType) return false
+
+        var rec = new Record(msgCol)
+        rec.set('whatsapp_number', targetNumberId)
+        rec.set('sector', targetSector)
+        rec.set('direction', isFromMe ? 'outbound' : 'inbound')
+        rec.set('origin', 'histórico')
+        rec.set('contact_number', fromNumber)
+        rec.set('contact_name', pushName)
+        rec.set('wam_id', wamId)
+        rec.set('delivery_status', isFromMe ? 'sent' : 'received')
+        rec.set('is_ai_response', false)
+        rec.set('needs_human_takeover', false)
+
+        if (isFromMe) {
+          var opName = 'Atendente (Celular)'
+          rec.set('operator_name', opName)
+          if (!textContent.startsWith(opName + ': ')) {
+            rec.set('text', opName + ': ' + textContent)
+          } else {
+            rec.set('text', textContent)
+          }
+        } else {
+          rec.set('text', textContent)
+        }
+
+        if (mediaType) {
+          rec.set('media_type', mediaType)
+        }
+
+        $app.save(rec)
+        totalImported++
+
+        if (convCol) {
+          try {
+            var convs = $app.findRecordsByFilter(
+              'whatsapp_conversations',
+              `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}"`,
+              '-created',
+              1,
+              0,
+            )
+            var conv = null
+            if (convs && convs.length > 0) {
+              conv = convs[0]
+            } else {
+              conv = new Record(convCol)
+              conv.set('whatsapp_number', targetNumberId)
+              conv.set('contact_number', fromNumber)
+              conv.set('status', isFromMe ? 'em_atendimento' : 'aberta')
+            }
+            if (pushName && !conv.getString('contact_name')) {
+              conv.set('contact_name', pushName)
+            }
+            conv.set('sector', targetSector)
+            conv.set('origin', 'histórico')
+            if (!conv.getString('last_message_text')) {
+              conv.set('last_message_text', rec.getString('text'))
+              conv.set('last_message_direction', isFromMe ? 'outbound' : 'inbound')
+              conv.set('last_message_at', new Date().toISOString())
+            }
+            $app.save(conv)
+          } catch (_) {}
+        }
+
+        return true
+      } catch (saveErr) {
+        console.log('[whatsapp_connect] Erro ao salvar mensagem do histórico:', saveErr.message)
+        return false
+      }
+    }
+
+    if (candidateJids.length > 0) {
+      for (var ji = 0; ji < candidateJids.length; ji++) {
+        var targetChat = candidateJids[ji]
+        var chatNum = targetChat.jid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+
+        var msgs = []
+        try {
+          var fetchRes = $http.send({
+            url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: key },
+            body: JSON.stringify({
+              where: {
+                key: {
+                  remoteJid: targetChat.jid,
+                },
+              },
+              limit: 50,
+            }),
+            timeout: 20,
+          })
+          if (fetchRes.json) {
+            var fj = fetchRes.json
+            if (Array.isArray(fj)) msgs = fj
+            else if (Array.isArray(fj.messages)) msgs = fj.messages
+            else if (Array.isArray(fj.data)) msgs = fj.data
+            else if (fj.records && Array.isArray(fj.records)) msgs = fj.records
+          }
+        } catch (_) {}
+
+        if (msgs.length === 0) {
+          try {
+            var fetchRes2 = $http.send({
+              url: base + '/chat/fetchMessages/' + encodeURIComponent(instanceName),
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: key },
+              body: JSON.stringify({
+                number: chatNum,
+                limit: 50,
+              }),
+              timeout: 20,
+            })
+            if (fetchRes2.json) {
+              var f2 = fetchRes2.json
+              if (Array.isArray(f2)) msgs = f2
+              else if (Array.isArray(f2.messages)) msgs = f2.messages
+              else if (Array.isArray(f2.data)) msgs = f2.data
+            }
+          } catch (_) {}
+        }
+
+        for (var mi = 0; mi < msgs.length; mi++) {
+          processSingleMessage(msgs[mi], targetChat.jid, targetChat.name)
+        }
+      }
+    } else {
+      try {
+        var globalRes = $http.send({
+          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: key },
+          body: JSON.stringify({
+            limit: 100,
+          }),
+          timeout: 25,
+        })
+        var gmList = []
+        if (globalRes.json) {
+          var gj = globalRes.json
+          if (Array.isArray(gj)) gmList = gj
+          else if (Array.isArray(gj.messages)) gmList = gj.messages
+          else if (Array.isArray(gj.data)) gmList = gj.data
+          else if (gj.records && Array.isArray(gj.records)) gmList = gj.records
+          rawResponseDetails.push({
+            endpoint: '/chat/findMessages (global)',
+            status: globalRes.statusCode,
+            messages_found: gmList.length,
+          })
+        } else {
+          rawResponseDetails.push({
+            endpoint: '/chat/findMessages (global)',
+            status: globalRes.statusCode,
+            body: String(globalRes.raw || '').slice(0, 300),
+          })
+        }
+
+        for (var gmi = 0; gmi < gmList.length; gmi++) {
+          processSingleMessage(gmList[gmi], '', '')
+        }
+      } catch (gErr) {
+        rawResponseDetails.push({
+          endpoint: '/chat/findMessages (global)',
+          error: String(gErr && gErr.message ? gErr.message : gErr),
+        })
+      }
+    }
+
+    return {
+      success: totalImported > 0,
+      imported: totalImported,
+      chats_count: candidateJids.length,
+      raw_response: rawResponseDetails,
+    }
+  }
+
   try {
     var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_numbers', id)
@@ -323,13 +960,16 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
 
     var st = evoCall('GET', '/instance/connectionState/' + encodeURIComponent(instanceName))
     var status = rec.getString('status')
+    var importResult = null
+
     if (st.ok && st.data && st.data.instance) {
-      status = estadoParaStatus(st.data.instance.state)
+      var novoStatus = estadoParaStatus(st.data.instance.state)
+      var eraConectado = status === 'conectado'
+      status = novoStatus
       rec.set('evolution_status', status)
       if (status === 'conectado') {
         rec.set('status', 'conectado')
 
-        // Se conectou, verificar se precisamos registrar o webhook MESSAGES_UPSERT
         var jaRegistrado =
           rec.getString('evolution_webhook_status') === 'configurado' &&
           rec.getString('evolution_webhook_url') === webhookUrl
@@ -344,6 +984,14 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
             rec.set('evolution_webhook_status', 'falha')
             rec.set('evolution_webhook_url', webhookUrl)
             rec.set('evolution_webhook_error', reg.error)
+          }
+        }
+
+        if (!eraConectado) {
+          try {
+            importResult = importarHistoricoInline(instanceName, rec)
+          } catch (iErr) {
+            importResult = { success: false, error: String(iErr) }
           }
         }
       }
@@ -361,6 +1009,7 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
           url: webhookUrl,
           error: rec.getString('evolution_webhook_error') || '',
         },
+        history_import: importResult,
       })
     }
 
@@ -374,6 +1023,350 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
         url: webhookUrl,
         error: rec.getString('evolution_webhook_error') || '',
       },
+    })
+  } catch (err) {
+    return e.json(500, { success: false, error: String(err) })
+  }
+})
+
+// Rota manual para forçar importação do histórico caso o usuário deseje
+routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
+  function importarHistoricoInline(instanceName, numberRecord) {
+    var base =
+      numberRecord.getString('evolution_server_url') ||
+      $os.getenv('EVOLUTION_API_URL') ||
+      $os.getenv('EVOLUTION_SERVER_URL') ||
+      ''
+    if (base.endsWith('/')) base = base.slice(0, -1)
+    var key =
+      numberRecord.getString('evolution_api_key') ||
+      $os.getenv('EVOLUTION_APIKEY') ||
+      $os.getenv('EVOLUTION_API_KEY') ||
+      ''
+
+    if (!base || !key || !instanceName) {
+      return {
+        success: false,
+        imported: 0,
+        reason: 'Evolution API não configurada ou sem instanceName',
+        raw_response: null,
+      }
+    }
+
+    var targetNumberId = numberRecord.id
+    var targetSector = numberRecord.getString('sector') || 'Administrativo'
+    var msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
+    var convCol = null
+    try {
+      convCol = $app.findCollectionByNameOrId('whatsapp_conversations')
+    } catch (_) {}
+
+    var totalImported = 0
+    var rawResponseDetails = []
+
+    var chatsList = []
+    var findChatsRes = null
+    try {
+      findChatsRes = $http.send({
+        url: base + '/chat/findChats/' + encodeURIComponent(instanceName),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: key },
+        body: JSON.stringify({}),
+        timeout: 25,
+      })
+    } catch (err) {
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        error: String(err && err.message ? err.message : err),
+      })
+    }
+
+    if (findChatsRes && findChatsRes.json) {
+      var j = findChatsRes.json
+      if (Array.isArray(j)) {
+        chatsList = j
+      } else if (Array.isArray(j.chats)) {
+        chatsList = j.chats
+      } else if (Array.isArray(j.data)) {
+        chatsList = j.data
+      }
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        status: findChatsRes.statusCode,
+        chats_found: chatsList.length,
+      })
+    } else if (findChatsRes) {
+      rawResponseDetails.push({
+        endpoint: '/chat/findChats',
+        status: findChatsRes.statusCode,
+        body: String(findChatsRes.raw || '').slice(0, 300),
+      })
+    }
+
+    var candidateJids = []
+    for (var ci = 0; ci < chatsList.length && ci < 30; ci++) {
+      var c = chatsList[ci] || {}
+      var jid = c.id || c.remoteJid || c.jid || ''
+      if (jid && !jid.includes('@g.us') && !jid.includes('status@broadcast')) {
+        candidateJids.push({
+          jid: jid,
+          name: c.name || c.pushName || '',
+        })
+      }
+    }
+
+    var processSingleMessage = function (m, defaultJid, defaultName) {
+      try {
+        var keyObj = m.key || {}
+        var remoteJid = keyObj.remoteJid || m.remoteJid || defaultJid || ''
+        if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
+          return false
+        }
+
+        var fromNumber = remoteJid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+        if (!fromNumber) return false
+
+        var wamId = keyObj.id || m.id || ''
+        if (wamId) {
+          var existing = $app.findRecordsByFilter(
+            'whatsapp_messages',
+            `wam_id = "${wamId}"`,
+            '-created',
+            1,
+            0,
+          )
+          if (existing && existing.length > 0) {
+            return false
+          }
+        }
+
+        var isFromMe = keyObj.fromMe === true || m.fromMe === true
+        var pushName = m.pushName || m.name || defaultName || fromNumber
+
+        var textContent = ''
+        var mediaType = ''
+        var msgObj = m.message || {}
+
+        if (msgObj.conversation) {
+          textContent = msgObj.conversation
+        } else if (msgObj.extendedTextMessage && msgObj.extendedTextMessage.text) {
+          textContent = msgObj.extendedTextMessage.text
+        } else if (m.messageBody) {
+          textContent = m.messageBody
+        } else if (msgObj.audioMessage) {
+          mediaType = 'audio'
+          textContent = isFromMe ? '[Áudio enviado pelo celular]' : '[Áudio recebido]'
+        } else if (msgObj.imageMessage) {
+          mediaType = 'image'
+          textContent = '[Foto recebida]'
+        } else if (msgObj.documentMessage || msgObj.documentWithCaptionMessage) {
+          mediaType = 'document'
+          textContent = '[Documento]'
+        } else if (msgObj.videoMessage) {
+          mediaType = 'video'
+          textContent = '[Vídeo]'
+        } else if (m.messageType) {
+          textContent = `[Mensagem: ${m.messageType}]`
+        }
+
+        if (!textContent && !mediaType) return false
+
+        var rec = new Record(msgCol)
+        rec.set('whatsapp_number', targetNumberId)
+        rec.set('sector', targetSector)
+        rec.set('direction', isFromMe ? 'outbound' : 'inbound')
+        rec.set('origin', 'histórico')
+        rec.set('contact_number', fromNumber)
+        rec.set('contact_name', pushName)
+        rec.set('wam_id', wamId)
+        rec.set('delivery_status', isFromMe ? 'sent' : 'received')
+        rec.set('is_ai_response', false)
+        rec.set('needs_human_takeover', false)
+
+        if (isFromMe) {
+          var opName = 'Atendente (Celular)'
+          rec.set('operator_name', opName)
+          if (!textContent.startsWith(opName + ': ')) {
+            rec.set('text', opName + ': ' + textContent)
+          } else {
+            rec.set('text', textContent)
+          }
+        } else {
+          rec.set('text', textContent)
+        }
+
+        if (mediaType) {
+          rec.set('media_type', mediaType)
+        }
+
+        $app.save(rec)
+        totalImported++
+
+        if (convCol) {
+          try {
+            var convs = $app.findRecordsByFilter(
+              'whatsapp_conversations',
+              `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}"`,
+              '-created',
+              1,
+              0,
+            )
+            var conv = null
+            if (convs && convs.length > 0) {
+              conv = convs[0]
+            } else {
+              conv = new Record(convCol)
+              conv.set('whatsapp_number', targetNumberId)
+              conv.set('contact_number', fromNumber)
+              conv.set('status', isFromMe ? 'em_atendimento' : 'aberta')
+            }
+            if (pushName && !conv.getString('contact_name')) {
+              conv.set('contact_name', pushName)
+            }
+            conv.set('sector', targetSector)
+            conv.set('origin', 'histórico')
+            if (!conv.getString('last_message_text')) {
+              conv.set('last_message_text', rec.getString('text'))
+              conv.set('last_message_direction', isFromMe ? 'outbound' : 'inbound')
+              conv.set('last_message_at', new Date().toISOString())
+            }
+            $app.save(conv)
+          } catch (_) {}
+        }
+
+        return true
+      } catch (saveErr) {
+        console.log('[whatsapp_connect] Erro ao salvar mensagem do histórico:', saveErr.message)
+        return false
+      }
+    }
+
+    if (candidateJids.length > 0) {
+      for (var ji = 0; ji < candidateJids.length; ji++) {
+        var targetChat = candidateJids[ji]
+        var chatNum = targetChat.jid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+
+        var msgs = []
+        try {
+          var fetchRes = $http.send({
+            url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: key },
+            body: JSON.stringify({
+              where: {
+                key: {
+                  remoteJid: targetChat.jid,
+                },
+              },
+              limit: 50,
+            }),
+            timeout: 20,
+          })
+          if (fetchRes.json) {
+            var fj = fetchRes.json
+            if (Array.isArray(fj)) msgs = fj
+            else if (Array.isArray(fj.messages)) msgs = fj.messages
+            else if (Array.isArray(fj.data)) msgs = fj.data
+            else if (fj.records && Array.isArray(fj.records)) msgs = fj.records
+          }
+        } catch (_) {}
+
+        if (msgs.length === 0) {
+          try {
+            var fetchRes2 = $http.send({
+              url: base + '/chat/fetchMessages/' + encodeURIComponent(instanceName),
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: key },
+              body: JSON.stringify({
+                number: chatNum,
+                limit: 50,
+              }),
+              timeout: 20,
+            })
+            if (fetchRes2.json) {
+              var f2 = fetchRes2.json
+              if (Array.isArray(f2)) msgs = f2
+              else if (Array.isArray(f2.messages)) msgs = f2.messages
+              else if (Array.isArray(f2.data)) msgs = f2.data
+            }
+          } catch (_) {}
+        }
+
+        for (var mi = 0; mi < msgs.length; mi++) {
+          processSingleMessage(msgs[mi], targetChat.jid, targetChat.name)
+        }
+      }
+    } else {
+      try {
+        var globalRes = $http.send({
+          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: key },
+          body: JSON.stringify({
+            limit: 100,
+          }),
+          timeout: 25,
+        })
+        var gmList = []
+        if (globalRes.json) {
+          var gj = globalRes.json
+          if (Array.isArray(gj)) gmList = gj
+          else if (Array.isArray(gj.messages)) gmList = gj.messages
+          else if (Array.isArray(gj.data)) gmList = gj.data
+          else if (gj.records && Array.isArray(gj.records)) gmList = gj.records
+          rawResponseDetails.push({
+            endpoint: '/chat/findMessages (global)',
+            status: globalRes.statusCode,
+            messages_found: gmList.length,
+          })
+        } else {
+          rawResponseDetails.push({
+            endpoint: '/chat/findMessages (global)',
+            status: globalRes.statusCode,
+            body: String(globalRes.raw || '').slice(0, 300),
+          })
+        }
+
+        for (var gmi = 0; gmi < gmList.length; gmi++) {
+          processSingleMessage(gmList[gmi], '', '')
+        }
+      } catch (gErr) {
+        rawResponseDetails.push({
+          endpoint: '/chat/findMessages (global)',
+          error: String(gErr && gErr.message ? gErr.message : gErr),
+        })
+      }
+    }
+
+    return {
+      success: totalImported > 0,
+      imported: totalImported,
+      chats_count: candidateJids.length,
+      raw_response: rawResponseDetails,
+    }
+  }
+
+  try {
+    var id = e.request.pathValue('id')
+    var rec = $app.findRecordById('whatsapp_numbers', id)
+    var instanceName = rec.getString('evolution_instance_name')
+
+    if (!instanceName) {
+      return e.json(400, { success: false, error: 'Instância não configurada.' })
+    }
+
+    var result = importarHistoricoInline(instanceName, rec)
+    var explanation = ''
+    if (result.imported === 0) {
+      explanation =
+        'Nenhuma mensagem antiga foi importada. Se o histórico do WhatsApp não veio da Evolution API, verifique se a sincronização de histórico está habilitada na instância (Configurações da Instância > Sync Full History / Chats no painel da Evolution).'
+    }
+
+    return e.json(200, {
+      success: true,
+      imported: result.imported,
+      details: result,
+      explanation: explanation,
     })
   } catch (err) {
     return e.json(500, { success: false, error: String(err) })

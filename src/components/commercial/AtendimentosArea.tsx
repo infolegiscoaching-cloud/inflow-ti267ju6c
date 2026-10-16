@@ -552,11 +552,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           normalizeOperatorName(item.operatorName) === 'Íris' ? (
                             <span className="inline-flex items-center gap-1 text-[#D4AF37] font-medium">
                               <Bot className="w-3 h-3 text-[#D4AF37]" />
-                              <OutboundSenderBadge
-                                isAi={true}
-                                suffix=""
-                                className="font-bold text-[#D4AF37]"
-                              />
+                              <strong className="font-bold text-[#D4AF37]">Íris</strong>
                               <span className="font-normal text-xs text-[#D4AF37]/80">
                                 (Atendente Virtual)
                               </span>
@@ -564,17 +560,13 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[#94A3B8]">
                               <User className="w-3 h-3 text-[#94A3B8]/60" />
-                              <OutboundSenderBadge
-                                operatorName={item.operatorName}
-                                isAi={false}
-                                suffix=""
-                                className="font-bold text-[#94A3B8]"
-                              />
+                              <strong className="font-bold text-[#F8FAFC]">
+                                {normalizeOperatorName(item.operatorName)}
+                              </strong>
                             </span>
                           )}
                         </span>
                       ) : null}
-
                       {item.contactNumber && (
                         <span className="font-mono text-[#94A3B8]/60">{item.contactNumber}</span>
                       )}

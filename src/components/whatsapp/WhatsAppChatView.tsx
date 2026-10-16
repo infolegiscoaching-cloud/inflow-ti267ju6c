@@ -889,12 +889,19 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                   ) : (
                                     <>
                                       <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                                      <OutboundSenderBadge
-                                        operatorName={senderHeader}
-                                        isAi={false}
-                                        suffix=""
-                                        className="font-bold text-emerald-400"
-                                      />
+                                      <strong className="font-bold text-emerald-400">
+                                        {senderHeader}
+                                      </strong>
+                                      {msg.origin === 'celular' && (
+                                        <span className="text-[9px] uppercase tracking-wider font-semibold text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-1 py-0.2 rounded">
+                                          via celular
+                                        </span>
+                                      )}
+                                      {msg.origin === 'histórico' && (
+                                        <span className="text-[9px] uppercase tracking-wider font-semibold text-slate-400 bg-slate-500/10 border border-slate-500/20 px-1 py-0.2 rounded">
+                                          histórico
+                                        </span>
+                                      )}
                                     </>
                                   )
                                 ) : (
@@ -936,15 +943,14 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                               <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
                                 {isOutbound ? (
                                   <>
-                                    <OutboundSenderBadge
-                                      operatorName={
-                                        parsed.operatorName ||
-                                        msg.operator_name ||
-                                        currentOperatorName
-                                      }
-                                      isAi={msg.is_ai_response}
-                                      fallbackName={currentOperatorName || 'Atendente'}
-                                    />
+                                    <strong className="font-bold text-inherit">
+                                      {parsed.operatorName ||
+                                        normalizeOperatorName(msg.operator_name) ||
+                                        (msg.is_ai_response
+                                          ? 'Íris'
+                                          : currentOperatorName || 'Atendente')}
+                                      :{' '}
+                                    </strong>
                                     <span>{parsed.bodyText}</span>
                                   </>
                                 ) : (

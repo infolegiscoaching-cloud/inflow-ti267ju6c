@@ -80,6 +80,67 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       return null
     }
 
+    // Helper para atualizar/criar registro na coleção whatsapp_conversations
+    const syncWhatsAppConversation = (
+      numberId,
+      contactNum,
+      contactNm,
+      sec,
+      lastText,
+      dir,
+      orig,
+      opName,
+    ) => {
+      try {
+        const convCol = $app.findCollectionByNameOrId('whatsapp_conversations')
+        const nowIso = new Date().toISOString()
+        const convs = $app.findRecordsByFilter(
+          'whatsapp_conversations',
+          `whatsapp_number = "${numberId}" && contact_number = "${contactNum}"`,
+          '-created',
+          1,
+          0,
+        )
+
+        let conv = null
+        if (convs && convs.length > 0) {
+          conv = convs[0]
+        } else {
+          conv = new Record(convCol)
+          conv.set('whatsapp_number', numberId)
+          conv.set('contact_number', contactNum)
+          conv.set('status', dir === 'outbound' ? 'em_atendimento' : 'aberta')
+        }
+
+        if (contactNm && !conv.getString('contact_name')) {
+          conv.set('contact_name', contactNm)
+        }
+        if (sec) conv.set('sector', sec)
+        conv.set('last_message_at', nowIso)
+        conv.set('last_message_text', lastText)
+        conv.set('last_message_direction', dir)
+        if (orig) conv.set('origin', orig)
+        if (opName && dir === 'outbound') {
+          conv.set('current_operator_name', opName)
+          conv.set('status', 'em_atendimento')
+        }
+
+        if (dir === 'inbound') {
+          const unread = conv.getInt('unread_count') || 0
+          conv.set('unread_count', unread + 1)
+        } else {
+          conv.set('unread_count', 0)
+        }
+
+        $app.save(conv)
+      } catch (convErr) {
+        console.log(
+          '[whatsapp_webhook] Erro ao sincronizar whatsapp_conversations:',
+          convErr.message,
+        )
+      }
+    }
+
     // =========================================================================
     // 1. FORMATO EVOLUTION API (v2: event === 'messages.upsert' ou similar)
     // =========================================================================
@@ -92,12 +153,8 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
     if (isEvolutionEvent) {
       const instanceName = (body.instance || '').trim()
       const data = body.data || {}
-
-      // Se a mensagem foi enviada pelo próprio número (fromMe: true), ignoramos no inbound
       const key = data.key || {}
-      if (key.fromMe === true) {
-        return e.json(200, { status: 'ignored_outbound' })
-      }
+      const isFromMe = key.fromMe === true
 
       // Obter remoteJid (ex: '5567999999999@s.whatsapp.net')
       const remoteJid = key.remoteJid || data.remoteJid || ''
@@ -201,7 +258,11 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       }
       if (!textContent && mediaType) {
         textContent =
-          mediaType === 'audio' ? '[Áudio recebido]' : `[Arquivo recebido: ${mediaFilename}]`
+          mediaType === 'audio'
+            ? isFromMe
+              ? '[Áudio enviado pelo celular]'
+              : '[Áudio recebido]'
+            : `[Arquivo: ${mediaFilename}]`
       }
 
       // Evitar duplicidade pelo wamId
@@ -326,11 +387,162 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         }
       }
 
-      // Salvar a mensagem inbound no banco de dados
+      // =========================================================================
+      // TRATAMENTO DE MENSAGENS OUTBOUND ENVIADAS PELO CELULAR (fromMe: true)
+      // =========================================================================
+      if (isFromMe) {
+        // Dedup adicional para mensagens já enviadas pelo Inflow nos últimos minutos
+        const cleanContent = textContent.trim()
+        const recentOutbounds = $app.findRecordsByFilter(
+          'whatsapp_messages',
+          `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}" && direction = "outbound"`,
+          '-created',
+          5,
+          0,
+        )
+
+        let isDuplicateOfInflow = false
+        for (const recent of recentOutbounds) {
+          const recentText = recent.getString('text') || ''
+          const recentWam = recent.getString('wam_id') || ''
+          if (wamId && recentWam && recentWam === wamId) {
+            isDuplicateOfInflow = true
+            break
+          }
+          if (
+            recentText === cleanContent ||
+            recentText.endsWith(`: ${cleanContent}`) ||
+            recentText.includes(cleanContent)
+          ) {
+            isDuplicateOfInflow = true
+            break
+          }
+        }
+
+        if (isDuplicateOfInflow) {
+          return e.json(200, { status: 'already_saved_by_inflow' })
+        }
+
+        // Descobrir o operador responsável se houver atribuição ativa neste número
+        let operatorName = 'Atendente (Celular)'
+        let operatorUserId = ''
+        try {
+          const assigns = $app.findRecordsByFilter(
+            'whatsapp_assignments',
+            `whatsapp_number = "${targetNumberId}" && is_active = true`,
+            '-created',
+            1,
+            0,
+          )
+          if (assigns && assigns.length > 0) {
+            const op = assigns[0].getString('operator_name')
+            if (op) operatorName = op
+            operatorUserId = assigns[0].getString('user') || ''
+          }
+        } catch (_) {}
+
+        // Se o texto já vier com prefixo de atendente, extrair
+        let dbText = cleanContent
+        const matchPrefix = cleanContent.match(/^\*?([^*:]+)\*?:\s*([\s\S]*)$/)
+        if (matchPrefix) {
+          const potentialOp = matchPrefix[1].trim()
+          if (
+            potentialOp.length > 1 &&
+            potentialOp.length < 30 &&
+            potentialOp.toLowerCase() !== 'cliente'
+          ) {
+            operatorName = potentialOp
+            dbText = `${potentialOp}: ${matchPrefix[2].trim()}`
+          }
+        } else if (!dbText.startsWith(`${operatorName}: `)) {
+          dbText = `${operatorName}: ${dbText}`
+        }
+
+        // Salvar como mensagem outbound vinda do celular
+        const outRecord = new Record(msgCol)
+        outRecord.set('whatsapp_number', targetNumberId)
+        outRecord.set('sector', targetSector)
+        outRecord.set('direction', 'outbound')
+        outRecord.set('origin', 'celular')
+        outRecord.set('contact_number', fromNumber)
+        outRecord.set('contact_name', pushName)
+        outRecord.set('text', dbText)
+        outRecord.set('operator_name', operatorName)
+        if (operatorUserId) outRecord.set('operator_user', operatorUserId)
+        outRecord.set('wam_id', wamId)
+        outRecord.set('delivery_status', 'sent')
+        outRecord.set('is_ai_response', false)
+        outRecord.set('needs_human_takeover', false) // Foi atendido pelo celular por humano!
+
+        if (mediaType) {
+          outRecord.set('media_type', mediaType)
+          outRecord.set('media_filename', mediaFilename)
+          if (mediaMime) outRecord.set('media_mime', mediaMime)
+          if (mediaSize) outRecord.set('media_size', mediaSize)
+          if (directMediaUrl) outRecord.set('media_url', directMediaUrl)
+          if (pbMediaFile) {
+            outRecord.set('media_file', pbMediaFile)
+          }
+        }
+
+        $app.save(outRecord)
+
+        // Sincronizar conversa do WhatsApp
+        syncWhatsAppConversation(
+          targetNumberId,
+          fromNumber,
+          pushName,
+          targetSector,
+          dbText,
+          'outbound',
+          'celular',
+          operatorName,
+        )
+
+        // Atualizar Lead no CRM
+        try {
+          const leadsCol = $app.findCollectionByNameOrId('leads')
+          const nowIso = new Date().toISOString()
+          const cleanPhone = fromNumber.replace(/\D/g, '')
+          const phoneFilter = cleanPhone.length >= 8 ? cleanPhone.slice(-8) : cleanPhone
+          const existingLeads = $app.findRecordsByFilter(
+            'leads',
+            `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+            '-created',
+            1,
+            0,
+          )
+          if (existingLeads && existingLeads.length > 0) {
+            const lead = existingLeads[0]
+            const curCount = lead.getInt('interaction_count') || 0
+            lead.set('last_interaction_at', nowIso)
+            lead.set('last_interaction_channel', 'WhatsApp')
+            lead.set('last_interaction_text', dbText)
+            lead.set('interaction_count', curCount + 1)
+            $app.save(lead)
+          }
+        } catch (crmOutErr) {
+          console.log(
+            '[whatsapp_webhook] Erro ao sincronizar CRM Lead outbound celular:',
+            crmOutErr.message,
+          )
+        }
+
+        return e.json(200, {
+          status: 'success',
+          source: 'evolution_outbound_celular',
+          message_id: outRecord.id,
+        })
+      }
+
+      // =========================================================================
+      // TRATAMENTO DE MENSAGENS INBOUND (fromMe: false)
+      // =========================================================================
       const newRecord = new Record(msgCol)
       newRecord.set('whatsapp_number', targetNumberId)
       newRecord.set('sector', targetSector)
       newRecord.set('direction', 'inbound')
+      newRecord.set('origin', 'celular')
       newRecord.set('contact_number', fromNumber)
       newRecord.set('contact_name', pushName)
       newRecord.set('text', textContent)
@@ -349,6 +561,18 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       }
 
       $app.save(newRecord)
+
+      // Sincronizar conversa
+      syncWhatsAppConversation(
+        targetNumberId,
+        fromNumber,
+        pushName,
+        targetSector,
+        textContent,
+        'inbound',
+        'celular',
+        '',
+      )
 
       // CRM LEADS: Sincronização
       try {
@@ -454,11 +678,12 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
               const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
               const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
               const sysPrompt =
-                'Você é o Agente Comercial e Atendente Virtual da Infolegis no WhatsApp. ' +
-                'Apresenta a Infolegis (capacitação corporativa, consultoria em governança pública, treinamentos in-company) com cordialidade e profissionalismo. ' +
-                'NUNCA invente valores, datas ou cursos específicos — diga que a equipe especializada passará os detalhes e pergunte o melhor horário. ' +
-                'Português do Brasil formal, gentil, empático. Mensagens CURTAS (2-3 parágrafos). ' +
-                'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem para negrito **nem simples *) e nunca use markdown — texto puro e limpo, ideal para WhatsApp. ' +
+                'Você é a Íris, Agente Comercial e Atendente Virtual da Infolegis no WhatsApp e Instagram Direct! 👋✨ ' +
+                'Apresenta a Infolegis (capacitação corporativa, consultoria estratégica em governança pública, treinamentos in-company) com extrema cordialidade, simpatia, acolhimento e profissionalismo. 🏛️💼 ' +
+                'TOM E EMOJIS: Use emojis frequentes e variados em estilo WhatsApp humanizado (ex.: 👋 😊 ✅ 📄 🎯 💬 ✨ 🤝 🚀 💡 📲 👏), distribuídos naturalmente (1 a 3 emojis por parágrafo curto) tornando o diálogo caloroso e agradável. ' +
+                'NUNCA invente valores, datas ou cursos específicos — diga com gentileza que a equipe especializada passará os detalhes completos e pergunte o melhor horário para contato. 😊📲 ' +
+                'Português do Brasil formal porém leve, gentil, empático e humano. Mensagens CURTAS (2-3 parágrafos objetivos). ' +
+                'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem para negrito ** nem simples *) e nunca use markdown complexo — texto puro e limpo com emojis pontuais, ideal para WhatsApp. ' +
                 'Se identificar interesse comercial (contratação, valores, matrícula, agendamento, falar com consultor), ' +
                 'adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem.'
 
@@ -581,6 +806,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
               aiMsgRecord.set('whatsapp_number', targetNumberId)
               aiMsgRecord.set('sector', targetSector)
               aiMsgRecord.set('direction', 'outbound')
+              aiMsgRecord.set('origin', 'inflow')
               aiMsgRecord.set('contact_number', fromNumber)
               aiMsgRecord.set('contact_name', pushName)
               aiMsgRecord.set('text', formattedOutbound)
@@ -590,6 +816,17 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
               aiMsgRecord.set('needs_human_takeover', interestDetected)
               aiMsgRecord.set('delivery_status', 'sent')
               $app.save(aiMsgRecord)
+
+              syncWhatsAppConversation(
+                targetNumberId,
+                fromNumber,
+                pushName,
+                targetSector,
+                formattedOutbound,
+                'outbound',
+                'inflow',
+                operatorName,
+              )
 
               if (interestDetected) {
                 newRecord.set('interest_detected', true)
@@ -765,6 +1002,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
               newRecord.set('whatsapp_number', targetNumberId)
               newRecord.set('sector', targetSector)
               newRecord.set('direction', 'inbound')
+              newRecord.set('origin', 'celular')
               newRecord.set('contact_number', from)
               newRecord.set('contact_name', contactName)
               newRecord.set('text', textContent)
@@ -775,6 +1013,17 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
                 newRecord.set('media_filename', mediaFilename)
               }
               $app.save(newRecord)
+
+              syncWhatsAppConversation(
+                targetNumberId,
+                from,
+                contactName,
+                targetSector,
+                textContent,
+                'inbound',
+                'celular',
+                '',
+              )
             }
           }
 
