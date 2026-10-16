@@ -79,14 +79,54 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
     }
     messages.push({ role: 'user', content: message })
 
-    // ---------- cérebro: Groq → fallback Ollama ----------
+    // ---------- cérebro: Gemini → Groq → fallback Ollama ----------
+    const GEMINI_KEY = $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
+    const GEMINI_URL =
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent'
     const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
     const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
     const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
     let content = ''
     let engine = ''
 
-    if (GROQ_KEY) {
+    if (GEMINI_KEY) {
+      try {
+        const geminiContents = []
+        for (let gi = 0; gi < messages.length; gi++) {
+          geminiContents.push({
+            role: messages[gi].role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: messages[gi].content }],
+          })
+        }
+        const gres = $http.send({
+          url: GEMINI_URL,
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-goog-api-key': GEMINI_KEY },
+          body: JSON.stringify({
+            contents: geminiContents,
+            generationConfig: { maxOutputTokens: 900, temperature: 0.7 },
+          }),
+          timeout: 60,
+        })
+        const gj = gres.json || {}
+        const gparts =
+          (gj.candidates &&
+            gj.candidates[0] &&
+            gj.candidates[0].content &&
+            gj.candidates[0].content.parts) ||
+          []
+        let gtext = ''
+        for (let pi = 0; pi < gparts.length; pi++) {
+          if (gparts[pi].text) gtext += gparts[pi].text
+        }
+        content = gtext.trim()
+        if (content) engine = 'gemini'
+      } catch (geminiErr) {
+        console.log('[groq_brain] Gemini falhou, tentando Groq:', geminiErr.message)
+      }
+    }
+
+    if (!content && GROQ_KEY) {
       try {
         const res = $http.send({
           url: GROQ_URL,

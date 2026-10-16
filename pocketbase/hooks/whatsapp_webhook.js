@@ -449,6 +449,8 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
 
             let aiReply = ''
             try {
+              const GEMINI_KEY =
+                $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
               const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
               const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
               const sysPrompt =
@@ -472,7 +474,45 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
                 content: 'Mensagem atual do cliente: "' + textContent + '"',
               })
 
-              if (GROQ_KEY) {
+              if (GEMINI_KEY) {
+                try {
+                  const gemContents = []
+                  for (let gi = 0; gi < groqMessages.length; gi++) {
+                    gemContents.push({
+                      role: groqMessages[gi].role === 'assistant' ? 'model' : 'user',
+                      parts: [{ text: groqMessages[gi].content }],
+                    })
+                  }
+                  const gemRes = $http.send({
+                    url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'X-goog-api-key': GEMINI_KEY,
+                    },
+                    body: JSON.stringify({
+                      contents: gemContents,
+                      generationConfig: { maxOutputTokens: 500, temperature: 0.7 },
+                    }),
+                    timeout: 45,
+                  })
+                  const gemJson = gemRes.json || {}
+                  const gemParts =
+                    (gemJson.candidates &&
+                      gemJson.candidates[0] &&
+                      gemJson.candidates[0].content &&
+                      gemJson.candidates[0].content.parts) ||
+                    []
+                  let gemText = ''
+                  for (let gpi = 0; gpi < gemParts.length; gpi++) {
+                    if (gemParts[gpi].text) gemText += gemParts[gpi].text
+                  }
+                  aiReply = gemText.trim()
+                } catch (gemErr) {
+                  console.log('[whatsapp_webhook] Gemini falhou, tentando Groq:', gemErr.message)
+                }
+              }
+              if (!aiReply && GROQ_KEY) {
                 try {
                   const gRes = $http.send({
                     url: 'https://api.groq.com/openai/v1/chat/completions',
