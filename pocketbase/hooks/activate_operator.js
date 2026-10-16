@@ -86,10 +86,9 @@ routerAdd('GET', '/backend/v1/system-setup-status', (e) => {
       total_users: totalUsers,
     })
   } catch (err) {
-    return e.json(500, { error: err.message || 'Erro ao verificar status do sistema.' })
+    return e.json(500, { error: err.message })
   }
 })
-
 // Endpoint especial para criar o primeiro gestor (setup inicial quando a base está 100% vazia)
 routerAdd('POST', '/backend/v1/setup-initial-admin', (e) => {
   try {

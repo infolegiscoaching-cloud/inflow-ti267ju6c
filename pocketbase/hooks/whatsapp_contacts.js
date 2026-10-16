@@ -123,6 +123,80 @@ routerAdd(
         console.log('[contacts-search] erro ao ler instagram_messages:', igErr.message)
       }
 
+      // 4.5. SIAF Financeiro (clientes via Skip Cloud PocketBase /api/collections/clientes/records)
+      try {
+        var rawBaseUrl =
+          $secrets.get('SIAF_BASE_URL') ||
+          $os.getenv('SIAF_BASE_URL') ||
+          $secrets.get('FINANCEIRO_BACKEND_URL') ||
+          $os.getenv('FINANCEIRO_BACKEND_URL') ||
+          ''
+        var apiKey =
+          $secrets.get('SIAF_API_KEY') ||
+          $os.getenv('SIAF_API_KEY') ||
+          $secrets.get('SIAF_API_TOKEN') ||
+          $os.getenv('SIAF_API_TOKEN') ||
+          ''
+        var baseUrl = rawBaseUrl.replace(/\/$/, '')
+
+        if (baseUrl && apiKey) {
+          var siafConditions = []
+          var digitsQuery = query.replace(/\D/g, '')
+
+          if (digitsQuery && digitsQuery.length >= 4) {
+            siafConditions.push('telefone ~ "' + digitsQuery + '"')
+            if (digitsQuery.length > 8) {
+              siafConditions.push('telefone ~ "' + digitsQuery.slice(-8) + '"')
+            }
+          }
+          if (query && query.length >= 2 && !/^\d+$/.test(query)) {
+            var safeQ = query.replace(/["\\]/g, '')
+            siafConditions.push('nome ~ "' + safeQ + '"')
+          }
+
+          var siafFilter = siafConditions.length > 0 ? siafConditions.join(' || ') : ''
+          var siafUrl =
+            baseUrl + '/api/collections/clientes/records?page=1&perPage=40&sort=-created'
+          if (siafFilter) {
+            siafUrl += '&filter=' + encodeURIComponent(siafFilter)
+          }
+
+          var siafResp = $http.send({
+            url: siafUrl,
+            method: 'GET',
+            headers: {
+              'X-API-Key': apiKey,
+              'X-Api-Key': apiKey,
+              Authorization: 'Bearer ' + apiKey,
+              Accept: 'application/json',
+            },
+            timeout: 5,
+          })
+
+          if (siafResp.statusCode >= 200 && siafResp.statusCode < 300) {
+            var sData = siafResp.json || {}
+            var sItems = Array.isArray(sData.items)
+              ? sData.items
+              : Array.isArray(sData)
+                ? sData
+                : []
+
+            for (var sc = 0; sc < sItems.length; sc++) {
+              var sItem = sItems[sc]
+              var sPhone = sItem.telefone || sItem.phone || ''
+              var sName = sItem.nome || sItem.name || ''
+              addContact(sPhone, sName, 'siaf', {
+                sector: 'Financeiro',
+                instanceName: 'SIAF Financeiro',
+                lastInteraction: sItem.created || sItem.updated || null,
+              })
+            }
+          }
+        }
+      } catch (siafErr) {
+        console.log('[contacts-search] erro ao consultar SIAF:', siafErr.message)
+      }
+
       // 5. Instâncias conectadas da Evolution API:
       // Tenta consultar a lista de contatos em cada instância configurada
       var allNumbers = []
@@ -293,6 +367,63 @@ routerAdd(
           contactName: cl.getString('name'),
           date: cl.getString('created'),
         })
+      }
+    } catch (_) {}
+
+    // 4. Verificar no SIAF Financeiro
+    try {
+      var rawBaseUrl =
+        $secrets.get('SIAF_BASE_URL') ||
+        $os.getenv('SIAF_BASE_URL') ||
+        $secrets.get('FINANCEIRO_BACKEND_URL') ||
+        $os.getenv('FINANCEIRO_BACKEND_URL') ||
+        ''
+      var apiKey =
+        $secrets.get('SIAF_API_KEY') ||
+        $os.getenv('SIAF_API_KEY') ||
+        $secrets.get('SIAF_API_TOKEN') ||
+        $os.getenv('SIAF_API_TOKEN') ||
+        ''
+      var baseUrl = rawBaseUrl.replace(/\/$/, '')
+
+      if (baseUrl && apiKey) {
+        var sConds = []
+        if (phoneSuffix && phoneSuffix.length >= 8) {
+          sConds.push('telefone ~ "' + phoneSuffix + '"')
+        }
+        if (targetName && targetName.length >= 3) {
+          sConds.push('nome ~ "' + targetName.replace(/["\\]/g, '') + '"')
+        }
+        if (sConds.length > 0) {
+          var sUrl =
+            baseUrl +
+            '/api/collections/clientes/records?page=1&perPage=5&filter=' +
+            encodeURIComponent(sConds.join(' || '))
+          var sResp = $http.send({
+            url: sUrl,
+            method: 'GET',
+            headers: {
+              'X-API-Key': apiKey,
+              'X-Api-Key': apiKey,
+              Authorization: 'Bearer ' + apiKey,
+              Accept: 'application/json',
+            },
+            timeout: 5,
+          })
+          if (sResp.statusCode >= 200 && sResp.statusCode < 300) {
+            var sData = sResp.json || {}
+            var sItems = Array.isArray(sData.items) ? sData.items : []
+            for (var si = 0; si < sItems.length; si++) {
+              var sRec = sItems[si]
+              occurrences.push({
+                source: 'SIAF Financeiro',
+                sector: 'Financeiro',
+                contactName: sRec.nome || '',
+                date: sRec.created || null,
+              })
+            }
+          }
+        }
       }
     } catch (_) {}
 

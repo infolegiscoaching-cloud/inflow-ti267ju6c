@@ -1,22 +1,30 @@
 /**
- * Serviço de Integração com o SIAF Financeiro
+ * Serviço de Integração com o SIAF Financeiro da Infolegis
  *
  * Responsável por consultar clientes/contatos na base do SIAF Financeiro
- * e checar duplicidade ou pendências financeiras.
+ * e checar duplicidade de cadastro na tela Nova Conversa do Comercial.
  *
- * Configuração por variáveis de ambiente:
- * - VITE_SIAF_API_URL: Endereço base da API REST do SIAF Financeiro (ex: https://siaf.infolegis.net/api/v1)
- * - VITE_SIAF_API_KEY / VITE_SIAF_API_TOKEN: Chave/Token de autenticação do SIAF
- * - VITE_SIAF_TIMEOUT_MS: Timeout das chamadas em ms (padrão: 8000)
+ * Arquitetura de Segurança:
+ * - A URL base e a Chave de API ficam protegidas como SECRETS no backend do PocketBase
+ *   (SIAF_BASE_URL e SIAF_API_KEY).
+ * - O frontend nunca expõe nem armazena as chaves no bundle do cliente.
+ * - As consultas passam pelo endpoint seguro do backend `/backend/v1/siaf/search`
+ *   e `/backend/v1/siaf/check-duplicate`.
  */
+
+import pb from '@/lib/pocketbase/client'
 
 export interface SiafContact {
   id?: string
   name: string
   phone?: string
+  rawPhone?: string
   document?: string // CPF/CNPJ
   email?: string
-  status?: 'ativo' | 'inadimplente' | 'bloqueado' | 'cancelado'
+  status?: string
+  city?: string
+  state?: string
+  type?: string
   source?: string
   unitOrBranch?: string
 }
@@ -26,46 +34,59 @@ export interface SiafCheckResult {
   contacts: SiafContact[]
   warning?: string
   isConfigured: boolean
+  endpoint?: string
   error?: string
 }
 
 class SiafIntegrationService {
-  private get baseUrl(): string {
-    return (
-      (import.meta.env.VITE_SIAF_API_URL as string) ||
-      (import.meta.env.VITE_FINANCEIRO_API_URL as string) ||
-      ''
-    ).replace(/\/$/, '')
-  }
-
-  private get apiKey(): string {
-    return (
-      (import.meta.env.VITE_SIAF_API_KEY as string) ||
-      (import.meta.env.VITE_SIAF_API_TOKEN as string) ||
-      (import.meta.env.VITE_FINANCEIRO_API_KEY as string) ||
-      ''
-    )
-  }
-
   /**
-   * Indica se as credenciais do SIAF estão configuradas no ambiente
+   * Consulta clientes no SIAF Financeiro por termo genérico, telefone ou nome.
+   * Utiliza o proxy autenticado do PocketBase para proteger as credenciais.
    */
-  public isConfigured(): boolean {
-    return Boolean(this.baseUrl && this.apiKey)
-  }
+  public async searchContacts(params: { query?: string; phone?: string; name?: string }): Promise<{
+    success: boolean
+    isConfigured: boolean
+    total: number
+    contacts: SiafContact[]
+    endpoint?: string
+    error?: string
+  }> {
+    const qs = new URLSearchParams()
+    if (params.query) qs.set('q', params.query.trim())
+    if (params.phone) qs.set('phone', params.phone.trim())
+    if (params.name) qs.set('name', params.name.trim())
 
-  /**
-   * Retorna os detalhes da configuração atual para exibição de diagnóstico
-   */
-  public getConfigStatus() {
-    return {
-      configured: this.isConfigured(),
-      baseUrl: this.baseUrl || null,
-      hasKey: Boolean(this.apiKey),
-      missingFields: [
-        !this.baseUrl && 'VITE_SIAF_API_URL',
-        !this.apiKey && 'VITE_SIAF_API_KEY',
-      ].filter(Boolean) as string[],
+    const queryString = qs.toString() ? `?${qs.toString()}` : ''
+
+    try {
+      const res = await pb.send<{
+        success: boolean
+        isConfigured: boolean
+        total: number
+        contacts: SiafContact[]
+        endpoint?: string
+        error?: string
+      }>(`/backend/v1/siaf/search${queryString}`, {
+        method: 'GET',
+      })
+
+      return {
+        success: Boolean(res?.success),
+        isConfigured: res?.isConfigured ?? true,
+        total: res?.total || (res?.contacts ? res.contacts.length : 0),
+        contacts: Array.isArray(res?.contacts) ? res.contacts : [],
+        endpoint: res?.endpoint,
+        error: res?.error,
+      }
+    } catch (err: any) {
+      console.warn('Erro ao consultar SIAF via backend:', err?.message || err)
+      return {
+        success: false,
+        isConfigured: true,
+        total: 0,
+        contacts: [],
+        error: err?.message || String(err),
+      }
     }
   }
 
@@ -74,81 +95,55 @@ class SiafIntegrationService {
    * Não quebra nem bloqueia o fluxo caso a API esteja inacessível ou sem credenciais.
    */
   public async searchContact(params: { phone?: string; name?: string }): Promise<SiafCheckResult> {
-    if (!this.isConfigured()) {
-      return {
-        exists: false,
-        contacts: [],
-        isConfigured: false,
-        warning: undefined,
-      }
-    }
-
     const { phone, name } = params
-    const digitsOnly = (phone || '').replace(/\D/g, '')
 
     try {
-      const queryParams = new URLSearchParams()
-      if (digitsOnly) queryParams.set('phone', digitsOnly)
-      if (name?.trim()) queryParams.set('name', name.trim())
-
-      const timeoutMs = Number(import.meta.env.VITE_SIAF_TIMEOUT_MS) || 6000
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), timeoutMs)
-
-      const response = await fetch(`${this.baseUrl}/contacts/search?${queryParams.toString()}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-          'X-Api-Key': this.apiKey,
+      const res = await pb.send<{
+        exists: boolean
+        isConfigured: boolean
+        contacts: SiafContact[]
+        warning?: string
+        endpoint?: string
+        error?: string
+      }>('/backend/v1/siaf/check-duplicate', {
+        method: 'POST',
+        body: {
+          phone: phone || '',
+          name: name || '',
         },
-        signal: controller.signal,
       })
 
-      clearTimeout(timer)
+      const contacts = Array.isArray(res?.contacts) ? res.contacts : []
+      const exists = Boolean(res?.exists || contacts.length > 0)
 
-      if (!response.ok) {
-        return {
-          exists: false,
-          contacts: [],
-          isConfigured: true,
-          error: `SIAF retornou status HTTP ${response.status}`,
+      let warning = res?.warning
+      if (exists && !warning) {
+        const first = contacts[0]
+        const extra: string[] = []
+        if (first?.name) extra.push(first.name)
+        if (first?.city || first?.state) {
+          extra.push([first.city, first.state].filter(Boolean).join('/'))
         }
-      }
-
-      const data = await response.json()
-      const list: SiafContact[] = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.items)
-          ? data.items
-          : Array.isArray(data?.contacts)
-            ? data.contacts
-            : []
-
-      if (list.length > 0) {
-        const first = list[0]
-        return {
-          exists: true,
-          contacts: list,
-          isConfigured: true,
-          warning: `Este contato já consta no SIAF Financeiro (${first.name || 'Cliente registrado'}${
-            first.status ? ` - ${first.status.toUpperCase()}` : ''
-          }).`,
-        }
+        warning = `Este contato já consta no SIAF Financeiro${
+          extra.length > 0 ? ` (${extra.join(' • ')})` : ''
+        }.`
       }
 
       return {
-        exists: false,
-        contacts: [],
-        isConfigured: true,
+        exists,
+        contacts,
+        warning,
+        isConfigured: res?.isConfigured ?? true,
+        endpoint: res?.endpoint,
+        error: res?.error,
       }
     } catch (err: any) {
-      // Abort ou erro de rede não interrompe o operador
+      console.warn('Erro ao checar duplicidade no SIAF:', err?.message || err)
       return {
         exists: false,
         contacts: [],
         isConfigured: true,
-        error: err.name === 'AbortError' ? 'Timeout na API SIAF' : err.message,
+        error: err?.message || 'Falha na comunicação com o SIAF',
       }
     }
   }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-15T20:23:10.807Z",
+  "generatedAt": "2026-10-16T04:03:56.029Z",
   "collections": [
     {
       "name": "users",
@@ -3076,6 +3076,82 @@
         "CREATE INDEX idx_am_conv ON agent_messages (conversation_id)",
         "CREATE INDEX idx_am_user ON agent_messages (user)"
       ]
+    },
+    {
+      "name": "siaf_diagnostic_logs",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": null,
+        "delete": "@request.auth.role = 'gestor'"
+      },
+      "fields": [
+        {
+          "name": "test_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "target_url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "path",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status_code",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "response_snippet",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "error_message",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "details",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": []
     }
   ]
 }

@@ -91,17 +91,73 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
     debounceTimerRef.current = setTimeout(async () => {
       setLoadingSuggestions(true)
       try {
-        const res = await whatsappService.searchUnifiedContacts(trimmed, sector)
-        if (res?.success && Array.isArray(res.contacts)) {
-          setSuggestions(res.contacts)
-          setIsDropdownOpen(true)
-          setSelectedIndex(-1)
-        } else {
-          setSuggestions([])
-          setIsDropdownOpen(true)
+        // Consulta em paralelo:
+        // 1. Busca unificada no Inflow (clients, leads, whatsapp, instagram, evolution)
+        // 2. Consulta direta à base de clientes do SIAF Financeiro
+        const [unifiedRes, siafRes] = await Promise.allSettled([
+          whatsappService.searchUnifiedContacts(trimmed, sector),
+          siafIntegrationService.searchContacts({ query: trimmed }),
+        ])
+
+        const combinedMap: Record<string, ContactSuggestion> = {}
+
+        // Adiciona contatos do Inflow
+        if (
+          unifiedRes.status === 'fulfilled' &&
+          unifiedRes.value?.success &&
+          Array.isArray(unifiedRes.value.contacts)
+        ) {
+          for (const c of unifiedRes.value.contacts) {
+            const key = c.phone || c.rawPhone || ''
+            if (key) {
+              combinedMap[key] = { ...c }
+            }
+          }
         }
+
+        // Adiciona / mescla contatos do SIAF Financeiro
+        if (
+          siafRes.status === 'fulfilled' &&
+          siafRes.value?.success &&
+          Array.isArray(siafRes.value.contacts)
+        ) {
+          for (const sc of siafRes.value.contacts) {
+            let key = (sc.phone || sc.rawPhone || '').replace(/\D/g, '')
+            if (key.length === 10 || key.length === 11) key = '55' + key
+            if (!key) continue
+
+            const existing = combinedMap[key]
+            if (existing) {
+              if (!existing.sources.includes('siaf')) {
+                existing.sources.unshift('siaf')
+              }
+              if (!existing.name && sc.name) {
+                existing.name = sc.name
+              }
+            } else {
+              combinedMap[key] = {
+                phone: key,
+                rawPhone: sc.rawPhone || sc.phone,
+                name: sc.name || 'Cliente SIAF',
+                sources: ['siaf'],
+                sectors: ['Financeiro'],
+                instanceName:
+                  sc.city || sc.state
+                    ? [sc.city, sc.state].filter(Boolean).join('/')
+                    : 'SIAF Financeiro',
+                lastInteraction: null,
+              }
+            }
+          }
+        }
+
+        const combinedList = Object.values(combinedMap)
+
+        setSuggestions(combinedList)
+        setIsDropdownOpen(true)
+        setSelectedIndex(-1)
       } catch (err) {
-        console.warn('Erro ao buscar contatos unificados:', err)
+        console.warn('Erro ao buscar contatos unificados com SIAF:', err)
         setSuggestions([])
       } finally {
         setLoadingSuggestions(false)
@@ -237,17 +293,15 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
       }
 
       if (siafCheck.status === 'fulfilled' && siafCheck.value?.exists) {
-        warnings.push(
-          siafCheck.value.warning || 'Este contato já consta na base do SIAF Financeiro.',
-        )
+        warnings.push(siafCheck.value.warning || 'Este contato já consta no SIAF Financeiro.')
       }
 
       if (warnings.length > 0) {
-        // Alerta claro de duplicidade sem bloquear abertura da conversa
+        // Alerta claro de duplicidade no tema dark e dourado sem bloquear abertura da conversa
         toast({
           title: 'Aviso de Duplicidade',
           description: warnings.join(' • '),
-          className: 'bg-[#1A1811] border-[#D4AF37] text-[#F8FAFC] shadow-xl',
+          className: 'bg-[#161922] border-2 border-[#D4AF37] text-[#F8FAFC] shadow-2xl',
         })
       } else {
         toast({
@@ -295,6 +349,11 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
 
   const formatSourceBadge = (source: string) => {
     switch (source) {
+      case 'siaf':
+        return {
+          label: 'SIAF Financeiro',
+          color: 'bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37]/50 font-bold',
+        }
       case 'clients':
         return {
           label: 'Cliente',
@@ -305,7 +364,7 @@ export const WhatsAppNewChatInput: React.FC<WhatsAppNewChatInputProps> = ({
       case 'evolution_instance':
         return {
           label: 'Evolution API',
-          color: 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/30',
+          color: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
         }
       case 'whatsapp_messages':
         return { label: 'WhatsApp Antigo', color: 'bg-sky-500/15 text-sky-300 border-sky-500/30' }
