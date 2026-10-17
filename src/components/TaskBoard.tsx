@@ -81,6 +81,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
   const [selectedColumnForNew, setSelectedColumnForNew] = useState<TaskStatus>('A Fazer')
   const [initialAssigneeForNew, setInitialAssigneeForNew] = useState<string | undefined>(undefined)
   const [taskToEdit, setTaskToEdit] = useState<TaskRecord | null>(null)
+  const [taskToDuplicate, setTaskToDuplicate] = useState<TaskRecord | null>(null)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null)
   const [taskToComplete, setTaskToComplete] = useState<TaskRecord | null>(null)
@@ -161,6 +162,23 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
       onRegisterOpenTask(openSpecificTask)
     }
   }, [onRegisterOpenTask, openSpecificTask])
+
+  // Handler para duplicar tarefa
+  const handleDuplicateTask = useCallback((task: TaskRecord) => {
+    setTaskToEdit(null)
+    setTaskToDuplicate(task)
+    setSelectedColumnForNew('A Fazer')
+    setInitialAssigneeForNew(task.assignee)
+    setIsModalOpen(true)
+  }, [])
+
+  // Expor globalmente para o TaskModal poder acionar quando fechar o modal de edição
+  useEffect(() => {
+    ;(window as any).__openDuplicateTask = handleDuplicateTask
+    return () => {
+      delete (window as any).__openDuplicateTask
+    }
+  }, [handleDuplicateTask])
 
   // Register openTaskById navigation handler with AuthContext
   useEffect(() => {
@@ -350,6 +368,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
 
   const openNewTaskModal = (status: TaskStatus = 'A Fazer', assigneeId?: string) => {
     setTaskToEdit(null)
+    setTaskToDuplicate(null)
     setSelectedColumnForNew(status)
     setInitialAssigneeForNew(assigneeId)
     setIsModalOpen(true)
@@ -357,6 +376,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
 
   const handleEditTask = (task: TaskRecord) => {
     setTaskToEdit(task)
+    setTaskToDuplicate(null)
     setInitialAssigneeForNew(undefined)
     setSelectedColumnForNew(task.status)
     setIsModalOpen(true)
@@ -580,6 +600,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                             setTaskToPostpone(t)
                             setIsPostponeModalOpen(true)
                           }}
+                          onDuplicate={handleDuplicateTask}
                         />
                       ))
                     ) : (
@@ -656,14 +677,17 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
         onClose={() => {
           setIsModalOpen(false)
           setTaskToEdit(null)
+          setTaskToDuplicate(null)
         }}
         onSuccess={() => {
           fetchTasks()
           fetchPendingTasks()
+          setTaskToDuplicate(null)
         }}
         initialStatus={selectedColumnForNew}
         initialAssigneeId={initialAssigneeForNew}
         taskToEdit={taskToEdit}
+        duplicateFromTask={taskToDuplicate}
       />
 
       {/* Modal de Conclusão Obrigatória com Avaliação do Agente de IA */}

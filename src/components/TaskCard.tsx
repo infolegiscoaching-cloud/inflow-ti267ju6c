@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Users2,
   CalendarClock,
+  Copy,
 } from 'lucide-react'
 import type { TaskRecord, UserRecord } from '@/types'
 import { formatDeadline, getSectorColor } from '@/lib/formatters'
@@ -28,6 +29,7 @@ interface TaskCardProps {
   onClick: () => void
   onComplete?: () => void
   onPostpone?: (task: TaskRecord) => void
+  onDuplicate?: (task: TaskRecord) => void
 }
 export const TaskCard: React.FC<TaskCardProps> = ({
   task,
@@ -36,6 +38,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onClick,
   onComplete,
   onPostpone,
+  onDuplicate,
 }) => {
   const assigneeUser = task.expand?.assignee || allUsers.find((u) => u.id === task.assignee)
   const deadlineInfo = formatDeadline(task.deadline)
@@ -262,6 +265,21 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             </div>
           ) : (
             <span className="text-[11px] text-[#64748B]">Sem prazo</span>
+          )}
+
+          {/* Botão rápido para duplicar tarefa */}
+          {onDuplicate && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onDuplicate(task)
+              }}
+              title="Duplicar tarefa para novo card editável"
+              className="p-1 rounded-md text-[#64748B] hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
           )}
 
           {/* Botão rápido para adiar tarefa */}

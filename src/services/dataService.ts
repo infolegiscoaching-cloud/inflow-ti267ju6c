@@ -955,6 +955,98 @@ export const checklistService = {
     }
     return deleted
   },
+
+  // Repetir itens do mês anterior para o mês alvo
+  // Cria o checklist se não existir, copia todos os itens do mês anterior marcados como PENDENTES
+  async repeatItemsFromPreviousMonth(params: {
+    sector: string
+    sourceYearMonth: string
+    targetYearMonth: string
+    overwriteExisting?: boolean
+  }): Promise<{
+    checklist: MonthlyChecklistRecord
+    copiedCount: number
+    items: ChecklistItemRecord[]
+  }> {
+    const { sector, sourceYearMonth, targetYearMonth } = params
+
+    // 1. Obter itens do mês anterior
+    const sourceItems = await this.getItemsBySectorAndMonth(sector, sourceYearMonth)
+    if (sourceItems.length === 0) {
+      throw new Error(
+        `O mês anterior (${sourceYearMonth}) não possui itens cadastrados no setor ${sector}.`,
+      )
+    }
+
+    // 2. Garantir ou criar cabeçalho do checklist do mês de destino
+    let targetChecklist = await this.getBySectorAndMonth(sector, targetYearMonth)
+    if (!targetChecklist) {
+      targetChecklist = await pb.collection('monthly_checklists').create<MonthlyChecklistRecord>({
+        sector,
+        year_month: targetYearMonth,
+        status: 'Em andamento',
+        total_items: 0,
+        completed_items: 0,
+      })
+    }
+
+    // 3. Obter itens já existentes no mês alvo para evitar duplicação idêntica
+    const existingTargetItems = await this.getItems(targetChecklist.id)
+    const existingTitlesMap = new Set(
+      existingTargetItems.map((it) => it.title.trim().toLowerCase()),
+    )
+
+    let createdCount = 0
+    for (let i = 0; i < sourceItems.length; i++) {
+      const src = sourceItems[i]
+      const titleLower = (src.title || '').trim().toLowerCase()
+
+      // Se já existir item com o mesmo título no mês alvo e não for overwrite, ignora
+      if (existingTitlesMap.has(titleLower)) {
+        continue
+      }
+
+      await pb.collection('checklist_items').create<ChecklistItemRecord>({
+        checklist: targetChecklist.id,
+        routine: src.routine || undefined,
+        title: src.title,
+        description: src.description || '',
+        sector,
+        year_month: targetYearMonth,
+        completed: false, // Regra: nascerem como pendentes/não concluídos
+        completed_by: undefined,
+        completed_at: undefined,
+        order: src.order || i + 1,
+        steps: Array.isArray(src.steps)
+          ? src.steps.map((s, sIdx) =>
+              typeof s === 'object' && s
+                ? { ...s, completed: false }
+                : { id: `step_${sIdx + 1}`, title: String(s), completed: false },
+            )
+          : [],
+      })
+      createdCount++
+    }
+
+    // 4. Recalcular contagem total do checklist de destino
+    const updatedItems = await this.getItems(targetChecklist.id)
+    const total = updatedItems.length
+    const completedCount = updatedItems.filter((it) => it.completed).length
+
+    const updatedChecklist = await pb
+      .collection('monthly_checklists')
+      .update<MonthlyChecklistRecord>(targetChecklist.id, {
+        total_items: total,
+        completed_items: completedCount,
+        status: total > 0 && completedCount === total ? 'Concluído' : 'Em andamento',
+      })
+
+    return {
+      checklist: updatedChecklist,
+      copiedCount: createdCount,
+      items: updatedItems,
+    }
+  },
 }
 
 export const chatService = {

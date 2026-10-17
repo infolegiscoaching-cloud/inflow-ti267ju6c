@@ -24,7 +24,19 @@ import {
   Info,
   Trash2,
   CheckCircle,
+  Copy,
+  AlertTriangle,
 } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { useAuth } from '@/context/AuthContext'
 import { checklistService, routineService } from '@/services/dataService'
 import { toast } from '@/hooks/use-toast'
@@ -91,6 +103,13 @@ export const MonthlyChecklistModule: React.FC = () => {
   const [isRoutineModalOpen, setIsRoutineModalOpen] = useState<boolean>(false)
   const [routineToEdit, setRoutineToEdit] = useState<SectorRoutineRecord | null>(null)
   const [isCustomItemModalOpen, setIsCustomItemModalOpen] = useState<boolean>(false)
+  const [isRepeatingMonth, setIsRepeatingMonth] = useState<boolean>(false)
+  const [isRepeatConfirmOpen, setIsRepeatConfirmOpen] = useState<boolean>(false)
+  const [repeatConflictCount, setRepeatConflictCount] = useState<number>(0)
+  const [previousMonthInfo, setPreviousMonthInfo] = useState<{
+    yearMonth: string
+    label: string
+  } | null>(null)
   const [helpModalOpen, setHelpModalOpen] = useState<boolean>(false)
   const [helpActivity, setHelpActivity] = useState<{
     title: string
@@ -142,6 +161,98 @@ export const MonthlyChecklistModule: React.FC = () => {
       return selectedYearMonth
     }
   }, [selectedYearMonth])
+
+  // Identificar o mês imediatamente anterior ao selecionado
+  const previousMonthData = useMemo(() => {
+    try {
+      const [y, m] = selectedYearMonth.split('-')
+      const d = new Date(parseInt(y, 10), parseInt(m, 10) - 2, 1)
+      const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      const label = format(d, 'MMMM yyyy', { locale: ptBR })
+      return {
+        yearMonth,
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+      }
+    } catch {
+      return null
+    }
+  }, [selectedYearMonth])
+
+  // Iniciar fluxo de repetir itens do mês anterior
+  const handleInitiateRepeatPreviousMonth = async () => {
+    if (!previousMonthData) return
+
+    try {
+      // Verificar se há itens no mês anterior
+      const prevItems = await checklistService.getItemsBySectorAndMonth(
+        selectedSector,
+        previousMonthData.yearMonth,
+      )
+
+      if (prevItems.length === 0) {
+        toast({
+          title: 'Mês anterior sem itens',
+          description: `O mês anterior (${previousMonthData.label}) não tem itens cadastrados no setor ${selectedSector} para repetir.`,
+          variant: 'destructive',
+        })
+        return
+      }
+
+      // Se o mês atual já tem itens, exibir aviso / modal de confirmação
+      if (checklistItems.length > 0) {
+        setRepeatConflictCount(checklistItems.length)
+        setPreviousMonthInfo(previousMonthData)
+        setIsRepeatConfirmOpen(true)
+        return
+      }
+
+      // Se estiver vazio, executa direto
+      await executeRepeatPreviousMonth(previousMonthData.yearMonth, previousMonthData.label)
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao verificar mês anterior',
+        description: err?.message || 'Não foi possível verificar os itens do mês anterior.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Executar a repetição dos itens
+  const executeRepeatPreviousMonth = async (sourceYearMonth: string, sourceLabel: string) => {
+    setIsRepeatingMonth(true)
+    try {
+      const result = await checklistService.repeatItemsFromPreviousMonth({
+        sector: selectedSector,
+        sourceYearMonth,
+        targetYearMonth: selectedYearMonth,
+      })
+
+      setIsRepeatConfirmOpen(false)
+
+      if (result.copiedCount === 0) {
+        toast({
+          title: 'Nenhum novo item adicionado',
+          description: `Todos os itens de ${sourceLabel} já constam no mês atual (${currentMonthLabel}).`,
+        })
+      } else {
+        toast({
+          title: 'Itens repetidos com sucesso!',
+          description: `${result.copiedCount} ponto(s) do mês de ${sourceLabel} foram copiados como pendentes para ${currentMonthLabel}.`,
+        })
+      }
+
+      await loadData()
+    } catch (err: any) {
+      console.error('Error repeating items from previous month:', err)
+      toast({
+        title: 'Erro ao repetir itens',
+        description: err?.message || 'Falha ao duplicar itens do mês anterior.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsRepeatingMonth(false)
+    }
+  }
 
   // Load Data
   const loadData = async () => {
@@ -567,16 +678,34 @@ export const MonthlyChecklistModule: React.FC = () => {
           </div>
 
           {/* Action buttons on the right */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {activeView === 'checklist' && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleInitiateRepeatPreviousMonth}
+                disabled={isRepeatingMonth || loading}
+                className="h-9 text-xs font-semibold border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 gap-1.5 shrink-0 min-w-fit whitespace-nowrap"
+                title={`Repetir todos os itens do mês anterior (${previousMonthData?.label || 'mês anterior'}) marcados como pendentes`}
+              >
+                <Copy
+                  className={`w-3.5 h-3.5 shrink-0 ${isRepeatingMonth ? 'animate-spin' : ''}`}
+                />
+                <span className="shrink-0 whitespace-nowrap">
+                  {isRepeatingMonth ? 'Repetindo...' : 'Repetir itens do mês anterior'}
+                </span>
+              </Button>
+            )}
+
             {activeView === 'checklist' && isGestor && (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setIsCustomItemModalOpen(true)}
-                className="h-9 text-xs font-semibold border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 gap-1.5 shrink-0 min-w-fit whitespace-nowrap"
+                className="h-9 text-xs font-semibold border-white/10 bg-[#0B0C11] text-[#F8FAFC] hover:bg-[#1B1F2A] gap-1.5 shrink-0 min-w-fit whitespace-nowrap"
                 title="Adicionar Tarefa Avulsa ao Checklist (Gestor)"
               >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <Plus className="w-3.5 h-3.5 shrink-0 text-[#D4AF37]" />
                 <span className="shrink-0 whitespace-nowrap">Adicionar Tarefa Avulsa (Gestor)</span>
               </Button>
             )}
@@ -1021,6 +1150,46 @@ export const MonthlyChecklistModule: React.FC = () => {
           yearMonth={selectedYearMonth}
         />
       )}
+
+      {/* Modal de Confirmação para Repetir Itens do Mês Anterior quando já existem itens */}
+      <AlertDialog open={isRepeatConfirmOpen} onOpenChange={setIsRepeatConfirmOpen}>
+        <AlertDialogContent className="bg-[#161922] border-white/10 text-[#F8FAFC] max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center gap-2 text-amber-400 mb-1">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <AlertDialogTitle className="text-base font-bold text-[#F8FAFC]">
+                O mês de {currentMonthLabel} já possui {repeatConflictCount} item(ns)
+              </AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="text-xs text-[#94A3B8] leading-relaxed">
+              Deseja importar os itens de <strong>{previousMonthInfo?.label}</strong> para{' '}
+              <strong>{currentMonthLabel}</strong>? Os novos itens nascerão como{' '}
+              <strong className="text-amber-400">pendentes</strong> (não concluídos) para nova
+              execução. Itens com o mesmo título não serão duplicados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-4 gap-2">
+            <AlertDialogCancel
+              disabled={isRepeatingMonth}
+              className="border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] text-xs h-9"
+            >
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isRepeatingMonth}
+              onClick={() => {
+                if (previousMonthInfo) {
+                  executeRepeatPreviousMonth(previousMonthInfo.yearMonth, previousMonthInfo.label)
+                }
+              }}
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] font-bold text-xs h-9 gap-1.5"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              {isRepeatingMonth ? 'Importando...' : 'Confirmar e Importar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Modal do Agente de Ajuda Infolegis para atividades do Checklist */}
       {helpActivity && (

@@ -52,6 +52,7 @@ import {
   Send,
   Users2,
   UserCheck,
+  Copy,
 } from 'lucide-react'
 
 import {
@@ -72,6 +73,7 @@ interface TaskModalProps {
   initialStatus?: TaskStatus
   initialAssigneeId?: string
   taskToEdit?: TaskRecord | null
+  duplicateFromTask?: TaskRecord | null
 }
 
 export const TaskModal: React.FC<TaskModalProps> = ({
@@ -81,6 +83,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   initialStatus = 'A Fazer',
   initialAssigneeId,
   taskToEdit = null,
+  duplicateFromTask = null,
 }) => {
   const { currentUser, allUsers, allSectors } = useAuth()
   const isGestor = currentUser?.role === 'gestor'
@@ -291,6 +294,76 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         setDependencyUserId(taskToEdit.dependency_user || '')
         setDependencyMessage(taskToEdit.dependency_message || '')
         setDependencyStatus(taskToEdit.dependency_status || 'pendente')
+      } else if (duplicateFromTask) {
+        // DUPLICAÇÃO DE TAREFA:
+        // Herda título (pode ter sufixo ou manter limpo para edição), descrição, setor e checklist (resetando itens concluídos para pendente)
+        // Regra do pedido: A cópia deve nascer em "A Fazer" (nunca Concluído)
+        // Novo responsável e nova data são opcionais: pré-seleciona responsável válido ou em branco
+        setTitle(duplicateFromTask.title ? `${duplicateFromTask.title} (Cópia)` : '')
+        setDescription(duplicateFromTask.description || '')
+        setStatus('A Fazer')
+
+        // Responsável: se gestor, pode herdar se existir; se colaborador, só herda se for do próprio setor/elegível
+        let inheritedAssignee = duplicateFromTask.assignee || '__none__'
+        if (inheritedAssignee !== '__none__') {
+          const isEligible = eligibleAssignees.some((u) => u.id === inheritedAssignee)
+          if (!isEligible) {
+            inheritedAssignee = currentUser?.id || '__none__'
+          }
+        }
+        setAssigneeId(inheritedAssignee)
+
+        setSector(
+          duplicateFromTask.sector || currentUser?.sector || (allSectors[0]?.name ?? 'Gestão'),
+        )
+
+        // Itens do checklist duplicados nascem como NÃO concluídos para nova execução
+        const clonedChecklist: TaskChecklistItem[] = Array.isArray(duplicateFromTask.checklist)
+          ? duplicateFromTask.checklist.map((item) => ({
+              id: 'chk_' + Math.random().toString(36).substring(2, 9),
+              text: item.text,
+              completed: false,
+            }))
+          : []
+        setChecklist(clonedChecklist)
+
+        setSavedAttachments([])
+        setPendingFiles([])
+        setHasDependency(false)
+        setDependencyUserId('')
+        setDependencyMessage('')
+        setDependencyStatus('pendente')
+
+        // Se a tarefa de origem tiver prazo, herda a data/hora ou define 3 dias a partir de hoje
+        if (duplicateFromTask.deadline) {
+          try {
+            const clean = duplicateFromTask.deadline.replace(' ', 'T')
+            const parsed = new Date(clean)
+            if (!isNaN(parsed.getTime())) {
+              const yyyy = parsed.getFullYear()
+              const mm = String(parsed.getMonth() + 1).padStart(2, '0')
+              const dd = String(parsed.getDate()).padStart(2, '0')
+              const hh = String(parsed.getHours()).padStart(2, '0')
+              const min = String(parsed.getMinutes()).padStart(2, '0')
+              setDeadlineDate(`${yyyy}-${mm}-${dd}`)
+              setDeadlineTime(`${hh}:${min}`)
+            } else {
+              setDeadlineDate('')
+              setDeadlineTime('18:00')
+            }
+          } catch {
+            setDeadlineDate('')
+            setDeadlineTime('18:00')
+          }
+        } else {
+          const d = new Date()
+          d.setDate(d.getDate() + 3)
+          const yyyy = d.getFullYear()
+          const mm = String(d.getMonth() + 1).padStart(2, '0')
+          const dd = String(d.getDate()).padStart(2, '0')
+          setDeadlineDate(`${yyyy}-${mm}-${dd}`)
+          setDeadlineTime('18:00')
+        }
       } else {
         setTitle('')
         setDescription('')
@@ -326,7 +399,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setShowRequestActionInput(false)
       setRequestNote('')
     }
-  }, [isOpen, initialStatus, initialAssigneeId, taskToEdit, currentUser])
+  }, [isOpen, initialStatus, initialAssigneeId, taskToEdit, duplicateFromTask, currentUser])
 
   // Carregar anexos existentes da tarefa ao abrir
   const loadAttachments = React.useCallback(async (taskId: string) => {
@@ -825,9 +898,37 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           <DialogHeader>
             <div className="flex items-center justify-between pr-4">
               <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
-                {isEditing ? 'Detalhes da Tarefa' : 'Nova Tarefa'}
+                {isEditing
+                  ? 'Detalhes da Tarefa'
+                  : duplicateFromTask
+                    ? 'Duplicar Tarefa'
+                    : 'Nova Tarefa'}
               </DialogTitle>
               <div className="flex items-center gap-2">
+                {/* Botão para duplicar a tarefa diretamente pelo modal de detalhes */}
+                {isEditing && taskToEdit && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const taskToClone = { ...taskToEdit }
+                      onClose()
+                      // Timeout para abrir no próximo ciclo de render
+                      setTimeout(() => {
+                        if ((window as any).__openDuplicateTask) {
+                          ;(window as any).__openDuplicateTask(taskToClone)
+                        }
+                      }, 100)
+                    }}
+                    className="h-8 px-2.5 text-xs font-semibold border-[#D4AF37]/30 text-[#D4AF37] hover:bg-[#D4AF37]/10 hover:text-[#F8FAFC] gap-1.5 shadow-2xs"
+                    title="Duplicar esta tarefa para uma nova em 'A Fazer'"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>Duplicar</span>
+                  </Button>
+                )}
+
                 {/* Botão para o Gestor conversar sobre a tarefa na conversa 1:1 com o responsável */}
                 {isGestor &&
                   isEditing &&
@@ -877,7 +978,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   : isAssignee
                     ? 'Você é o responsável por esta tarefa: execute os pontos e descreva a entrega para conclusão com pontuação justa.'
                     : 'Modo somente leitura: tarefa atribuída a outro membro da equipe.'
-                : 'Preencha os dados e anexe os passos do checklist predefinidos pelo gestor.'}
+                : duplicateFromTask
+                  ? 'Revise os dados duplicados, ajuste o responsável ou prazo se desejar e salve a nova tarefa em "A Fazer".'
+                  : 'Preencha os dados e anexe os passos do checklist predefinidos pelo gestor.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1807,7 +1910,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     className="shimmer-sheen bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] gap-2 text-xs font-semibold"
                   >
                     {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {isEditing ? 'Salvar Alterações' : 'Criar Tarefa'}
+                    {isEditing
+                      ? 'Salvar Alterações'
+                      : duplicateFromTask
+                        ? 'Salvar Tarefa Duplicada'
+                        : 'Criar Tarefa'}
                   </Button>
                 )}
               </div>
