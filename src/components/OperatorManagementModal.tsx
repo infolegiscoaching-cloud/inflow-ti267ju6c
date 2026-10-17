@@ -68,7 +68,9 @@ export const OperatorManagementModal: React.FC<{
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'gestor' | 'colaborador'>('colaborador')
-  const [sector, setSector] = useState(allSectors[0]?.name || 'Gestão')
+  const [selectedSectors, setSelectedSectors] = useState<string[]>([
+    allSectors[0]?.name || 'Gestão',
+  ])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -83,7 +85,7 @@ export const OperatorManagementModal: React.FC<{
   // Edit modal state
   const [userToEdit, setUserToEdit] = useState<UserRecord | null>(null)
   const [editName, setEditName] = useState('')
-  const [editSector, setEditSector] = useState('')
+  const [editSelectedSectors, setEditSelectedSectors] = useState<string[]>([])
   const [editRole, setEditRole] = useState<'gestor' | 'colaborador'>('colaborador')
   const [editAvatarFile, setEditAvatarFile] = useState<File | null>(null)
   const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null)
@@ -112,13 +114,24 @@ export const OperatorManagementModal: React.FC<{
       return
     }
 
+    if (selectedSectors.length === 0) {
+      toast({
+        title: 'Setor obrigatório',
+        description: 'Selecione pelo menos um setor para o operador.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     setIsSubmitting(true)
     try {
+      const primarySector = selectedSectors[0]
       const res = await userService.inviteOperator({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         role,
-        sector,
+        sector: primarySector,
+        setores: selectedSectors,
       })
 
       setLastInviteResult({
@@ -137,6 +150,7 @@ export const OperatorManagementModal: React.FC<{
 
       setName('')
       setEmail('')
+      setSelectedSectors([allSectors[0]?.name || 'Gestão'])
       await refreshUsers()
     } catch (err: any) {
       console.error('Error inviting operator:', err)
@@ -158,10 +172,26 @@ export const OperatorManagementModal: React.FC<{
     })
   }
 
+  const getUserSectorsList = (u?: UserRecord | null): string[] => {
+    if (!u) return []
+    const list: string[] = []
+    if (Array.isArray(u.setores)) {
+      u.setores.forEach((s) => {
+        const trimmed = (s || '').trim()
+        if (trimmed && !list.includes(trimmed)) list.push(trimmed)
+      })
+    }
+    if (u.sector && !list.includes(u.sector.trim())) {
+      list.push(u.sector.trim())
+    }
+    return list
+  }
+
   const handleOpenEdit = (user: UserRecord) => {
     setUserToEdit(user)
     setEditName(user.name)
-    setEditSector(user.sector || allSectors[0]?.name || 'Geral')
+    const sectors = getUserSectorsList(user)
+    setEditSelectedSectors(sectors.length > 0 ? sectors : [allSectors[0]?.name || 'Geral'])
     setEditRole((user.role as 'gestor' | 'colaborador') || 'colaborador')
     setEditAvatarFile(null)
     setEditAvatarPreview(null)
@@ -207,27 +237,40 @@ export const OperatorManagementModal: React.FC<{
       return
     }
 
+    if (editSelectedSectors.length === 0) {
+      toast({
+        title: 'Setor obrigatório',
+        description: 'Selecione pelo menos um setor para o operador.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     setIsSavingEdit(true)
     try {
+      const primarySector = editSelectedSectors[0]
       // 1. Atualizar campos cadastrais (e opcionalmente avatar via FormData se houver novo arquivo)
       if (editAvatarFile) {
         const formData = new FormData()
         formData.append('name', editName.trim())
-        formData.append('sector', editSector)
+        formData.append('sector', primarySector)
+        formData.append('setores', JSON.stringify(editSelectedSectors))
         formData.append('role', editRole)
         formData.append('avatar', editAvatarFile)
         await userService.updateUser(userToEdit.id, formData)
       } else if (removeEditAvatar) {
         await userService.updateUser(userToEdit.id, {
           name: editName.trim(),
-          sector: editSector,
+          sector: primarySector,
+          setores: editSelectedSectors,
           role: editRole,
           avatar: null as any,
         })
       } else {
         await userService.updateUser(userToEdit.id, {
           name: editName.trim(),
-          sector: editSector,
+          sector: primarySector,
+          setores: editSelectedSectors,
           role: editRole,
         })
       }
@@ -286,12 +329,33 @@ export const OperatorManagementModal: React.FC<{
     }
   }
 
-  const filteredUsers = allUsers.filter(
-    (u) =>
+  const toggleSectorSelection = (
+    sectorName: string,
+    currentList: string[],
+    setList: (val: string[]) => void,
+  ) => {
+    if (currentList.includes(sectorName)) {
+      if (currentList.length === 1) {
+        toast({
+          title: 'Aviso',
+          description: 'O operador deve pertencer a pelo menos um setor.',
+        })
+        return
+      }
+      setList(currentList.filter((s) => s !== sectorName))
+    } else {
+      setList([...currentList, sectorName])
+    }
+  }
+
+  const filteredUsers = allUsers.filter((u) => {
+    const sectors = getUserSectorsList(u).join(' ').toLowerCase()
+    return (
       u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (u.sector && u.sector.toLowerCase().includes(searchTerm.toLowerCase())),
-  )
+      sectors.includes(searchTerm.toLowerCase())
+    )
+  })
 
   return (
     <>
@@ -363,27 +427,6 @@ export const OperatorManagementModal: React.FC<{
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label htmlFor="op-sector" className="text-xs font-semibold text-[#94A3B8]">
-                        Setor da Empresa <span className="text-rose-500">*</span>
-                      </Label>
-                      <Select value={sector} onValueChange={setSector}>
-                        <SelectTrigger
-                          id="op-sector"
-                          className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
-                        >
-                          <SelectValue placeholder="Selecione o setor" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-[#161922] border-white/10">
-                          {allSectors.map((s) => (
-                            <SelectItem key={s.id} value={s.name} className="text-xs">
-                              {s.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-1">
                       <Label htmlFor="op-role" className="text-xs font-semibold text-[#94A3B8]">
                         Nível de Acesso (Perfil) <span className="text-rose-500">*</span>
                       </Label>
@@ -399,13 +442,55 @@ export const OperatorManagementModal: React.FC<{
                         </SelectTrigger>
                         <SelectContent className="bg-[#161922] border-white/10">
                           <SelectItem value="colaborador" className="text-xs">
-                            Colaborador (Vê apenas seu setor)
+                            Colaborador (Vê setores atribuídos)
                           </SelectItem>
                           <SelectItem value="gestor" className="text-xs">
                             Gestor (Visão global e regras de setor)
                           </SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+
+                    <div className="space-y-1 sm:col-span-1">
+                      <Label className="text-xs font-semibold text-[#94A3B8]">
+                        Setores de Atuação <span className="text-rose-500">*</span>
+                      </Label>
+                      <p className="text-[10px] text-[#64748B]">
+                        O primeiro selecionado é o primário. Clique para alternar.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Multi-select chips for new operator */}
+                  <div className="space-y-1.5 p-3 bg-[#0B0C11] rounded-xl border border-white/10">
+                    <div className="flex flex-wrap gap-1.5">
+                      {allSectors.map((s, idx) => {
+                        const isSelected = selectedSectors.includes(s.name)
+                        const isPrimary = selectedSectors[0] === s.name
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() =>
+                              toggleSectorSelection(s.name, selectedSectors, setSelectedSectors)
+                            }
+                            className={`text-xs px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
+                              isSelected
+                                ? isPrimary
+                                  ? 'bg-[#D4AF37] text-[#0B0C11] border-[#D4AF37] shadow-xs'
+                                  : 'bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37]/40 hover:bg-[#D4AF37]/30'
+                                : 'bg-transparent text-[#94A3B8] border-white/10 hover:border-white/20 hover:text-[#F8FAFC]'
+                            }`}
+                          >
+                            <span>{s.name}</span>
+                            {isPrimary && (
+                              <span className="text-[9px] px-1 py-0 rounded bg-[#0B0C11]/20 font-bold uppercase">
+                                Primário
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
                     </div>
                   </div>
 
@@ -535,9 +620,23 @@ export const OperatorManagementModal: React.FC<{
                             <div className="flex items-center gap-2 text-[11px] text-[#94A3B8] mt-0.5">
                               <span className="truncate">{user.email}</span>
                               <span>•</span>
-                              <span className="font-medium text-[#CBD5E1]">
-                                Setor: {user.sector || 'Geral'}
-                              </span>
+                              <div className="flex items-center gap-1 flex-wrap">
+                                <span className="font-medium text-[#CBD5E1]">Setores:</span>
+                                {getUserSectorsList(user).map((sec, idx) => (
+                                  <Badge
+                                    key={idx}
+                                    variant="outline"
+                                    className="text-[9px] px-1.5 py-0 h-3.5 bg-white/5 border-white/10 text-[#CBD5E1]"
+                                  >
+                                    {sec}
+                                    {idx === 0 && (
+                                      <span className="ml-1 text-[8px] text-[#D4AF37] font-bold">
+                                        ★
+                                      </span>
+                                    )}
+                                  </Badge>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -715,25 +814,45 @@ export const OperatorManagementModal: React.FC<{
                 </p>
               </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="edit-sector" className="text-xs font-semibold text-[#94A3B8]">
-                  Setor da Empresa <span className="text-rose-500">*</span>
-                </Label>
-                <Select value={editSector} onValueChange={setEditSector}>
-                  <SelectTrigger
-                    id="edit-sector"
-                    className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
-                  >
-                    <SelectValue placeholder="Selecione o setor" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#161922] border-white/10">
-                    {allSectors.map((s) => (
-                      <SelectItem key={s.id} value={s.name} className="text-xs">
-                        {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold text-[#94A3B8]">
+                    Setores de Atuação <span className="text-rose-500">*</span>
+                  </Label>
+                  <span className="text-[10px] text-[#64748B]">
+                    O 1º setor é o primário. Clique para adicionar/remover.
+                  </span>
+                </div>
+
+                <div className="p-3 bg-[#0B0C11] rounded-xl border border-white/10 flex flex-wrap gap-1.5">
+                  {allSectors.map((s) => {
+                    const isSelected = editSelectedSectors.includes(s.name)
+                    const isPrimary = editSelectedSectors[0] === s.name
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() =>
+                          toggleSectorSelection(s.name, editSelectedSectors, setEditSelectedSectors)
+                        }
+                        className={`text-xs px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
+                          isSelected
+                            ? isPrimary
+                              ? 'bg-[#D4AF37] text-[#0B0C11] border-[#D4AF37] shadow-xs'
+                              : 'bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37]/40 hover:bg-[#D4AF37]/30'
+                            : 'bg-transparent text-[#94A3B8] border-white/10 hover:border-white/20 hover:text-[#F8FAFC]'
+                        }`}
+                      >
+                        <span>{s.name}</span>
+                        {isPrimary && (
+                          <span className="text-[9px] px-1 py-0 rounded bg-[#0B0C11]/20 font-bold uppercase">
+                            Primário
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
               <div className="space-y-1">

@@ -252,11 +252,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Visibility Rules:
   // 1. Gestores see everything
-  // 2. Colaboradores see items belonging to their OWN sector, items created by them or assigned to them
+  // 2. Colaboradores see items belonging to ANY of their sectors, items created by them or assigned to them
+  const getUserSectors = (user?: UserRecord | null): string[] => {
+    if (!user) return []
+    const list: string[] = []
+    if (Array.isArray(user.setores)) {
+      user.setores.forEach((s) => {
+        const trimmed = (s || '').trim()
+        if (trimmed && !list.includes(trimmed)) list.push(trimmed)
+      })
+    }
+    if (user.sector && !list.includes(user.sector.trim())) {
+      list.push(user.sector.trim())
+    }
+    return list
+  }
+
   const canViewSector = (sector: string): boolean => {
     if (!currentUser) return true
     if (currentUser.role === 'gestor') return true
-    return currentUser.sector === sector
+    if (!sector) return false
+    const mySectors = getUserSectors(currentUser)
+    return mySectors.some((s) => s.toLowerCase() === sector.toLowerCase())
   }
 
   const canViewAssignee = (assigneeId?: string): boolean => {
@@ -266,7 +283,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (assigneeId === currentUser.id) return true
     const assigneeUser = allUsers.find((u) => u.id === assigneeId)
     if (!assigneeUser) return true
-    return assigneeUser.sector === currentUser.sector
+    const mySectors = getUserSectors(currentUser)
+    const otherSectors = getUserSectors(assigneeUser)
+    return mySectors.some((s) => otherSectors.some((os) => os.toLowerCase() === s.toLowerCase()))
   }
 
   // Helper universal para verificar visibilidade de itens (compromissos, tarefas, etc)
@@ -401,8 +420,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 !channelSector ||
                 channelSector.toLowerCase() === 'geral' ||
                 channelTitle.includes('geral')
-              const isMySector =
-                channelSector.toLowerCase() === (currentUser.sector || '').toLowerCase()
+              const mySectors = getUserSectors(currentUser)
+              const isMySector = mySectors.some(
+                (s) => s.toLowerCase() === channelSector.toLowerCase(),
+              )
 
               userIsInvolved = isGeral || isMySector
             }
@@ -484,8 +505,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (waMsg.direction === 'inbound') {
           // Checar se o usuário atual é gestor ou está vinculado a este setor / número
           const isGestor = currentUser?.role === 'gestor'
-          const isMySector =
-            (currentUser?.sector || '').toLowerCase() === waMsg.sector.toLowerCase()
+          const mySectors = getUserSectors(currentUser)
+          const isMySector = mySectors.some(
+            (s) => s.toLowerCase() === (waMsg.sector || '').toLowerCase(),
+          )
 
           // Checar se o colaborador está ativo neste número
           let isAssigned = false

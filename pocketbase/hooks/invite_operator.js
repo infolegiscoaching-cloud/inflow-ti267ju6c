@@ -5,7 +5,17 @@ routerAdd('POST', '/backend/v1/invite-operator', (e) => {
     const name = (body.name || '').trim()
     const email = (body.email || '').trim().toLowerCase()
     const role = (body.role || 'colaborador').trim()
-    const sector = (body.sector || 'Geral').trim()
+    const rawSetores = body.setores
+    let setores = []
+    if (Array.isArray(rawSetores)) {
+      setores = rawSetores.map((s) => String(s).trim()).filter(Boolean)
+    } else if (body.sector) {
+      setores = [String(body.sector).trim()].filter(Boolean)
+    }
+    const sector = (body.sector || (setores.length > 0 ? setores[0] : 'Geral')).trim()
+    if (setores.length === 0 && sector) {
+      setores = [sector]
+    }
 
     if (!name || !email) {
       return e.badRequestError('Nome e e-mail são obrigatórios.')
@@ -50,6 +60,7 @@ routerAdd('POST', '/backend/v1/invite-operator', (e) => {
     newRecord.set('emailVisibility', true) // Permite que a equipe e o gestor vejam o e-mail
     newRecord.set('role', totalUsers === 0 ? 'gestor' : role) // Primeiro usuário sempre vira gestor
     newRecord.set('sector', sector)
+    newRecord.set('setores', setores)
     newRecord.set('invite_token', rawToken)
 
     $app.save(newRecord)
@@ -87,7 +98,7 @@ routerAdd('POST', '/backend/v1/invite-operator', (e) => {
           <div style="background-color: #ffffff; padding: 28px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
             <h2 style="color: #0f172a; margin-top: 0; font-size: 18px;">Olá, ${name}!</h2>
             <p style="font-size: 14px; line-height: 1.6; color: #334155;">
-              Você foi cadastrado como operador no <strong>Inflow Gestão de Equipe</strong> para o setor <strong>${sector}</strong> com a função de <strong>${totalUsers === 0 ? 'Gestor' : role}</strong>.
+              Você foi cadastrado como operador no <strong>Inflow Gestão de Equipe</strong> para ${setores.length > 1 ? 'os setores <strong>' + setores.join(', ') + '</strong>' : 'o setor <strong>' + sector + '</strong>'} com a função de <strong>${totalUsers === 0 ? 'Gestor' : role}</strong>.
             </p>
             <p style="font-size: 14px; line-height: 1.6; color: #334155;">
               Para validar o seu cadastro e definir sua senha de acesso, clique no botão abaixo:

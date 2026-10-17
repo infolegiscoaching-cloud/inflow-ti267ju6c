@@ -23,6 +23,7 @@ export interface UserRecord {
   avatar?: string
   role?: UserRole
   sector?: string
+  setores?: string[]
   verified?: boolean
   last_seen?: string
 }
@@ -107,6 +108,8 @@ export interface TaskRecord {
   description?: string
   assignee?: string
   created_by?: string
+  origin_task_id?: string
+  origin_task?: string
   expand?: {
     assignee?: UserRecord
     completed_by?: UserRecord
@@ -114,6 +117,7 @@ export interface TaskRecord {
     dependency_user?: UserRecord
     postponed_by?: UserRecord
     created_by?: UserRecord
+    origin_task?: TaskRecord
   }
   deadline?: string
   status: TaskStatus
@@ -404,6 +408,7 @@ export interface PendingTaskRecord {
   sector?: string
   order?: number
   checklist?: TaskChecklistItem[]
+  origin_task_id?: string
   created_by?: string
   creator_name?: string
   similar_tasks?: Array<{

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-17T01:23:38.643Z",
+  "generatedAt": "2026-10-17T05:13:33.073Z",
   "collections": [
     {
       "name": "users",
@@ -62,6 +62,12 @@
           "type": "date",
           "required": false,
           "system": false
+        },
+        {
+          "name": "setores",
+          "type": "json",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -73,8 +79,8 @@
       "name": "tasks",
       "type": "base",
       "apiRules": {
-        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || status = \"Disponível\"",
-        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || status = \"Disponível\"",
+        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || @request.auth.setores ~ sector || assignee = @request.auth.id || status = \"Disponível\"",
+        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || @request.auth.setores ~ sector || assignee = @request.auth.id || status = \"Disponível\"",
         "create": "@request.auth.id != \"\"",
         "update": "@request.auth.id != \"\" && (assignee = @request.auth.id || @request.auth.role = \"gestor\" || status = \"Disponível\" || assignee = null || assignee = \"\" || @request.body.assignee = @request.auth.id)",
         "delete": "@request.auth.id != \"\" && @request.auth.role = \"gestor\""
@@ -324,6 +330,19 @@
           "type": "date",
           "required": false,
           "system": false
+        },
+        {
+          "name": "origin_task_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origin_task",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "tasks"
         }
       ],
       "indexes": [
@@ -336,8 +355,8 @@
       "name": "appointments",
       "type": "base",
       "apiRules": {
-        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || created_by = @request.auth.id",
-        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || assignee = @request.auth.id || created_by = @request.auth.id",
+        "list": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || @request.auth.setores ~ sector || assignee = @request.auth.id || created_by = @request.auth.id",
+        "view": "@request.auth.id = \"\" || @request.auth.role = \"gestor\" || sector = @request.auth.sector || @request.auth.setores ~ sector || assignee = @request.auth.id || created_by = @request.auth.id",
         "create": "",
         "update": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || assignee = @request.auth.id || created_by = @request.auth.id)",
         "delete": ""
@@ -572,7 +591,7 @@
         "list": "",
         "view": "",
         "create": "@request.auth.id != \"\" && @request.auth.role = \"gestor\"",
-        "update": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || @request.auth.sector = sector || completed_by = @request.auth.id)",
+        "update": "@request.auth.id != \"\" && (@request.auth.role = \"gestor\" || @request.auth.sector = sector || @request.auth.setores ~ sector || completed_by = @request.auth.id)",
         "delete": "@request.auth.id != \"\" && @request.auth.role = \"gestor\""
       },
       "fields": [
@@ -1328,6 +1347,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "origin_task_id",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

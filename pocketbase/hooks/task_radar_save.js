@@ -358,6 +358,8 @@ routerAdd(
         const reason = `Identificada duplicata real com: ${similarTitles}`
 
         // Salvar em pending_tasks com status 'em_analise'
+        const originTaskId = (body.origin_task_id || body.origin_task || '').trim()
+
         const pendingCol = $app.findCollectionByNameOrId('pending_tasks')
         const pendingRec = new Record(pendingCol)
         pendingRec.set('title', title)
@@ -371,6 +373,9 @@ routerAdd(
         pendingRec.set('checklist', checklist)
         pendingRec.set('created_by', creatorId)
         pendingRec.set('creator_name', creatorName)
+        if (originTaskId) {
+          pendingRec.set('origin_task_id', originTaskId)
+        }
         pendingRec.set('similar_tasks', topMatches)
         pendingRec.set('similarity_reason', reason)
         $app.save(pendingRec)
@@ -422,6 +427,8 @@ routerAdd(
       // =========================================================================
       // SE NÃO FOR DUPLICATA (entra direto no quadro de tarefas):
       // =========================================================================
+      const originTaskId = (body.origin_task_id || body.origin_task || '').trim()
+
       const tasksCol = $app.findCollectionByNameOrId('tasks')
       const taskRec = new Record(tasksCol)
       taskRec.set('title', title)
@@ -432,6 +439,10 @@ routerAdd(
       taskRec.set('sector', sector)
       taskRec.set('order', order)
       taskRec.set('checklist', checklist)
+      if (originTaskId) {
+        taskRec.set('origin_task_id', originTaskId)
+        taskRec.set('origin_task', originTaskId)
+      }
       $app.save(taskRec)
 
       return e.json(200, {

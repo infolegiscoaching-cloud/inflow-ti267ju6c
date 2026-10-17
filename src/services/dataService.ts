@@ -453,7 +453,7 @@ export const userService = {
 
   async updateUser(
     userId: string,
-    data: Partial<Pick<UserRecord, 'name' | 'sector' | 'role' | 'avatar'>> | FormData,
+    data: Partial<Pick<UserRecord, 'name' | 'sector' | 'setores' | 'role' | 'avatar'>> | FormData,
   ): Promise<UserRecord> {
     return await pb.collection('users').update<UserRecord>(userId, data)
   },
@@ -517,6 +517,7 @@ export const userService = {
     email: string
     role: 'gestor' | 'colaborador'
     sector: string
+    setores?: string[]
   }): Promise<{
     success: boolean
     user_id: string

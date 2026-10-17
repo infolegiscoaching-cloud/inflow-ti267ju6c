@@ -42,6 +42,14 @@ routerAdd(
       task.set('assignee', auth.id)
       task.set('status', 'A Fazer')
 
+      // Se origin_task_id não estiver preenchido, registrar o próprio ID do modelo de origem
+      if (!task.getString('origin_task_id')) {
+        task.set('origin_task_id', task.id)
+      }
+      if (!task.getString('origin_task')) {
+        task.set('origin_task', task.id)
+      }
+
       if (existingSector) {
         // Preserva o setor original da tarefa
         task.set('sector', existingSector)
