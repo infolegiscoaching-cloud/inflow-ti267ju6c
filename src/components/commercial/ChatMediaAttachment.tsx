@@ -39,12 +39,35 @@ export const ChatMediaAttachment: React.FC<ChatMediaAttachmentProps> = ({
   isOutbound = false,
 }) => {
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false)
+  const [imgLoadError, setImgLoadError] = useState(false)
 
   // Obter a URL real para tocar, visualizar ou baixar
   const fileUrl = mediaFile ? getPocketBaseFileUrl(record, mediaFile) : mediaUrl || ''
 
+  // Detecção de link expirado do WhatsApp (.enc ou mmg.whatsapp.net sem arquivo permanente baixado no PB)
+  const isExpired =
+    Boolean(
+      (!mediaFile || mediaFile === '') &&
+      (fileUrl.includes('.enc') || fileUrl.includes('mmg.whatsapp.net')),
+    ) || imgLoadError
+
   const filename = mediaFilename || (mediaType === 'audio' ? 'Mensagem de voz.ogg' : 'Arquivo')
   const mime = mediaMime || ''
+
+  // Renderizador do balão âmbar para mídia expirada
+  const renderExpiredBadge = () => (
+    <div className="my-1.5 flex items-center gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300 max-w-[280px]">
+      <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+      <div className="min-w-0">
+        <p className="font-semibold text-amber-200">Mídia expirada no WhatsApp</p>
+        <p className="text-[10px] text-amber-300/70 truncate">{filename}</p>
+      </div>
+    </div>
+  )
+
+  if (isExpired && !mediaFile) {
+    return renderExpiredBadge()
+  }
 
   // 1. ÁUDIO
   if (mediaType === 'audio') {
@@ -55,6 +78,9 @@ export const ChatMediaAttachment: React.FC<ChatMediaAttachmentProps> = ({
 
   // 2. IMAGEM
   if (mediaType === 'image') {
+    if (imgLoadError) {
+      return renderExpiredBadge()
+    }
     return (
       <div className="my-1.5 space-y-1">
         {fileUrl ? (
@@ -67,6 +93,7 @@ export const ChatMediaAttachment: React.FC<ChatMediaAttachmentProps> = ({
             <img
               src={fileUrl}
               alt={filename}
+              onError={() => setImgLoadError(true)}
               className="max-h-[240px] w-full object-cover transition-transform duration-200 group-hover:scale-105"
               loading="lazy"
             />
@@ -304,23 +331,21 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, filename, size, isOutbou
     return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`
   }
 
-  // Se não houver URL disponível (ex: áudio não pôde ser baixado)
-  if (!url || hasError) {
+  // Se não houver URL disponível (ex: áudio não pôde ser baixado ou expirou)
+  const isAudioExpired = Boolean(
+    !url || hasError || url.includes('.enc') || url.includes('mmg.whatsapp.net'),
+  )
+
+  if (isAudioExpired) {
     return (
-      <div
-        className={`my-1.5 flex items-center gap-2.5 rounded-lg border p-2.5 max-w-[280px] ${
-          isOutbound
-            ? 'border-emerald-800/40 bg-emerald-950/30 text-emerald-200'
-            : 'border-slate-800 bg-[#161922] text-slate-300'
-        }`}
-      >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-400">
+      <div className="my-1.5 flex items-center gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300 max-w-[280px]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400">
           <AlertCircle className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-slate-200">Mensagem de voz</p>
-          <p className="text-[10px] text-slate-400">
-            {hasError ? 'Formato não reproduzível no navegador' : 'Arquivo indisponível'}
+          <p className="font-semibold text-amber-200">Mídia expirada no WhatsApp</p>
+          <p className="text-[10px] text-amber-300/70 truncate">
+            {filename || 'Áudio não disponível'}
           </p>
         </div>
       </div>

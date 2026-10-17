@@ -144,8 +144,9 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
     return Array.from(map.entries()).map(([key, item]) => {
       const msg = item.latest
       const numRec = numbers.find((n) => n.id === msg.whatsapp_number)
-      const isHumanAttending = Boolean(msg.direction === 'outbound' && !msg.is_ai_response)
-      const isPendingResponse = msg.direction === 'inbound' || item.takeover
+      const isOutboundMsg = msg.direction === 'outbound' || msg.direction === 'out'
+      const isHumanAttending = Boolean(isOutboundMsg && !msg.is_ai_response)
+      const isPendingResponse = !isOutboundMsg || item.takeover
 
       return {
         id: `wa_${key}`,

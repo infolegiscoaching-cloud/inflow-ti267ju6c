@@ -581,7 +581,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               filteredContacts.map((contact) => {
                 const isSelected = selectedContact === contact.contactNumber
                 const lastMsg = contact.lastMessage
-                const isOutbound = lastMsg.direction === 'outbound'
+                const isOutbound = lastMsg.direction === 'outbound' || lastMsg.direction === 'out'
                 const isHot = Boolean(lastMsg.interest_detected || lastMsg.needs_human_takeover)
                 const avatarPalette = getAvatarColor(contact.contactName || contact.contactNumber)
                 const initials = getInitials(contact.contactName || contact.contactNumber)
@@ -794,7 +794,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                   </div>
                 ) : (
                   currentConversationMessages.map((msg, index) => {
-                    const isOutbound = msg.direction === 'outbound'
+                    const isOutbound = msg.direction === 'outbound' || msg.direction === 'out'
                     const timeFormatted = new Date(msg.created).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',

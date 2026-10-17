@@ -14,7 +14,11 @@ routerAdd('GET', '/backend/v1/whatsapp/atendentes', (e) => {
     var desde = new Date(Date.now() - dias * 86400000).toISOString()
 
     // Busca mensagens outbound do período
-    var filtro = "direction = 'outbound' && created >= '" + desde.slice(0, 19) + '.000Z' + "'"
+    var filtro =
+      "(direction = 'outbound' || direction = 'out') && created >= '" +
+      desde.slice(0, 19) +
+      '.000Z' +
+      "'"
     var mensagens = $app.findRecordsByFilter('whatsapp_messages', filtro, '-created', 10000, 0)
 
     // Agregação por operator_name
@@ -70,7 +74,7 @@ routerAdd('GET', '/backend/v1/whatsapp/atendentes', (e) => {
               m.getString('whatsapp_number') +
               "' && contact_number = '" +
               m.getString('contact_number') +
-              "' && direction = 'inbound'",
+              "' && (direction = 'inbound' || direction = 'in')",
             'created',
             1,
             0,

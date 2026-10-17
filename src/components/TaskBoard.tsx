@@ -557,8 +557,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                     )}
                   </div>
 
-                  {/* Column Cards Container */}
-                  <div className="flex-1 space-y-3 overflow-y-auto max-h-[calc(100vh-280px)] pr-0.5">
+                  {/* Column Cards Container - flexível com scroll interno correto */}
+                  <div className="flex-1 min-h-[300px] max-h-[calc(100vh-220px)] space-y-3 overflow-y-auto pr-0.5 custom-scrollbar pb-6">
                     {loading ? (
                       <div className="space-y-3 py-4">
                         <div className="h-28 bg-[#0F111A] rounded-xl animate-pulse" />

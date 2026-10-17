@@ -198,8 +198,18 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       const messageObj = data.message || {}
       const rawMediaType = String(data.messageType || '').toLowerCase()
 
+      // 0. FIGURINHA / STICKER (tratar como imagem webp permanente)
+      if (messageObj.stickerMessage || rawMediaType.includes('sticker')) {
+        const stk = messageObj.stickerMessage || {}
+        mediaType = 'image'
+        mediaMime = stk.mimetype || 'image/webp'
+        mediaSize = Number(stk.fileLength) || 0
+        directMediaUrl = stk.url || ''
+        mediaFilename = `sticker_${Date.now()}.webp`
+        textContent = '[Figurinha]'
+      }
       // 1. ÁUDIO
-      if (
+      else if (
         messageObj.audioMessage ||
         rawMediaType.includes('audio') ||
         rawMediaType.includes('ptt')
@@ -404,6 +414,17 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         } catch (saveErr) {
           console.log('[whatsapp_webhook] Falha ao instanciar arquivo PocketBase:', saveErr.message)
         }
+      }
+
+      // Helper para montar a URL interna permanente do PocketBase caso o arquivo tenha sido gravado
+      const computeSavedMediaUrl = (recordId, savedFileObj, fallbackUrl) => {
+        if (savedFileObj) {
+          // Quando gravado no PocketBase, a URL permanente pública do arquivo segue o padrão:
+          // /api/files/whatsapp_messages/<id>/<filename>
+          const fileName = savedFileObj.name || mediaFilename
+          return `/api/files/whatsapp_messages/${recordId}/${encodeURIComponent(fileName)}`
+        }
+        return fallbackUrl || ''
       }
 
       // =========================================================================
@@ -618,13 +639,29 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           outRecord.set('media_filename', mediaFilename)
           if (mediaMime) outRecord.set('media_mime', mediaMime)
           if (mediaSize) outRecord.set('media_size', mediaSize)
-          if (directMediaUrl) outRecord.set('media_url', directMediaUrl)
           if (pbMediaFile) {
             outRecord.set('media_file', pbMediaFile)
+            // Salva URL interna permanente no PocketBase
+            outRecord.set(
+              'media_url',
+              `/api/files/whatsapp_messages/${outRecord.id}/${encodeURIComponent(pbMediaFile.name || mediaFilename)}`,
+            )
+          } else if (directMediaUrl) {
+            outRecord.set('media_url', directMediaUrl)
           }
         }
 
         $app.save(outRecord)
+
+        // Se gravou media_file, garante que a media_url permanente salva tem o nome final do arquivo
+        if (mediaType && pbMediaFile && outRecord.getString('media_file')) {
+          const finalStoredName = outRecord.getString('media_file')
+          const permanentUrl = `/api/files/whatsapp_messages/${outRecord.id}/${encodeURIComponent(finalStoredName)}`
+          if (outRecord.getString('media_url') !== permanentUrl) {
+            outRecord.set('media_url', permanentUrl)
+            $app.save(outRecord)
+          }
+        }
 
         // Sincronizar conversa do WhatsApp com o CLIENTE
         syncWhatsAppConversation(
@@ -695,13 +732,28 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         newRecord.set('media_filename', mediaFilename)
         if (mediaMime) newRecord.set('media_mime', mediaMime)
         if (mediaSize) newRecord.set('media_size', mediaSize)
-        if (directMediaUrl) newRecord.set('media_url', directMediaUrl)
         if (pbMediaFile) {
           newRecord.set('media_file', pbMediaFile)
+          newRecord.set(
+            'media_url',
+            `/api/files/whatsapp_messages/${newRecord.id}/${encodeURIComponent(pbMediaFile.name || mediaFilename)}`,
+          )
+        } else if (directMediaUrl) {
+          newRecord.set('media_url', directMediaUrl)
         }
       }
 
       $app.save(newRecord)
+
+      // Se gravou media_file, garante que a media_url permanente salva tem o nome final do arquivo
+      if (mediaType && pbMediaFile && newRecord.getString('media_file')) {
+        const finalStoredName = newRecord.getString('media_file')
+        const permanentUrl = `/api/files/whatsapp_messages/${newRecord.id}/${encodeURIComponent(finalStoredName)}`
+        if (newRecord.getString('media_url') !== permanentUrl) {
+          newRecord.set('media_url', permanentUrl)
+          $app.save(newRecord)
+        }
+      }
 
       // Sincronizar conversa
       syncWhatsAppConversation(

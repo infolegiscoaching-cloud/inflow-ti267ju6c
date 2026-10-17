@@ -163,7 +163,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
       </div>
 
       {/* 3. LISTA DOS PONTOS A SEREM FEITOS */}
-      <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
+      <div className="space-y-1.5 min-h-0 max-h-[460px] overflow-y-auto pr-0.5 custom-scrollbar pb-16">
         {items.length === 0 ? (
           <div className="py-6 text-center text-[#94A3B8] bg-[#161922]/70 rounded-xl border border-dashed border-white/10 px-3">
             <p className="text-xs font-medium text-[#94A3B8]">{emptyMessage}</p>

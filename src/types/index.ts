@@ -604,7 +604,7 @@ export interface WhatsAppAssignmentRecord {
   }
 }
 
-export type WhatsAppMessageDirection = 'inbound' | 'outbound'
+export type WhatsAppMessageDirection = 'inbound' | 'outbound' | 'out' | 'in'
 export type WhatsAppDeliveryStatus = 'sent' | 'delivered' | 'read' | 'failed' | 'received'
 
 export interface WhatsAppMessageRecord {

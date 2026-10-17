@@ -599,7 +599,7 @@ export const MonthlyChecklistModule: React.FC = () => {
         </div>
 
         {/* TAB 1: CHECKLIST DO MÊS */}
-        <TabsContent value="checklist" className="space-y-6 pt-4 animate-fade-in">
+        <TabsContent value="checklist" className="space-y-6 pt-4 animate-fade-in pb-16 min-h-0">
           {/* Filters & Info Banner */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-indigo-500/5 border border-indigo-500/20 p-3.5 rounded-xl">
             <div className="flex items-center gap-2 text-xs text-indigo-200 font-medium">
@@ -713,7 +713,7 @@ export const MonthlyChecklistModule: React.FC = () => {
 
         {/* TAB 2: PAINEL DO GESTOR (VISÃO MULTI-SETOR) */}
         {isGestor && (
-          <TabsContent value="manager" className="space-y-6 pt-4 animate-fade-in">
+          <TabsContent value="manager" className="space-y-6 pt-4 animate-fade-in pb-16 min-h-0">
             {/* Overview cards per sector */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {sectorSummaries.map((summary) => (
@@ -906,7 +906,7 @@ export const MonthlyChecklistModule: React.FC = () => {
         )}
 
         {/* TAB 3: ROTINAS RECORRENTES (TEMPLATE) */}
-        <TabsContent value="routines" className="space-y-6 pt-4 animate-fade-in">
+        <TabsContent value="routines" className="space-y-6 pt-4 animate-fade-in pb-16 min-h-0">
           <div className="bg-[#161922] rounded-xl border border-white/10 p-4 sm:p-6 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
               <div>
