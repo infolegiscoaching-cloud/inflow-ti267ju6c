@@ -1557,7 +1557,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                           .map((u) => {
                             const uSecs = getUserSectors(u)
                             const secLabel =
-                              uSecs.length > 0 ? userSecs.join(', ') : u.sector || 'Geral'
+                              uSecs.length > 0 ? uSecs.join(', ') : u.sector || 'Geral'
                             return (
                               <SelectItem key={u.id} value={u.id} className="text-xs">
                                 {u.name} ({secLabel} -{' '}
