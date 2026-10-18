@@ -958,7 +958,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       variant="outline"
                       disabled={isStartingChat}
                       onClick={handleChatAboutTask}
-                      className="h-8 px-2.5 text-xs font-semibold border-white/10 text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] gap-1.5 shadow-2xs"
+                      className="h-8 px-2.5 text-xs font-semibold border-white/10 text-[#CBD5E1] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] gap-1.5 shadow-2xs"
                       title="Conversar sobre a tarefa com o responsável via Chat 1:1"
                     >
                       {isStartingChat ? (
@@ -988,7 +988,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 )}
               </div>
             </div>
-            <DialogDescription className="text-xs text-[#94A3B8]">
+            <DialogDescription className="text-xs text-[#CBD5E1]">
               {isEditing
                 ? isGestor
                   ? 'Controle total da tarefa: editar campos, reatribuir, alterar status e auditoria de complexidade.'
@@ -1013,7 +1013,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     <h5 className="text-xs font-bold text-[#F8FAFC]">
                       Avaliação de Complexidade (Agente IA)
                     </h5>
-                    <span className="text-[10px] text-[#94A3B8]">
+                    <span className="text-[10px] text-[#CBD5E1]">
                       Ponderação inteligente e combate a inchaço de atividades
                     </span>
                   </div>
@@ -1041,11 +1041,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               {/* Justificativa transparente da IA */}
               {taskToEdit.complexity_reason && (
-                <div className="bg-[#0F111A] border border-white/10 rounded-lg p-2.5 text-xs text-[#94A3B8]">
+                <div className="bg-[#0F111A] border border-white/10 rounded-lg p-2.5 text-xs text-[#CBD5E1]">
                   <span className="font-bold text-[#D4AF37] block text-[11px] mb-0.5">
                     Por que valeu estes pontos:
                   </span>
-                  <p className="leading-relaxed text-[#94A3B8]">{taskToEdit.complexity_reason}</p>
+                  <p className="leading-relaxed text-[#CBD5E1]">{taskToEdit.complexity_reason}</p>
                 </div>
               )}
 
@@ -1072,7 +1072,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   </span>
                   <p className="text-violet-300 italic">"{taskToEdit.manager_question}"</p>
                   {taskToEdit.manager_review_notes && (
-                    <p className="text-[11px] text-[#94A3B8]">
+                    <p className="text-[11px] text-[#CBD5E1]">
                       Obs: {taskToEdit.manager_review_notes}
                     </p>
                   )}
@@ -1082,7 +1082,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               {/* Descrição obrigatória da entrega realizada */}
               {taskToEdit.completion_description && (
                 <div className="pt-1 border-t border-white/10">
-                  <span className="text-[11px] font-bold text-[#94A3B8] block">
+                  <span className="text-[11px] font-bold text-[#CBD5E1] block">
                     O que foi feito e resultado obtido (Relatado pelo colaborador):
                   </span>
                   <p className="text-xs text-[#F8FAFC] bg-[#0F111A] p-2 rounded-md border border-white/10 mt-1">
@@ -1109,8 +1109,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 if (historyList.length === 0) return null
 
                 return (
-                  <div className="pt-1 text-[10px] text-[#94A3B8]">
-                    <span className="font-semibold text-[#94A3B8] flex items-center gap-1 mb-1">
+                  <div className="pt-1 text-[10px] text-[#CBD5E1]">
+                    <span className="font-semibold text-[#CBD5E1] flex items-center gap-1 mb-1">
                       <History className="w-3 h-3 text-[#64748B]" />
                       Histórico de Conclusão e Auditoria:
                     </span>
@@ -1157,7 +1157,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
                 <span className="font-bold block">Solicitação do Colaborador pendente:</span>
-                <p className="mt-0.5 text-[#94A3B8]">{taskToEdit.requested_action}</p>
+                <p className="mt-0.5 text-[#CBD5E1]">{taskToEdit.requested_action}</p>
                 {isGestor && (
                   <div className="flex items-center gap-2 mt-2">
                     <Button
@@ -1178,7 +1178,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="task-title" className="text-[#94A3B8] font-medium text-xs">
+              <Label htmlFor="task-title" className="text-[#CBD5E1] font-medium text-xs">
                 Título da Tarefa <span className="text-rose-400">*</span>
               </Label>
               <Input
@@ -1196,7 +1196,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="task-desc" className="text-[#94A3B8] font-medium text-xs">
+                <Label htmlFor="task-desc" className="text-[#CBD5E1] font-medium text-xs">
                   Descrição detalhada
                 </Label>
                 {/* Botão de Anexar Arquivo na área da Descrição */}
@@ -1237,7 +1237,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               {/* 1. Arquivos já salvos no backend (sem checklist_item_id) */}
               {savedAttachments.filter((a) => !a.checklist_item_id).length > 0 && (
                 <div className="mt-2 space-y-1 bg-[#0F111A] border border-white/10 rounded-xl p-2.5">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#94A3B8] mb-1">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#CBD5E1] mb-1">
                     <span className="flex items-center gap-1.5">
                       <Paperclip className="w-3.5 h-3.5 text-[#D4AF37]" />
                       Arquivos Anexados (
@@ -1335,7 +1335,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="task-assignee" className="text-[#94A3B8] font-medium text-xs">
+                <Label htmlFor="task-assignee" className="text-[#CBD5E1] font-medium text-xs">
                   Responsável
                 </Label>
                 {isGestor ? (
@@ -1377,7 +1377,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="task-sector" className="text-[#94A3B8] font-medium text-xs">
+                <Label htmlFor="task-sector" className="text-[#CBD5E1] font-medium text-xs">
                   Setor
                 </Label>
                 {isGestor ? (
@@ -1431,7 +1431,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label htmlFor="task-deadline-date" className="text-[#94A3B8] text-[11px]">
+                  <Label htmlFor="task-deadline-date" className="text-[#CBD5E1] text-[11px]">
                     Data da entrega <span className="text-rose-400">*</span>
                   </Label>
                   <Input
@@ -1448,7 +1448,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="task-deadline-time" className="text-[#94A3B8] text-[11px]">
+                  <Label htmlFor="task-deadline-time" className="text-[#CBD5E1] text-[11px]">
                     Horário limite <span className="text-rose-400">*</span>
                   </Label>
                   <Input
@@ -1467,7 +1467,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="task-status" className="text-[#94A3B8] font-medium text-xs">
+              <Label htmlFor="task-status" className="text-[#CBD5E1] font-medium text-xs">
                 Coluna / Status
               </Label>
               {isGestor ? (
@@ -1530,13 +1530,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
               {hasDependency && (
                 <div className="space-y-2 pt-1 border-t border-blue-500/20">
-                  <p className="text-[11px] text-[#94A3B8]">
+                  <p className="text-[11px] text-[#CBD5E1]">
                     O colaborador selecionado receberá um{' '}
                     <strong>alerta sonoro em tempo real</strong> com a sua solicitação.
                   </p>
 
                   <div className="space-y-1">
-                    <Label htmlFor="dep-user" className="text-[11px] font-semibold text-[#94A3B8]">
+                    <Label htmlFor="dep-user" className="text-[11px] font-semibold text-[#CBD5E1]">
                       Colaborador responsável pela dependência{' '}
                       <span className="text-rose-400">*</span>
                     </Label>
@@ -1557,7 +1557,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                           .map((u) => {
                             const uSecs = getUserSectors(u)
                             const secLabel =
-                              uSecs.length > 0 ? uSecs.join(', ') : u.sector || 'Geral'
+                              uSecs.length > 0 ? userSecs.join(', ') : u.sector || 'Geral'
                             return (
                               <SelectItem key={u.id} value={u.id} className="text-xs">
                                 {u.name} ({secLabel} -{' '}
@@ -1570,10 +1570,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <Label htmlFor="dep-msg" className="text-[11px] font-semibold text-[#94A3B8]">
+                    <Label htmlFor="dep-msg" className="text-[11px] font-semibold text-[#CBD5E1]">
                       O que essa pessoa precisa liberar/fazer?{' '}
                       <span className="text-rose-400">*</span>
-                    </Label>
+                    </Label>{' '}
                     <Textarea
                       id="dep-msg"
                       rows={2}
@@ -1666,7 +1666,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   <span className="text-xs font-bold text-[#F8FAFC]">
                     Ações do Responsável pela Tarefa
                   </span>
-                  <span className="text-[11px] text-[#94A3B8]">
+                  <span className="text-[11px] text-[#CBD5E1]">
                     Não é permitido sair ou transferir sem autorização
                   </span>
                 </div>
@@ -1691,9 +1691,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       variant="outline"
                       onClick={handleSendForReview}
                       disabled={actionLoading}
-                      className="text-xs border-white/10 bg-[#161922] text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] hover:border-white/20 gap-1.5"
+                      className="text-xs border-white/10 bg-[#161922] text-[#CBD5E1] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] hover:border-white/20 gap-1.5"
                     >
-                      <CheckCheck className="w-3.5 h-3.5 text-[#94A3B8]" />
+                      <CheckCheck className="w-3.5 h-3.5 text-[#CBD5E1]" />
                       Enviar para Revisão do Gestor
                     </Button>
                   )}
@@ -1926,7 +1926,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   variant="outline"
                   onClick={onClose}
                   disabled={loading || deleting}
-                  className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-white/20 text-xs"
+                  className="border-white/10 bg-[#0F111A] text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-white/20 text-xs"
                 >
                   Fechar
                 </Button>
@@ -1957,7 +1957,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             <AlertDialogTitle className="text-lg font-bold text-[#F8FAFC]">
               Confirmar exclusão de tarefa?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-[#94A3B8] leading-relaxed">
+            <AlertDialogDescription className="text-sm text-[#CBD5E1] leading-relaxed">
               Tem certeza que deseja excluir permanentemente a tarefa{' '}
               <strong className="text-[#F8FAFC]">"{taskToEdit?.title}"</strong>? Esta ação não
               poderá ser desfeita.
@@ -1966,7 +1966,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel
               disabled={deleting}
-              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="border-white/10 bg-[#0F111A] text-[#CBD5E1] hover:text-[#F8FAFC]"
             >
               Cancelar
             </AlertDialogCancel>

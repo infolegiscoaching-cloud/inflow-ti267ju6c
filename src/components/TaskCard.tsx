@@ -145,14 +145,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
       {/* Task Description (if any) */}
       {task.description && (
-        <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed">{task.description}</p>
+        <p className="text-xs text-[#CBD5E1] line-clamp-2 leading-relaxed">{task.description}</p>
       )}
 
       {/* Checklist Progress Bar with Percentage (Regra 1: percentual e barra de progresso) */}
       {totalChecklist > 0 && (
         <div className="bg-[#0F111A] p-2 sm:p-2.5 rounded-xl border border-white/10 space-y-1.5">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#94A3B8] font-medium flex items-center gap-1.5">
+            <span className="text-[#CBD5E1] font-medium flex items-center gap-1.5">
               <ListChecks className="w-3.5 h-3.5 text-[#D4AF37]" />
               Pontos ({completedChecklist}/{totalChecklist})
             </span>
@@ -231,12 +231,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               title={`Prazo final: ${deadlineInfo.fullDate} (${deadlineInfo.remainingText})`}
               className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 transition-colors ${
                 task.status === 'Concluído'
-                  ? 'bg-[#0F111A] text-[#94A3B8]'
+                  ? 'bg-[#0F111A] text-[#CBD5E1]'
                   : deadlineInfo.isOverdue
                     ? 'bg-rose-500/10 text-rose-400 font-semibold border border-rose-500/25'
                     : deadlineInfo.isUrgentAmber
                       ? 'bg-amber-500/10 text-amber-400 font-semibold border border-amber-500/25'
-                      : 'bg-[#0F111A] text-[#94A3B8] border border-white/10'
+                      : 'bg-[#0F111A] text-[#CBD5E1] border border-white/10'
               }`}
             >
               {deadlineInfo.isOverdue && task.status !== 'Concluído' ? (
@@ -255,7 +255,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                         ? 'text-rose-400'
                         : deadlineInfo.isUrgentAmber
                           ? 'text-amber-400'
-                          : 'text-[#94A3B8]'
+                          : 'text-[#CBD5E1]'
                     }`}
                   >
                     • {deadlineInfo.remainingText}

@@ -132,7 +132,7 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
               <DialogTitle className="text-lg font-bold text-[#F8FAFC]">
                 Adiar Tarefa com Justificativa
               </DialogTitle>
-              <DialogDescription className="text-xs text-[#94A3B8]">
+              <DialogDescription className="text-xs text-[#CBD5E1]">
                 O motivo e o novo prazo ficarão registrados no histórico da tarefa para o gestor.
               </DialogDescription>
             </div>
@@ -142,11 +142,11 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
         {/* Resumo da tarefa atual */}
         <div className="bg-[#0B0C11] border border-white/10 rounded-xl p-3 space-y-2">
           <div className="flex items-center justify-between text-xs gap-2">
-            <span className="font-semibold text-[#94A3B8]">Tarefa:</span>
+            <span className="font-semibold text-[#CBD5E1]">Tarefa:</span>
             {task.sector && (
               <Badge
                 variant="outline"
-                className="text-[10px] bg-[#1B1F2A] border-white/10 text-[#94A3B8]"
+                className="text-[10px] bg-[#1B1F2A] border-white/10 text-[#CBD5E1]"
               >
                 {task.sector}
               </Badge>
@@ -154,7 +154,7 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
           </div>
           <p className="text-sm font-bold text-[#F8FAFC]">{task.title}</p>
           <div className="flex items-center justify-between text-xs pt-1 border-t border-white/10 gap-2 flex-wrap">
-            <span className="text-[#94A3B8] flex items-center gap-1.5">
+            <span className="text-[#CBD5E1] flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-[#475569]" />
               Prazo atual:
             </span>
@@ -192,7 +192,7 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
             <div className="space-y-1.5">
               <Label
                 htmlFor="postpone-date"
-                className="text-xs font-semibold text-[#94A3B8] flex items-center gap-1.5"
+                className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5"
               >
                 <Calendar className="w-3.5 h-3.5 text-amber-400" />
                 Nova Data <span className="text-rose-400">*</span>
@@ -210,7 +210,7 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
             <div className="space-y-1.5">
               <Label
                 htmlFor="postpone-time"
-                className="text-xs font-semibold text-[#94A3B8] flex items-center gap-1.5"
+                className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5"
               >
                 <Clock className="w-3.5 h-3.5 text-amber-400" />
                 Novo Horário <span className="text-rose-400">*</span>
@@ -230,7 +230,7 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
             <div className="flex items-center justify-between">
               <Label
                 htmlFor="postpone-reason"
-                className="text-xs font-semibold text-[#94A3B8] flex items-center gap-1.5"
+                className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5"
               >
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                 Motivo do Adiamento <span className="text-rose-400">*</span>
@@ -276,7 +276,7 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
               size="sm"
               onClick={onClose}
               disabled={loading}
-              className="text-xs border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="text-xs border-white/10 bg-[#0B0C11] text-[#CBD5E1] hover:text-[#F8FAFC]"
             >
               Cancelar
             </Button>

@@ -93,14 +93,14 @@ export const CustomChecklistItemModal: React.FC<CustomChecklistItemModalProps> =
           <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
             Adicionar Tarefa Avulsa ao Mês
           </DialogTitle>
-          <DialogDescription className="text-sm text-[#94A3B8]">
+          <DialogDescription className="text-sm text-[#CBD5E1]">
             Inclua uma atividade pontual para o checklist de {sector} nesta competência.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <Label htmlFor="item-title" className="text-[#94A3B8] font-medium">
+            <Label htmlFor="item-title" className="text-[#CBD5E1] font-medium">
               Título da Tarefa <span className="text-rose-400">*</span>
             </Label>
             <Input
@@ -114,7 +114,7 @@ export const CustomChecklistItemModal: React.FC<CustomChecklistItemModalProps> =
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="item-desc" className="text-[#94A3B8] font-medium">
+            <Label htmlFor="item-desc" className="text-[#CBD5E1] font-medium">
               Descrição ou observações
             </Label>
             <Textarea
@@ -133,7 +133,7 @@ export const CustomChecklistItemModal: React.FC<CustomChecklistItemModalProps> =
               variant="outline"
               onClick={onClose}
               disabled={loading}
-              className="border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="border-white/10 bg-[#0B0C11] text-[#CBD5E1] hover:text-[#F8FAFC]"
             >
               Cancelar
             </Button>

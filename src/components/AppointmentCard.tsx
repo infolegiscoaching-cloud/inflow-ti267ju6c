@@ -103,7 +103,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
           ) : (
             <Badge
               variant="outline"
-              className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0F111A] text-[#94A3B8] border-white/10 flex items-center gap-1"
+              className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0F111A] text-[#CBD5E1] border-white/10 flex items-center gap-1"
             >
               <CalendarDays className="w-3 h-3 text-[#64748B]" />
               Compromisso
@@ -159,7 +159,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
           {status === 'Pendente' && (
             <Badge
               variant="outline"
-              className="bg-[#0F111A] text-[#94A3B8] font-medium text-[11px] px-2 py-0.5 rounded-full border-white/10 flex items-center gap-1"
+              className="bg-[#0F111A] text-[#CBD5E1] font-medium text-[11px] px-2 py-0.5 rounded-full border-white/10 flex items-center gap-1"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#64748B]" />
               Pendente
@@ -176,7 +176,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
                   variant="ghost"
                   size="sm"
                   disabled={isUpdatingStatus}
-                  className="h-6 px-1.5 text-[11px] font-medium text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded gap-1"
+                  className="h-6 px-1.5 text-[11px] font-medium text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded gap-1"
                   title="Alterar status do compromisso"
                 >
                   {isUpdatingStatus ? (
@@ -193,7 +193,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
                 align="end"
                 className="w-44 bg-[#1B1F2A] text-xs border border-white/10"
               >
-                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-[#CBD5E1]">
                   Definir Status
                 </DropdownMenuLabel>
                 <DropdownMenuItem
@@ -219,7 +219,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={(e) => handleStatusClick(e, 'Pendente')}
-                  className={`flex items-center gap-2 cursor-pointer text-[#94A3B8] ${
+                  className={`flex items-center gap-2 cursor-pointer text-[#CBD5E1] ${
                     status === 'Pendente' ? 'bg-[#0F111A] font-semibold' : ''
                   }`}
                 >
@@ -253,7 +253,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
               ? 'text-emerald-400/80'
               : status === 'Adiado'
                 ? 'text-amber-400/80'
-                : 'text-[#94A3B8]'
+                : 'text-[#CBD5E1]'
           }`}
         >
           {appointment.description}
@@ -323,7 +323,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
               size="icon"
               disabled={isUpdatingStatus}
               onClick={(e) => handleStatusClick(e, 'Pendente')}
-              className="h-7 w-7 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded-lg shrink-0"
+              className="h-7 w-7 text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded-lg shrink-0"
               title="Voltar para status Pendente"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -379,7 +379,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
               ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
               : status === 'Adiado'
                 ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
-                : 'bg-[#0F111A] border-white/10 text-[#94A3B8]'
+                : 'bg-[#0F111A] border-white/10 text-[#CBD5E1]'
           }`}
         >
           <div className="flex items-center gap-1 text-[11px]">

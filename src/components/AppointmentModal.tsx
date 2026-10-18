@@ -206,8 +206,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
     setLoading(true)
     try {
-      const dateIso =
-        new Date(date + 'T12:00:00Z').toISOString().replace('T', ' ').substring(0, 19) + 'Z'
+      const dateIso = new Date(date + 'T12:00:00Z').toISOString()
 
       if (isEditing && appointmentToEdit) {
         await appointmentService.update(appointmentToEdit.id, {
@@ -291,7 +290,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
             <DialogTitle className="text-xl font-bold text-[#F8FAFC]">
               {isEditing ? 'Editar Compromisso' : 'Novo Compromisso'}
             </DialogTitle>
-            <DialogDescription className="text-sm text-[#94A3B8]">
+            <DialogDescription className="text-sm text-[#CBD5E1]">
               {isEditing
                 ? 'Edite os dados do compromisso abaixo ou remova-o da agenda.'
                 : 'Agende uma reunião ou compromisso classificado por nível de urgência.'}
@@ -300,7 +299,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="app-title" className="text-[#94A3B8] font-medium">
+              <Label htmlFor="app-title" className="text-[#CBD5E1] font-medium">
                 Título do Compromisso <span className="text-rose-400">*</span>
               </Label>
               <Input
@@ -317,7 +316,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               <div className="flex items-center justify-between">
                 <Label
                   htmlFor="app-desc"
-                  className="text-[#94A3B8] font-medium flex items-center gap-1.5"
+                  className="text-[#CBD5E1] font-medium flex items-center gap-1.5"
                 >
                   <span>Descrição ou Pauta</span>
                 </Label>
@@ -339,7 +338,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                       className={`h-7 px-2.5 text-xs gap-1.5 transition-all shadow-xs ${
                         isListening
                           ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
-                          : 'border-white/10 text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC]'
+                          : 'border-white/10 text-[#CBD5E1] hover:bg-[#1B1F2A] hover:text-[#F8FAFC]'
                       }`}
                       title={
                         isListening
@@ -390,7 +389,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
               {/* Realtime speech interim feedback banner */}
               {isListening && interimTranscript && (
-                <div className="flex items-start gap-1.5 p-2 rounded-lg bg-[#0B0C11] border border-white/10 text-xs text-[#94A3B8] animate-fade-in">
+                <div className="flex items-start gap-1.5 p-2 rounded-lg bg-[#0B0C11] border border-white/10 text-xs text-[#CBD5E1] animate-fade-in">
                   <Volume2 className="w-3.5 h-3.5 text-[#D4AF37] shrink-0 mt-0.5 animate-pulse" />
                   <div className="flex-1">
                     <span className="font-medium text-[#D4AF37]">Detectando: </span>
@@ -399,7 +398,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                 </div>
               )}
 
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-[11px] text-[#CBD5E1]">
                 Você pode ditar por voz e editar o texto livremente com o teclado a qualquer momento
                 antes de salvar.
               </p>
@@ -407,7 +406,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="app-assignee" className="text-[#94A3B8] font-medium">
+                <Label htmlFor="app-assignee" className="text-[#CBD5E1] font-medium">
                   Responsável
                 </Label>
                 <Select value={assigneeId} onValueChange={handleAssigneeChange}>
@@ -433,7 +432,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="app-sector" className="text-[#94A3B8] font-medium">
+                <Label htmlFor="app-sector" className="text-[#CBD5E1] font-medium">
                   Setor
                 </Label>
                 {currentUser?.role === 'gestor' ? (
@@ -458,7 +457,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                     value={sector}
                     readOnly
                     disabled
-                    className="bg-[#0F111A] text-[#94A3B8] border-white/10 cursor-not-allowed"
+                    className="bg-[#0F111A] text-[#CBD5E1] border-white/10 cursor-not-allowed"
                   />
                 )}
               </div>
@@ -466,7 +465,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="app-date" className="text-[#94A3B8] font-medium">
+                <Label htmlFor="app-date" className="text-[#CBD5E1] font-medium">
                   Data <span className="text-rose-400">*</span>
                 </Label>
                 <Input
@@ -480,7 +479,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="app-time" className="text-[#94A3B8] font-medium">
+                <Label htmlFor="app-time" className="text-[#CBD5E1] font-medium">
                   Horário <span className="text-rose-400">*</span>
                 </Label>
                 <Input
@@ -496,7 +495,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="app-urgency" className="text-[#94A3B8] font-medium">
+                <Label htmlFor="app-urgency" className="text-[#CBD5E1] font-medium">
                   Nível de Urgência
                 </Label>
                 <Select
@@ -518,7 +517,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="app-status" className="text-[#94A3B8] font-medium">
+                <Label htmlFor="app-status" className="text-[#CBD5E1] font-medium">
                   Status do Compromisso
                 </Label>
                 <Select value={status} onValueChange={(val) => setStatus(val as AppointmentStatus)}>
@@ -581,7 +580,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                   variant="outline"
                   onClick={onClose}
                   disabled={loading || deleting}
-                  className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-white/20"
+                  className="border-white/10 bg-[#0F111A] text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-white/20"
                 >
                   Cancelar
                 </Button>
@@ -606,7 +605,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
             <AlertDialogTitle className="text-lg font-bold text-[#F8FAFC]">
               Confirmar exclusão de compromisso?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-[#94A3B8] leading-relaxed">
+            <AlertDialogDescription className="text-sm text-[#CBD5E1] leading-relaxed">
               Tem certeza que deseja excluir permanentemente o compromisso{' '}
               <strong className="text-[#F8FAFC]">"{appointmentToEdit?.title}"</strong>? Esta ação
               não poderá ser desfeita.
@@ -615,7 +614,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel
               disabled={deleting}
-              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="border-white/10 bg-[#0F111A] text-[#CBD5E1] hover:text-[#F8FAFC]"
             >
               Cancelar
             </AlertDialogCancel>

@@ -108,7 +108,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
               <DialogTitle className="text-lg font-bold text-[#F8FAFC]">
                 Concluir Tarefa com Avaliação de Complexidade
               </DialogTitle>
-              <DialogDescription className="text-xs text-[#94A3B8]">
+              <DialogDescription className="text-xs text-[#CBD5E1]">
                 Para evitar inchaço de tarefas e garantir pontuação justa, descreva o que foi feito.
               </DialogDescription>
             </div>
@@ -118,11 +118,11 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
         {/* Informações da tarefa */}
         <div className="bg-[#0B0C11] border border-white/10 rounded-xl p-3 space-y-1.5">
           <div className="flex items-center justify-between text-xs gap-2">
-            <span className="font-semibold text-[#94A3B8]">Tarefa a ser concluída:</span>
+            <span className="font-semibold text-[#CBD5E1]">Tarefa a ser concluída:</span>
             {task.sector && (
               <Badge
                 variant="outline"
-                className="text-[10px] bg-[#1B1F2A] border-white/10 text-[#94A3B8]"
+                className="text-[10px] bg-[#1B1F2A] border-white/10 text-[#CBD5E1]"
               >
                 {task.sector}
               </Badge>
@@ -130,7 +130,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
           </div>
           <p className="text-sm font-bold text-[#F8FAFC]">{task.title}</p>
           {task.description && (
-            <p className="text-xs text-[#94A3B8] line-clamp-2">{task.description}</p>
+            <p className="text-xs text-[#CBD5E1] line-clamp-2">{task.description}</p>
           )}
         </div>
 
@@ -151,7 +151,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
             <div className="flex items-center justify-between">
               <Label
                 htmlFor="completion-desc"
-                className="text-xs font-semibold text-[#94A3B8] flex items-center gap-1.5"
+                className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5"
               >
                 <FileText className="w-3.5 h-3.5 text-[#D4AF37]" />
                 O que foi feito e resultado obtido <span className="text-rose-400">*</span>
@@ -197,7 +197,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
               size="sm"
               onClick={onClose}
               disabled={loading}
-              className="text-xs border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="text-xs border-white/10 bg-[#0B0C11] text-[#CBD5E1] hover:text-[#F8FAFC]"
             >
               Cancelar
             </Button>

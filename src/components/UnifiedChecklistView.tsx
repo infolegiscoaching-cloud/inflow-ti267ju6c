@@ -105,7 +105,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
               {title}
             </h3>
           </div>
-          {subtitle && <p className="text-xs text-[#94A3B8] pl-9">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-[#CBD5E1] pl-9">{subtitle}</p>}
         </div>
 
         {/* Badge do percentual final */}
@@ -117,7 +117,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                 : percent > 0
                   ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
-                  : 'bg-[#161922] text-[#94A3B8] border-white/10'
+                  : 'bg-[#161922] text-[#CBD5E1] border-white/10'
             }`}
           >
             {isAllDone ? (
@@ -129,7 +129,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
               <span>{percent}% Concluído</span>
             )}
           </Badge>
-          <span className="text-xs text-[#94A3B8] font-medium whitespace-nowrap">
+          <span className="text-xs text-[#CBD5E1] font-medium whitespace-nowrap">
             ({completedItems}/{totalItems})
           </span>
         </div>
@@ -143,7 +143,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
             isAllDone ? '[&>div]:bg-emerald-500' : '[&>div]:bg-[#D4AF37]'
           }`}
         />
-        <div className="flex items-center justify-between text-[11px] text-[#94A3B8] px-0.5">
+        <div className="flex items-center justify-between text-[11px] text-[#CBD5E1] px-0.5">
           <span>
             {totalItems === 0
               ? 'Nenhum ponto cadastrado'
@@ -165,8 +165,8 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
       {/* 3. LISTA DOS PONTOS A SEREM FEITOS */}
       <div className="space-y-1.5 min-h-0 max-h-[460px] overflow-y-auto pr-0.5 custom-scrollbar pb-16">
         {items.length === 0 ? (
-          <div className="py-6 text-center text-[#94A3B8] bg-[#161922]/70 rounded-xl border border-dashed border-white/10 px-3">
-            <p className="text-xs font-medium text-[#94A3B8]">{emptyMessage}</p>
+          <div className="py-6 text-center text-[#CBD5E1] bg-[#161922]/70 rounded-xl border border-dashed border-white/10 px-3">
+            <p className="text-xs font-medium text-[#CBD5E1]">{emptyMessage}</p>
             {isGestor && (
               <p className="text-[11px] text-[#64748B] mt-0.5">
                 Utilize o campo abaixo para criar e salvar os pontos deste checklist.
@@ -183,7 +183,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                 key={item.id || index}
                 className={`group rounded-xl border text-xs transition-all duration-150 select-none ${
                   isCompleted
-                    ? 'bg-emerald-500/5 border-emerald-500/20 text-[#94A3B8]'
+                    ? 'bg-emerald-500/5 border-emerald-500/20 text-[#CBD5E1]'
                     : 'bg-[#161922] border-white/10 hover:border-[#D4AF37]/40 hover:shadow-2xs text-[#F8FAFC]'
                 }`}
               >
@@ -216,7 +216,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
 
                       {/* Metadata: quem marcou e quando (se houver) */}
                       {(item.completed_by_name || item.completed_at || item.badgeLabel) && (
-                        <div className="flex items-center gap-2 mt-0.5 text-[10px] text-[#94A3B8] flex-wrap">
+                        <div className="flex items-center gap-2 mt-0.5 text-[10px] text-[#CBD5E1] flex-wrap">
                           {item.badgeLabel && (
                             <span className="font-semibold text-[#D4AF37]">{item.badgeLabel}</span>
                           )}
@@ -251,7 +251,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                     {/* Botão de Anexar Arquivo no Item do Checklist */}
                     {canAttach && onAttachFiles && (
                       <label
-                        className="cursor-pointer inline-flex items-center justify-center h-7 px-2 rounded-lg text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 border border-transparent hover:border-[#D4AF37]/25 transition-all text-[11px] font-medium gap-1"
+                        className="cursor-pointer inline-flex items-center justify-center h-7 px-2 rounded-lg text-[#CBD5E1] hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 border border-transparent hover:border-[#D4AF37]/25 transition-all text-[11px] font-medium gap-1"
                         title="Anexar arquivo a este ponto do checklist"
                       >
                         <Paperclip className="w-3.5 h-3.5 text-[#D4AF37]" />
@@ -278,7 +278,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={() => onRemoveItem(item.id)}
-                        className="h-7 w-7 text-[#94A3B8] hover:text-rose-400 hover:bg-rose-500/10 shrink-0 transition-colors"
+                        className="h-7 w-7 text-[#CBD5E1] hover:text-rose-400 hover:bg-rose-500/10 shrink-0 transition-colors"
                         title="Remover ponto (exclusivo para gestor)"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -290,7 +290,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                 {/* Lista de Arquivos Anexados ao Item do Checklist */}
                 {itemAttachments.length > 0 && (
                   <div className="px-3 pb-2.5 pt-0.5 border-t border-white/5 flex flex-wrap gap-1.5 items-center">
-                    <span className="text-[10px] font-bold text-[#94A3B8] flex items-center gap-1 mr-1">
+                    <span className="text-[10px] font-bold text-[#CBD5E1] flex items-center gap-1 mr-1">
                       <Paperclip className="w-3 h-3 text-[#D4AF37]" />
                       Anexos ({itemAttachments.length}):
                     </span>
@@ -320,7 +320,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                             rel="noreferrer"
                             download={fileName}
                             title="Baixar arquivo"
-                            className="text-[#94A3B8] hover:text-[#D4AF37] shrink-0"
+                            className="text-[#CBD5E1] hover:text-[#D4AF37] shrink-0"
                           >
                             <Download className="w-3 h-3" />
                           </a>
@@ -328,7 +328,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                             <button
                               type="button"
                               onClick={() => onRemoveAttachment(att.id)}
-                              className="text-[#94A3B8] hover:text-rose-400 ml-0.5 shrink-0"
+                              className="text-[#CBD5E1] hover:text-rose-400 ml-0.5 shrink-0"
                               title="Remover este anexo"
                             >
                               <X className="w-3 h-3" />
@@ -367,7 +367,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
               <span>Adicionar</span>
             </Button>
           </div>
-          <p className="text-[10px] text-[#94A3B8] mt-1 pl-1">
+          <p className="text-[10px] text-[#CBD5E1] mt-1 pl-1">
             Dica do Gestor: Pressione Enter para adicionar o ponto rapidamente.
           </p>
         </div>
@@ -375,7 +375,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
 
       {/* Se for colaborador, aviso discreto de modo de visualização e marcação */}
       {!isGestor && (
-        <div className="pt-1 text-[11px] text-[#94A3B8] flex items-center justify-between border-t border-white/10 px-1 gap-2 flex-wrap">
+        <div className="pt-1 text-[11px] text-[#CBD5E1] flex items-center justify-between border-t border-white/10 px-1 gap-2 flex-wrap">
           <span>Modo Colaborador: marque ou desmarque os pontos conforme avançar.</span>
           <span className="text-[#64748B] text-[10px]">Criação restrita a gestores</span>
         </div>

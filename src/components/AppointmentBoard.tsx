@@ -143,8 +143,7 @@ export const AppointmentBoard: React.FC = () => {
 
     setQuickSaving(true)
     try {
-      const dateIso =
-        new Date(quickDate + 'T12:00:00Z').toISOString().replace('T', ' ').substring(0, 19) + 'Z'
+      const dateIso = new Date(quickDate + 'T12:00:00Z').toISOString()
 
       await appointmentService.create({
         title: quickTitle.trim(),
@@ -334,7 +333,7 @@ export const AppointmentBoard: React.FC = () => {
                 </span>
               </h3>
             </div>
-            <p className="text-xs text-[#94A3B8] leading-relaxed max-w-2xl">
+            <p className="text-xs text-[#CBD5E1] leading-relaxed max-w-2xl">
               Fale pelo microfone ou digite rapidamente para agendar diretamente na coluna de
               urgência correspondente.
             </p>
@@ -370,7 +369,7 @@ export const AppointmentBoard: React.FC = () => {
                 }
                 value={quickTitle}
                 onChange={(e) => setQuickTitle(e.target.value)}
-                className={`h-10 pr-10 bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#94A3B8]/60 text-sm focus-visible:ring-[#D4AF37]/50 ${
+                className={`h-10 pr-10 bg-[#0B0C11] border-white/10 text-[#F8FAFC] placeholder:text-[#CBD5E1]/60 text-sm focus-visible:ring-[#D4AF37]/50 ${
                   isQuickListening
                     ? 'border-rose-400 ring-2 ring-rose-400 bg-rose-950/40 animate-pulse'
                     : ''
@@ -383,7 +382,7 @@ export const AppointmentBoard: React.FC = () => {
                   className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
                     isQuickListening
                       ? 'bg-rose-600 text-white animate-pulse shadow-md shadow-rose-600/50'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]'
+                      : 'text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]'
                   }`}
                   title={isQuickListening ? 'Parar gravação' : 'Falar compromisso por voz'}
                 >
@@ -420,8 +419,8 @@ export const AppointmentBoard: React.FC = () => {
 
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161922] p-3 sm:p-4 rounded-xl border border-white/10 shadow-sm">
-        <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-          <Eye className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+        <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
+          <Eye className="w-3.5 h-3.5 text-[#CBD5E1] shrink-0" />
           <span>
             Regra ativa:{' '}
             <strong className="text-[#F8FAFC]">
@@ -436,7 +435,7 @@ export const AppointmentBoard: React.FC = () => {
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
           {(isGestor || mySectors.length > 1) && (
-            <div className="flex items-center bg-[#0F111A] p-1 rounded-lg text-xs font-medium text-[#94A3B8] border border-white/10 flex-wrap gap-1">
+            <div className="flex items-center bg-[#0F111A] p-1 rounded-lg text-xs font-medium text-[#CBD5E1] border border-white/10 flex-wrap gap-1">
               <button
                 onClick={() => setSectorFilter('all')}
                 className={`px-2.5 py-1 rounded-md transition-all ${
@@ -464,7 +463,7 @@ export const AppointmentBoard: React.FC = () => {
           )}
 
           {/* Quick Status Filter Pill Selector */}
-          <div className="flex items-center bg-[#0F111A] p-1 rounded-lg text-xs font-medium text-[#94A3B8] border border-white/10 flex-wrap gap-1">
+          <div className="flex items-center bg-[#0F111A] p-1 rounded-lg text-xs font-medium text-[#CBD5E1] border border-white/10 flex-wrap gap-1">
             <button
               onClick={() => setStatusFilter('all')}
               className={`px-2.5 py-1 rounded-md transition-all ${
@@ -567,14 +566,14 @@ export const AppointmentBoard: React.FC = () => {
                       variant="ghost"
                       size="icon"
                       onClick={() => openNewAppointmentModal(col.urgency)}
-                      className="h-7 w-7 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded-lg"
+                      className="h-7 w-7 text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] rounded-lg"
                       title={`Novo Compromisso em ${col.label}`}
                     >
                       <Plus className="w-4 h-4" />
                     </Button>
                   </div>
                 </div>
-                <p className="text-[11px] text-[#94A3B8] mt-1 opacity-90 leading-tight">
+                <p className="text-[11px] text-[#CBD5E1] mt-1 opacity-90 leading-tight">
                   {col.description}
                 </p>
               </div>
@@ -600,7 +599,7 @@ export const AppointmentBoard: React.FC = () => {
                 ) : (
                   <div
                     onClick={() => openNewReminderModal(col.urgency)}
-                    className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-white/10 rounded-xl text-center text-[#94A3B8] hover:border-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#0F111A]/60 cursor-pointer transition-all"
+                    className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-white/10 rounded-xl text-center text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#0F111A]/60 cursor-pointer transition-all"
                   >
                     <div className="flex items-center gap-1.5 mb-1 opacity-60">
                       <Bell className="w-4 h-4 text-amber-400" />

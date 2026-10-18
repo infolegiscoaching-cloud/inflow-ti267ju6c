@@ -36,8 +36,8 @@ const COLUMNS: { status: TaskStatus; label: string; icon: any; color: string; bg
       status: 'A Fazer',
       label: 'A Fazer',
       icon: CircleDot,
-      color: 'text-[#94A3B8]',
-      bgHeader: 'bg-[#0F111A] text-[#94A3B8] border-white/10',
+      color: 'text-[#CBD5E1]',
+      bgHeader: 'bg-[#0F111A] text-[#CBD5E1] border-white/10',
     },
     {
       status: 'Em Andamento',
@@ -393,8 +393,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
     <div className="space-y-6">
       {/* Header Bar with Action & Explanatory Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161922] p-3 sm:p-4 rounded-xl border border-white/10 shadow-sm">
-        <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-          <Eye className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+        <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
+          <Eye className="w-3.5 h-3.5 text-[#CBD5E1] shrink-0" />
           <span>
             Regra ativa:{' '}
             <strong className="text-[#F8FAFC]">
@@ -409,7 +409,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
 
         {/* View Switcher Tabs: Kanban | Cartões Colaboradores | Tarefas Disponíveis */}
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <div className="flex items-center bg-[#0F111A] p-1 rounded-xl text-xs font-medium text-[#94A3B8] border border-white/10 gap-1">
+          <div className="flex items-center bg-[#0F111A] p-1 rounded-xl text-xs font-medium text-[#CBD5E1] border border-white/10 gap-1">
             <button
               onClick={() => setActiveSubTab('kanban')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
@@ -513,8 +513,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
           {/* Barra de Filtro de Setores: Gestor vê todos os setores cadastrados; Colaborador com múltiplos setores pode filtrar por qualquer um dos seus ou por todos */}
           {(isGestor || mySectors.length > 1) && (
             <div className="flex items-center justify-between bg-[#161922] px-4 py-2.5 rounded-xl border border-white/10 text-xs flex-wrap gap-2">
-              <span className="font-semibold text-[#94A3B8] flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-[#64748B]" />
+              <span className="font-semibold text-[#CBD5E1] flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-[#CBD5E1]" />
                 {isGestor ? 'Filtrar Kanban por Setor:' : 'Filtrar por seus Setores:'}
               </span>
               <div className="flex items-center gap-1 flex-wrap">
@@ -523,7 +523,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                   className={`px-2.5 py-1 rounded-md transition-all text-xs ${
                     sectorFilter === 'all'
                       ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
-                      : 'bg-[#0F111A] text-[#94A3B8] border border-white/10 hover:text-[#F8FAFC]'
+                      : 'bg-[#0F111A] text-[#CBD5E1] border border-white/10 hover:text-[#F8FAFC]'
                   }`}
                 >
                   {isGestor ? 'Todos' : 'Todos os meus setores'}
@@ -535,7 +535,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                     className={`px-2.5 py-1 rounded-md transition-all text-xs ${
                       sectorFilter.trim().toLowerCase() === secName.trim().toLowerCase()
                         ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
-                        : 'bg-[#0F111A] text-[#94A3B8] border border-white/10 hover:text-[#F8FAFC]'
+                        : 'bg-[#0F111A] text-[#CBD5E1] border border-white/10 hover:text-[#F8FAFC]'
                     }`}
                   >
                     {secName}
@@ -579,7 +579,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                         variant="ghost"
                         size="icon"
                         onClick={() => openNewTaskModal(col.status)}
-                        className="h-6 w-6 text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-lg transition-colors shrink-0"
+                        className="h-6 w-6 text-[#CBD5E1] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-lg transition-colors shrink-0"
                         title={`Adicionar tarefa em ${col.label}`}
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -616,7 +616,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                     ) : (
                       <div
                         onClick={() => openNewTaskModal(col.status)}
-                        className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-white/10 rounded-xl text-center text-[#94A3B8] hover:border-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#0F111A]/60 cursor-pointer transition-all"
+                        className="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-white/10 rounded-xl text-center text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-[#D4AF37] hover:bg-[#0F111A]/60 cursor-pointer transition-all"
                       >
                         <Plus className="w-5 h-5 mb-1 opacity-50" />
                         <p className="text-xs font-medium">Nenhuma tarefa aqui</p>

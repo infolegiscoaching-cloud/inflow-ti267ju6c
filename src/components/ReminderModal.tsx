@@ -150,8 +150,9 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
     setLoading(true)
     try {
       const now = new Date()
-      const dateIso =
-        now.toISOString().substring(0, 10) + 'T12:00:00Z'.replace('T', ' ').substring(0, 19) + 'Z'
+      // PocketBase date field requires standard ISO-8601 string or "YYYY-MM-DD HH:MM:ss.000Z"
+      // e.g. now.toISOString() -> "2026-10-18T19:50:00.000Z"
+      const dateIso = now.toISOString()
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
         now.getMinutes(),
       ).padStart(2, '0')}`
@@ -187,9 +188,26 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
       onClose()
     } catch (err: any) {
       console.error('Error creating reminder:', err)
+      // Inspect detailed PocketBase field errors if available (extractFieldErrors)
+      const fieldErrors = err?.response?.data
+      let detailMessage = err?.message || 'Falha ao salvar o lembrete.'
+      if (fieldErrors && typeof fieldErrors === 'object') {
+        const entries = Object.entries(fieldErrors)
+          .map(([field, detail]: [string, any]) => {
+            const msg =
+              typeof detail === 'object' && detail?.message ? detail.message : String(detail)
+            return `${field}: ${msg}`
+          })
+          .filter(Boolean)
+        if (entries.length > 0) {
+          console.error('PocketBase field errors creating reminder:', fieldErrors)
+          detailMessage = entries.join(' | ')
+        }
+      }
+
       toast({
         title: 'Erro ao criar lembrete',
-        description: err?.message || 'Falha ao salvar o lembrete.',
+        description: detailMessage,
         variant: 'destructive',
       })
     } finally {
@@ -224,7 +242,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
             <div className="flex items-center justify-between">
               <Label
                 htmlFor="reminder-text"
-                className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]"
+                className="text-xs font-bold uppercase tracking-wider text-[#CBD5E1]"
               >
                 O que você precisa lembrar? <span className="text-rose-500">*</span>
               </Label>
@@ -295,7 +313,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
 
           {/* Urgency Selector Cards */}
           <div className="space-y-2 pt-1">
-            <Label className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
+            <Label className="text-xs font-bold uppercase tracking-wider text-[#CBD5E1]">
               Nível de Urgência
             </Label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -324,7 +342,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-[#94A3B8] leading-tight">{opt.desc}</span>
+                    <span className="text-[10px] text-[#CBD5E1] leading-tight">{opt.desc}</span>
                   </button>
                 )
               })}
@@ -345,7 +363,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
               variant="outline"
               onClick={onClose}
               disabled={loading}
-              className="border-white/10 bg-[#0F111A] text-[#94A3B8] hover:text-[#F8FAFC] text-xs h-9 px-3"
+              className="border-white/10 bg-[#0F111A] text-[#CBD5E1] hover:text-[#F8FAFC] text-xs h-9 px-3"
             >
               Cancelar
             </Button>

@@ -570,7 +570,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                 )}
               </Badge>
             </div>
-            <p className="text-xs sm:text-sm text-[#94A3B8]">
+            <p className="text-xs sm:text-sm text-[#CBD5E1]">
               Acompanhamento de rotinas obrigatórias por setor com registro automático de execução e
               produtividade.
             </p>
@@ -622,7 +622,7 @@ export const MonthlyChecklistModule: React.FC = () => {
               size="sm"
               onClick={loadData}
               disabled={loading}
-              className="h-10 px-3 border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]"
+              className="h-10 px-3 border-white/10 bg-[#0B0C11] text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]"
               title="Recarregar checklist"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -633,7 +633,7 @@ export const MonthlyChecklistModule: React.FC = () => {
         {/* Progress Bar Header Summary */}
         <div className="mt-5 pt-4 border-t border-white/10 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium gap-2 flex-wrap">
-            <span className="text-[#94A3B8] flex items-center gap-1.5">
+            <span className="text-[#CBD5E1] flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />
               Progresso do Setor <strong className="text-[#F8FAFC]">{selectedSector}</strong> em{' '}
               <strong className="text-[#F8FAFC]">{currentMonthLabel}</strong>:
@@ -667,7 +667,7 @@ export const MonthlyChecklistModule: React.FC = () => {
             <TabsList className="bg-[#0B0C11] p-1 rounded-xl inline-flex w-auto min-w-full sm:min-w-0 border border-white/10">
               <TabsTrigger
                 value="checklist"
-                className="rounded-lg text-xs font-semibold data-[state=active]:bg-[#1B1F2A] data-[state=active]:text-[#F8FAFC] data-[state=active]:shadow-xs gap-1.5 shrink-0 text-[#94A3B8]"
+                className="rounded-lg text-xs font-semibold data-[state=active]:bg-[#1B1F2A] data-[state=active]:text-[#F8FAFC] data-[state=active]:shadow-xs gap-1.5 shrink-0 text-[#CBD5E1]"
               >
                 <CheckSquare2 className="w-4 h-4" />
                 Checklist do Mês
@@ -676,7 +676,7 @@ export const MonthlyChecklistModule: React.FC = () => {
               {isGestor && (
                 <TabsTrigger
                   value="manager"
-                  className="rounded-lg text-xs font-semibold data-[state=active]:bg-[#1B1F2A] data-[state=active]:text-[#F8FAFC] data-[state=active]:shadow-xs gap-1.5 shrink-0 text-[#94A3B8]"
+                  className="rounded-lg text-xs font-semibold data-[state=active]:bg-[#1B1F2A] data-[state=active]:text-[#F8FAFC] data-[state=active]:shadow-xs gap-1.5 shrink-0 text-[#CBD5E1]"
                 >
                   <TrendingUp className="w-4 h-4 text-amber-400" />
                   Painel do Gestor
@@ -685,7 +685,7 @@ export const MonthlyChecklistModule: React.FC = () => {
 
               <TabsTrigger
                 value="routines"
-                className="rounded-lg text-xs font-semibold data-[state=active]:bg-[#1B1F2A] data-[state=active]:text-[#F8FAFC] data-[state=active]:shadow-xs gap-1.5 shrink-0 text-[#94A3B8]"
+                className="rounded-lg text-xs font-semibold data-[state=active]:bg-[#1B1F2A] data-[state=active]:text-[#F8FAFC] data-[state=active]:shadow-xs gap-1.5 shrink-0 text-[#CBD5E1]"
               >
                 <Settings2 className="w-4 h-4" />
                 Rotinas (Template)
@@ -756,14 +756,14 @@ export const MonthlyChecklistModule: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 self-end sm:self-auto flex-wrap">
-              <span className="text-xs text-[#94A3B8] font-medium">Filtrar:</span>
+              <span className="text-xs text-[#CBD5E1] font-medium">Filtrar:</span>
               <div className="flex bg-[#0B0C11] rounded-lg p-0.5 border border-white/10 shadow-2xs flex-wrap">
                 <button
                   onClick={() => setFilterStatus('todos')}
                   className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
                     filterStatus === 'todos'
                       ? 'bg-[#1B1F2A] text-[#F8FAFC] font-semibold border border-[#D4AF37]/50'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                      : 'text-[#CBD5E1] hover:text-[#F8FAFC]'
                   }`}
                 >
                   Todos ({checklistItems.length})
@@ -773,7 +773,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                   className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
                     filterStatus === 'pendentes'
                       ? 'bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/50'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                      : 'text-[#CBD5E1] hover:text-[#F8FAFC]'
                   }`}
                 >
                   Pendentes ({checklistItems.filter((i) => !i.completed).length})
@@ -783,7 +783,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                   className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
                     filterStatus === 'concluidos'
                       ? 'bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/50'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                      : 'text-[#CBD5E1] hover:text-[#F8FAFC]'
                   }`}
                 >
                   Concluídos ({checklistItems.filter((i) => i.completed).length})
@@ -887,7 +887,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                   </CardHeader>
                   <CardContent className="p-4 pt-1 space-y-3">
                     <div className="flex items-baseline justify-between text-xs">
-                      <span className="text-[#94A3B8]">Conclusão no mês:</span>
+                      <span className="text-[#CBD5E1]">Conclusão no mês:</span>
                       <span className="text-base font-extrabold text-[#F8FAFC]">
                         {summary.percent}%
                       </span>
@@ -896,7 +896,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                       value={summary.percent}
                       className="h-2 bg-white/10 [&>div]:bg-[#D4AF37]"
                     />
-                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8] pt-1 gap-1.5 flex-wrap">
+                    <div className="flex items-center justify-between text-[11px] text-[#CBD5E1] pt-1 gap-1.5 flex-wrap">
                       <span>{summary.completed} concluídas</span>
                       <span>{summary.total - summary.completed} pendentes</span>
                       <span className="font-bold text-[#F8FAFC]">{summary.total} total</span>
@@ -913,7 +913,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                   <h3 className="text-base font-bold text-[#F8FAFC]">
                     Detalhamento de Execução — Setor {selectedSector} ({currentMonthLabel})
                   </h3>
-                  <p className="text-xs text-[#94A3B8]">
+                  <p className="text-xs text-[#CBD5E1]">
                     Visão para o gestor: Quem fez e quem não fez cada item do checklist.
                   </p>
                 </div>
@@ -932,7 +932,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-[#0B0C11] border-b border-white/10 text-[#94A3B8] font-bold uppercase tracking-wider text-[10px]">
+                      <tr className="bg-[#0B0C11] border-b border-white/10 text-[#CBD5E1] font-bold uppercase tracking-wider text-[10px]">
                         <th className="p-3.5 pl-4">#</th>
                         <th className="p-3.5">Rotina / Tarefa</th>
                         <th className="p-3.5">Status</th>
@@ -960,7 +960,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                             <td className="p-3.5 font-medium text-[#F8FAFC] max-w-xs sm:max-w-md">
                               <div className="font-semibold text-[#F8FAFC]">{item.title}</div>
                               {item.description && (
-                                <div className="text-[11px] text-[#94A3B8] truncate mt-0.5">
+                                <div className="text-[11px] text-[#CBD5E1] truncate mt-0.5">
                                   {item.description}
                                 </div>
                               )}
@@ -996,7 +996,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                                 <span className="text-[#475569] italic">Não executado</span>
                               )}
                             </td>
-                            <td className="p-3.5 text-[#94A3B8]">
+                            <td className="p-3.5 text-[#CBD5E1]">
                               {formatCompletedAt(item.completed_at) || '—'}
                             </td>
                             <td className="p-3.5 pr-4 text-right">
@@ -1059,7 +1059,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                   <Settings2 className="w-5 h-5 text-[#D4AF37]" />
                   Template de Rotinas Recorrentes — Setor {selectedSector}
                 </h3>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-[#CBD5E1]">
                   Estas são as tarefas padrão que alimentam automaticamente o checklist a cada novo
                   mês.
                 </p>
@@ -1080,15 +1080,15 @@ export const MonthlyChecklistModule: React.FC = () => {
             {/* List of active template routines */}
             <div className="divide-y divide-white/5">
               {routines.length === 0 ? (
-                <div className="py-14 text-center text-[#94A3B8] space-y-3 px-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#0B0C11] border border-white/10 flex items-center justify-center mx-auto text-[#94A3B8]">
+                <div className="py-14 text-center text-[#CBD5E1] space-y-3 px-4">
+                  <div className="w-12 h-12 rounded-2xl bg-[#0B0C11] border border-white/10 flex items-center justify-center mx-auto text-[#CBD5E1]">
                     <Settings2 className="w-6 h-6" />
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-[#F8FAFC]">
                       Nenhuma rotina cadastrada para {selectedSector}
                     </h4>
-                    <p className="text-xs text-[#94A3B8] max-w-sm mx-auto mt-0.5">
+                    <p className="text-xs text-[#CBD5E1] max-w-sm mx-auto mt-0.5">
                       Crie as tarefas padrão deste setor para que os checklists mensais sejam
                       gerados automaticamente.
                     </p>
@@ -1118,7 +1118,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                       <div className="space-y-0.5">
                         <h5 className="text-sm font-bold text-[#F8FAFC]">{r.title}</h5>
                         {r.description && (
-                          <p className="text-xs text-[#94A3B8] leading-relaxed max-w-3xl">
+                          <p className="text-xs text-[#CBD5E1] leading-relaxed max-w-3xl">
                             {r.description}
                           </p>
                         )}
@@ -1133,7 +1133,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                           setRoutineToEdit(r)
                           setIsRoutineModalOpen(true)
                         }}
-                        className="h-8 text-xs font-semibold border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]"
+                        className="h-8 text-xs font-semibold border-white/10 bg-[#0B0C11] text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1B1F2A]"
                       >
                         Editar
                       </Button>
@@ -1177,7 +1177,7 @@ export const MonthlyChecklistModule: React.FC = () => {
                 O mês de {currentMonthLabel} já possui {repeatConflictCount} item(ns)
               </AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs text-[#94A3B8] leading-relaxed">
+            <AlertDialogDescription className="text-xs text-[#CBD5E1] leading-relaxed">
               Deseja importar os itens de <strong>{previousMonthInfo?.label}</strong> para{' '}
               <strong>{currentMonthLabel}</strong>? Os novos itens nascerão como{' '}
               <strong className="text-amber-400">pendentes</strong> (não concluídos) para nova
@@ -1187,7 +1187,7 @@ export const MonthlyChecklistModule: React.FC = () => {
           <AlertDialogFooter className="mt-4 gap-2">
             <AlertDialogCancel
               disabled={isRepeatingMonth}
-              className="border-white/10 bg-[#0B0C11] text-[#94A3B8] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] text-xs h-9"
+              className="border-white/10 bg-[#0B0C11] text-[#CBD5E1] hover:bg-[#1B1F2A] hover:text-[#F8FAFC] text-xs h-9"
             >
               Cancelar
             </AlertDialogCancel>
