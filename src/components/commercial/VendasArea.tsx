@@ -1091,11 +1091,17 @@ export const VendasArea: React.FC<VendasAreaProps> = ({ currentUser, allUsers, i
                     className="w-full h-9 px-3 rounded-lg border border-white/10 bg-[#0B0C11] text-xs text-[#F8FAFC] font-medium"
                   >
                     <option value="">Não atribuído</option>
-                    {allUsers.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.sector || 'Geral'})
-                      </option>
-                    ))}
+                    {allUsers.map((u) => {
+                      const uSecs =
+                        Array.isArray(u.setores) && u.setores.length > 0
+                          ? u.setores.join(', ')
+                          : u.sector || 'Geral'
+                      return (
+                        <option key={u.id} value={u.id}>
+                          {u.name} ({uSecs})
+                        </option>
+                      )
+                    })}
                   </select>
                 </div>
               </div>

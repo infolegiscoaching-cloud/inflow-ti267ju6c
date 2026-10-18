@@ -71,6 +71,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
     currentUser,
     allUsers,
     allSectors,
+    getUserSectors,
     canViewSector,
     canViewItem,
     setTaskNavigationHandler,
@@ -261,22 +262,29 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
         t.suspicion_flags.length > 0),
   ).length
 
+  // Setores do usuário logado (gestor vê todos; colaborador vê a lista de seus múltiplos setores)
+  const mySectors = useMemo(() => getUserSectors(currentUser), [currentUser, getUserSectors])
+  const mySectorsNorm = useMemo(() => mySectors.map((s) => s.trim().toLowerCase()), [mySectors])
+
   // Filter for kanban columns (exclude unassigned 'Disponível' from regular Kanban to keep it dedicated)
   // Regra de exibição e normalização universal:
   // - Gestor: vê tudo; se houver filtro ativo de setor, compara com trim().toLowerCase()
-  // - Colaborador: isMyTask (assignee === currentUser.id || created_by === currentUser.id) SEMPRE vê (qualquer setor);
-  //   além disso vê tarefas do seu setor (trim().toLowerCase()) ou gerais/não atribuídas
+  // - Colaborador: pode filtrar entre os seus setores (ou 'all' para todos os seus setores).
+  //   isMyTask (assignee === currentUser.id || created_by === currentUser.id) sempre vê;
+  //   além disso vê tarefas cujos setores pertençam à lista dos seus setores (ou gerais/não atribuídas).
   const kanbanTasks = tasks.filter((t) => {
     if (t.status === 'Disponível') return false
     if (!currentUser) return true
 
     const taskSectorNorm = (t.sector || '').trim().toLowerCase()
 
+    // Filtro ativo selecionado no topo do quadro
+    if (sectorFilter !== 'all') {
+      const selectedNorm = sectorFilter.trim().toLowerCase()
+      if (taskSectorNorm !== selectedNorm) return false
+    }
+
     if (isGestor) {
-      if (sectorFilter !== 'all') {
-        const selectedNorm = sectorFilter.trim().toLowerCase()
-        if (taskSectorNorm !== selectedNorm) return false
-      }
       return true
     }
 
@@ -284,8 +292,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
     const isMyTask = t.assignee === currentUser.id || t.created_by === currentUser.id
     if (isMyTask) return true
 
-    const userSectorNorm = (currentUser.sector || '').trim().toLowerCase()
-    const matchesUserSector = Boolean(userSectorNorm && taskSectorNorm === userSectorNorm)
+    const matchesUserSector = mySectorsNorm.includes(taskSectorNorm)
     const isGeneralOrUnassigned =
       !taskSectorNorm || taskSectorNorm === 'todos' || taskSectorNorm === 'geral' || !t.assignee
 
@@ -393,7 +400,9 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
             <strong className="text-[#F8FAFC]">
               {isGestor
                 ? 'Visão Global Completa (Gestor)'
-                : `Visão Restrita ao Setor ${currentUser?.sector || 'Geral'}`}
+                : mySectors.length > 1
+                  ? `Visão Restrita aos Setores: ${mySectors.join(', ')}`
+                  : `Visão Restrita ao Setor ${mySectors[0] || currentUser?.sector || 'Geral'}`}
             </strong>
           </span>
         </div>
@@ -501,11 +510,12 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
       {/* VIEW 1: KANBAN BOARD */}
       {activeSubTab === 'kanban' && (
         <div className="space-y-4">
-          {isGestor && (
-            <div className="flex items-center justify-between bg-[#161922] px-4 py-2.5 rounded-xl border border-white/10 text-xs">
+          {/* Barra de Filtro de Setores: Gestor vê todos os setores cadastrados; Colaborador com múltiplos setores pode filtrar por qualquer um dos seus ou por todos */}
+          {(isGestor || mySectors.length > 1) && (
+            <div className="flex items-center justify-between bg-[#161922] px-4 py-2.5 rounded-xl border border-white/10 text-xs flex-wrap gap-2">
               <span className="font-semibold text-[#94A3B8] flex items-center gap-1.5">
                 <Filter className="w-3.5 h-3.5 text-[#64748B]" />
-                Filtrar Kanban por Setor:
+                {isGestor ? 'Filtrar Kanban por Setor:' : 'Filtrar por seus Setores:'}
               </span>
               <div className="flex items-center gap-1 flex-wrap">
                 <button
@@ -516,9 +526,9 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                       : 'bg-[#0F111A] text-[#94A3B8] border border-white/10 hover:text-[#F8FAFC]'
                   }`}
                 >
-                  Todos
+                  {isGestor ? 'Todos' : 'Todos os meus setores'}
                 </button>
-                {availableSectors.map((secName) => (
+                {(isGestor ? availableSectors : mySectors).map((secName) => (
                   <button
                     key={secName}
                     onClick={() => setSectorFilter(secName)}

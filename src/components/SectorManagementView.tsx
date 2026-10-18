@@ -65,7 +65,8 @@ import { getSectorColor } from '@/lib/formatters'
 import { UserAvatar } from '@/components/UserAvatar'
 
 export const SectorManagementView: React.FC = () => {
-  const { currentUser, allUsers, allSectors, refreshUsers, refreshSectors } = useAuth()
+  const { currentUser, allUsers, allSectors, refreshUsers, refreshSectors, getUserSectors } =
+    useAuth()
 
   const [sectors, setSectors] = useState<SectorRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
@@ -154,24 +155,38 @@ export const SectorManagementView: React.FC = () => {
     })
 
     allUsers.forEach((u) => {
-      if (u.sector && map.has(u.sector)) {
-        map.get(u.sector)!.push(u)
+      const uSectors = getUserSectors(u)
+      if (uSectors.length > 0) {
+        uSectors.forEach((secName) => {
+          if (!map.has(secName)) {
+            map.set(secName, [])
+          }
+          if (!map.get(secName)!.some((existingUser) => existingUser.id === u.id)) {
+            map.get(secName)!.push(u)
+          }
+        })
       } else if (u.sector) {
-        // If user is in a sector not yet in list
-        const existing = map.get(u.sector) || []
-        existing.push(u)
-        map.set(u.sector, existing)
+        if (!map.has(u.sector)) {
+          map.set(u.sector, [])
+        }
+        if (!map.get(u.sector)!.some((existingUser) => existingUser.id === u.id)) {
+          map.get(u.sector)!.push(u)
+        }
       }
     })
 
     return map
-  }, [sectors, allUsers])
+  }, [sectors, allUsers, getUserSectors])
 
   // Available users to ADD to target sector (registered users not currently in this sector)
   const availableUsersToAdd = useMemo(() => {
     if (!targetSectorForMember) return []
-    return allUsers.filter((u) => u.sector !== targetSectorForMember.name)
-  }, [allUsers, targetSectorForMember])
+    const targetNorm = targetSectorForMember.name.trim().toLowerCase()
+    return allUsers.filter((u) => {
+      const uSectors = getUserSectors(u).map((s) => s.trim().toLowerCase())
+      return !uSectors.includes(targetNorm) && (u.sector || '').trim().toLowerCase() !== targetNorm
+    })
+  }, [allUsers, targetSectorForMember, getUserSectors])
 
   // Handlers for Create/Edit Sector
   const handleOpenCreateModal = () => {
@@ -324,7 +339,13 @@ export const SectorManagementView: React.FC = () => {
     setAddingMember(true)
     try {
       const targetUser = allUsers.find((u) => u.id === selectedUserIdToAdd)
-      await userService.updateSector(selectedUserIdToAdd, targetSectorForMember.name)
+      const currentList = targetUser ? getUserSectors(targetUser) : []
+      const updatedList = Array.from(new Set([...currentList, targetSectorForMember.name]))
+
+      await userService.updateUser(selectedUserIdToAdd, {
+        setores: updatedList,
+        sector: targetSectorForMember.name,
+      })
 
       toast({
         title: 'Colaborador adicionado!',
@@ -355,12 +376,21 @@ export const SectorManagementView: React.FC = () => {
     if (!memberToRemove) return
     setRemovingMember(true)
     try {
-      // Reassign to "Geral" or empty sector
-      await userService.updateSector(memberToRemove.id, 'Geral')
+      const currentList = getUserSectors(memberToRemove)
+      const secToRemove = activeSector?.name || memberToRemove.sector || ''
+      const updatedList = currentList.filter(
+        (s) => s.trim().toLowerCase() !== secToRemove.trim().toLowerCase(),
+      )
+      const primarySector = updatedList[0] || 'Geral'
+
+      await userService.updateUser(memberToRemove.id, {
+        setores: updatedList,
+        sector: primarySector,
+      })
 
       toast({
         title: 'Colaborador desvinculado',
-        description: `${memberToRemove.name} foi removido do setor "${memberToRemove.sector}".`,
+        description: `${memberToRemove.name} foi removido do setor "${secToRemove}".`,
       })
 
       setIsRemoveMemberModalOpen(false)
@@ -874,7 +904,11 @@ export const SectorManagementView: React.FC = () => {
                           />
                           <span className="font-semibold text-[#F8FAFC]">{u.name}</span>
                           <span className="text-[#64748B] text-[10px]">
-                            (Setor atual: {u.sector || 'Sem setor'})
+                            (Setores:{' '}
+                            {getUserSectors(u).length > 0
+                              ? getUserSectors(u).join(', ')
+                              : u.sector || 'Sem setor'}
+                            )
                           </span>
                         </div>
                       </SelectItem>

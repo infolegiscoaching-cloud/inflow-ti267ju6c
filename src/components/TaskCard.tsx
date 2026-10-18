@@ -267,20 +267,23 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             <span className="text-[11px] text-[#64748B]">Sem prazo</span>
           )}
 
-          {/* Botão rápido para duplicar tarefa */}
-          {onDuplicate && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                onDuplicate(task)
-              }}
-              title="Duplicar tarefa para novo card editável"
-              className="p-1 rounded-md text-[#64748B] hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors"
-            >
-              <Copy className="w-3.5 h-3.5" />
-            </button>
-          )}
+          {/* Botão rápido para duplicar tarefa: restrito a tarefas com checklist e vinculadas a modelo de Tarefas Disponíveis */}
+          {onDuplicate &&
+            Array.isArray(task.checklist) &&
+            task.checklist.length > 0 &&
+            Boolean(task.origin_task_id || task.origin_task) && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onDuplicate(task)
+                }}
+                title="Duplicar tarefa para novo card editável"
+                className="p-1 rounded-md text-[#64748B] hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
+            )}
 
           {/* Botão rápido para adiar tarefa */}
           {task.status !== 'Concluído' && onPostpone && (

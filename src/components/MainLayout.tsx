@@ -93,9 +93,12 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
   const mobileToggleBtnRef = useRef<HTMLButtonElement | null>(null)
   const [globalSearch, setGlobalSearch] = useState('')
 
+  const { getUserSectors } = useAuth()
   const isGestor = currentUser?.role === 'gestor'
   const userName = currentUser?.name || 'Operador Inflow'
-  const userSector = currentUser?.sector || 'Geral'
+  const userSectorsList = getUserSectors(currentUser)
+  const userSector =
+    userSectorsList.length > 0 ? userSectorsList.join(', ') : currentUser?.sector || 'Geral'
   const userRole = (currentUser?.role as 'gestor' | 'colaborador') || 'colaborador'
 
   const toggleSidebar = () => {
@@ -509,10 +512,21 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                       {userRole}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#A7ADBA] truncate flex items-center gap-1">
-                    <Building2 className="w-3 h-3 text-[#A7ADBA]/60" />
-                    <span>{userSector}</span>
-                  </p>
+                  <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                    <Building2 className="w-3 h-3 text-[#A7ADBA]/60 shrink-0" />
+                    {userSectorsList.length > 0 ? (
+                      userSectorsList.map((sec) => (
+                        <span
+                          key={sec}
+                          className="text-[10px] px-1 py-0.2 rounded bg-[#0B0C11] text-[#A7ADBA] border border-[#222736]"
+                        >
+                          {sec}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[11px] text-[#A7ADBA]">{userSector}</span>
+                    )}
+                  </div>
                 </div>
 
                 <button

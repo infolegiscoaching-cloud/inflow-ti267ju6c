@@ -25,8 +25,13 @@ import { Button } from '@/components/ui/button'
 import type { ChatConversationRecord, ChatMessageRecord } from '@/types'
 
 export const ChatModule: React.FC = () => {
-  const { currentUser, selectedConversationId, setSelectedConversationId, markConversationAsRead } =
-    useAuth()
+  const {
+    currentUser,
+    selectedConversationId,
+    setSelectedConversationId,
+    markConversationAsRead,
+    getUserSectors,
+  } = useAuth()
 
   const [conversations, setConversations] = useState<ChatConversationRecord[]>([])
   const [messages, setMessages] = useState<ChatMessageRecord[]>([])
@@ -56,20 +61,18 @@ export const ChatModule: React.FC = () => {
 
         // Apply visibility rules:
         // 1. Gestor: vê todas as conversas individuais e todos os canais de grupos/setores + geral
-        // 2. Colaborador comum: só vê conversas particulares das quais participa + canal do seu setor + conversa geral (sem acesso a outros setores nem a conversas particulares de terceiros)
+        // 2. Colaborador comum: só vê conversas particulares das quais participa + canais de qualquer um dos seus setores + conversa geral
+        const mySectorsNorm = getUserSectors(currentUser).map((s) => s.trim().toLowerCase())
         const visible = all.filter((conv) => {
           if (!currentUser) return true
           if (currentUser.role === 'gestor') return true
 
           if (conv.type === 'channel') {
-            const sec = (conv.sector || '').trim()
-            const mySec = (currentUser.sector || '').trim()
+            const sec = (conv.sector || '').trim().toLowerCase()
             // Canal Geral (sem setor, ou setor 'Geral', ou título contendo Geral)
             const isGeral =
-              !sec ||
-              sec.toLowerCase() === 'geral' ||
-              (conv.title || '').toLowerCase().includes('geral')
-            const isMySector = sec.toLowerCase() === mySec.toLowerCase()
+              !sec || sec === 'geral' || (conv.title || '').toLowerCase().includes('geral')
+            const isMySector = mySectorsNorm.includes(sec)
             return isGeral || isMySector
           } else {
             // Conversa particular: apenas se o colaborador atual for um dos participantes
@@ -229,7 +232,7 @@ export const ChatModule: React.FC = () => {
             <p className="text-xs text-[#94A3B8] truncate sm:whitespace-normal">
               {currentUser?.role === 'gestor'
                 ? 'Painel de Gestão: Visibilidade de todas as conversas e canais da empresa.'
-                : `Painel do Colaborador: Visualizando setor ${currentUser?.sector || 'Geral'} e chats diretos.`}
+                : `Painel do Colaborador: Visualizando ${getUserSectors(currentUser).length > 1 ? `setores (${getUserSectors(currentUser).join(', ')})` : `setor ${getUserSectors(currentUser)[0] || currentUser?.sector || 'Geral'}`} e chats diretos.`}
             </p>
           </div>
         </div>

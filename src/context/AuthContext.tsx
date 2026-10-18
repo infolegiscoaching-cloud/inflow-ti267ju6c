@@ -26,6 +26,7 @@ interface AuthContextType {
   refreshUsers: () => Promise<void>
   updateCurrentUserAvatar: (file: File | null) => Promise<UserRecord>
   refreshSectors: () => Promise<void>
+  getUserSectors: (user?: UserRecord | null) => string[]
   canViewSector: (sector: string) => boolean
   canViewAssignee: (assigneeId?: string) => boolean
   canViewItem: (item: { sector?: string; created_by?: string; assignee?: string }) => boolean
@@ -581,6 +582,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshUsers,
         refreshSectors,
         updateCurrentUserAvatar,
+        getUserSectors,
         canViewSector,
         canViewAssignee,
         canViewItem,

@@ -30,7 +30,7 @@ interface UserProfileModalProps {
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, updateCurrentUserAvatar } = useAuth()
+  const { currentUser, updateCurrentUserAvatar, getUserSectors } = useAuth()
   const [isUploading, setIsUploading] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -179,13 +179,30 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
                   <Shield className="w-3 h-3 mr-1 inline" />
                   {currentUser.role === 'gestor' ? 'Gestor' : 'Colaborador'}
                 </Badge>
-                <Badge
-                  variant="outline"
-                  className="bg-[#1B1F2A] text-[#94A3B8] border-white/10 text-[10px]"
-                >
-                  <Building2 className="w-3 h-3 mr-1 inline text-[#64748B]" />
-                  {currentUser.sector || 'Geral'}
-                </Badge>
+                {(() => {
+                  const sectors = getUserSectors(currentUser)
+                  if (sectors.length > 0) {
+                    return sectors.map((sec) => (
+                      <Badge
+                        key={sec}
+                        variant="outline"
+                        className="bg-[#1B1F2A] text-[#94A3B8] border-white/10 text-[10px]"
+                      >
+                        <Building2 className="w-3 h-3 mr-1 inline text-[#64748B]" />
+                        {sec}
+                      </Badge>
+                    ))
+                  }
+                  return (
+                    <Badge
+                      variant="outline"
+                      className="bg-[#1B1F2A] text-[#94A3B8] border-white/10 text-[10px]"
+                    >
+                      <Building2 className="w-3 h-3 mr-1 inline text-[#64748B]" />
+                      {currentUser.sector || 'Geral'}
+                    </Badge>
+                  )
+                })()}
               </div>
             </div>
 

@@ -66,7 +66,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   initialDescription = '',
   initialTitle = '',
 }) => {
-  const { currentUser, allUsers, allSectors } = useAuth()
+  const { currentUser, allUsers, allSectors, getUserSectors } = useAuth()
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -124,10 +124,16 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     },
   })
 
+  const mySectorsNorm = React.useMemo(() => {
+    const list = getUserSectors(currentUser)
+    return list.map((s) => s.trim().toLowerCase())
+  }, [currentUser, getUserSectors])
+
   const eligibleAssignees = allUsers.filter((u) => {
     if (currentUser?.role === 'gestor') return true
     if (appointmentToEdit && u.id === appointmentToEdit.assignee) return true
-    return u.sector === currentUser?.sector
+    const uSectorsNorm = getUserSectors(u).map((s) => s.trim().toLowerCase())
+    return uSectorsNorm.some((s) => mySectorsNorm.includes(s))
   })
 
   const handleAssigneeChange = (userId: string) => {
@@ -412,11 +418,16 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                     <SelectValue placeholder="Selecione um responsável" />
                   </SelectTrigger>
                   <SelectContent>
-                    {eligibleAssignees.map((user) => (
-                      <SelectItem key={user.id} value={user.id}>
-                        {user.name} ({user.sector})
-                      </SelectItem>
-                    ))}
+                    {eligibleAssignees.map((user) => {
+                      const userSecs = getUserSectors(user)
+                      const secLabel =
+                        userSecs.length > 0 ? userSecs.join(', ') : user.sector || 'Geral'
+                      return (
+                        <SelectItem key={user.id} value={user.id}>
+                          {user.name} ({secLabel})
+                        </SelectItem>
+                      )
+                    })}
                   </SelectContent>
                 </Select>
               </div>

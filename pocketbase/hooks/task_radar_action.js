@@ -74,6 +74,12 @@ routerAdd(
           newTask.set('checklist', chk)
         }
 
+        const originTaskId = pendingRec.getString('origin_task_id')
+        if (originTaskId) {
+          newTask.set('origin_task_id', originTaskId)
+          newTask.set('origin_task', originTaskId)
+        }
+
         $app.save(newTask)
         createdTaskId = newTask.id
 

@@ -91,7 +91,8 @@ const URGENCY_CONFIG = {
 }
 
 export const ProductivityDashboard: React.FC = () => {
-  const { currentUser, allUsers, allSectors, canViewSector, canViewItem } = useAuth()
+  const { currentUser, allUsers, allSectors, getUserSectors, canViewSector, canViewItem } =
+    useAuth()
 
   const isGestor = currentUser?.role === 'gestor'
 
@@ -165,16 +166,24 @@ export const ProductivityDashboard: React.FC = () => {
 
   // Lista de colaboradores visíveis de acordo com a regra de permissão
   const visibleUsers = useMemo(() => {
+    const mySectorsNorm = getUserSectors(currentUser).map((s) => s.trim().toLowerCase())
     return allUsers.filter((u) => {
+      const uSectorsNorm = getUserSectors(u).map((s) => s.trim().toLowerCase())
       // Filtrar apenas usuários colaboradores ou com tarefas associadas
       if (isGestor) {
-        if (sectorFilter !== 'all' && u.sector !== sectorFilter) return false
+        if (sectorFilter !== 'all') {
+          const filterNorm = sectorFilter.trim().toLowerCase()
+          return (
+            uSectorsNorm.includes(filterNorm) ||
+            (u.sector || '').trim().toLowerCase() === filterNorm
+          )
+        }
         return true
       }
-      // Colaborador vê apenas membros do seu próprio setor
-      return u.sector === currentUser?.sector
+      // Colaborador vê membros que compartilham algum setor com ele
+      return uSectorsNorm.some((s) => mySectorsNorm.includes(s))
     })
-  }, [allUsers, isGestor, sectorFilter, currentUser])
+  }, [allUsers, isGestor, sectorFilter, currentUser, getUserSectors])
 
   // Tarefas filtradas pelas regras de visibilidade (Gestor vê tudo com filtro; Colaborador vê criadas por ele, atribuídas a ele ou do seu setor)
   const visibleTasks = useMemo(() => {

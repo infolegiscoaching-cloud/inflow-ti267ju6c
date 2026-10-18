@@ -42,6 +42,7 @@ routerAdd(
       // ou similaridade. O cadastro vai direto para a coleção 'tasks'.
       // =========================================================================
       if (isGestor || forceRelease) {
+        const originTaskId = (body.origin_task_id || body.origin_task || '').trim()
         const tasksCol = $app.findCollectionByNameOrId('tasks')
         const taskRec = new Record(tasksCol)
         taskRec.set('title', title)
@@ -52,6 +53,10 @@ routerAdd(
         taskRec.set('sector', sector)
         taskRec.set('order', order)
         taskRec.set('checklist', checklist)
+        if (originTaskId) {
+          taskRec.set('origin_task_id', originTaskId)
+          taskRec.set('origin_task', originTaskId)
+        }
         $app.save(taskRec)
 
         return e.json(200, {

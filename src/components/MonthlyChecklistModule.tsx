@@ -70,7 +70,10 @@ import { CollaboratorStatsPanel } from '@/components/CollaboratorStatsPanel'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 
 export const MonthlyChecklistModule: React.FC = () => {
-  const { currentUser, allUsers, allSectors, canViewSector } = useAuth()
+  const { currentUser, allUsers, allSectors, getUserSectors, canViewSector } = useAuth()
+
+  const isGestor = currentUser?.role === 'gestor'
+  const mySectors = useMemo(() => getUserSectors(currentUser), [currentUser, getUserSectors])
 
   // Dynamic sectors list from backend; fallback to default accounting sectors if empty
   const allowedSectors = useMemo(() => {
@@ -80,9 +83,17 @@ export const MonthlyChecklistModule: React.FC = () => {
     return ['Fiscal', 'Contábil', 'RH', 'Marketing', 'TI', 'Gestão']
   }, [allSectors])
 
+  // Setores disponíveis para seleção: Gestor pode selecionar qualquer um dos setores globais; Colaborador pode selecionar qualquer um dos seus múltiplos setores
+  const selectableSectors = useMemo(() => {
+    if (isGestor) return allowedSectors
+    if (mySectors.length > 0) return mySectors
+    return allowedSectors.length > 0 ? [allowedSectors[0]] : ['Fiscal']
+  }, [isGestor, allowedSectors, mySectors])
+
   // Determine initial sector
   const initialSector =
-    currentUser?.sector || (allowedSectors.length > 0 ? allowedSectors[0] : 'Fiscal')
+    (mySectors.length > 0 ? mySectors[0] : currentUser?.sector) ||
+    (allowedSectors.length > 0 ? allowedSectors[0] : 'Fiscal')
 
   const [selectedSector, setSelectedSector] = useState<string>(initialSector)
 
@@ -126,14 +137,16 @@ export const MonthlyChecklistModule: React.FC = () => {
   const [allChecklistsForMonth, setAllChecklistsForMonth] = useState<MonthlyChecklistRecord[]>([])
   const [allItemsForMonth, setAllItemsForMonth] = useState<ChecklistItemRecord[]>([])
 
-  const isGestor = currentUser?.role === 'gestor'
-
   // Update selected sector if currentUser changes and is a collaborator
   useEffect(() => {
-    if (!isGestor && currentUser?.sector) {
+    if (!isGestor && mySectors.length > 0) {
+      if (!mySectors.includes(selectedSector)) {
+        setSelectedSector(mySectors[0])
+      }
+    } else if (!isGestor && currentUser?.sector) {
       setSelectedSector(currentUser.sector)
     }
-  }, [currentUser, isGestor])
+  }, [currentUser, isGestor, mySectors])
 
   // Year-Month options generator (last 6 months and next 6 months)
   const monthOptions = useMemo(() => {
@@ -467,9 +480,12 @@ export const MonthlyChecklistModule: React.FC = () => {
 
   // Collaborator Productivity stats for the selected sector
   const collaboratorStats: CollaboratorStats[] = useMemo(() => {
-    const sectorUsers = allUsers.filter(
-      (u) => u.sector === selectedSector && u.role === 'colaborador',
-    )
+    const sectorNorm = selectedSector.trim().toLowerCase()
+    const sectorUsers = allUsers.filter((u) => {
+      if (u.role !== 'colaborador') return false
+      const uSectors = getUserSectors(u).map((s) => s.trim().toLowerCase())
+      return uSectors.includes(sectorNorm) || (u.sector || '').trim().toLowerCase() === sectorNorm
+    })
 
     const totalSectorItems = checklistItems.length
     const totalSectorCompleted = checklistItems.filter((it) => it.completed).length
@@ -579,16 +595,16 @@ export const MonthlyChecklistModule: React.FC = () => {
               </Select>
             </div>
 
-            {/* Sector Selector (only editable for gestor or within allowed sectors) */}
+            {/* Sector Selector (editable for gestor or collaborator with multiple sectors) */}
             <div className="flex items-center gap-1.5 bg-[#0B0C11] border border-white/10 rounded-xl px-2.5 py-1.5">
               <Building2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
-              {isGestor ? (
+              {selectableSectors.length > 1 ? (
                 <Select value={selectedSector} onValueChange={setSelectedSector}>
-                  <SelectTrigger className="w-[140px] h-8 bg-transparent border-none text-xs font-bold text-[#F8FAFC] focus:ring-0 shadow-none">
+                  <SelectTrigger className="w-[150px] h-8 bg-transparent border-none text-xs font-bold text-[#F8FAFC] focus:ring-0 shadow-none">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#1B1F2A] border-white/10">
-                    {allowedSectors.map((sec) => (
+                    {selectableSectors.map((sec) => (
                       <SelectItem key={sec} value={sec}>
                         Setor {sec}
                       </SelectItem>

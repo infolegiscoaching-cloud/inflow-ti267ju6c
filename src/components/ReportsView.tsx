@@ -86,7 +86,7 @@ interface SystemActivities {
 }
 
 export const ReportsView: React.FC = () => {
-  const { currentUser, allUsers, allSectors } = useAuth()
+  const { currentUser, allUsers, allSectors, getUserSectors } = useAuth()
   const isGestor = currentUser?.role === 'gestor'
 
   // Period filter
@@ -256,8 +256,12 @@ export const ReportsView: React.FC = () => {
   // Users relevant to the selected sector
   const relevantUsers = useMemo(() => {
     if (selectedSector === 'all') return allUsers
-    return allUsers.filter((u) => u.sector === selectedSector)
-  }, [allUsers, selectedSector])
+    const selNorm = selectedSector.trim().toLowerCase()
+    return allUsers.filter((u) => {
+      const uSectors = getUserSectors(u).map((s) => s.trim().toLowerCase())
+      return uSectors.includes(selNorm) || (u.sector || '').trim().toLowerCase() === selNorm
+    })
+  }, [allUsers, selectedSector, getUserSectors])
 
   // ==========================================
   // 1. MÉTRICAS POR USUÁRIO
@@ -384,7 +388,11 @@ export const ReportsView: React.FC = () => {
         const taxaConclusao = criadas > 0 ? Math.round((concluidas / criadas) * 100) : 0
 
         // Membros no setor
-        const membrosCount = allUsers.filter((u) => u.sector === sectorName).length
+        const secNorm = sectorName.trim().toLowerCase()
+        const membrosCount = allUsers.filter((u) => {
+          const uSectors = getUserSectors(u).map((s) => s.trim().toLowerCase())
+          return uSectors.includes(secNorm) || (u.sector || '').trim().toLowerCase() === secNorm
+        }).length
 
         return {
           sectorName,

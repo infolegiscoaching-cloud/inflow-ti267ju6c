@@ -85,7 +85,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   taskToEdit = null,
   duplicateFromTask = null,
 }) => {
-  const { currentUser, allUsers, allSectors } = useAuth()
+  const { currentUser, allUsers, allSectors, getUserSectors } = useAuth()
   const isGestor = currentUser?.role === 'gestor'
 
   const [loading, setLoading] = useState(false)
@@ -141,11 +141,18 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     sector?: string
   } | null>(null)
 
-  // Available assignees based on current user's role
+  // Available assignees based on current user's role:
+  // Gestor vê todos. Colaborador vê usuários cujo ARRAY de setores intersecta os setores do usuário logado.
+  const mySectorsNorm = React.useMemo(() => {
+    const list = getUserSectors(currentUser)
+    return list.map((s) => s.trim().toLowerCase())
+  }, [currentUser, getUserSectors])
+
   const eligibleAssignees = allUsers.filter((u) => {
     if (isGestor) return true
     if (taskToEdit && u.id === taskToEdit.assignee) return true
-    return u.sector === currentUser?.sector
+    const uSectorsNorm = getUserSectors(u).map((s) => s.trim().toLowerCase())
+    return uSectorsNorm.some((s) => mySectorsNorm.includes(s))
   })
 
   // Whenever assignee changes, sync sector
@@ -777,6 +784,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       } else {
         // Criação de nova tarefa com checagem do radar de similaridade
         // Se for gestor, forceRelease garante que o cadastro entre direto no quadro sem pendência
+        // Se for cópia de tarefa duplicada vinculada a modelo de Tarefas Disponíveis, preserva o origin_task_id
+        const originTaskId =
+          duplicateFromTask?.origin_task_id || duplicateFromTask?.origin_task || undefined
+
         const radarResult = await taskService.saveWithRadar({
           title: title.trim(),
           description: description.trim(),
@@ -786,6 +797,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           sector: sector || currentUser?.sector || 'Fiscal',
           order: Date.now(),
           checklist,
+          origin_task_id: originTaskId,
+          origin_task: originTaskId,
           forceRelease: isGestor,
           has_dependency: hasDependency,
           dependency_user: hasDependency ? dependencyUserId : undefined,
@@ -905,29 +918,33 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     : 'Nova Tarefa'}
               </DialogTitle>
               <div className="flex items-center gap-2">
-                {/* Botão para duplicar a tarefa diretamente pelo modal de detalhes */}
-                {isEditing && taskToEdit && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const taskToClone = { ...taskToEdit }
-                      onClose()
-                      // Timeout para abrir no próximo ciclo de render
-                      setTimeout(() => {
-                        if ((window as any).__openDuplicateTask) {
-                          ;(window as any).__openDuplicateTask(taskToClone)
-                        }
-                      }, 100)
-                    }}
-                    className="h-8 px-2.5 text-xs font-semibold border-[#D4AF37]/30 text-[#D4AF37] hover:bg-[#D4AF37]/10 hover:text-[#F8FAFC] gap-1.5 shadow-2xs"
-                    title="Duplicar esta tarefa para uma nova em 'A Fazer'"
-                  >
-                    <Copy className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    <span>Duplicar</span>
-                  </Button>
-                )}
+                {/* Botão para duplicar a tarefa diretamente pelo modal de detalhes: restrito a tarefas com checklist e vinculadas a modelo de Tarefas Disponíveis */}
+                {isEditing &&
+                  taskToEdit &&
+                  Array.isArray(taskToEdit.checklist) &&
+                  taskToEdit.checklist.length > 0 &&
+                  Boolean(taskToEdit.origin_task_id || taskToEdit.origin_task) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const taskToClone = { ...taskToEdit }
+                        onClose()
+                        // Timeout para abrir no próximo ciclo de render
+                        setTimeout(() => {
+                          if ((window as any).__openDuplicateTask) {
+                            ;(window as any).__openDuplicateTask(taskToClone)
+                          }
+                        }, 100)
+                      }}
+                      className="h-8 px-2.5 text-xs font-semibold border-[#D4AF37]/30 text-[#D4AF37] hover:bg-[#D4AF37]/10 hover:text-[#F8FAFC] gap-1.5 shadow-2xs"
+                      title="Duplicar esta tarefa para uma nova em 'A Fazer'"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      <span>Duplicar</span>
+                    </Button>
+                  )}
 
                 {/* Botão para o Gestor conversar sobre a tarefa na conversa 1:1 com o responsável */}
                 {isGestor &&
@@ -1333,11 +1350,16 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       <SelectItem value="__none__">
                         <span className="text-amber-400 font-medium">Nenhum (Disponível)</span>
                       </SelectItem>
-                      {eligibleAssignees.map((user) => (
-                        <SelectItem key={user.id} value={user.id} className="text-xs">
-                          {user.name} ({user.sector})
-                        </SelectItem>
-                      ))}
+                      {eligibleAssignees.map((user) => {
+                        const userSecs = getUserSectors(user)
+                        const secLabel =
+                          userSecs.length > 0 ? userSecs.join(', ') : user.sector || 'Geral'
+                        return (
+                          <SelectItem key={user.id} value={user.id} className="text-xs">
+                            {user.name} ({secLabel})
+                          </SelectItem>
+                        )
+                      })}
                     </SelectContent>
                   </Select>
                 ) : (
@@ -1532,12 +1554,17 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       <SelectContent>
                         {allUsers
                           .filter((u) => u.id !== currentUser?.id)
-                          .map((u) => (
-                            <SelectItem key={u.id} value={u.id} className="text-xs">
-                              {u.name} ({u.sector} -{' '}
-                              {u.role === 'gestor' ? 'Gestor' : 'Colaborador'})
-                            </SelectItem>
-                          ))}
+                          .map((u) => {
+                            const uSecs = getUserSectors(u)
+                            const secLabel =
+                              uSecs.length > 0 ? uSecs.join(', ') : u.sector || 'Geral'
+                            return (
+                              <SelectItem key={u.id} value={u.id} className="text-xs">
+                                {u.name} ({secLabel} -{' '}
+                                {u.role === 'gestor' ? 'Gestor' : 'Colaborador'})
+                              </SelectItem>
+                            )
+                          })}
                       </SelectContent>
                     </Select>
                   </div>

@@ -74,7 +74,8 @@ const URGENCY_COLUMNS: {
 ]
 
 export const AppointmentBoard: React.FC = () => {
-  const { currentUser, allUsers, allSectors, canViewSector, canViewItem } = useAuth()
+  const { currentUser, allUsers, allSectors, getUserSectors, canViewSector, canViewItem } =
+    useAuth()
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
@@ -207,22 +208,32 @@ export const AppointmentBoard: React.FC = () => {
     }
   })
 
+  const isGestor = currentUser?.role === 'gestor'
+  const mySectors = useMemo(() => getUserSectors(currentUser), [currentUser, getUserSectors])
+  const mySectorsNorm = useMemo(() => mySectors.map((s) => s.trim().toLowerCase()), [mySectors])
+
   // Visibility Filter:
   // Gestor: vê tudo (respeitando o filtro de setor caso selecionado)
   // Colaborador: SEMPRE vê:
   //   (a) itens criados pelo próprio usuário (created_by === currentUser.id)
   //   (b) itens atribuídos a ele como responsável (assignee === currentUser.id)
-  //   (c) itens de colegas do mesmo setor (canViewSector(a.sector))
+  //   (c) itens de colegas de qualquer um dos seus setores (canViewSector(a.sector))
+  // Além disso, se o filtro de setor estiver selecionado, filtra pelo setor específico
   const visibleAppointments = appointments
     .filter((a) => {
       if (!currentUser) return true
 
-      if (currentUser.role === 'gestor') {
-        if (sectorFilter !== 'all' && a.sector !== sectorFilter) return false
+      const itemSectorNorm = (a.sector || '').trim().toLowerCase()
+
+      if (sectorFilter !== 'all') {
+        if (itemSectorNorm !== sectorFilter.trim().toLowerCase()) return false
+      }
+
+      if (isGestor) {
         return true
       }
 
-      // Regra do colaborador: criado por ele, atribuído a ele, ou do seu setor
+      // Regra do colaborador: criado por ele, atribuído a ele, ou dos seus setores
       return canViewItem(a)
     })
     .filter((a) => {
@@ -414,15 +425,17 @@ export const AppointmentBoard: React.FC = () => {
           <span>
             Regra ativa:{' '}
             <strong className="text-[#F8FAFC]">
-              {currentUser?.role === 'gestor'
+              {isGestor
                 ? 'Visão Global Completa (Gestor)'
-                : `Visão Restrita ao Setor ${currentUser?.sector || 'Geral'}`}
+                : mySectors.length > 1
+                  ? `Visão Restrita aos Setores: ${mySectors.join(', ')}`
+                  : `Visão Restrita ao Setor ${mySectors[0] || currentUser?.sector || 'Geral'}`}
             </strong>
           </span>
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
-          {currentUser?.role === 'gestor' && (
+          {(isGestor || mySectors.length > 1) && (
             <div className="flex items-center bg-[#0F111A] p-1 rounded-lg text-xs font-medium text-[#94A3B8] border border-white/10 flex-wrap gap-1">
               <button
                 onClick={() => setSectorFilter('all')}
@@ -432,19 +445,19 @@ export const AppointmentBoard: React.FC = () => {
                     : 'hover:text-[#F8FAFC]'
                 }`}
               >
-                Todos Setores
+                {isGestor ? 'Todos Setores' : 'Todos os meus setores'}
               </button>
-              {allSectors.map((s) => (
+              {(isGestor ? allSectors.map((s) => s.name) : mySectors).map((secName) => (
                 <button
-                  key={s.id}
-                  onClick={() => setSectorFilter(s.name)}
+                  key={secName}
+                  onClick={() => setSectorFilter(secName)}
                   className={`px-2.5 py-1 rounded-md transition-all ${
-                    sectorFilter === s.name
+                    sectorFilter.trim().toLowerCase() === secName.trim().toLowerCase()
                       ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-semibold'
                       : 'hover:text-[#F8FAFC]'
                   }`}
                 >
-                  {s.name}
+                  {secName}
                 </button>
               ))}
             </div>
