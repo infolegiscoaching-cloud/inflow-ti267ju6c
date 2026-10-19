@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/use-toast'
 import { normalizeOperatorName, parseMessageText } from '@/lib/formatters'
 import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
 import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
+import { ContactCardBubble, parseVCardFromMessage } from '@/components/commercial/ContactCardBubble'
+import { WhatsAppEmojiPicker } from '@/components/whatsapp/WhatsAppEmojiPicker'
 import {
   Instagram,
   Send,
@@ -194,47 +196,72 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
                       </span>
                     )}
 
-                    {/* Exibir mídia se presente */}
-                    {(msg.media_type || msg.media_file) && (
-                      <ChatMediaAttachment
-                        mediaType={msg.media_type}
-                        mediaFile={msg.media_file}
-                        mediaFilename={msg.media_filename}
-                        mediaMime={msg.media_mime}
-                        mediaSize={msg.media_size}
-                        mediaUrl={msg.media_url}
-                        record={{
-                          id: msg.id,
-                          collectionId: msg.collectionId,
-                          collectionName: msg.collectionName || 'instagram_messages',
-                        }}
-                        isOutbound={isOutbound}
-                      />
-                    )}
-
                     {(() => {
-                      const parsed = parseMessageText(
-                        msg.text,
-                        msg.operator_name || (isOutbound ? operatorDisplayName : undefined),
-                      )
-                      // Se tem mídia e o texto é apenas o placeholder [Áudio recebido...], omitir o texto redundante
-                      if (msg.media_type && parsed.bodyText && parsed.bodyText.startsWith('[')) {
-                        return null
+                      const contactData = parseVCardFromMessage({
+                        text: msg.text,
+                      })
+
+                      if (contactData) {
+                        return (
+                          <ContactCardBubble
+                            contact={contactData}
+                            channel="Instagram"
+                            sector={sector}
+                            isOutbound={isOutbound}
+                          />
+                        )
                       }
+
                       return (
-                        <p className="whitespace-pre-wrap">
-                          {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
-                            <>
-                              <OutboundSenderBadge
-                                operatorName={parsed.operatorName || operatorDisplayName}
-                                className="font-bold text-white"
-                              />
-                              <span>{parsed.bodyText}</span>
-                            </>
-                          ) : (
-                            <span>{parsed.bodyText}</span>
+                        <>
+                          {/* Exibir mídia se presente */}
+                          {(msg.media_type || msg.media_file) && (
+                            <ChatMediaAttachment
+                              mediaType={msg.media_type}
+                              mediaFile={msg.media_file}
+                              mediaFilename={msg.media_filename}
+                              mediaMime={msg.media_mime}
+                              mediaSize={msg.media_size}
+                              mediaUrl={msg.media_url}
+                              record={{
+                                id: msg.id,
+                                collectionId: msg.collectionId,
+                                collectionName: msg.collectionName || 'instagram_messages',
+                              }}
+                              isOutbound={isOutbound}
+                            />
                           )}
-                        </p>
+
+                          {(() => {
+                            const parsed = parseMessageText(
+                              msg.text,
+                              msg.operator_name || (isOutbound ? operatorDisplayName : undefined),
+                            )
+                            // Se tem mídia e o texto é apenas o placeholder [Áudio recebido...], omitir o texto redundante
+                            if (
+                              msg.media_type &&
+                              parsed.bodyText &&
+                              parsed.bodyText.startsWith('[')
+                            ) {
+                              return null
+                            }
+                            return (
+                              <p className="whitespace-pre-wrap">
+                                {isOutbound && (parsed.hasOperatorPrefix || parsed.operatorName) ? (
+                                  <>
+                                    <OutboundSenderBadge
+                                      operatorName={parsed.operatorName || operatorDisplayName}
+                                      className="font-bold text-white"
+                                    />
+                                    <span>{parsed.bodyText}</span>
+                                  </>
+                                ) : (
+                                  <span>{parsed.bodyText}</span>
+                                )}
+                              </p>
+                            )
+                          })()}
+                        </>
                       )
                     })()}
 
@@ -283,11 +310,16 @@ export const InstagramDirectModal: React.FC<InstagramDirectModalProps> = ({
           </div>
 
           <div className="flex items-end gap-2">
+            <WhatsAppEmojiPicker
+              disabled={isSending}
+              onSelectEmoji={(emoji) => setReplyText((prev) => prev + emoji)}
+              buttonClassName="w-10 h-10 rounded-xl text-[#94A3B8] hover:text-pink-400 hover:bg-[#1B1F2A] flex items-center justify-center shrink-0 transition-colors border border-white/10"
+            />
             <Textarea
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               placeholder="Digite sua resposta para o Instagram Direct..."
-              className="min-h-[50px] max-h-[100px] text-xs resize-none"
+              className="min-h-[50px] max-h-[100px] text-xs resize-none bg-[#0F111A] border-white/10"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()

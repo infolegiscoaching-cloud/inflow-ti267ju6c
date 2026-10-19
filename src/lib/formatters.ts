@@ -193,7 +193,21 @@ export function formatMessageSummary(item: {
   text?: string
   media_type?: string
   media_filename?: string
+  vcard_name?: string
+  vcard_phone?: string
 }): string {
+  if (
+    item.media_type === 'contact' ||
+    item.vcard_name ||
+    item.vcard_phone ||
+    item.text?.includes('[Contato:') ||
+    item.text?.includes('BEGIN:VCARD')
+  ) {
+    if (item.vcard_name) {
+      return `👤 Contato: ${item.vcard_name}`
+    }
+    return '👤 Cartão de contato'
+  }
   if (item.media_type === 'audio') {
     return '🎤 Mensagem de voz'
   }

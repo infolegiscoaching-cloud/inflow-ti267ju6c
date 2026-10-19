@@ -40,7 +40,10 @@ import {
 } from '@/lib/formatters'
 import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
 import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
+import { ContactCardBubble, parseVCardFromMessage } from '@/components/commercial/ContactCardBubble'
+import { WhatsAppEmojiPicker } from './WhatsAppEmojiPicker'
 import { WhatsAppNewChatInput } from './WhatsAppNewChatInput'
+import { Reply, X, Contact } from 'lucide-react'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -85,6 +88,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const [sending, setSending] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [isTestModeSending, setIsTestModeSending] = useState(false)
+  // Estado de citação/resposta para a mensagem selecionada
+  const [replyingToMessage, setReplyingToMessage] = useState<WhatsAppMessageRecord | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -104,6 +109,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const changeSelectedContact = (contact: string | null) => {
     selectedContactRef.current = contact
     setSelectedContact(contact)
+    setReplyingToMessage(null)
   }
 
   // Se trocar o número do WhatsApp (setor diferente), reseta a seleção
@@ -300,6 +306,21 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     setSending(true)
     const textToSend = messageInput.trim()
 
+    // Preparar dados de citação/quote se houver mensagem sendo respondida
+    const quotePayload = replyingToMessage
+      ? {
+          quoted_message_id: replyingToMessage.external_message_id || replyingToMessage.id,
+          quoted_text: replyingToMessage.text?.slice(0, 300) || '',
+          quoted_participant: replyingToMessage.contact_number || '',
+          quoted_author_name:
+            replyingToMessage.direction === 'outbound' || replyingToMessage.direction === 'out'
+              ? replyingToMessage.operator_name || 'Atendente'
+              : replyingToMessage.contact_name ||
+                selectedContactInfo?.contactName ||
+                replyingToMessage.contact_number,
+        }
+      : undefined
+
     try {
       if (hasCredentials) {
         // Envio REAL via WhatsApp Cloud API Meta / Evolution
@@ -308,6 +329,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           contactNumber: selectedContact,
           text: textToSend,
           operatorName: currentOperatorName,
+          quoted_message_id: quotePayload?.quoted_message_id,
         })
 
         if (!res.success) {
@@ -329,6 +351,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           text: textToSend,
           operatorUserId: currentUser?.id,
           operatorName: currentOperatorName,
+          quoted_message_id: quotePayload?.quoted_message_id,
+          quoted_text: quotePayload?.quoted_text,
+          quoted_participant: quotePayload?.quoted_participant,
+          quoted_author_name: quotePayload?.quoted_author_name,
         })
 
         toast({
@@ -338,6 +364,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       }
 
       setMessageInput('')
+      setReplyingToMessage(null)
       if (textareaRef.current) {
         textareaRef.current.style.height = '40px'
       }
@@ -436,6 +463,39 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       toast({
         title: 'Documento recebido!',
         description: 'Simulação de PDF adicionada com visualizador inline.',
+      })
+      await loadMessages()
+    } catch (e: any) {
+      toast({
+        title: 'Erro na simulação',
+        description: e.message,
+        variant: 'destructive',
+      })
+    } finally {
+      setIsTestModeSending(false)
+    }
+  }
+
+  // Simular recebimento de contato vCard
+  const handleSimulateContactInbound = async () => {
+    if (!selectedContact) return
+    setIsTestModeSending(true)
+    try {
+      await whatsappService.saveLocalMessage({
+        whatsappNumberId: selectedNumber.id,
+        sector: selectedNumber.sector,
+        direction: 'inbound',
+        contactNumber: selectedContact,
+        contactName: selectedContactInfo?.contactName || 'Cliente Exemplo',
+        text: '[Contato: Dr. Marcos Vinicius - (61) 98765-4321]',
+        vcard_name: 'Dr. Marcos Vinicius',
+        vcard_phone: '61987654321',
+        vcard_raw:
+          'BEGIN:VCARD\nVERSION:3.0\nFN:Dr. Marcos Vinicius\nTEL;type=CELL;waid=5561987654321:+55 61 98765-4321\nEND:VCARD',
+      })
+      toast({
+        title: 'Cartão de contato recebido!',
+        description: 'Simulação de vCard adicionada com ações de cadastrar e copiar.',
       })
       await loadMessages()
     } catch (e: any) {
@@ -830,157 +890,209 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                           </div>
                         )}
 
-                        {/* Linha do Balão */}
-                        <div
-                          className={`flex flex-col ${
-                            isOutbound ? 'items-end' : 'items-start'
-                          } my-1 w-full`}
-                        >
-                          {/* Balão escuro unificado: recebidos #161922 com border-white/10, enviados bg-emerald-500/20 com border-emerald-500/30 */}
-                          <div
-                            className={`relative w-fit max-w-[95%] sm:max-w-[88%] md:max-w-[84%] lg:max-w-[80%] xl:max-w-[75%] px-3.5 pt-2 pb-1.5 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl ${
-                              isOutbound
-                                ? 'bg-emerald-500/20 text-[#F3F4F6] rounded-tr-xs ml-auto border border-emerald-500/30'
-                                : 'bg-[#161922] text-[#F3F4F6] rounded-tl-xs mr-auto border border-white/10'
-                            }`}
-                          >
-                            {/* Cauda SVG do Balão escura */}
-                            {isOutbound ? (
-                              <svg
-                                viewBox="0 0 8 13"
-                                width="8"
-                                height="13"
-                                className="absolute top-0 -right-2 text-emerald-950/60 fill-current pointer-events-none"
-                              >
-                                <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
-                              </svg>
-                            ) : (
-                              <svg
-                                viewBox="0 0 8 13"
-                                width="8"
-                                height="13"
-                                className="absolute top-0 -left-2 text-[#161922] fill-current pointer-events-none scale-x-[-1]"
-                              >
-                                <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
-                              </svg>
-                            )}
+                        {/* Linha do Balão com botão Responder no hover */}
+                        {(() => {
+                          const contactData = parseVCardFromMessage({
+                            vcard_name: msg.vcard_name,
+                            vcard_phone: msg.vcard_phone,
+                            vcard_raw: msg.vcard_raw,
+                            text: msg.text,
+                          })
 
-                            {/* Cabeçalho do Balão com Nome do Remetente */}
-                            <div className="flex items-center justify-between gap-3 text-[11px] font-bold mb-1">
-                              <span
-                                className={`flex items-center gap-1.5 ${
+                          return (
+                            <div
+                              className={`group/msg relative flex flex-col ${
+                                isOutbound ? 'items-end' : 'items-start'
+                              } my-1 w-full`}
+                            >
+                              {/* Balão escuro unificado: recebidos #161922 com border-white/10, enviados bg-emerald-500/20 com border-emerald-500/30 */}
+                              <div
+                                className={`relative w-fit max-w-[95%] sm:max-w-[88%] md:max-w-[84%] lg:max-w-[80%] xl:max-w-[75%] px-3.5 pt-2 pb-1.5 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl ${
                                   isOutbound
-                                    ? msg.is_ai_response
-                                      ? 'text-emerald-300'
-                                      : 'text-emerald-400'
-                                    : 'text-[#D4AF37]'
+                                    ? 'bg-emerald-500/20 text-[#F3F4F6] rounded-tr-xs ml-auto border border-emerald-500/30'
+                                    : 'bg-[#161922] text-[#F3F4F6] rounded-tl-xs mr-auto border border-white/10'
                                 }`}
                               >
+                                {/* Botão de Responder (visível no hover e no toque mobile) */}
+                                {isAuthorizedToSendMessage && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setReplyingToMessage(msg)}
+                                    title="Responder a esta mensagem"
+                                    className={`absolute -top-3 ${
+                                      isOutbound ? '-left-8' : '-right-8'
+                                    } opacity-0 group-hover/msg:opacity-100 focus:opacity-100 transition-opacity p-1.5 rounded-full bg-[#1B1F2A] hover:bg-[#D4AF37] hover:text-[#0B0C11] text-[#94A3B8] border border-white/10 shadow-md cursor-pointer z-10`}
+                                  >
+                                    <Reply className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+
+                                {/* Cauda SVG do Balão escura */}
                                 {isOutbound ? (
-                                  msg.is_ai_response ? (
-                                    <>
-                                      <Bot className="w-3.5 h-3.5 text-emerald-400" />
-                                      <OutboundSenderBadge
-                                        operatorName={senderHeader}
-                                        isAi={true}
-                                        suffix=""
-                                        className="font-bold text-emerald-300"
-                                      />
-                                    </>
-                                  ) : (
-                                    <>
-                                      <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                                      <strong className="font-bold text-emerald-400">
-                                        {senderHeader}
-                                      </strong>
-                                      {msg.origin === 'celular' && (
-                                        <span className="text-[9px] uppercase tracking-wider font-semibold text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-1 py-0.2 rounded">
-                                          via celular
-                                        </span>
-                                      )}
-                                      {msg.origin === 'histórico' && (
-                                        <span className="text-[9px] uppercase tracking-wider font-semibold text-slate-400 bg-slate-500/10 border border-slate-500/20 px-1 py-0.2 rounded">
-                                          histórico
-                                        </span>
-                                      )}
-                                    </>
-                                  )
+                                  <svg
+                                    viewBox="0 0 8 13"
+                                    width="8"
+                                    height="13"
+                                    className="absolute top-0 -right-2 text-emerald-950/60 fill-current pointer-events-none"
+                                  >
+                                    <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
+                                  </svg>
+                                ) : (
+                                  <svg
+                                    viewBox="0 0 8 13"
+                                    width="8"
+                                    height="13"
+                                    className="absolute top-0 -left-2 text-[#161922] fill-current pointer-events-none scale-x-[-1]"
+                                  >
+                                    <path d="M0 0 L8 0 C4 5 1 10 0 13 Z" />
+                                  </svg>
+                                )}
+
+                                {/* Cabeçalho do Balão com Nome do Remetente */}
+                                <div className="flex items-center justify-between gap-3 text-[11px] font-bold mb-1">
+                                  <span
+                                    className={`flex items-center gap-1.5 ${
+                                      isOutbound
+                                        ? msg.is_ai_response
+                                          ? 'text-emerald-300'
+                                          : 'text-emerald-400'
+                                        : 'text-[#D4AF37]'
+                                    }`}
+                                  >
+                                    {isOutbound ? (
+                                      msg.is_ai_response ? (
+                                        <>
+                                          <Bot className="w-3.5 h-3.5 text-emerald-400" />
+                                          <OutboundSenderBadge
+                                            operatorName={senderHeader}
+                                            isAi={true}
+                                            suffix=""
+                                            className="font-bold text-emerald-300"
+                                          />
+                                        </>
+                                      ) : (
+                                        <>
+                                          <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                                          <strong className="font-bold text-emerald-400">
+                                            {senderHeader}
+                                          </strong>
+                                          {msg.origin === 'celular' && (
+                                            <span className="text-[9px] uppercase tracking-wider font-semibold text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-1 py-0.2 rounded">
+                                              via celular
+                                            </span>
+                                          )}
+                                          {msg.origin === 'histórico' && (
+                                            <span className="text-[9px] uppercase tracking-wider font-semibold text-slate-400 bg-slate-500/10 border border-slate-500/20 px-1 py-0.2 rounded">
+                                              histórico
+                                            </span>
+                                          )}
+                                        </>
+                                      )
+                                    ) : (
+                                      <>
+                                        <User className="w-3.5 h-3.5 text-[#94A3B8]" />
+                                        <span className="font-bold">{senderHeader}</span>
+                                        {msg.interest_detected && (
+                                          <span className="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 ml-1">
+                                            <Flame className="w-2.5 h-2.5 text-rose-400" />
+                                            Interesse
+                                          </span>
+                                        )}
+                                      </>
+                                    )}
+                                  </span>
+                                </div>
+
+                                {/* Bloco de CITAÇÃO / QUOTE (se esta mensagem citar outra) */}
+                                {(msg.quoted_text || msg.quoted_message_id) && (
+                                  <div className="mb-2 p-2 rounded-lg bg-black/35 border-l-4 border-[#D4AF37] text-left text-xs text-[#94A3B8] shadow-inner">
+                                    <span className="block font-bold text-[#D4AF37] text-[11px] truncate">
+                                      {msg.quoted_author_name || 'Mensagem citada'}
+                                    </span>
+                                    <p className="line-clamp-2 text-[#CBD5E1] text-[11.5px] italic mt-0.5">
+                                      {msg.quoted_text || 'Mensagem original'}
+                                    </p>
+                                  </div>
+                                )}
+
+                                {/* Cartão de Contato (vCard) quando presente */}
+                                {contactData ? (
+                                  <ContactCardBubble
+                                    contact={contactData}
+                                    channel="WhatsApp"
+                                    sector={selectedNumber.sector}
+                                    isOutbound={isOutbound}
+                                    onAddedToInflow={() => {
+                                      // Callback opcional após adicionar
+                                    }}
+                                  />
                                 ) : (
                                   <>
-                                    <User className="w-3.5 h-3.5 text-[#94A3B8]" />
-                                    <span className="font-bold">{senderHeader}</span>
-                                    {msg.interest_detected && (
-                                      <span className="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 ml-1">
-                                        <Flame className="w-2.5 h-2.5 text-rose-400" />
-                                        Interesse
-                                      </span>
+                                    {/* Player ou visualizador de anexo de mídia */}
+                                    {(msg.media_type || msg.media_file) && (
+                                      <ChatMediaAttachment
+                                        mediaType={msg.media_type}
+                                        mediaFile={msg.media_file}
+                                        mediaFilename={msg.media_filename}
+                                        mediaMime={msg.media_mime}
+                                        mediaSize={msg.media_size}
+                                        mediaUrl={msg.media_url}
+                                        record={{
+                                          id: msg.id,
+                                          collectionId: msg.collectionId,
+                                          collectionName: msg.collectionName || 'whatsapp_messages',
+                                        }}
+                                        isOutbound={isOutbound}
+                                      />
+                                    )}
+
+                                    {/* Corpo da Mensagem com prefixo em negrito e sem colchetes */}
+                                    {(!msg.media_type ||
+                                      (parsed.bodyText && !parsed.bodyText.startsWith('['))) && (
+                                      <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
+                                        {isOutbound ? (
+                                          <>
+                                            <strong className="font-bold text-inherit">
+                                              {parsed.operatorName ||
+                                                normalizeOperatorName(msg.operator_name) ||
+                                                (msg.is_ai_response
+                                                  ? 'Íris'
+                                                  : currentOperatorName || 'Atendente')}
+                                              :{' '}
+                                            </strong>
+                                            <span>{parsed.bodyText}</span>
+                                          </>
+                                        ) : (
+                                          <span>{parsed.bodyText}</span>
+                                        )}
+                                      </p>
                                     )}
                                   </>
                                 )}
-                              </span>
-                            </div>
 
-                            {/* Player ou visualizador de anexo de mídia */}
-                            {(msg.media_type || msg.media_file) && (
-                              <ChatMediaAttachment
-                                mediaType={msg.media_type}
-                                mediaFile={msg.media_file}
-                                mediaFilename={msg.media_filename}
-                                mediaMime={msg.media_mime}
-                                mediaSize={msg.media_size}
-                                mediaUrl={msg.media_url}
-                                record={{
-                                  id: msg.id,
-                                  collectionId: msg.collectionId,
-                                  collectionName: msg.collectionName || 'whatsapp_messages',
-                                }}
-                                isOutbound={isOutbound}
-                              />
-                            )}
-
-                            {/* Corpo da Mensagem com prefixo em negrito e sem colchetes (se houver texto ou se não for apenas o placeholder de mídia) */}
-                            {(!msg.media_type ||
-                              (parsed.bodyText && !parsed.bodyText.startsWith('['))) && (
-                              <p className="whitespace-pre-wrap leading-relaxed select-text text-[13px] text-[#F3F4F6] pb-1">
-                                {isOutbound ? (
-                                  <>
-                                    <strong className="font-bold text-inherit">
-                                      {parsed.operatorName ||
-                                        normalizeOperatorName(msg.operator_name) ||
-                                        (msg.is_ai_response
-                                          ? 'Íris'
-                                          : currentOperatorName || 'Atendente')}
-                                      :{' '}
-                                    </strong>
-                                    <span>{parsed.bodyText}</span>
-                                  </>
-                                ) : (
-                                  <span>{parsed.bodyText}</span>
-                                )}
-                              </p>
-                            )}
-
-                            {/* Horário no canto inferior do balão + ticks de entrega adaptados para dark */}
-                            <div className="flex items-center justify-end gap-1 text-[10px] text-[#94A3B8] select-none -mt-1">
-                              <span>{timeFormatted}</span>
-                              {isOutbound && (
-                                <>
-                                  {msg.delivery_status === 'failed' ? (
-                                    <span className="text-rose-400 flex items-center gap-0.5 font-medium">
-                                      <AlertCircle className="w-3 h-3" /> Falha
-                                    </span>
-                                  ) : msg.delivery_status === 'read' ? (
-                                    <CheckCheck className="w-3.5 h-3.5 text-sky-400" />
-                                  ) : msg.delivery_status === 'delivered' ? (
-                                    <CheckCheck className="w-3.5 h-3.5 text-[#94A3B8]" />
-                                  ) : (
-                                    <Check className="w-3.5 h-3.5 text-[#94A3B8]" />
+                                {/* Horário no canto inferior do balão + ticks de entrega adaptados para dark */}
+                                <div className="flex items-center justify-end gap-1 text-[10px] text-[#94A3B8] select-none -mt-1">
+                                  <span>{timeFormatted}</span>
+                                  {isOutbound && (
+                                    <>
+                                      {msg.delivery_status === 'failed' ? (
+                                        <span className="text-rose-400 flex items-center gap-0.5 font-medium">
+                                          <AlertCircle className="w-3 h-3" /> Falha
+                                        </span>
+                                      ) : msg.delivery_status === 'read' ? (
+                                        <CheckCheck className="w-3.5 h-3.5 text-sky-400" />
+                                      ) : msg.delivery_status === 'delivered' ? (
+                                        <CheckCheck className="w-3.5 h-3.5 text-[#94A3B8]" />
+                                      ) : (
+                                        <Check className="w-3.5 h-3.5 text-[#94A3B8]" />
+                                      )}
+                                    </>
                                   )}
-                                </>
-                              )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
+                          )
+                        })()}
                       </React.Fragment>
                     )
                   })
@@ -1030,11 +1142,60 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         >
                           + 📄 Simular PDF
                         </button>
+                        <span className="text-slate-600">•</span>
+                        <button
+                          type="button"
+                          onClick={handleSimulateContactInbound}
+                          disabled={isTestModeSending}
+                          className="text-[10px] text-[#D4AF37] hover:text-[#E5C158] hover:underline font-medium flex items-center gap-0.5"
+                        >
+                          + <Contact className="w-3 h-3" /> Simular Contato
+                        </button>
                       </div>
                     </div>
 
-                    {/* Barra de input: ícone de anexo + campo arredondado que cresce + botão circular verde */}
+                    {/* Barra de Citação / Quote Ativa (estilo WhatsApp) */}
+                    {replyingToMessage && (
+                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#0F111A] border-l-4 border-[#D4AF37] border-y border-r border-white/10 shadow-sm animate-in fade-in slide-in-from-bottom-1 duration-150">
+                        <div className="min-w-0 flex-1 pr-2">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
+                            <Reply className="w-3 h-3 shrink-0" />
+                            <span className="truncate">
+                              Respondendo a{' '}
+                              {replyingToMessage.direction === 'outbound' ||
+                              replyingToMessage.direction === 'out'
+                                ? replyingToMessage.operator_name || 'Atendente'
+                                : replyingToMessage.contact_name ||
+                                  selectedContactInfo?.contactName ||
+                                  replyingToMessage.contact_number}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#CBD5E1] line-clamp-1 italic mt-0.5">
+                            {replyingToMessage.text || 'Anexo ou mensagem'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingToMessage(null)}
+                          className="p-1 rounded-full text-[#94A3B8] hover:text-white hover:bg-white/10 shrink-0 transition-colors"
+                          title="Cancelar resposta"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Barra de input: ícone de emoji + ícone de anexo + campo arredondado que cresce + botão circular verde */}
                     <div className="flex items-end gap-2">
+                      {/* Seletor de Emojis Popover */}
+                      <WhatsAppEmojiPicker
+                        disabled={sending}
+                        onSelectEmoji={(emoji) => {
+                          setMessageInput((prev) => prev + emoji)
+                          textareaRef.current?.focus()
+                        }}
+                      />
+
                       {/* Ícone de anexo estilo WhatsApp */}
                       <button
                         type="button"
