@@ -309,10 +309,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     // Preparar dados de citação/quote se houver mensagem sendo respondida
     const quotePayload = replyingToMessage
       ? {
-          quoted_message_id: replyingToMessage.external_message_id || replyingToMessage.id,
+          quoted_message_id: replyingToMessage.wam_id || replyingToMessage.id,
           quoted_text: replyingToMessage.text?.slice(0, 300) || '',
-          quoted_participant: replyingToMessage.contact_number || '',
-          quoted_author_name:
+          quoted_sender_name:
             replyingToMessage.direction === 'outbound' || replyingToMessage.direction === 'out'
               ? replyingToMessage.operator_name || 'Atendente'
               : replyingToMessage.contact_name ||
@@ -329,7 +328,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           contactNumber: selectedContact,
           text: textToSend,
           operatorName: currentOperatorName,
-          quoted_message_id: quotePayload?.quoted_message_id,
+          quotedMessageId: quotePayload?.quoted_message_id,
+          quotedText: quotePayload?.quoted_text,
+          quotedSenderName: quotePayload?.quoted_sender_name,
         })
 
         if (!res.success) {
@@ -353,8 +354,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           operatorName: currentOperatorName,
           quoted_message_id: quotePayload?.quoted_message_id,
           quoted_text: quotePayload?.quoted_text,
-          quoted_participant: quotePayload?.quoted_participant,
-          quoted_author_name: quotePayload?.quoted_author_name,
+          quoted_sender_name: quotePayload?.quoted_sender_name,
         })
 
         toast({
@@ -1007,7 +1007,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                 {(msg.quoted_text || msg.quoted_message_id) && (
                                   <div className="mb-2 p-2 rounded-lg bg-black/35 border-l-4 border-[#D4AF37] text-left text-xs text-[#94A3B8] shadow-inner">
                                     <span className="block font-bold text-[#D4AF37] text-[11px] truncate">
-                                      {msg.quoted_author_name || 'Mensagem citada'}
+                                      {msg.quoted_sender_name || 'Mensagem citada'}
                                     </span>
                                     <p className="line-clamp-2 text-[#CBD5E1] text-[11.5px] italic mt-0.5">
                                       {msg.quoted_text || 'Mensagem original'}
