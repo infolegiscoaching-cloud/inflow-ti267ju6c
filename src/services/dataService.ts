@@ -1576,6 +1576,9 @@ export const whatsappService = {
     contactName?: string
     text: string
     operatorName?: string
+    quotedMessageId?: string
+    quotedText?: string
+    quotedSenderName?: string
   }): Promise<{
     success: boolean
     message_id?: string
@@ -1593,6 +1596,9 @@ export const whatsappService = {
         contact_name: params.contactName,
         text: params.text,
         operator_name: params.operatorName,
+        quoted_message_id: params.quotedMessageId,
+        quoted_text: params.quotedText,
+        quoted_sender_name: params.quotedSenderName,
       },
     })
   },
@@ -1616,6 +1622,12 @@ export const whatsappService = {
     media_mime?: string
     media_size?: number
     media_url?: string
+    vcard_name?: string
+    vcard_phone?: string
+    vcard_raw?: string
+    quoted_message_id?: string
+    quoted_text?: string
+    quoted_sender_name?: string
   }): Promise<WhatsAppMessageRecord> {
     let formattedText = params.text.trim()
     if (params.direction === 'outbound' && params.operatorName) {
@@ -1650,6 +1662,12 @@ export const whatsappService = {
       media_mime: params.media_mime,
       media_size: params.media_size,
       media_url: params.media_url,
+      vcard_name: params.vcard_name,
+      vcard_phone: params.vcard_phone,
+      vcard_raw: params.vcard_raw,
+      quoted_message_id: params.quoted_message_id,
+      quoted_text: params.quoted_text,
+      quoted_sender_name: params.quoted_sender_name,
     })
   },
 

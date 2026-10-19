@@ -59,6 +59,10 @@ routerAdd(
         }
       }
 
+      const quotedMessageId = body.quoted_message_id || ''
+      const quotedText = body.quoted_text || ''
+      const quotedSenderName = body.quoted_sender_name || ''
+
       // Regra de negócio mantida: Toda mensagem enviada pela empresa deve identificar quem é o colaborador
       // Ex: "Cleiton: Olá, como posso ajudar?" (sem colchetes)
       let formattedText = text
@@ -140,6 +144,28 @@ routerAdd(
           text: externalFormattedText,
           delay: 1200,
           linkPreview: false,
+        }
+
+        // Se houver mensagem citada (quote/reply)
+        if (quotedMessageId) {
+          let quotedWamId = quotedMessageId
+          // Tentar buscar o wam_id real da mensagem citada se o quotedMessageId for ID interno do PocketBase
+          try {
+            const qRec = $app.findRecordById('whatsapp_messages', quotedMessageId)
+            if (qRec && qRec.getString('wam_id')) {
+              quotedWamId = qRec.getString('wam_id')
+            }
+          } catch (_) {}
+
+          evoPayload.quoted = {
+            key: {
+              id: quotedWamId,
+              remoteJid: `${cleanedPhone}@s.whatsapp.net`,
+            },
+            message: {
+              conversation: quotedText || 'Mensagem citada',
+            },
+          }
         }
 
         try {
@@ -253,9 +279,39 @@ routerAdd(
       newMsg.set('operator_name', operatorName)
       newMsg.set('wam_id', wamId)
       newMsg.set('delivery_status', 'sent')
+      if (quotedMessageId) {
+        newMsg.set('quoted_message_id', quotedMessageId)
+        newMsg.set('quoted_text', quotedText)
+        newMsg.set('quoted_sender_name', quotedSenderName)
+      }
       // Quando um atendente humano responde manualmente, a conversa passa a ser gerida por humano
       newMsg.set('needs_human_takeover', false)
       $app.save(newMsg)
+
+      // Atualizar ou vincular atendente na conversa (whatsapp_conversations)
+      try {
+        const convs = $app.findRecordsByFilter(
+          'whatsapp_conversations',
+          `whatsapp_number = "${whatsappNumberId}" && contact_number = "${cleanedPhone}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (convs && convs.length > 0) {
+          const conv = convs[0]
+          conv.set('current_operator_name', operatorName)
+          conv.set('status', 'em_atendimento')
+          conv.set('last_message_at', new Date().toISOString())
+          conv.set('last_message_text', dbFormattedText)
+          conv.set('last_message_direction', 'outbound')
+          $app.save(conv)
+        }
+      } catch (convSaveErr) {
+        console.log(
+          '[whatsapp_send] Erro ao sincronizar conversa com operador:',
+          convSaveErr.message,
+        )
+      }
 
       // CRM LEADS: Registrar interação no Lead existente quando atendente envia mensagem
       try {

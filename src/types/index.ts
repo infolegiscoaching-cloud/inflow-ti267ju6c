@@ -639,6 +639,12 @@ export interface WhatsAppMessageRecord {
   media_mime?: string
   media_size?: number
   media_url?: string
+  vcard_name?: string
+  vcard_phone?: string
+  vcard_raw?: string
+  quoted_message_id?: string
+  quoted_text?: string
+  quoted_sender_name?: string
   expand?: {
     operator_user?: UserRecord
     whatsapp_number?: WhatsAppNumberRecord

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-18T22:20:10.239Z",
+  "generatedAt": "2026-10-19T19:13:43.979Z",
   "collections": [
     {
       "name": "users",
@@ -1739,6 +1739,42 @@
         },
         {
           "name": "origin",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vcard_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vcard_phone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vcard_raw",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quoted_message_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quoted_text",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quoted_sender_name",
           "type": "text",
           "required": false,
           "system": false

@@ -413,17 +413,33 @@ export function parseMessageText(
   }
 
   // 4. Se o texto começar com um nome simples e dois pontos (ex: "Kevylla: olá")
+  // Ignorar palavras como "Mensagem:", "Documento:", "Vídeo:", "Áudio:", "Foto:"
   const simplePrefixMatch = text.match(
     /^([A-Za-zÀ-ÖØ-öø-ÿ]{2,30}(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ]{2,30})?):\s*([\s\S]*)$/,
   )
   if (simplePrefixMatch) {
     const rawOp = simplePrefixMatch[1].trim()
-    const body = simplePrefixMatch[2]
-    const normalizedOp = normalizeOperatorName(rawOp, isAi)
-    return {
-      operatorName: normalizedOp,
-      bodyText: body,
-      hasOperatorPrefix: true,
+    const lowerOp = rawOp.toLowerCase()
+    const reservedWords = [
+      'mensagem',
+      'documento',
+      'vídeo',
+      'video',
+      'áudio',
+      'audio',
+      'foto',
+      'contato',
+      'figurinha',
+      'reactionmessage',
+    ]
+    if (!reservedWords.includes(lowerOp)) {
+      const body = simplePrefixMatch[2]
+      const normalizedOp = normalizeOperatorName(rawOp, isAi)
+      return {
+        operatorName: normalizedOp,
+        bodyText: body,
+        hasOperatorPrefix: true,
+      }
     }
   }
 

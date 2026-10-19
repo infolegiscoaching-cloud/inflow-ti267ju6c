@@ -123,8 +123,16 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         conv.set('last_message_text', lastText)
         conv.set('last_message_direction', dir)
         if (orig) conv.set('origin', orig)
+
+        // Se uma atendente já assumiu a conversa, preservamos e só atualizamos se um operador real explícito for fornecido
+        const existingOp = conv.getString('current_operator_name')
         if (opName && dir === 'outbound') {
-          conv.set('current_operator_name', opName)
+          // Se for Íris (IA), não sobrescreve atendente humana que já assumiu
+          if (opName === 'Íris' && existingOp && existingOp !== 'Íris') {
+            // mantém a atendente humana
+          } else {
+            conv.set('current_operator_name', opName)
+          }
           conv.set('status', 'em_atendimento')
         }
 
@@ -194,12 +202,83 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       let mediaSize = 0
       let directMediaUrl = ''
       let inlineBase64 = ''
+      let vcardName = ''
+      let vcardPhone = ''
+      let vcardRaw = ''
+      let quotedMsgId = ''
+      let quotedTxt = ''
+      let quotedSender = ''
 
       const messageObj = data.message || {}
       const rawMediaType = String(data.messageType || '').toLowerCase()
 
+      // Detecção de citação / quote / contextInfo em mensagens recebidas
+      try {
+        const ctxInfo =
+          messageObj.extendedTextMessage?.contextInfo ||
+          messageObj.imageMessage?.contextInfo ||
+          messageObj.videoMessage?.contextInfo ||
+          messageObj.audioMessage?.contextInfo ||
+          messageObj.documentMessage?.contextInfo ||
+          messageObj.stickerMessage?.contextInfo ||
+          data.contextInfo ||
+          {}
+
+        if (ctxInfo.stanzaId) {
+          quotedMsgId = ctxInfo.stanzaId
+        }
+        if (ctxInfo.quotedMessage) {
+          const qm = ctxInfo.quotedMessage
+          quotedTxt =
+            qm.conversation ||
+            qm.extendedTextMessage?.text ||
+            (qm.imageMessage ? '[Foto]' : '') ||
+            (qm.audioMessage ? '[Áudio]' : '') ||
+            (qm.documentMessage ? '[Documento]' : '') ||
+            (qm.contactMessage ? `[Contato: ${qm.contactMessage.displayName || ''}]` : '') ||
+            ''
+        }
+        if (ctxInfo.participant) {
+          quotedSender = ctxInfo.participant.replace('@s.whatsapp.net', '').replace('@lid', '')
+        }
+      } catch (_) {}
+
+      // -1. CARTÃO DE CONTATO (vCard / contactMessage / contactsArrayMessage)
+      if (
+        messageObj.contactMessage ||
+        messageObj.contactsArrayMessage ||
+        rawMediaType.includes('contact')
+      ) {
+        const cMsg =
+          messageObj.contactMessage ||
+          (messageObj.contactsArrayMessage?.contacts &&
+            messageObj.contactsArrayMessage.contacts[0]) ||
+          {}
+        vcardName = cMsg.displayName || ''
+        vcardRaw = cMsg.vcard || ''
+        if (vcardRaw) {
+          // Extrair telefone do vCard (TEL...:XXXXXXXX ou waid=...)
+          const waidMatch = vcardRaw.match(/waid=(\d+)/i)
+          if (waidMatch && waidMatch[1]) {
+            vcardPhone = waidMatch[1]
+          } else {
+            const telMatch = vcardRaw.match(/TEL[^:]*:([^\r\n]+)/i)
+            if (telMatch && telMatch[1]) {
+              vcardPhone = telMatch[1].replace(/\D/g, '')
+            }
+          }
+          if (!vcardName) {
+            const fnMatch = vcardRaw.match(/FN:([^\r\n]+)/i)
+            if (fnMatch && fnMatch[1]) {
+              vcardName = fnMatch[1].trim()
+            }
+          }
+        }
+        if (!vcardName) vcardName = 'Contato'
+        textContent = `[Contato: ${vcardName}${vcardPhone ? ' - ' + vcardPhone : ''}]`
+      }
       // 0. FIGURINHA / STICKER (tratar como imagem webp permanente)
-      if (messageObj.stickerMessage || rawMediaType.includes('sticker')) {
+      else if (messageObj.stickerMessage || rawMediaType.includes('sticker')) {
         const stk = messageObj.stickerMessage || {}
         mediaType = 'image'
         mediaMime = stk.mimetype || 'image/webp'
@@ -579,25 +658,15 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           return e.json(200, { status: 'already_saved_by_inflow' })
         }
 
-        // Descobrir o operador responsável se houver atribuição ativa neste número
-        let operatorName = 'Atendente (Celular)'
+        // Descobrir o operador responsável:
+        // Prioridade 1: se o texto já vier com prefixo de atendente (ex: "*Cleiton*: ..." ou "Cleiton: ...")
+        // Prioridade 2: se a conversa já possui uma atendente que assumiu no Inflow (whatsapp_conversations.current_operator_name)
+        // Prioridade 3: se houver atribuição ativa única nesta linha
+        // NUNCA selecionar aleatoriamente!
+        let operatorName = ''
         let operatorUserId = ''
-        try {
-          const assigns = $app.findRecordsByFilter(
-            'whatsapp_assignments',
-            `whatsapp_number = "${targetNumberId}" && is_active = true`,
-            '-created',
-            1,
-            0,
-          )
-          if (assigns && assigns.length > 0) {
-            const op = assigns[0].getString('operator_name')
-            if (op) operatorName = op
-            operatorUserId = assigns[0].getString('user') || ''
-          }
-        } catch (_) {}
 
-        // Se o texto já vier com prefixo de atendente, extrair
+        // 1. Verificar prefixo no texto
         let dbText = cleanContent
         const matchPrefix = cleanContent.match(/^\*?([^*:]+)\*?:\s*([\s\S]*)$/)
         if (matchPrefix) {
@@ -611,7 +680,51 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
             operatorName = potentialOp
             dbText = `${potentialOp}: ${matchPrefix[2].trim()}`
           }
-        } else if (!dbText.startsWith(`${operatorName}: `)) {
+        }
+
+        // 2. Se não veio no texto, verificar se a conversa já tem atendente vinculada
+        if (!operatorName) {
+          try {
+            const convs = $app.findRecordsByFilter(
+              'whatsapp_conversations',
+              `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}"`,
+              '-created',
+              1,
+              0,
+            )
+            if (convs && convs.length > 0) {
+              const curOp = convs[0].getString('current_operator_name')
+              if (curOp && curOp !== 'Íris' && !isInstancePushName(curOp)) {
+                operatorName = curOp
+              }
+            }
+          } catch (_) {}
+        }
+
+        // 3. Se ainda não tem, checar se há apenas 1 operador vinculado na linha
+        if (!operatorName) {
+          try {
+            const assigns = $app.findRecordsByFilter(
+              'whatsapp_assignments',
+              `whatsapp_number = "${targetNumberId}" && is_active = true`,
+              '-created',
+              5,
+              0,
+            )
+            if (assigns && assigns.length === 1) {
+              const op = assigns[0].getString('operator_name')
+              if (op) operatorName = op
+              operatorUserId = assigns[0].getString('user') || ''
+            }
+          } catch (_) {}
+        }
+
+        // 4. Fallback sem operador específico: nunca inventar nome aleatório!
+        if (!operatorName) {
+          operatorName = 'Atendente'
+        }
+
+        if (!dbText.startsWith(`${operatorName}: `)) {
           dbText = `${operatorName}: ${dbText}`
         }
 
@@ -633,6 +746,16 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         outRecord.set('delivery_status', 'sent')
         outRecord.set('is_ai_response', false)
         outRecord.set('needs_human_takeover', false) // Foi atendido pelo celular por humano!
+        if (vcardName || vcardPhone) {
+          outRecord.set('vcard_name', vcardName)
+          outRecord.set('vcard_phone', vcardPhone)
+          if (vcardRaw) outRecord.set('vcard_raw', vcardRaw)
+        }
+        if (quotedMsgId) {
+          outRecord.set('quoted_message_id', quotedMsgId)
+          if (quotedTxt) outRecord.set('quoted_text', quotedTxt)
+          if (quotedSender) outRecord.set('quoted_sender_name', quotedSender)
+        }
 
         if (mediaType) {
           outRecord.set('media_type', mediaType)
@@ -726,6 +849,19 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       newRecord.set('text', textContent)
       newRecord.set('wam_id', wamId)
       newRecord.set('delivery_status', 'received')
+      // Inbound NUNCA tem operator_name nem operator_user
+      newRecord.set('operator_name', '')
+      newRecord.set('operator_user', '')
+      if (vcardName || vcardPhone) {
+        newRecord.set('vcard_name', vcardName)
+        newRecord.set('vcard_phone', vcardPhone)
+        if (vcardRaw) newRecord.set('vcard_raw', vcardRaw)
+      }
+      if (quotedMsgId) {
+        newRecord.set('quoted_message_id', quotedMsgId)
+        if (quotedTxt) newRecord.set('quoted_text', quotedTxt)
+        if (quotedSender) newRecord.set('quoted_sender_name', quotedSender)
+      }
 
       if (mediaType) {
         newRecord.set('media_type', mediaType)
