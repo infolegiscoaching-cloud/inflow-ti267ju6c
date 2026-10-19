@@ -81,12 +81,13 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
     }
     messages.push({ role: 'user', content: message })
 
-    // ---------- cérebro: Gemini → Groq → fallback Ollama ----------
+    // ---------- cérebro: Gemini → Groq → Nemotron 550B → fallback Ollama ----------
     const GEMINI_KEY = $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
     const GEMINI_URL =
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent'
     const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
     const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+    const NVIDIA_KEY = $secrets.get('NVIDIA_API_KEY') || $os.getenv('NVIDIA_API_KEY') || ''
     const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
     let content = ''
     let engine = ''
@@ -151,6 +152,33 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
         if (content) engine = 'groq'
       } catch (groqErr) {
         console.log('[groq_brain] Groq falhou, tentando Ollama:', groqErr.message)
+      }
+    }
+
+    if (!content && NVIDIA_KEY) {
+      try {
+        const nvRes = $http.send({
+          url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + NVIDIA_KEY },
+          body: JSON.stringify({
+            model: 'nvidia/nemotron-3-super-120b-a12b',
+            messages: messages,
+            max_tokens: 900,
+            temperature: 0.7,
+          }),
+          timeout: 90,
+        })
+        const nvj = nvRes.json || {}
+        const nvMsg = (nvj.choices && nvj.choices[0] && nvj.choices[0].message) || {}
+        let nvText = String(nvMsg.content || '').trim()
+        if (!nvText && nvMsg.reasoning_content) {
+          nvText = String(nvMsg.reasoning_content).trim()
+        }
+        content = nvText
+        if (content) engine = 'nemotron'
+      } catch (nvErr) {
+        console.log('[groq_brain] Nemotron falhou, tentando Ollama:', nvErr.message)
       }
     }
 
