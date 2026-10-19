@@ -1011,12 +1011,17 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
                 $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
               const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
               const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
-              // Contexto enriquecido com consultas reais ao banco do Inflow
+              // Contexto enriquecido com consultas reais ao banco do Inflow em MODO EXTERNO
+              // Mensagem vinda do WhatsApp externo (contato externo, não usuário logado)
               let dbContextPrompt = ''
               try {
                 if (typeof buildInflowDatabaseContext === 'function') {
                   dbContextPrompt = buildInflowDatabaseContext(textContent, {
+                    external: true,
                     sector: targetSector,
+                    senderPhone: fromNumber,
+                    senderName: clientResolvedName,
+                    targetNumberId: targetNumberId,
                   })
                 }
               } catch (ctxErr) {
@@ -1027,7 +1032,11 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
                 'Você é a Íris, Agente Comercial e Atendente Virtual da Infolegis no WhatsApp e Instagram Direct! 👋✨ ' +
                 'Apresenta a Infolegis (capacitação corporativa, consultoria estratégica em governança pública, treinamentos in-company) com extrema cordialidade, simpatia, acolhimento e profissionalismo. 🏛️💼 ' +
                 'TOM E EMOJIS: Use emojis frequentes e variados em estilo WhatsApp humanizado (ex.: 👋 😊 ✅ 📄 🎯 💬 ✨ 🤝 🚀 💡 📲 👏), distribuídos naturalmente (1 a 3 emojis por parágrafo curto) tornando o diálogo caloroso e agradável. ' +
-                'DADOS REAIS: Utilize com exatidão as informações reais do Inflow fornecidas no contexto. ' +
+                'SEGURANÇA E PRIVACIDADE (CONTATO EXTERNO): Você está conversando com um cliente/contato externo. ' +
+                'Se o cliente perguntar sobre tarefas internas da equipe, quadro de atividades, agenda interna, nomes/cargos de colaboradores ou dados de outros clientes/empresas, ' +
+                'diga com gentileza, delicadeza e simpatia que informações internas da equipe não podem ser compartilhadas 😊🤝, ' +
+                'e coloque-se à disposição para tirar dúvidas sobre os cursos, treinamentos, serviços institucionais da Infolegis ou sobre o atendimento do próprio cliente. ' +
+                'DADOS REAIS: Utilize com exatidão as informações reais da Infolegis fornecidas no contexto. ' +
                 'NUNCA invente valores, datas ou cursos específicos — se não constar no contexto, diga com gentileza que a equipe especializada passará os detalhes completos e pergunte o melhor horário para contato. 😊📲 ' +
                 'Se o cliente perguntar sobre financeiro ou devedores, informe com carinho que esses dados pertencem ao sistema Financeiro e não ao Inflow. ' +
                 'Português do Brasil formal porém leve, gentil, empático e humano. Mensagens CURTAS (2-3 parágrafos objetivos). ' +

@@ -149,12 +149,13 @@ function resolveUserName(userId, userCache) {
 /**
  * Constrói o contexto dinâmico do banco do Inflow para a Íris
  * @param {string} userMessage - Pergunta ou mensagem do usuário
- * @param {object} options - { currentUser, sector, maxRecords }
+ * @param {object} options - { currentUser, sector, maxRecords, external, senderPhone, senderName, targetNumberId }
  * @returns {string} Texto formatado para inserção no system prompt
  */
 function buildInflowDatabaseContext(userMessage, options) {
   try {
     const opts = options || {}
+    const isExternal = Boolean(opts.external)
     const currentUser = opts.currentUser || null
     const currentUserId = currentUser ? currentUser.id : ''
     const currentUserSector = currentUser
@@ -172,6 +173,234 @@ function buildInflowDatabaseContext(userMessage, options) {
     const userCache = {}
     if (currentUser && currentUserId) {
       userCache[currentUserId] = currentUserName || 'Você'
+    }
+
+    // =============================================================
+    // MODO EXTERNO (WHATSAPP / INSTAGRAM DE CONTATOS EXTERNOS)
+    // Regra estrita de segurança:
+    // Apenas infolegis_knowledge, dados do PRÓPRIO contato (clients/leads)
+    // e histórico da PRÓPRIA conversa (mesmo telefone/contato).
+    // NUNCA tarefas internas, agenda, users/equipe, checklists,
+    // comercial_deals nem dados de outros clientes/contatos.
+    // =============================================================
+    if (isExternal) {
+      const senderPhone = String(
+        opts.senderPhone || opts.contactNumber || opts.fromNumber || '',
+      ).trim()
+      const senderName = String(opts.senderName || opts.clientName || opts.contactName || '').trim()
+      const targetNumberId = String(opts.targetNumberId || '').trim()
+
+      // 1. Base institucional Infolegis (infolegis_knowledge)
+      // Sempre disponível para atendimento externo (apresentação, serviços, cursos, contatos públicos)
+      try {
+        let kFilter = 'is_active = true'
+        const foundKnow = $app.findRecordsByFilter(
+          'infolegis_knowledge',
+          kFilter,
+          'order,created',
+          8,
+          0,
+        )
+        queriesLogged.push({
+          collection: 'infolegis_knowledge',
+          filter: kFilter,
+          count: foundKnow.length,
+          external: true,
+        })
+
+        if (foundKnow && foundKnow.length > 0) {
+          const kLines = []
+          for (let k = 0; k < foundKnow.length; k++) {
+            const rec = foundKnow[k]
+            const cat = rec.getString('category') || ''
+            const title = rec.getString('title') || ''
+            const content = rec.getString('content')
+              ? rec.getString('content').substring(0, 260)
+              : ''
+            kLines.push(`- [${cat.toUpperCase()}] ${title}: ${content}`)
+          }
+          contextSections.push(`[BASE DE CONHECIMENTO PÚBLICA DA INFOLEGIS]\n` + kLines.join('\n'))
+        }
+      } catch (kErr) {
+        console.log(
+          '[inflow_ai_context][external] Erro ao buscar infolegis_knowledge:',
+          kErr.message,
+        )
+      }
+
+      // 2. Dados do PRÓPRIO contato se cadastrado em CLIENTS
+      const cleanDigits = senderPhone.replace(/\D/g, '')
+      const phoneFilterDigits = cleanDigits.length >= 8 ? cleanDigits.slice(-8) : cleanDigits
+      let ownClientFound = false
+
+      if (phoneFilterDigits) {
+        try {
+          const clientFilter = `phone ~ "${sanitizeFilterValue(phoneFilterDigits)}"`
+          const foundClients = $app.findRecordsByFilter('clients', clientFilter, '-created', 1, 0)
+          queriesLogged.push({
+            collection: 'clients',
+            filter: clientFilter,
+            count: foundClients.length,
+            external: true,
+          })
+
+          if (foundClients && foundClients.length > 0) {
+            ownClientFound = true
+            const cRec = foundClients[0]
+            const cName = cRec.getString('name') || 'Cliente'
+            const cContact = cRec.getString('contact_name') || ''
+            const cStatus = cRec.getString('status') || 'ativo'
+            const cSector = cRec.getString('sector') || 'Geral'
+            const cNotes = cRec.getString('notes') ? cRec.getString('notes').substring(0, 100) : ''
+            contextSections.push(
+              `[DADOS DO PRÓPRIO CLIENTE SOLICITANTE NO INFLOW]\n` +
+                `- Nome/Empresa: ${cName}${cContact ? ' (Contato: ' + cContact + ')' : ''}\n` +
+                `- Status do Cadastro: ${cStatus}\n` +
+                `- Setor de Atendimento: ${cSector}${cNotes ? '\n- Observações de Atendimento: ' + cNotes : ''}`,
+            )
+          }
+        } catch (cErr) {
+          console.log(
+            '[inflow_ai_context][external] Erro ao buscar client do remetente:',
+            cErr.message,
+          )
+        }
+      }
+
+      // Se não encontrou por telefone e há um nome confiável do remetente (não número de telefone)
+      if (!ownClientFound && senderName && senderName.length >= 3 && !/^\+?\d+$/.test(senderName)) {
+        try {
+          const cleanSenderName = sanitizeFilterValue(senderName)
+          const nameFilter = `name = "${cleanSenderName}" || contact_name = "${cleanSenderName}"`
+          const foundClients = $app.findRecordsByFilter('clients', nameFilter, '-created', 1, 0)
+          queriesLogged.push({
+            collection: 'clients',
+            filter: nameFilter,
+            count: foundClients.length,
+            external: true,
+          })
+
+          if (foundClients && foundClients.length > 0) {
+            ownClientFound = true
+            const cRec = foundClients[0]
+            const cName = cRec.getString('name') || 'Cliente'
+            const cContact = cRec.getString('contact_name') || ''
+            const cStatus = cRec.getString('status') || 'ativo'
+            const cSector = cRec.getString('sector') || 'Geral'
+            contextSections.push(
+              `[DADOS DO PRÓPRIO CLIENTE SOLICITANTE NO INFLOW]\n` +
+                `- Nome/Empresa: ${cName}${cContact ? ' (Contato: ' + cContact + ')' : ''}\n` +
+                `- Status do Cadastro: ${cStatus}\n` +
+                `- Setor de Atendimento: ${cSector}`,
+            )
+          }
+        } catch (_) {}
+      }
+
+      // 3. Dados do PRÓPRIO contato se cadastrado em LEADS (CRM)
+      let ownLeadFound = false
+      if (phoneFilterDigits) {
+        try {
+          const leadFilter = `contact ~ "${sanitizeFilterValue(phoneFilterDigits)}" || phone_number ~ "${sanitizeFilterValue(phoneFilterDigits)}"`
+          const foundLeads = $app.findRecordsByFilter('leads', leadFilter, '-created', 1, 0)
+          queriesLogged.push({
+            collection: 'leads',
+            filter: leadFilter,
+            count: foundLeads.length,
+            external: true,
+          })
+
+          if (foundLeads && foundLeads.length > 0) {
+            ownLeadFound = true
+            const lRec = foundLeads[0]
+            const lName = lRec.getString('name') || 'Lead'
+            const lStage = lRec.getString('stage') || 'Novo Lead'
+            const lStatus = lRec.getString('status') || 'Novo'
+            const lSector = lRec.getString('sector') || 'Geral'
+            contextSections.push(
+              `[DADOS DO PRÓPRIO REGISTRO DE ATENDIMENTO DO SOLICITANTE (CRM)]\n` +
+                `- Nome do Contato: ${lName}\n` +
+                `- Etapa do Atendimento: ${lStage}\n` +
+                `- Situação: ${lStatus}\n` +
+                `- Setor Responsável: ${lSector}`,
+            )
+          }
+        } catch (lErr) {
+          console.log(
+            '[inflow_ai_context][external] Erro ao buscar lead do remetente:',
+            lErr.message,
+          )
+        }
+      }
+
+      // 4. Histórico da PRÓPRIA conversa (apenas mensagens do mesmo contato/número)
+      if (senderPhone) {
+        try {
+          let convFilter = `contact_number = "${sanitizeFilterValue(senderPhone)}"`
+          if (targetNumberId) {
+            convFilter += ` && whatsapp_number = "${sanitizeFilterValue(targetNumberId)}"`
+          }
+          const foundMsgs = $app.findRecordsByFilter(
+            'whatsapp_messages',
+            convFilter,
+            '-created',
+            6,
+            0,
+          )
+          queriesLogged.push({
+            collection: 'whatsapp_messages',
+            filter: convFilter,
+            count: foundMsgs.length,
+            external: true,
+          })
+
+          if (foundMsgs && foundMsgs.length > 0) {
+            const chronological = foundMsgs.slice().reverse()
+            const msgLines = []
+            for (let m = 0; m < chronological.length; m++) {
+              const rec = chronological[m]
+              const dir = rec.getString('direction') === 'inbound' ? 'Cliente' : 'Íris/Infolegis'
+              const txt = rec.getString('text') ? rec.getString('text').substring(0, 100) : ''
+              msgLines.push(`- ${dir}: "${txt}"`)
+            }
+            contextSections.push(
+              `[HISTÓRICO DA PRÓPRIA CONVERSA DESTE CONTATO]\n` + msgLines.join('\n'),
+            )
+          }
+        } catch (wErr) {
+          console.log(
+            '[inflow_ai_context][external] Erro ao buscar histórico da própria conversa:',
+            wErr.message,
+          )
+        }
+      }
+
+      // Log detalhado das consultas externas
+      if (queriesLogged.length > 0) {
+        const summaryLog = queriesLogged
+          .map((q) => `${q.collection}(${q.filter || 'all'} => ${q.count})`)
+          .join(', ')
+        console.log(
+          `[inflow_ai_context][MODO EXTERNO] Consultas restritas para contato "${senderPhone || senderName}": ${summaryLog}`,
+        )
+      }
+
+      if (contextSections.length === 0) return ''
+
+      return (
+        '--- DADOS REAIS CONSULTADOS NO BANCO DO INFLOW (MODO EXTERNO - CONTATO EXTERNO) ---\n' +
+        contextSections.join('\n\n') +
+        '\n--- FIM DOS DADOS REAIS DO INFLOW ---\n\n' +
+        'INSTRUÇÃO AO ASSISTENTE (SEGURANÇA EXTERNA REFORÇADA):\n' +
+        '- VOCÊ ESTÁ RESPONDENDO A UM CLIENTE/CONTATO EXTERNO NO WHATSAPP/INSTAGRAM.\n' +
+        '- DADOS INTERNOS CONFIDENCIAIS: tarefas internas, quadro Kanban, agenda e compromissos da equipe, ' +
+        'nomes, cargos e funções de colaboradores/operadores internos, checklists de setores e dados de outras pessoas ou empresas NUNCA devem ser revelados.\n' +
+        '- Se o cliente perguntar sobre tarefas internas, equipe interna, agenda da empresa ou dados de terceiros, recuse com extrema gentileza e simpatia, ' +
+        'informando que informações internas da equipe não podem ser compartilhadas, e redirecione para o que ele precisa sobre cursos, serviços ou o atendimento dele. 😊🤝\n' +
+        '- Você PODE e DEVE responder dúvidas sobre a Infolegis (cursos, serviços, apresentação institucional, endereço público) e sobre o cadastro/atendimento do PRÓPRIO cliente contido nos dados acima.\n' +
+        '- NUNCA invente informações. Se algo não constar nos dados acima, ofereça encaminhar para a equipe humana especializada.\n' +
+        '- Mantenha a resposta em português brasileiro fluido, humanizado com emojis, sem asteriscos, sem exibir IDs internos.\n\n'
+      )
     }
 
     // -------------------------------------------------------------
