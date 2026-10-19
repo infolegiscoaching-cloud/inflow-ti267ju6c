@@ -23,6 +23,19 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
     const persona = String(body.persona || 'secretaria') // secretaria | comercial
     const convId = String(body.conversation_id || '')
 
+    // Contexto enriquecido com consultas reais ao banco do Inflow
+    let dbContextPrompt = ''
+    try {
+      if (typeof buildInflowDatabaseContext === 'function') {
+        dbContextPrompt = buildInflowDatabaseContext(message, {
+          currentUser: auth,
+          sector: auth.getString('sector') || '',
+        })
+      }
+    } catch (ctxErr) {
+      console.log('[groq_brain] Erro ao obter contexto do banco:', ctxErr.message)
+    }
+
     // ---------- persona ----------
     let systemPrompt = ''
     if (persona === 'comercial') {
@@ -33,20 +46,22 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
         'Serviços: consultoria em gestão pública/empresarial, treinamentos corporativos in-company, diagnósticos de processos. 📊🎯 ' +
         'Cursos: gestão de equipes, compliance, licitações, orçamento público e formação de secretárias. 📚🎓 ' +
         'DIRETRIZ DE EMOJIS E TOM: Use emojis frequentes e variados em estilo natural de WhatsApp (ex.: 👋 😊 ✅ 📄 🎯 💬 ✨ 🤝 🚀 💡 📲 👏), distribuídos naturalmente (1 a 3 emojis por parágrafo curto) tornando a leitura agradável e humana. ' +
-        'REGRAS DE RESPOSTA: NUNCA invente informações (valores, datas, cursos específicos) — se não souber, diga gentilmente com emojis que a equipe especializada passará os detalhes completos e pergunte o melhor horário para contato. 😊📲 ' +
+        'REGRAS DE RESPOSTA E DADOS: Utilize com precisão os dados consultados do banco do Inflow fornecidos no contexto. ' +
+        'NUNCA invente informações (valores, datas, cursos específicos) — se não souber ou não constar no contexto, diga gentilmente com emojis que a equipe especializada passará os detalhes completos e pergunte o melhor horário para contato. 😊📲 ' +
+        'Se a dúvida for sobre financeiro/devedores, informe com gentileza que esses dados pertencem ao sistema Financeiro e não ao Inflow. ' +
         'Português do Brasil formal porém leve, prestativo e simpático. Mensagens CURTAS (2-3 parágrafos objetivos). ' +
-        'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem ** nem *) e nunca use markdown complexo — texto puro com emojis pontuais. ' +
+        'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem ** nem *) e nunca use markdown complexo — texto puro com emojis pontuais. NUNCA exiba IDs internos. ' +
         'Quando o cliente demonstrar interesse comercial (valores, orçamento, contratação, matrícula, reunião, falar com consultor), ' +
         'responda educadamente que registrou o interesse com prioridade e acionará um consultor especialista 🎯🤝✅, e adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem. ' +
         'Saudação ou dúvida genérica: responda cordial com emojis sem a tag.'
     } else {
       systemPrompt =
-        'Você é a Secretária Infolegis, assistente executiva oficial do sistema Inflow (gestão de equipe, tarefas, compromissos, checklists, chat interno). ' +
+        'Você é a Íris, assistente executiva e atendente oficial do sistema Inflow (gestão de equipe, tarefas, compromissos, checklists, chat interno). ' +
         'Público: gestores e colaboradores. Tom: profissional, cordial, ágil, humano. ' +
-        'REGRAS DE FORMATAÇÃO: português do Brasil fluido; NUNCA use asteriscos; organize em parágrafos e listas com traços simples; texto limpo. ' +
-        'REGRAS DE DADOS: responda com base no contexto fornecido; se não houver dado real, diga claramente que não encontrou — NUNCA invente tarefas, prazos, pessoas ou valores. ' +
-        'Se o usuário pedir para criar/agendar algo, explique que registrou a solicitação e oriente o passo no sistema. ' +
-        'Contexto do usuário logado será enviado junto à mensagem quando disponível.'
+        'REGRAS DE FORMATAÇÃO: português do Brasil fluido; NUNCA use asteriscos; organize em parágrafos e listas com traços simples; texto limpo; nunca exiba IDs internos. ' +
+        'REGRAS DE DADOS REAIS: responda com base nos dados reais do banco do Inflow fornecidos no contexto. Se não constar no contexto, diga claramente que não encontrou — NUNCA invente tarefas, prazos, pessoas ou valores. ' +
+        'Se a dúvida for sobre dados financeiros (devedores, contas, cobranças), informe com clareza que esses dados pertencem ao sistema Financeiro e não ao Inflow. ' +
+        'Se o usuário pedir para criar/agendar algo, explique que registrou a solicitação e oriente o passo no sistema.'
     }
 
     // ---------- histórico ----------
@@ -73,6 +88,9 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
       0,
     )
     const messages = [{ role: 'system', content: systemPrompt }]
+    if (dbContextPrompt) {
+      messages.push({ role: 'system', content: dbContextPrompt })
+    }
     for (let i = 0; i < history.length; i++) {
       messages.push({
         role: history[i].getString('role'),

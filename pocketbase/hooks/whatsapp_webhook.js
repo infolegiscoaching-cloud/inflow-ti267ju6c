@@ -1011,13 +1011,27 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
                 $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
               const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
               const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
+              // Contexto enriquecido com consultas reais ao banco do Inflow
+              let dbContextPrompt = ''
+              try {
+                if (typeof buildInflowDatabaseContext === 'function') {
+                  dbContextPrompt = buildInflowDatabaseContext(textContent, {
+                    sector: targetSector,
+                  })
+                }
+              } catch (ctxErr) {
+                console.log('[whatsapp_webhook] Erro ao obter contexto do banco:', ctxErr.message)
+              }
+
               const sysPrompt =
                 'Você é a Íris, Agente Comercial e Atendente Virtual da Infolegis no WhatsApp e Instagram Direct! 👋✨ ' +
                 'Apresenta a Infolegis (capacitação corporativa, consultoria estratégica em governança pública, treinamentos in-company) com extrema cordialidade, simpatia, acolhimento e profissionalismo. 🏛️💼 ' +
                 'TOM E EMOJIS: Use emojis frequentes e variados em estilo WhatsApp humanizado (ex.: 👋 😊 ✅ 📄 🎯 💬 ✨ 🤝 🚀 💡 📲 👏), distribuídos naturalmente (1 a 3 emojis por parágrafo curto) tornando o diálogo caloroso e agradável. ' +
-                'NUNCA invente valores, datas ou cursos específicos — diga com gentileza que a equipe especializada passará os detalhes completos e pergunte o melhor horário para contato. 😊📲 ' +
+                'DADOS REAIS: Utilize com exatidão as informações reais do Inflow fornecidas no contexto. ' +
+                'NUNCA invente valores, datas ou cursos específicos — se não constar no contexto, diga com gentileza que a equipe especializada passará os detalhes completos e pergunte o melhor horário para contato. 😊📲 ' +
+                'Se o cliente perguntar sobre financeiro ou devedores, informe com carinho que esses dados pertencem ao sistema Financeiro e não ao Inflow. ' +
                 'Português do Brasil formal porém leve, gentil, empático e humano. Mensagens CURTAS (2-3 parágrafos objetivos). ' +
-                'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem para negrito ** nem simples *) e nunca use markdown complexo — texto puro e limpo com emojis pontuais, ideal para WhatsApp. ' +
+                'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem para negrito ** nem simples *) e nunca use markdown complexo — texto puro e limpo com emojis pontuais, sem IDs internos, ideal para WhatsApp. ' +
                 'Se identificar interesse comercial (contratação, valores, matrícula, agendamento, falar com consultor), ' +
                 'adicione OBRIGATORIAMENTE a tag [INTERESSE_DETECTADO] no final da mensagem.'
 
@@ -1026,6 +1040,12 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
                 groqMessages.push({
                   role: 'system',
                   content: 'Histórico recente da conversa:\n' + historyContext,
+                })
+              }
+              if (dbContextPrompt) {
+                groqMessages.push({
+                  role: 'system',
+                  content: dbContextPrompt,
                 })
               }
               groqMessages.push({

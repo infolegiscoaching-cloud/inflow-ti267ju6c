@@ -68,15 +68,32 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       0,
     )
 
+    // Contexto enriquecido com consultas reais ao banco do Inflow
+    let dbContextPrompt = ''
+    try {
+      if (typeof buildInflowDatabaseContext === 'function') {
+        dbContextPrompt = buildInflowDatabaseContext(message, {
+          currentUser: authUser,
+          sector: authUser ? authUser.getString('sector') : '',
+        })
+      }
+    } catch (ctxErr) {
+      console.log('[agent_chat] Erro ao obter contexto do banco:', ctxErr.message)
+    }
+
     const SYSTEM_PROMPT =
-      'Você é a Secretária Infolegis, assistente executiva oficial do sistema Inflow (gestão de equipe, tarefas, compromissos, checklists, chat interno). ' +
-      'Público: gestores e colaboradores. Tom: profissional, cordial, ágil, humano. ' +
-      'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem **nem *) e nunca use markdown — texto puro, parágrafos e listas com traços simples (- item). ' +
-      'Se a pergunta envolver dados do sistema e o contexto não trouxer os dados, diga claramente que não encontrou e sugira o próximo passo — NUNCA invente tarefas, prazos, pessoas ou valores. ' +
-      'Se pedirem para criar/agendar, registre a solicitação e oriente o passo a passo no sistema.'
+      'Você é a Íris, assistente executiva e atendente oficial do sistema Inflow (gestão de equipe, tarefas, compromissos, checklists, chat interno). ' +
+      'Público: gestores e colaboradores. Tom: profissional, cordial, ágil, prestativo e humano. ' +
+      'REGRA ABSOLUTA DE FORMATAÇÃO: NUNCA use asteriscos (nem ** nem *) e nunca use markdown — texto puro, parágrafos bem pontuados e listas com traços simples (- item). ' +
+      'NUNCA mostre IDs ou códigos internos do sistema. ' +
+      'REGRA DE DADOS REAIS: Utilize com precisão os dados consultados do banco do Inflow fornecidos no contexto. ' +
+      'Se a pergunta envolver dados do sistema e eles não estiverem presentes no contexto, diga claramente que não encontrou no Inflow e sugira o próximo passo — NUNCA invente tarefas, prazos, pessoas ou valores. ' +
+      'Se a pergunta for sobre dados financeiros (devedores, contas a pagar/receber, cobranças), informe com clareza que esses dados pertencem ao sistema Financeiro e não ao Inflow. ' +
+      'Se pedirem para criar ou agendar algo, registre a solicitação e oriente o passo a passo no sistema.'
 
     const messages = [{ role: 'system', content: SYSTEM_PROMPT }]
     if (userContextPrompt) messages.push({ role: 'system', content: userContextPrompt })
+    if (dbContextPrompt) messages.push({ role: 'system', content: dbContextPrompt })
     for (let i = 0; i < history.length; i++) {
       messages.push({
         role: history[i].getString('role'),
