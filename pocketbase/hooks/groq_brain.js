@@ -88,6 +88,8 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
     const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
     const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
     const NVIDIA_KEY = $secrets.get('NVIDIA_API_KEY') || $os.getenv('NVIDIA_API_KEY') || ''
+    const CF_ACCOUNT = $secrets.get('CF_ACCOUNT_ID') || $os.getenv('CF_ACCOUNT_ID') || ''
+    const CF_TOKEN = $secrets.get('CF_API_TOKEN') || $os.getenv('CF_API_TOKEN') || ''
     const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
     let content = ''
     let engine = ''
@@ -179,6 +181,33 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
         if (content) engine = 'nemotron'
       } catch (nvErr) {
         console.log('[groq_brain] Nemotron falhou, tentando Ollama:', nvErr.message)
+      }
+    }
+
+    if (!content && CF_ACCOUNT && CF_TOKEN) {
+      try {
+        const cfRes = $http.send({
+          url:
+            'https://api.cloudflare.com/client/v4/accounts/' +
+            CF_ACCOUNT +
+            '/ai/run/@cf/meta/llama-3.1-8b-instruct',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + CF_TOKEN },
+          body: JSON.stringify({ messages: messages, max_tokens: 900 }),
+          timeout: 60,
+        })
+        const cfj = cfRes.json || {}
+        content = String(
+          (cfj.result &&
+            cfj.result.choices &&
+            cfj.result.choices[0] &&
+            cfj.result.choices[0].message &&
+            cfj.result.choices[0].message.content) ||
+            '',
+        ).trim()
+        if (content) engine = 'cloudflare'
+      } catch (cfErr) {
+        console.log('[groq_brain] Cloudflare falhou, tentando Ollama:', cfErr.message)
       }
     }
 
