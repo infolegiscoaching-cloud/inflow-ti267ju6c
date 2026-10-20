@@ -179,9 +179,10 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
         notes: notes.trim(),
       })
 
+      const resolvedSectorName = getSectorDisplayName(numberRecord?.sector, allSectors)
       toast({
         title: 'Configurações salvas',
-        description: `Configurações da Evolution API (${numberRecord.sector}) atualizadas com sucesso.`,
+        description: `Configurações da Evolution API do setor ${resolvedSectorName} atualizadas com sucesso.`,
       })
       onSaved()
       onClose()
@@ -215,8 +216,9 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                 {getSectorDisplayName(numberRecord?.sector, allSectors)}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#94A3B8]">
-                Conexão do número da empresa via Evolution API v2 com suporte a múltiplos números e
-                Atendente Virtual Íris
+                Conexão da linha oficial do setor{' '}
+                {getSectorDisplayName(numberRecord?.sector, allSectors)} via Evolution API v2 com
+                suporte a múltiplos números e Atendente Virtual Íris
               </DialogDescription>
             </div>
           </div>
@@ -246,7 +248,8 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
               <Globe className="w-4 h-4" />
-              URL do Webhook para cadastrar na Evolution API
+              URL do Webhook para cadastrar na Evolution API (Setor{' '}
+              {getSectorDisplayName(numberRecord?.sector, allSectors)})
             </span>
             <Button
               type="button"
@@ -260,13 +263,14 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           </div>
           <p className="text-[11px] text-[#64748B] leading-relaxed">
             Cadastre esta URL na sua instância da Evolution API (evento <code>messages.upsert</code>
-            ) para que as mensagens dos clientes cheguem em tempo real na Fila de Atendimentos:
+            ) para que as mensagens dos clientes da linha do setor{' '}
+            {getSectorDisplayName(numberRecord?.sector, allSectors)} cheguem em tempo real na Fila
+            de Atendimentos:
           </p>
           <div className="bg-[#0B0C11] p-2.5 rounded-lg font-mono text-[11px] text-emerald-400 break-all select-all border border-white/10 flex items-center justify-between">
             <span>{webhookUrl}</span>
           </div>
         </div>
-
         <form onSubmit={handleSave} className="space-y-4 pt-1">
           {/* Dados Principais do Número e Status */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -140,9 +140,11 @@ export const WhatsAppModule: React.FC = () => {
             </h2>
             <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed">
               Os atendimentos passam a ser realizados exclusivamente pelos números oficiais da
-              empresa nos setores <strong>Administrativo</strong>, <strong>Cursos</strong> e{' '}
-              <strong>Contábil</strong>. Cada colaborador se identifica pelo nome nas mensagens,
-              eliminando o uso de celulares particulares.
+              empresa nos setores{' '}
+              <strong>{getSectorDisplayName('Administrativo', allSectors)}</strong>,{' '}
+              <strong>{getSectorDisplayName('Cursos', allSectors)}</strong> e{' '}
+              <strong>{getSectorDisplayName('Contábil', allSectors)}</strong>. Cada colaborador se
+              identifica pelo nome nas mensagens, eliminando o uso de celulares particulares.
             </p>
           </div>
 

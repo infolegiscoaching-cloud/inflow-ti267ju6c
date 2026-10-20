@@ -138,7 +138,9 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
             </div>
             <div>
               <DialogTitle className="text-base font-bold text-[#F8FAFC]">
-                {isGestor ? 'Alocar Colaborador no Número' : 'Assumir Atendimento no Número'}
+                {isGestor
+                  ? `Alocar Colaborador no Setor ${getSectorDisplayName(numberRecord?.sector, allSectors)}`
+                  : `Assumir Atendimento no Setor ${getSectorDisplayName(numberRecord?.sector, allSectors)}`}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#94A3B8]">
                 Setor: <strong>{getSectorDisplayName(numberRecord?.sector, allSectors)}</strong> •
@@ -153,9 +155,13 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
           <div className="p-3 rounded-xl bg-[#0F111A] border border-white/10 text-xs text-[#94A3B8] flex items-start gap-2.5">
             <PhoneCall className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              <strong>Regra de Identificação:</strong> Cada colaborador atende através do número da
-              empresa cadastrando seu próprio nome. As mensagens enviadas levarão a assinatura{' '}
-              <code>[Seu Nome]:</code> para que clientes e equipe identifiquem quem está atendendo.
+              <strong>Regra de Identificação:</strong> Cada colaborador atende através da linha
+              oficial do setor{' '}
+              <strong className="text-emerald-400">
+                {getSectorDisplayName(numberRecord?.sector, allSectors)}
+              </strong>{' '}
+              cadastrando seu próprio nome. As mensagens enviadas levarão a identificação com seu
+              nome para que clientes e equipe identifiquem quem está atendendo.
             </p>
           </div>
 
@@ -172,7 +178,7 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
                 <SelectContent>
                   {allUsers.map((u) => (
                     <SelectItem key={u.id} value={u.id} className="text-xs">
-                      {u.name} ({u.sector || 'Geral'}) -{' '}
+                      {u.name} ({getSectorDisplayName(u.sector, allSectors) || 'Geral'}) -{' '}
                       {u.role === 'gestor' ? 'Gestor' : 'Colaborador'}
                     </SelectItem>
                   ))}

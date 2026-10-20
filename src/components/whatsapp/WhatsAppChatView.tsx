@@ -300,13 +300,12 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
     if (!isAuthorizedToSendMessage) {
       toast({
-        title: 'Não autorizado para envio',
-        description: 'Você precisa estar vinculado a este número de WhatsApp para responder.',
+        title: 'Atendente não vinculado',
+        description: `Você precisa estar vinculado ao WhatsApp do setor ${getSectorDisplayName(selectedNumber.sector, allSectors)} para responder.`,
         variant: 'destructive',
       })
       return
     }
-
     setSending(true)
     const textToSend = messageInput.trim()
 
@@ -578,10 +577,17 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                     allSectors,
                   )}
                 </span>
-                <span className="text-[11px] text-[#94A3B8] truncate block">
-                  {selectedNumber.phone_number ||
-                    `Linha do Setor ${getSectorDisplayName(selectedNumber.sector, allSectors)}`}
-                </span>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] truncate">
+                  <span>
+                    Linha do Setor {getSectorDisplayName(selectedNumber.sector, allSectors)}
+                  </span>
+                  {selectedNumber.phone_number && (
+                    <>
+                      <span>•</span>
+                      <span className="font-mono">{selectedNumber.phone_number}</span>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -641,9 +647,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
             {filteredContacts.length === 0 ? (
               <div className="p-8 text-center text-xs text-[#94A3B8]">
                 <MessageSquare className="w-9 h-9 mx-auto text-[#475569] mb-2.5" />
-                <p className="font-medium text-[#F8FAFC]">Nenhuma conversa encontrada</p>
+                <p className="font-medium text-[#F8FAFC]">
+                  Nenhuma conversa encontrada no Setor{' '}
+                  {getSectorDisplayName(selectedNumber.sector, allSectors)}
+                </p>
                 <p className="mt-1 text-[11px] text-[#94A3B8]">
-                  Clique no ícone de mensagem acima para iniciar um atendimento digitando o número.
+                  Linha do Setor {getSectorDisplayName(selectedNumber.sector, allSectors)}. Clique
+                  em Novo Atendimento acima para iniciar um atendimento digitando o número.
                 </p>
               </div>
             ) : (
@@ -1255,11 +1265,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                   <div className="p-3 bg-[#161922] rounded-xl text-xs text-[#94A3B8] flex items-center justify-between border border-white/10">
                     <div>
                       <p className="font-semibold text-[#F8FAFC]">
-                        Você não está vinculado a este número
+                        Você não está vinculado ao WhatsApp do Setor{' '}
+                        {getSectorDisplayName(selectedNumber.sector, allSectors)}
                       </p>
                       <p className="text-[11px] text-[#94A3B8]">
-                        Cadastre seu nome nesta linha para responder as mensagens em nome da
-                        empresa.
+                        Cadastre seu nome nesta linha do setor{' '}
+                        {getSectorDisplayName(selectedNumber.sector, allSectors)} para responder as
+                        mensagens em nome da empresa.
                       </p>
                     </div>
                     <Button
@@ -1280,9 +1292,14 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 <Phone className="w-8 h-8" />
               </div>
               <h4 className="text-base font-bold text-[#F8FAFC]">
-                WhatsApp • Setor {getSectorDisplayName(selectedNumber.sector, allSectors)}
+                {formatWhatsAppDisplayName(
+                  selectedNumber.display_name,
+                  selectedNumber.sector,
+                  allSectors,
+                )}
               </h4>
               <p className="text-xs text-[#94A3B8] max-w-md mt-1 leading-relaxed">
+                Linha oficial do Setor {getSectorDisplayName(selectedNumber.sector, allSectors)}.
                 Selecione uma conversa à esquerda para visualizar o histórico de mensagens e
                 responder, ou inicie uma nova conversa com o telefone do cliente.
               </p>

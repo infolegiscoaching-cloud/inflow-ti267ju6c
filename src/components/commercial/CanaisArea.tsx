@@ -118,7 +118,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
       })
       toast({
         title: nextState ? 'Íris ativada' : 'Íris pausada',
-        description: `Resposta automática — Íris para o setor ${num.sector} ${
+        description: `Resposta automática — Íris para o setor ${getSectorDisplayName(num.sector, allSectors)} ${
           nextState ? 'ligada' : 'desligada'
         }.`,
       })
@@ -312,7 +312,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     title={
                       isGestor
                         ? 'Conectar WhatsApp via QR Code'
-                        : `Conectar celular do setor ${selectedNumber.sector} via QR Code`
+                        : `Conectar celular do setor ${getSectorDisplayName(selectedNumber.sector, allSectors)} via QR Code`
                     }
                   >
                     <QrCode className="w-3.5 h-3.5" />
@@ -580,7 +580,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           title={
                             isGestor
                               ? 'Conectar WhatsApp via QR code'
-                              : `Conectar celular do setor ${num.sector} via QR code`
+                              : `Conectar celular do setor ${getSectorDisplayName(num.sector, allSectors)} via QR code`
                           }
                           onClick={() => setQrModalNumber(num)}
                           className="p-2 rounded-lg text-emerald-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors cursor-pointer"
