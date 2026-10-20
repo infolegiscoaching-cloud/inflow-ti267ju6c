@@ -13,6 +13,8 @@ import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
 import { cn } from '@/lib/utils'
 import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
+import { getSectorDisplayName } from '@/lib/formatters'
+import { useAuth } from '@/context/AuthContext'
 
 interface AtendenteStats {
   operator_name: string
@@ -29,6 +31,7 @@ interface Props {
 
 export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
   const { toast } = useToast()
+  const { allSectors } = useAuth()
   const [dados, setDados] = useState<{
     total_mensagens: number
     total_conversas: number
@@ -112,13 +115,13 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
                 Todos os setores
               </option>
               <option value="Administrativo" className="bg-[#161922] text-[#F3F4F6]">
-                Administrativo
+                {getSectorDisplayName('Administrativo', allSectors)}
               </option>
               <option value="Cursos" className="bg-[#161922] text-[#F3F4F6]">
-                Cursos
+                {getSectorDisplayName('Cursos', allSectors)}
               </option>
               <option value="Contábil" className="bg-[#161922] text-[#F3F4F6]">
-                Contábil
+                {getSectorDisplayName('Contábil', allSectors)}
               </option>
             </select>
 
@@ -186,7 +189,7 @@ export const AtendimentosPorAtendente: React.FC<Props> = ({ className }) => {
                         </span>
                       )}
                       <span className="text-[10px] text-[#94A3B8] px-1.5 py-0.2 rounded bg-[#1B1F2A] border border-white/10">
-                        {a.setor}
+                        {getSectorDisplayName(a.setor, allSectors)}
                       </span>
                     </div>
 

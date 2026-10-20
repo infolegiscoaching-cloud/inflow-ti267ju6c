@@ -37,7 +37,10 @@ import {
   getAvatarColor,
   getInitials,
   formatMessageSummary,
+  getSectorDisplayName,
+  formatWhatsAppDisplayName,
 } from '@/lib/formatters'
+import { useAuth } from '@/context/AuthContext'
 import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
 import { ChatMediaAttachment } from '@/components/commercial/ChatMediaAttachment'
 import { ContactCardBubble, parseVCardFromMessage } from '@/components/commercial/ContactCardBubble'
@@ -71,6 +74,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   initialContactNumber,
 }) => {
   const { toast } = useToast()
+  const { allSectors } = useAuth()
   const [messages, setMessages] = useState<WhatsAppMessageRecord[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedContact, setSelectedContact] = useState<string | null>(
@@ -568,10 +572,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               </div>
               <div className="min-w-0">
                 <span className="text-xs font-bold text-[#F8FAFC] truncate block">
-                  {selectedNumber.display_name || `WhatsApp ${selectedNumber.sector}`}
+                  {formatWhatsAppDisplayName(
+                    selectedNumber.display_name,
+                    selectedNumber.sector,
+                    allSectors,
+                  )}
                 </span>
                 <span className="text-[11px] text-[#94A3B8] truncate block">
-                  {selectedNumber.phone_number || `Linha do Setor ${selectedNumber.sector}`}
+                  {selectedNumber.phone_number ||
+                    `Linha do Setor ${getSectorDisplayName(selectedNumber.sector, allSectors)}`}
                 </span>
               </div>
             </div>
@@ -795,7 +804,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                       <span className="font-mono">{selectedContact}</span>
                       <span>•</span>
                       <span className="text-emerald-400 font-semibold">
-                        Linha: {selectedNumber.sector}
+                        Linha: {getSectorDisplayName(selectedNumber.sector, allSectors)}
                       </span>
                     </div>
                   </div>
@@ -1113,7 +1122,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         <strong className="text-emerald-400 font-bold">
                           {currentOperatorName}:
                         </strong>{' '}
-                        pelo número oficial do setor {selectedNumber.sector}
+                        pelo número oficial do setor{' '}
+                        {getSectorDisplayName(selectedNumber.sector, allSectors)}
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
@@ -1270,7 +1280,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 <Phone className="w-8 h-8" />
               </div>
               <h4 className="text-base font-bold text-[#F8FAFC]">
-                WhatsApp • Setor {selectedNumber.sector}
+                WhatsApp • Setor {getSectorDisplayName(selectedNumber.sector, allSectors)}
               </h4>
               <p className="text-xs text-[#94A3B8] max-w-md mt-1 leading-relaxed">
                 Selecione uma conversa à esquerda para visualizar o histórico de mensagens e

@@ -29,10 +29,11 @@ import { whatsappService } from '@/services/dataService'
 import { WhatsAppConfigModal } from './WhatsAppConfigModal'
 import { WhatsAppAssignModal } from './WhatsAppAssignModal'
 import { WhatsAppChatView } from './WhatsAppChatView'
+import { getSectorDisplayName, formatWhatsAppDisplayName } from '@/lib/formatters'
 import type { WhatsAppNumberRecord, WhatsAppAssignmentRecord, UserRecord } from '@/types'
 
 export const WhatsAppModule: React.FC = () => {
-  const { currentUser, allUsers } = useAuth()
+  const { currentUser, allUsers, allSectors } = useAuth()
   const { toast } = useToast()
 
   const [numbers, setNumbers] = useState<WhatsAppNumberRecord[]>([])
@@ -198,7 +199,7 @@ export const WhatsAppModule: React.FC = () => {
                     isConnected ? 'bg-emerald-400' : 'bg-amber-400'
                   }`}
                 />
-                <span>{num.sector}</span>
+                <span>{getSectorDisplayName(num.sector, allSectors)}</span>
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                     isSelected ? 'bg-[#0B0C11] text-[#D4AF37]' : 'bg-white/10 text-[#94A3B8]'
@@ -263,7 +264,7 @@ export const WhatsAppModule: React.FC = () => {
                             : 'bg-sky-500/10 text-sky-400 border-sky-500/30'
                       }`}
                     >
-                      Setor {num.sector}
+                      SETOR {getSectorDisplayName(num.sector, allSectors).toUpperCase()}
                     </Badge>
 
                     {/* Status da API da Meta */}
@@ -280,7 +281,7 @@ export const WhatsAppModule: React.FC = () => {
                   </div>
 
                   <h3 className="text-base font-bold text-[#F8FAFC] leading-tight">
-                    {num.display_name}
+                    {formatWhatsAppDisplayName(num.display_name, num.sector, allSectors)}
                   </h3>
 
                   <div className="flex items-center gap-1.5 text-xs text-[#94A3B8] mt-1">
@@ -463,7 +464,8 @@ export const WhatsAppModule: React.FC = () => {
             <div className="p-4 border-b border-white/10 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-[#F8FAFC]">
-                  Histórico de Atendentes • {historyModalNumber.sector}
+                  Histórico de Atendentes •{' '}
+                  {getSectorDisplayName(historyModalNumber.sector, allSectors)}
                 </h3>
                 <p className="text-xs text-[#94A3B8]">
                   Registro de quem atendeu por esta linha e quando

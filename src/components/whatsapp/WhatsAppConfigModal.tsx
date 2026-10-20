@@ -34,6 +34,8 @@ import {
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
+import { getSectorDisplayName } from '@/lib/formatters'
+import { useAuth } from '@/context/AuthContext'
 import type { WhatsAppNumberRecord } from '@/types'
 
 interface WhatsAppConfigModalProps {
@@ -50,6 +52,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
   onSaved,
 }) => {
   const { toast } = useToast()
+  const { allSectors } = useAuth()
   const [phoneNumber, setPhoneNumber] = useState('')
   const [evolutionServerUrl, setEvolutionServerUrl] = useState('')
   const [evolutionApiKey, setEvolutionApiKey] = useState('')
@@ -208,7 +211,8 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             </div>
             <div>
               <DialogTitle className="text-lg font-bold text-[#F8FAFC]">
-                Integração WhatsApp Evolution API • Setor {numberRecord?.sector}
+                Integração WhatsApp Evolution API • Setor{' '}
+                {getSectorDisplayName(numberRecord?.sector, allSectors)}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#94A3B8]">
                 Conexão do número da empresa via Evolution API v2 com suporte a múltiplos números e
@@ -277,7 +281,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
                 className="text-xs h-9 bg-[#0B0C11] border-white/10 text-[#F8FAFC]"
               />
               <span className="text-[11px] text-[#64748B]">
-                Número oficial do setor {numberRecord?.sector}
+                Número oficial do setor {getSectorDisplayName(numberRecord?.sector, allSectors)}
               </span>
             </div>
 

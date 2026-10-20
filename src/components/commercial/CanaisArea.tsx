@@ -34,6 +34,7 @@ import { WhatsAppAssignModal } from '@/components/whatsapp/WhatsAppAssignModal'
 import { WhatsAppChatView } from '@/components/whatsapp/WhatsAppChatView'
 import { InstagramConfigModal } from '@/components/commercial/InstagramConfigModal'
 import { instagramService } from '@/services/dataService'
+import { getSectorDisplayName, formatWhatsAppDisplayName } from '@/lib/formatters'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -69,6 +70,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   initialContactNumber,
 }) => {
   const { toast } = useToast()
+  const { allSectors } = useAuth()
   const [activeChannelTab, setActiveChannelTab] = useState<'whatsapp' | 'outros'>('whatsapp')
   const [configModalNumber, setConfigModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [assignModalNumber, setAssignModalNumber] = useState<WhatsAppNumberRecord | null>(null)
@@ -274,7 +276,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         isConnected ? 'bg-emerald-400' : 'bg-amber-400'
                       }`}
                     />
-                    <span>{num.sector}</span>
+                    <span>{getSectorDisplayName(num.sector, allSectors)}</span>
                     <span
                       className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                         isSelected ? 'bg-indigo-500 text-white' : 'bg-[#1B1F2A] text-[#94A3B8]'
@@ -377,7 +379,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                                 : 'bg-sky-500/10 text-sky-400 border-sky-500/20'
                           }`}
                         >
-                          Setor {num.sector}
+                          SETOR {getSectorDisplayName(num.sector, allSectors).toUpperCase()}
                         </Badge>
 
                         {/* Status da Conexão */}
@@ -394,7 +396,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                       </div>
 
                       <h3 className="text-base font-bold text-[#F8FAFC] leading-tight">
-                        {num.display_name}
+                        {formatWhatsAppDisplayName(num.display_name, num.sector, allSectors)}
                       </h3>
 
                       <div className="flex items-center gap-1.5 text-xs text-[#94A3B8] mt-1">
@@ -874,7 +876,8 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
             <div className="p-4 border-b border-white/10 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-[#F8FAFC]">
-                  Histórico de Atendentes • {historyModalNumber.sector}
+                  Histórico de Atendentes •{' '}
+                  {getSectorDisplayName(historyModalNumber.sector, allSectors)}
                 </h3>
                 <p className="text-xs text-[#94A3B8]">
                   Registro de quem atendeu por esta linha e quando

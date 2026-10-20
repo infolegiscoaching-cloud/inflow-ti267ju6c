@@ -266,6 +266,76 @@ export function formatChatDateDivider(dateStr?: string): string {
   }
 }
 
+/**
+ * Retorna o nome amigável do setor para exibição na UI.
+ * Lê dinamicamente da coleção sectors (se fornecida a lista),
+ * e se o nome contiver '/', exibe apenas a parte anterior (ex: "Financeiro/Administrativo" -> "Financeiro").
+ * Se o valor for o identificador interno "Administrativo", resolve dinamicamente para "Financeiro".
+ */
+export function getSectorDisplayName(
+  rawSector?: string,
+  sectorsList?: { name?: string; description?: string }[],
+): string {
+  if (!rawSector) return ''
+  const trimmed = rawSector.trim()
+
+  if (sectorsList && sectorsList.length > 0) {
+    // 1. Busca exata por nome
+    let found = sectorsList.find((s) => (s.name || '').toLowerCase() === trimmed.toLowerCase())
+
+    // 2. Se for o valor interno "Administrativo", busca o registro correspondente
+    if (!found && trimmed.toLowerCase() === 'administrativo') {
+      found = sectorsList.find((s) => {
+        const n = (s.name || '').toLowerCase()
+        const d = (s.description || '').toLowerCase()
+        return (
+          n.includes('financeiro') ||
+          d.includes('financeiro') ||
+          n.includes('administrativo') ||
+          d.includes('administrativo')
+        )
+      })
+    }
+
+    if (found?.name) {
+      const clean = found.name.split('/')[0].trim()
+      if (clean) return clean
+    }
+  }
+
+  // Fallback seguro: se for Administrativo, o setor oficial na UI é exibido como Financeiro
+  if (trimmed.toLowerCase() === 'administrativo') {
+    return 'Financeiro'
+  }
+
+  // Se o próprio valor bruto contiver '/', exibe a parte antes da primeira barra
+  if (trimmed.includes('/')) {
+    return trimmed.split('/')[0].trim()
+  }
+
+  return trimmed
+}
+
+/**
+ * Formata o título ou display_name do número de WhatsApp para exibição.
+ * Ex: "WhatsApp - Setor Administrativo" -> "WhatsApp - Setor Financeiro"
+ */
+export function formatWhatsAppDisplayName(
+  displayName?: string,
+  sector?: string,
+  sectorsList?: { name?: string; description?: string }[],
+): string {
+  const resolvedSector = getSectorDisplayName(sector || 'Administrativo', sectorsList)
+  if (!displayName) {
+    return `WhatsApp - Setor ${resolvedSector}`
+  }
+  // Se o título contiver "Administrativo", substitui pela exibição dinâmica (ex: "Financeiro")
+  if (/administrativo/i.test(displayName)) {
+    return displayName.replace(/Administrativo/gi, resolvedSector)
+  }
+  return displayName
+}
+
 export function getSectorColor(sector: string) {
   const norm = (sector || '').trim().toLowerCase()
   switch (norm) {

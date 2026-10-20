@@ -20,6 +20,8 @@ import {
 import { UserCheck, Shield, PhoneCall } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
+import { getSectorDisplayName } from '@/lib/formatters'
+import { useAuth } from '@/context/AuthContext'
 import type { WhatsAppNumberRecord, UserRecord } from '@/types'
 
 interface WhatsAppAssignModalProps {
@@ -42,6 +44,7 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
   onSuccess,
 }) => {
   const { toast } = useToast()
+  const { allSectors } = useAuth()
   const [selectedUserId, setSelectedUserId] = useState<string>(currentUserId || '')
   const [operatorName, setOperatorName] = useState<string>('')
   const [notes, setNotes] = useState<string>('')
@@ -110,7 +113,7 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
 
       toast({
         title: 'Atendente registrado com sucesso!',
-        description: `${operatorName.trim()} agora está vinculado ao WhatsApp do setor ${numberRecord.sector}. As mensagens enviadas indicarão seu nome.`,
+        description: `${operatorName.trim()} agora está vinculado ao WhatsApp do setor ${getSectorDisplayName(numberRecord.sector, allSectors)}. As mensagens enviadas indicarão seu nome.`,
       })
       onSuccess()
       onClose()
@@ -138,7 +141,8 @@ export const WhatsAppAssignModal: React.FC<WhatsAppAssignModalProps> = ({
                 {isGestor ? 'Alocar Colaborador no Número' : 'Assumir Atendimento no Número'}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#94A3B8]">
-                Setor: <strong>{numberRecord?.sector}</strong> • Linha Oficial da Empresa
+                Setor: <strong>{getSectorDisplayName(numberRecord?.sector, allSectors)}</strong> •
+                Linha Oficial da Empresa
               </DialogDescription>
             </div>
           </div>

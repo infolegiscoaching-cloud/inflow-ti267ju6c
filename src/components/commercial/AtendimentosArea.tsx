@@ -28,7 +28,13 @@ import { whatsappService, instagramService } from '@/services/dataService'
 import { AtendimentosPorAtendente } from '@/components/commercial/AtendimentosPorAtendente'
 import { InstagramDirectModal } from '@/components/commercial/InstagramDirectModal'
 import { OutboundSenderBadge } from '@/components/commercial/OutboundSenderBadge'
-import { normalizeOperatorName, parseMessageText, formatMessageSummary } from '@/lib/formatters'
+import {
+  normalizeOperatorName,
+  parseMessageText,
+  formatMessageSummary,
+  getSectorDisplayName,
+} from '@/lib/formatters'
+import { useAuth } from '@/context/AuthContext'
 import type {
   WhatsAppNumberRecord,
   WhatsAppMessageRecord,
@@ -69,6 +75,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
   isGestor,
   onOpenWhatsAppChannel,
 }) => {
+  const { allSectors } = useAuth()
   const [loading, setLoading] = useState(true)
   const [messages, setMessages] = useState<WhatsAppMessageRecord[]>([])
   const [numbers, setNumbers] = useState<WhatsAppNumberRecord[]>([])
@@ -400,13 +407,13 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
               Todos os setores
             </option>
             <option value="Administrativo" className="bg-[#161922] text-[#F8FAFC]">
-              Administrativo
+              {getSectorDisplayName('Administrativo', allSectors)}
             </option>
             <option value="Cursos" className="bg-[#161922] text-[#F8FAFC]">
-              Cursos
+              {getSectorDisplayName('Cursos', allSectors)}
             </option>
             <option value="Contábil" className="bg-[#161922] text-[#F8FAFC]">
-              Contábil
+              {getSectorDisplayName('Contábil', allSectors)}
             </option>
           </select>
 
@@ -477,7 +484,7 @@ export const AtendimentosArea: React.FC<AtendimentosAreaProps> = ({
                       </span>
                       {getChannelBadge(item.channel)}
                       <span className="text-[10px] text-[#94A3B8] px-1.5 py-0.2 rounded bg-[#1B1F2A] border border-white/10">
-                        {item.sector}
+                        {getSectorDisplayName(item.sector, allSectors)}
                       </span>
                       {item.interestDetected && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30 animate-pulse">
