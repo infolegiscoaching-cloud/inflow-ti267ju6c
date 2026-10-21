@@ -30,6 +30,8 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
         dbContextPrompt = buildInflowDatabaseContext(message, {
           currentUser: auth,
           sector: auth.getString('sector') || '',
+          persona: persona,
+          agent: persona === 'comercial' ? 'iris' : 'secretaria',
         })
       }
     } catch (ctxErr) {

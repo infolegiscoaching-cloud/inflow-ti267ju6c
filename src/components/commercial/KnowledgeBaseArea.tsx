@@ -172,7 +172,7 @@ export const KnowledgeBaseArea: React.FC<KnowledgeBaseAreaProps> = ({ isGestor }
         })
         toast({
           title: 'Registro adicionado',
-          description: 'Novo conhecimento cadastrado para a Natasha (Atendente Virtual).',
+          description: 'Novo conhecimento cadastrado para a Íris (Atendente Virtual).',
         })
       }
       setModalOpen(false)

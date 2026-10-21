@@ -194,10 +194,10 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         {
           id: 'knowledge_base',
           label: 'Base de Conhecimento',
-          sublabel: 'Manuais & Procedimentos',
+          sublabel: 'Íris & Secretária Infolegis',
           icon: BookOpen,
-          badge: isGestor ? 'Gestor' : undefined,
-          gestorOnly: false,
+          badge: 'Gestor',
+          gestorOnly: true,
         },
         {
           id: 'learning',

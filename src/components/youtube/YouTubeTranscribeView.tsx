@@ -599,8 +599,8 @@ export const YouTubeTranscribeView: React.FC = () => {
             (current === 1 || current === Math.floor(total / 2) || current === total)
           ) {
             toast({
-              title: `Salvando na Base (${current}/${total})…`,
-              description: 'Processando e indexando transcrições para a Secretária IA.',
+              title: 'Transcrição em segundo plano',
+              description: 'Processando e indexando transcrições para a Íris.',
             })
           }
         },

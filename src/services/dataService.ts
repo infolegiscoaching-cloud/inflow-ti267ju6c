@@ -1934,6 +1934,7 @@ export const knowledgeService = {
     notes?: string
     order?: number
     is_active?: boolean
+    agent?: import('@/types').KnowledgeAgentScope
   }): Promise<import('@/types').InfolegisKnowledgeRecord> {
     return await pb
       .collection('infolegis_knowledge')
@@ -1944,6 +1945,7 @@ export const knowledgeService = {
         notes: data.notes || '',
         order: data.order ?? 1,
         is_active: data.is_active ?? true,
+        agent: data.agent || 'ambas',
       })
   },
 
@@ -1956,6 +1958,7 @@ export const knowledgeService = {
       notes?: string
       order?: number
       is_active?: boolean
+      agent?: import('@/types').KnowledgeAgentScope
     }>,
   ): Promise<import('@/types').InfolegisKnowledgeRecord> {
     return await pb
@@ -1965,6 +1968,27 @@ export const knowledgeService = {
 
   async delete(id: string): Promise<boolean> {
     return await pb.collection('infolegis_knowledge').delete(id)
+  },
+
+  async batchToggleActive(ids: string[], active: boolean): Promise<void> {
+    await Promise.all(
+      ids.map((id) => pb.collection('infolegis_knowledge').update(id, { is_active: active })),
+    )
+  },
+
+  async extractFileText(file: File): Promise<{
+    success: boolean
+    filename: string
+    text: string
+    truncated?: boolean
+    length: number
+  }> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return await pb.send('/backend/v1/knowledge/extract-file', {
+      method: 'POST',
+      body: formData,
+    })
   },
 }
 

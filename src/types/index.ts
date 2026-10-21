@@ -658,6 +658,9 @@ export type InfolegisKnowledgeCategory =
   | 'contato_endereco'
   | 'script_vendas'
   | 'faq_geral'
+  | 'politicas'
+
+export type KnowledgeAgentScope = 'iris' | 'secretaria' | 'ambas'
 
 export interface InfolegisKnowledgeRecord {
   id: string
@@ -671,6 +674,7 @@ export interface InfolegisKnowledgeRecord {
   notes?: string
   order?: number
   is_active?: boolean
+  agent?: KnowledgeAgentScope
 }
 
 export type KnowledgeItemType = 'link' | 'documento'

@@ -580,9 +580,18 @@ function buildInflowDatabaseContext(userMessage, options) {
 
     // -------------------------------------------------------------
     // 6. BASE INSTITUCIONAL INFOLEGIS (infolegis_knowledge)
+    // Filtrada por agente (iris, secretaria ou ambas)
     // Se o usuário perguntar sobre o que a empresa faz, cursos, serviços,
-    // endereço, contato, ou quando for o WhatsApp / Comercial
+    // endereço, contato, ou quando for o WhatsApp / Comercial, ou dúvidas gerais
     // -------------------------------------------------------------
+    const requestedAgent = opts.agent || (opts.persona === 'comercial' ? 'iris' : 'secretaria')
+    const agentFilterPart =
+      requestedAgent === 'iris'
+        ? '(agent = "iris" || agent = "ambas" || agent = "")'
+        : requestedAgent === 'secretaria'
+          ? '(agent = "secretaria" || agent = "ambas" || agent = "")'
+          : '1=1'
+
     const isInstitutionalQuery =
       norm.includes('empresa') ||
       norm.includes('infolegis') ||
@@ -595,40 +604,63 @@ function buildInflowDatabaseContext(userMessage, options) {
       norm.includes('contato') ||
       norm.includes('telefone') ||
       norm.includes('treinamento') ||
-      norm.includes('capacitac')
+      norm.includes('capacitac') ||
+      norm.includes('preco') ||
+      norm.includes('valor') ||
+      norm.includes('script') ||
+      norm.includes('faq') ||
+      norm.includes('politica') ||
+      norm.includes('regras') ||
+      norm.includes('atendimento')
 
-    if (isInstitutionalQuery) {
-      try {
-        const kFilter = 'is_active = true'
-        const foundKnow = $app.findRecordsByFilter(
-          'infolegis_knowledge',
-          kFilter,
-          'order,created',
-          6,
-          0,
-        )
-        queriesLogged.push({
-          collection: 'infolegis_knowledge',
-          filter: kFilter,
-          count: foundKnow.length,
-        })
+    // Sempre buscar pelo menos os tópicos mais relevantes da base de conhecimento
+    try {
+      const kFilter = `is_active = true && ${agentFilterPart}`
+      const foundKnow = $app.findRecordsByFilter(
+        'infolegis_knowledge',
+        kFilter,
+        'order,created',
+        isInstitutionalQuery ? 12 : 6,
+        0,
+      )
+      queriesLogged.push({
+        collection: 'infolegis_knowledge',
+        filter: kFilter,
+        count: foundKnow.length,
+      })
 
-        if (foundKnow && foundKnow.length > 0) {
-          const kLines = []
-          for (let k = 0; k < foundKnow.length; k++) {
-            const rec = foundKnow[k]
-            const cat = rec.getString('category') || ''
-            const title = rec.getString('title') || ''
-            const content = rec.getString('content')
-              ? rec.getString('content').substring(0, 220)
-              : ''
-            kLines.push(`- [${cat.toUpperCase()}] ${title}: ${content}`)
+      if (foundKnow && foundKnow.length > 0) {
+        // Se a busca tiver termos específicos, prioriza os que batem com o texto
+        const words = norm.split(/\s+/).filter((w) => w.length >= 3)
+        const scored = []
+        for (let k = 0; k < foundKnow.length; k++) {
+          const rec = foundKnow[k]
+          const cat = rec.getString('category') || ''
+          const title = rec.getString('title') || ''
+          const content = rec.getString('content') || ''
+          const fullText = normalizeText(`${title} ${content} ${cat}`)
+          let score = 0
+          for (let w = 0; w < words.length; w++) {
+            if (fullText.includes(words[w])) score++
           }
+          scored.push({ rec, cat, title, content, score })
+        }
+        scored.sort((a, b) => b.score - a.score)
+
+        const kLines = []
+        const takeCount = Math.min(scored.length, isInstitutionalQuery ? 10 : 5)
+        for (let k = 0; k < takeCount; k++) {
+          const item = scored[k]
+          const trimmedContent =
+            item.content.length > 350 ? item.content.substring(0, 350) + '...' : item.content
+          kLines.push(`- [${item.cat.toUpperCase()}] ${item.title}: ${trimmedContent}`)
+        }
+        if (kLines.length > 0) {
           contextSections.push(`[BASE DE CONHECIMENTO OFICIAL DA INFOLEGIS]\n` + kLines.join('\n'))
         }
-      } catch (kErr) {
-        console.log('[inflow_ai_context] Erro ao buscar infolegis_knowledge:', kErr.message)
       }
+    } catch (kErr) {
+      console.log('[inflow_ai_context] Erro ao buscar infolegis_knowledge:', kErr.message)
     }
 
     // -------------------------------------------------------------

@@ -9,7 +9,7 @@ import { AgentChatModule } from '@/components/chat/AgentChatModule'
 import { CommercialModule } from '@/components/commercial/CommercialModule'
 import { SectorManagementView } from '@/components/SectorManagementView'
 import { ReportsView } from '@/components/ReportsView'
-import { GeneralKnowledgeBaseView } from '@/components/GeneralKnowledgeBaseView'
+import { UnifiedKnowledgeBaseView } from '@/components/knowledge/UnifiedKnowledgeBaseView'
 import { YouTubeView } from '@/components/YouTubeView'
 import { LearningModule } from '@/components/lms/LearningModule'
 import { LoginPage } from '@/pages/LoginPage'
@@ -98,7 +98,7 @@ export function Index() {
       {activeTab === 'agent' && <AgentChatModule />}
       {activeTab === 'sector_rules' && <SectorManagementView />}
       {activeTab === 'reports' && <ReportsView />}
-      {activeTab === 'knowledge_base' && <GeneralKnowledgeBaseView />}
+      {activeTab === 'knowledge_base' && <UnifiedKnowledgeBaseView isGestor={isGestor} />}
       {activeTab === 'youtube' && <YouTubeView />}
       {activeTab === 'learning' && <LearningModule />}
     </MainLayout>

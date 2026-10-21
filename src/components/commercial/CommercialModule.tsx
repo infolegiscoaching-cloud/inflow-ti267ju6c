@@ -23,18 +23,10 @@ import { VendasArea } from './VendasArea'
 import { ClientsArea } from './ClientsArea'
 import { CanaisArea } from './CanaisArea'
 import { SdrArea } from './SdrArea'
-import { KnowledgeBaseArea } from './KnowledgeBaseArea'
 import { OperatorManagementModal } from '@/components/OperatorManagementModal'
 import type { WhatsAppNumberRecord, WhatsAppAssignmentRecord } from '@/types'
 
-export type CommercialSubArea =
-  | 'atendimentos'
-  | 'sdr'
-  | 'leads'
-  | 'vendas'
-  | 'clientes'
-  | 'canais'
-  | 'conhecimento'
+export type CommercialSubArea = 'atendimentos' | 'sdr' | 'leads' | 'vendas' | 'clientes' | 'canais'
 
 interface CommercialSubAreaConfig {
   id: CommercialSubArea
@@ -84,13 +76,6 @@ const COMMERCIAL_AREAS: CommercialSubAreaConfig[] = [
     icon: Share2,
     badgeText: 'WhatsApp Oficial',
     description: 'WhatsApp por setores (Administrativo, Cursos e Contábil) e Evolution API',
-  },
-  {
-    id: 'conhecimento',
-    label: 'Base de Conhecimento',
-    icon: Sparkles,
-    badgeText: 'Agente IA',
-    description: 'Conhecimento treinado da Infolegis, serviços, cursos e script de vendas',
   },
 ]
 
@@ -278,8 +263,6 @@ export const CommercialModule: React.FC = () => {
             initialContactNumber={initialContactNumber}
           />
         )}
-
-        {activeArea === 'conhecimento' && <KnowledgeBaseArea isGestor={isGestor} />}
       </div>
 
       {/* Modal de Gestão de Operadores para abertura pelo botão Cadastrar operadores */}

@@ -68,13 +68,14 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
       0,
     )
 
-    // Contexto enriquecido com consultas reais ao banco do Inflow
+    // Contexto enriquecido com consultas reais ao banco do Inflow (agente secretaria / iris)
     let dbContextPrompt = ''
     try {
       if (typeof buildInflowDatabaseContext === 'function') {
         dbContextPrompt = buildInflowDatabaseContext(message, {
           currentUser: authUser,
           sector: authUser ? authUser.getString('sector') : '',
+          agent: 'secretaria',
         })
       }
     } catch (ctxErr) {
