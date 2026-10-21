@@ -25,20 +25,36 @@ routerAdd(
       const originalName = uploadedFile.name || 'documento'
       const lowerName = originalName.toLowerCase()
 
+      // Detectar extensão
+      const extMatch = lowerName.match(/\.([a-z0-9]+)$/)
+      const ext = extMatch ? `.${extMatch[1]}` : ''
+
+      console.log(
+        `[extract_file] Início de extração. Arquivo: "${originalName}" | Extensão: "${ext}" | Tamanho informado: ${uploadedFile.size || 0} bytes | Usuário: ${auth.id}`,
+      )
+
       let text = ''
       let isTruncated = false
 
-      if (
+      const isStructuredDoc =
         lowerName.endsWith('.pdf') ||
         lowerName.endsWith('.docx') ||
         lowerName.endsWith('.xlsx') ||
         lowerName.endsWith('.pptx')
-      ) {
+
+      if (isStructuredDoc) {
+        // Documentos estruturados utilizam $documents.toMarkdown
         try {
           const docRes = $documents.toMarkdown({ file: uploadedFile })
           text = (docRes && docRes.markdown) || ''
           isTruncated = Boolean(docRes && docRes.truncated)
+          console.log(
+            `[extract_file] Sucesso na extração estruturada ($documents.toMarkdown). Arquivo: "${originalName}" | Extensão: "${ext}" | Caracteres extraídos: ${text.length} | Truncado: ${isTruncated}`,
+          )
         } catch (err) {
+          console.log(
+            `[extract_file] Erro na extração estruturada. Arquivo: "${originalName}" | Extensão: "${ext}" | Status: ${err.status} | Erro: ${err.message}`,
+          )
           if (err.status === 422) {
             return e.json(422, {
               error:
@@ -53,14 +69,85 @@ routerAdd(
           })
         }
       } else {
-        // Arquivos TXT, MD, CSV ou semelhantes
+        // Arquivos de texto puro: .md, .txt, .csv, .json, .tsv, etc.
+        // Ler diretamente sem passar pelo $documents.toMarkdown
         try {
-          // No goja/Skip Cloud, tenta converter o arquivo direto
-          const docRes = $documents.toMarkdown({ file: uploadedFile })
-          text = (docRes && docRes.markdown) || ''
-        } catch (_) {
+          let readSuccess = false
+          let lastReadError = null
+
+          // Tentativa 1: file.reader.open() com toString()
+          if (
+            !readSuccess &&
+            uploadedFile.reader &&
+            typeof uploadedFile.reader.open === 'function'
+          ) {
+            let reader = null
+            try {
+              reader = uploadedFile.reader.open()
+              if (reader) {
+                text = toString(reader)
+                readSuccess = true
+              }
+            } catch (err1) {
+              lastReadError = err1
+            } finally {
+              if (reader && typeof reader.close === 'function') {
+                try {
+                  reader.close()
+                } catch (_) {}
+              }
+            }
+          }
+
+          // Tentativa 2: toString direto no objeto do arquivo
+          if (!readSuccess) {
+            try {
+              const directStr = toString(uploadedFile)
+              if (
+                typeof directStr === 'string' &&
+                directStr.length > 0 &&
+                directStr !== '[object Object]'
+              ) {
+                text = directStr
+                readSuccess = true
+              }
+            } catch (err2) {
+              if (!lastReadError) lastReadError = err2
+            }
+          }
+
+          // Tentativa 3: caso o arquivo tenha propriedade bytes ou buffer
+          if (!readSuccess && uploadedFile.bytes) {
+            try {
+              text = toString(uploadedFile.bytes)
+              readSuccess = true
+            } catch (err3) {
+              if (!lastReadError) lastReadError = err3
+            }
+          }
+
+          if (!readSuccess) {
+            const reason = lastReadError
+              ? lastReadError.message || String(lastReadError)
+              : 'leitor de arquivo indisponível'
+            console.log(
+              `[extract_file] Falha ao ler arquivo de texto diretamente. Arquivo: "${originalName}" | Extensão: "${ext}" | Motivo: ${reason}`,
+            )
+            return e.json(400, {
+              error: `Falha ao ler arquivo de texto "${originalName}": ${reason}`,
+            })
+          }
+
+          console.log(
+            `[extract_file] Sucesso na leitura direta de texto. Arquivo: "${originalName}" | Extensão: "${ext}" | Caracteres lidos: ${text.length}`,
+          )
+        } catch (textErr) {
+          const reason = textErr.message || String(textErr)
+          console.log(
+            `[extract_file] Erro inesperado ao ler arquivo de texto. Arquivo: "${originalName}" | Extensão: "${ext}" | Erro: ${reason}`,
+          )
           return e.json(400, {
-            error: 'Formato não suportado para extração direta. Use PDF, DOCX, XLSX, TXT ou MD.',
+            error: `Erro ao extrair conteúdo de texto de "${originalName}": ${reason}`,
           })
         }
       }
@@ -71,6 +158,10 @@ routerAdd(
         isTruncated = true
       }
 
+      console.log(
+        `[extract_file] Concluído com sucesso para "${originalName}". Tamanho final: ${text.length} caracteres | Truncado: ${isTruncated}`,
+      )
+
       return e.json(200, {
         success: true,
         filename: originalName,
@@ -79,7 +170,7 @@ routerAdd(
         length: text.length,
       })
     } catch (globalErr) {
-      console.log('[extract_file] Erro geral:', globalErr.message)
+      console.log(`[extract_file] Erro geral não tratado: ${globalErr.message}`)
       return e.json(500, {
         error: globalErr.message || 'Erro interno ao extrair texto do arquivo.',
       })

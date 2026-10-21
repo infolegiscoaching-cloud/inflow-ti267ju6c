@@ -393,9 +393,18 @@ export const UnifiedKnowledgeBaseView: React.FC<UnifiedKnowledgeBaseViewProps> =
         description: `Extraído texto de "${file.name}". ${topics.length} tópico(s) sugerido(s) para revisão.`,
       })
     } catch (err: any) {
+      // Extrair mensagem exata devolvida pelo servidor PocketBase
+      const serverMsg =
+        err?.response?.error ||
+        err?.response?.message ||
+        err?.data?.error ||
+        err?.data?.message ||
+        err?.message ||
+        'Falha ao ler o arquivo.'
+
       toast({
         title: 'Erro na extração do arquivo',
-        description: err.message || 'Falha ao ler o arquivo.',
+        description: serverMsg,
         variant: 'destructive',
       })
     } finally {
