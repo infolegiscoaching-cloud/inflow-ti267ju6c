@@ -581,8 +581,7 @@ function buildInflowDatabaseContext(userMessage, options) {
     // -------------------------------------------------------------
     // 6. BASE INSTITUCIONAL INFOLEGIS (infolegis_knowledge)
     // Filtrada por agente (iris, secretaria ou ambas)
-    // Se o usuário perguntar sobre o que a empresa faz, cursos, serviços,
-    // endereço, contato, ou quando for o WhatsApp / Comercial, ou dúvidas gerais
+    // Perguntas sobre a empresa, cursos, serviços, endereço, contato, telefone, etc.
     // -------------------------------------------------------------
     const requestedAgent = opts.agent || (opts.persona === 'comercial' ? 'iris' : 'secretaria')
     const agentFilterPart =
@@ -601,8 +600,14 @@ function buildInflowDatabaseContext(userMessage, options) {
       norm.includes('servicos') ||
       norm.includes('endereco') ||
       norm.includes('onde fica') ||
+      norm.includes('localiza') ||
+      norm.includes('onde esta') ||
+      norm.includes('onde voces estao') ||
       norm.includes('contato') ||
       norm.includes('telefone') ||
+      norm.includes('whats') ||
+      norm.includes('email') ||
+      norm.includes('e-mail') ||
       norm.includes('treinamento') ||
       norm.includes('capacitac') ||
       norm.includes('preco') ||
@@ -611,7 +616,11 @@ function buildInflowDatabaseContext(userMessage, options) {
       norm.includes('faq') ||
       norm.includes('politica') ||
       norm.includes('regras') ||
-      norm.includes('atendimento')
+      norm.includes('atendimento') ||
+      norm.includes('quem sao voces') ||
+      norm.includes('quem e voces') ||
+      norm.includes('quem e a infolegis') ||
+      norm.includes('o que voces fazem')
 
     // Sempre buscar pelo menos os tópicos mais relevantes da base de conhecimento
     try {
@@ -620,7 +629,7 @@ function buildInflowDatabaseContext(userMessage, options) {
         'infolegis_knowledge',
         kFilter,
         'order,created',
-        isInstitutionalQuery ? 12 : 6,
+        isInstitutionalQuery ? 25 : 12,
         0,
       )
       queriesLogged.push({
@@ -630,8 +639,32 @@ function buildInflowDatabaseContext(userMessage, options) {
       })
 
       if (foundKnow && foundKnow.length > 0) {
-        // Se a busca tiver termos específicos, prioriza os que batem com o texto
-        const words = norm.split(/\s+/).filter((w) => w.length >= 3)
+        // Stopwords comuns em perguntas institucionais para não pontuar falso positivo
+        const queryStopWords = [
+          'onde',
+          'fica',
+          'qual',
+          'quais',
+          'como',
+          'quem',
+          'voce',
+          'voces',
+          'esta',
+          'estao',
+          'para',
+          'com',
+          'por',
+          'que',
+          'dos',
+          'das',
+          'uma',
+          'uns',
+          'umas',
+        ]
+        const rawWords = norm.split(/\s+/).filter((w) => w.length >= 3)
+        const words = rawWords.filter((w) => !queryStopWords.includes(w))
+        const effectiveWords = words.length > 0 ? words : rawWords
+
         const scored = []
         for (let k = 0; k < foundKnow.length; k++) {
           const rec = foundKnow[k]
@@ -640,27 +673,95 @@ function buildInflowDatabaseContext(userMessage, options) {
           const content = rec.getString('content') || ''
           const fullText = normalizeText(`${title} ${content} ${cat}`)
           let score = 0
-          for (let w = 0; w < words.length; w++) {
-            if (fullText.includes(words[w])) score++
+
+          // Bonus semântico direto para intenções óbvias
+          if (
+            (norm.includes('onde fica') ||
+              norm.includes('endereco') ||
+              norm.includes('localiza')) &&
+            (cat.includes('endereco') ||
+              cat.includes('contato') ||
+              title.toLowerCase().includes('endereço') ||
+              title.toLowerCase().includes('contato'))
+          ) {
+            score += 20
           }
-          scored.push({ rec, cat, title, content, score })
+          if (
+            (norm.includes('telefone') ||
+              norm.includes('contato') ||
+              norm.includes('email') ||
+              norm.includes('e-mail')) &&
+            (cat.includes('contato') ||
+              title.toLowerCase().includes('contato') ||
+              content.toLowerCase().includes('telefone'))
+          ) {
+            score += 20
+          }
+          if (
+            (norm.includes('curso') || norm.includes('cursos') || norm.includes('capacitac')) &&
+            (cat.includes('curso') || title.toLowerCase().includes('curso'))
+          ) {
+            score += 15
+          }
+          if (
+            (norm.includes('servico') || norm.includes('servicos')) &&
+            (cat.includes('servico') || title.toLowerCase().includes('serviço'))
+          ) {
+            score += 15
+          }
+          if (
+            (norm.includes('infolegis') || norm.includes('empresa') || norm.includes('o que')) &&
+            (title.toLowerCase().includes('o que a infolegis faz') || cat.includes('sobre_empresa'))
+          ) {
+            score += 10
+          }
+
+          // Pontuação lexical refinada (título tem peso maior que corpo)
+          const normTitle = normalizeText(title)
+          for (let w = 0; w < effectiveWords.length; w++) {
+            const word = effectiveWords[w]
+            if (normTitle.includes(word)) score += 3
+            else if (fullText.includes(word)) score += 1
+          }
+
+          scored.push({ rec, cat, title, content, score, order: rec.getInt('order') || 999 })
         }
-        scored.sort((a, b) => b.score - a.score)
+
+        // Ordena por score decrescente e desempatar pela ordem configurada
+        scored.sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score
+          return a.order - b.order
+        })
 
         const kLines = []
-        const takeCount = Math.min(scored.length, isInstitutionalQuery ? 10 : 5)
+        // Se for institucional ou sobre a Infolegis, trazer com conteúdo COMPLETO
+        const takeCount = Math.min(scored.length, isInstitutionalQuery ? 12 : 5)
         for (let k = 0; k < takeCount; k++) {
           const item = scored[k]
-          const trimmedContent =
-            item.content.length > 350 ? item.content.substring(0, 350) + '...' : item.content
-          kLines.push(`- [${item.cat.toUpperCase()}] ${item.title}: ${trimmedContent}`)
+          // Para perguntas institucionais ou tópicos de contato/endereço/serviços/cursos, NÃO truncar
+          let formattedContent = item.content
+          if (!isInstitutionalQuery && item.content.length > 500) {
+            formattedContent = item.content.substring(0, 500) + '...'
+          }
+          kLines.push(`- [${item.cat.toUpperCase()}] ${item.title}: ${formattedContent}`)
         }
+
         if (kLines.length > 0) {
           contextSections.push(`[BASE DE CONHECIMENTO OFICIAL DA INFOLEGIS]\n` + kLines.join('\n'))
+        } else {
+          console.log(
+            `[inflow_ai_context] infolegis_knowledge retornou ${foundKnow.length} registros mas nenhum foi selecionado para as linhas de contexto.`,
+          )
         }
+      } else {
+        console.log(
+          `[inflow_ai_context] infolegis_knowledge retornou ZERO registros. Motivo: filtro "${kFilter}" não encontrou tópicos ativos para o agente "${requestedAgent}".`,
+        )
       }
     } catch (kErr) {
-      console.log('[inflow_ai_context] Erro ao buscar infolegis_knowledge:', kErr.message)
+      console.log(
+        `[inflow_ai_context] FALHA ao consultar infolegis_knowledge com filtro "${kFilter || 'indefinido'}": ${kErr.message}`,
+      )
     }
 
     // -------------------------------------------------------------
