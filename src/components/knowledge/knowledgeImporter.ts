@@ -192,7 +192,7 @@ export function splitTextIntoTopics(
         if (firstLineEnd > 0 && firstLineEnd <= 90) {
           title = block
             .substring(0, firstLineEnd)
-            .replace(/^[#\-*0-9.\)\s]+/, '')
+            .replace(/^[#\-*0-9.)\s]+/, '')
             .trim()
           content = block.substring(firstLineEnd).trim()
         } else if (block.length <= 90) {

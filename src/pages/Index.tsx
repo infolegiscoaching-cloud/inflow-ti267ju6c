@@ -21,11 +21,14 @@ export function Index() {
   const {
     isAuthenticated,
     isLoading,
+    currentUser,
     setIsChatTabActive,
     setChatNavigationHandler,
     setWhatsAppNavigationHandler,
     setTaskNavigationHandler,
   } = useAuth()
+
+  const isGestor = currentUser?.role === 'gestor'
 
   // Keep AuthContext in sync with active tab so chat notifications know if user is currently inside chat
   useEffect(() => {
