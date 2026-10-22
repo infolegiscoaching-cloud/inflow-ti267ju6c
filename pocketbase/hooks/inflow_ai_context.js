@@ -9,11 +9,21 @@
  */
 function normalizeText(text) {
   if (!text) return ''
-  return String(text)
+  let normalized = String(text)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
+
+  // Normalização de grafias e variações do nome da empresa para 'infolegis'
+  normalized = normalized
+    .replace(/\binfo\s*legis\b/g, 'infolegis')
+    .replace(/\binfologis\b/g, 'infolegis')
+    .replace(/\binfo\s*logis\b/g, 'infolegis')
+    .replace(/\binfoleges\b/g, 'infolegis')
+    .replace(/\binfologes\b/g, 'infolegis')
+
+  return normalized
 }
 
 /**
@@ -165,6 +175,8 @@ function buildInflowDatabaseContext(userMessage, options) {
 
     const message = String(userMessage || '').trim()
     if (!message) return ''
+
+    console.log(`[inflow_ai_context] Contexto solicitado para: "${message.substring(0, 100)}"`)
 
     const norm = normalizeText(message)
     const contextSections = []
