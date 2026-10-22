@@ -884,3 +884,23 @@ function buildInflowDatabaseContext(userMessage, options) {
     return ''
   }
 }
+
+// Exportação CommonJS compatível com require(`${__hooks}/inflow_ai_context.js`)
+try {
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      buildInflowDatabaseContext: buildInflowDatabaseContext,
+      normalizeText: normalizeText,
+      extractNameCandidates: extractNameCandidates,
+      sanitizeFilterValue: sanitizeFilterValue,
+      resolveUserName: resolveUserName,
+    }
+  }
+} catch (_) {}
+
+try {
+  if (typeof globalThis !== 'undefined') {
+    globalThis.buildInflowDatabaseContext = buildInflowDatabaseContext
+    globalThis.normalizeText = normalizeText
+  }
+} catch (_) {}

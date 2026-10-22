@@ -71,18 +71,719 @@ routerAdd('POST', '/backend/v1/agent-chat', (e) => {
     // Contexto enriquecido com consultas reais ao banco do Inflow (agente secretaria / iris)
     let dbContextPrompt = ''
     try {
-      if (typeof buildInflowDatabaseContext === 'function') {
-        dbContextPrompt = buildInflowDatabaseContext(message, {
+      let getContextFn = null
+
+      // 1. Tentar require(`${__hooks}/inflow_ai_context.js`)
+      if (typeof require === 'function') {
+        try {
+          const hooksPath =
+            typeof __hooks !== 'undefined'
+              ? `${__hooks}/inflow_ai_context.js`
+              : './inflow_ai_context.js'
+          const ctxMod = require(hooksPath)
+          if (ctxMod && typeof ctxMod.buildInflowDatabaseContext === 'function') {
+            getContextFn = ctxMod.buildInflowDatabaseContext
+          } else if (typeof ctxMod === 'function') {
+            getContextFn = ctxMod
+          }
+        } catch (reqErr) {
+          console.log('[agent_chat] require inflow_ai_context falhou:', reqErr.message)
+        }
+      }
+
+      if (typeof getContextFn === 'function') {
+        dbContextPrompt = getContextFn(message, {
           currentUser: authUser,
           sector: authUser ? authUser.getString('sector') : '',
           agent: 'secretaria',
         })
-        console.log(
-          `[agent_chat] Tamanho do dbContextPrompt gerado: ${dbContextPrompt ? dbContextPrompt.length : 0} caracteres para pergunta: "${message.substring(0, 50)}"`,
-        )
       } else {
-        console.log('[agent_chat] buildInflowDatabaseContext não é uma função!')
+        // Fallback executado 100% inline dentro do callback
+        dbContextPrompt = (function buildContextInline(userMessage, opts) {
+          try {
+            const isExternal = Boolean(opts.external)
+            const currentUser = opts.currentUser || null
+            const currentUserId = currentUser ? currentUser.id : ''
+            const currentUserSector = currentUser
+              ? currentUser.getString('sector') || ''
+              : opts.sector || ''
+            const currentUserName = currentUser ? currentUser.getString('name') || '' : ''
+
+            const msg = String(userMessage || '').trim()
+            if (!msg) return ''
+
+            console.log(`[inflow_ai_context] Contexto solicitado para: "${msg.substring(0, 100)}"`)
+
+            let norm = String(msg)
+              .toLowerCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .trim()
+              .replace(/\binfo\s*legis\b/g, 'infolegis')
+              .replace(/\binfologis\b/g, 'infolegis')
+              .replace(/\binfo\s*logis\b/g, 'infolegis')
+              .replace(/\binfoleges\b/g, 'infolegis')
+              .replace(/\binfologes\b/g, 'infolegis')
+
+            const contextSections = []
+            const queriesLogged = []
+            const userCache = {}
+            if (currentUser && currentUserId) {
+              userCache[currentUserId] = currentUserName || 'Você'
+            }
+
+            if (isExternal) {
+              const senderPhone = String(
+                opts.senderPhone || opts.contactNumber || opts.fromNumber || '',
+              ).trim()
+              const instanceInfo = String(opts.instanceName || opts.targetNumberId || '').trim()
+              console.log(
+                `[MODO EXTERNO — ACESSO AO BANCO BLOQUEADO] Remetente: "${senderPhone || 'desconhecido'}" | Instância: "${instanceInfo || 'padrao'}" | Zero consultas ao banco de dados realizadas.`,
+              )
+              return ''
+            }
+
+            // 0. AVISO FINANCEIRO
+            const isFinancialQuery =
+              norm.includes('financeir') ||
+              norm.includes('devedor') ||
+              norm.includes('inadimplen') ||
+              norm.includes('contas a pagar') ||
+              norm.includes('contas a receber') ||
+              norm.includes('saldo bancari') ||
+              norm.includes('extrato') ||
+              norm.includes('honorario cobrado') ||
+              norm.includes('cobranca de cliente')
+
+            if (isFinancialQuery) {
+              contextSections.push(
+                '[AVISO DO SISTEMA INFLOW - DADOS FINANCEIROS]\n' +
+                  'O Inflow NÃO gerencia dados financeiros nem contas a pagar/receber/devedores. ' +
+                  'Esses dados pertencem ao Sistema Financeiro (módulo financeiro externo da Infolegis). ' +
+                  'Portanto, informe com clareza ao usuário que esses dados estão no sistema Financeiro e não no Inflow, ' +
+                  'sem inventar valores ou devedores.',
+              )
+            }
+
+            // 1. DETECÇÃO DE NOMES
+            const nameCandidates = []
+            const patterns = [
+              /(?:quem\s+(?:e|eh)\s+(?:o|a|os|as)?\s*)([a-z0-9à-ú\s]{2,40})/gi,
+              /(?:sobre\s+(?:o|a|os|as)?\s*)([a-z0-9à-ú\s]{2,40})/gi,
+              /(?:contato\s+(?:de|do|da|dos|das)?\s*)([a-z0-9à-ú\s]{2,40})/gi,
+              /(?:falar\s+com\s+)([a-z0-9à-ú\s]{2,40})/gi,
+              /(?:cliente\s+)([a-z0-9à-ú\s]{2,40})/gi,
+              /(?:lead\s+)([a-z0-9à-ú\s]{2,40})/gi,
+              /(?:conversa\s+com\s+)([a-z0-9à-ú\s]{2,40})/gi,
+            ]
+            for (let pi = 0; pi < patterns.length; pi++) {
+              const match = patterns[pi].exec(msg)
+              if (match && match[1]) {
+                const candidate = match[1].replace(/[?!.,;:]/g, '').trim()
+                const words = candidate.split(/\s+/).filter(Boolean)
+                if (words.length > 0) {
+                  const candidateName = words.slice(0, 3).join(' ')
+                  if (candidateName.length >= 3 && !nameCandidates.includes(candidateName)) {
+                    nameCandidates.push(candidateName)
+                  }
+                }
+              }
+            }
+            const capitalWords = msg.match(/\b[A-ZÀ-Ú][a-zà-ú]{2,}\b/g) || []
+            const stopWords = [
+              'ola',
+              'bom',
+              'dia',
+              'boa',
+              'tarde',
+              'noite',
+              'quem',
+              'qual',
+              'quais',
+              'onde',
+              'como',
+              'quando',
+              'porque',
+              'por',
+              'que',
+              'sim',
+              'nao',
+              'voce',
+              'iris',
+              'inflow',
+              'infolegis',
+              'secretaria',
+              'tarefas',
+              'hoje',
+              'amanha',
+              'ontem',
+              'agenda',
+              'mes',
+              'sistema',
+              'favor',
+              'obrigado',
+              'obrigada',
+              'tem',
+              'tenho',
+              'temos',
+              'estou',
+              'esta',
+              'queria',
+              'gostaria',
+              'preciso',
+              'ajuda',
+              'tudo',
+              'bem',
+              'ver',
+              'listar',
+              'buscar',
+            ]
+            for (let ci = 0; ci < capitalWords.length; ci++) {
+              const word = capitalWords[ci].trim()
+              const wNorm = word
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+              if (
+                !stopWords.includes(wNorm) &&
+                word.length >= 3 &&
+                !nameCandidates.includes(word)
+              ) {
+                nameCandidates.push(word)
+              }
+            }
+
+            for (let ni = 0; ni < nameCandidates.length; ni++) {
+              const cleanName = String(nameCandidates[ni]).replace(/["\\]/g, '').trim()
+              if (!cleanName || cleanName.length < 3) continue
+
+              try {
+                const uFilter = `name ~ "${cleanName}" || email ~ "${cleanName}"`
+                const foundUsers = $app.findRecordsByFilter(
+                  '_pb_users_auth_',
+                  uFilter,
+                  '-created',
+                  5,
+                  0,
+                )
+                queriesLogged.push({
+                  collection: 'users',
+                  filter: uFilter,
+                  count: foundUsers.length,
+                })
+                if (foundUsers && foundUsers.length > 0) {
+                  const userLines = []
+                  for (let u = 0; u < foundUsers.length; u++) {
+                    const rec = foundUsers[u]
+                    const uName = rec.getString('name') || 'Sem nome'
+                    const uRole = rec.getString('role') || 'colaborador'
+                    const uSec = rec.getString('sector') || 'Geral'
+                    const uEmail = rec.getString('email') || ''
+                    userCache[rec.id] = uName
+                    userLines.push(
+                      `- Nome: ${uName} | Cargo/Perfil: ${uRole} | Setor: ${uSec}${uEmail ? ' | E-mail: ' + uEmail : ''}`,
+                    )
+                  }
+                  contextSections.push(
+                    `[EQUIPE INFOLEGIS / USUÁRIOS ENCONTRADOS PARA "${cleanName}"]\n` +
+                      userLines.join('\n'),
+                  )
+                }
+              } catch (_) {}
+
+              try {
+                const cFilter = `name ~ "${cleanName}" || contact_name ~ "${cleanName}"`
+                const foundClients = $app.findRecordsByFilter('clients', cFilter, '-created', 5, 0)
+                queriesLogged.push({
+                  collection: 'clients',
+                  filter: cFilter,
+                  count: foundClients.length,
+                })
+                if (foundClients && foundClients.length > 0) {
+                  const clientLines = []
+                  for (let c = 0; c < foundClients.length; c++) {
+                    const rec = foundClients[c]
+                    const cName = rec.getString('name') || 'Cliente'
+                    const cContact = rec.getString('contact_name') || ''
+                    const cPhone = rec.getString('phone') || ''
+                    const cStatus = rec.getString('status') || 'prospect'
+                    const cSector = rec.getString('sector') || 'Geral'
+                    clientLines.push(
+                      `- Cliente: ${cName}${cContact ? ' (Contato: ' + cContact + ')' : ''} | Status: ${cStatus} | Setor: ${cSector}${cPhone ? ' | Tel: ' + cPhone : ''}`,
+                    )
+                  }
+                  contextSections.push(
+                    `[CLIENTES DO INFLOW ENCONTRADOS PARA "${cleanName}"]\n` +
+                      clientLines.join('\n'),
+                  )
+                }
+              } catch (_) {}
+
+              try {
+                const lFilter = `name ~ "${cleanName}" || company ~ "${cleanName}" || contact ~ "${cleanName}"`
+                const foundLeads = $app.findRecordsByFilter('leads', lFilter, '-created', 5, 0)
+                queriesLogged.push({
+                  collection: 'leads',
+                  filter: lFilter,
+                  count: foundLeads.length,
+                })
+                if (foundLeads && foundLeads.length > 0) {
+                  const leadLines = []
+                  for (let l = 0; l < foundLeads.length; l++) {
+                    const rec = foundLeads[l]
+                    const lName = rec.getString('name') || 'Lead'
+                    const lStage = rec.getString('stage') || 'Novo Lead'
+                    const lStatus = rec.getString('status') || 'Novo'
+                    const lSector = rec.getString('sector') || 'Geral'
+                    leadLines.push(
+                      `- Lead: ${lName} | Etapa: ${lStage} | Status: ${lStatus} | Setor: ${lSector}`,
+                    )
+                  }
+                  contextSections.push(
+                    `[LEADS DO CRM ENCONTRADOS PARA "${cleanName}"]\n` + leadLines.join('\n'),
+                  )
+                }
+              } catch (_) {}
+            }
+
+            // 2. TAREFAS / KANBAN
+            const isTaskQuery =
+              norm.includes('tarefa') ||
+              norm.includes('prazo') ||
+              norm.includes('o que tenho') ||
+              norm.includes('tenho hoje') ||
+              norm.includes('minhas atividades') ||
+              norm.includes('minha lista') ||
+              norm.includes('atrasad') ||
+              norm.includes('a fazer') ||
+              norm.includes('em andamento') ||
+              norm.includes('concluid') ||
+              norm.includes('kanban')
+
+            if (isTaskQuery) {
+              try {
+                let taskFilter = 'status != "Concluído"'
+                if (
+                  (norm.includes('minha') ||
+                    norm.includes('tenho') ||
+                    norm.includes('para mim') ||
+                    norm.includes('meu')) &&
+                  currentUserId
+                ) {
+                  taskFilter = `assignee = "${currentUserId}" && status != "Concluído"`
+                } else if (
+                  currentUserSector &&
+                  !norm.includes('todas') &&
+                  !norm.includes('sistema')
+                ) {
+                  taskFilter = `(sector = "${currentUserSector.replace(/["\\]/g, '')}" || status = "Disponível") && status != "Concluído"`
+                }
+                if (norm.includes('concluid')) {
+                  taskFilter = currentUserId
+                    ? `assignee = "${currentUserId}" && status = "Concluído"`
+                    : 'status = "Concluído"'
+                }
+                const foundTasks = $app.findRecordsByFilter(
+                  'tasks',
+                  taskFilter,
+                  'deadline,-created',
+                  10,
+                  0,
+                )
+                queriesLogged.push({
+                  collection: 'tasks',
+                  filter: taskFilter,
+                  count: foundTasks.length,
+                })
+                if (foundTasks && foundTasks.length > 0) {
+                  const taskLines = []
+                  for (let t = 0; t < foundTasks.length; t++) {
+                    const rec = foundTasks[t]
+                    const title = rec.getString('title') || 'Sem título'
+                    const status = rec.getString('status') || 'A Fazer'
+                    const sector = rec.getString('sector') || 'Geral'
+                    const deadline = rec.getString('deadline')
+                      ? rec.getString('deadline').substring(0, 10)
+                      : 'Sem prazo'
+                    const assigneeId = rec.getString('assignee') || ''
+                    let assigneeName = userCache[assigneeId] || 'Operador'
+                    if (!userCache[assigneeId] && assigneeId) {
+                      try {
+                        const u = $app.findRecordById('_pb_users_auth_', assigneeId)
+                        if (u) {
+                          assigneeName = u.getString('name') || u.getString('email') || 'Operador'
+                          userCache[assigneeId] = assigneeName
+                        }
+                      } catch (_) {}
+                    }
+                    taskLines.push(
+                      `- [${status}] "${title}" | Prazo: ${deadline} | Responsável: ${assigneeName} | Setor: ${sector}`,
+                    )
+                  }
+                  contextSections.push(`[TAREFAS REAIS NO INFLOW]\n` + taskLines.join('\n'))
+                } else {
+                  contextSections.push(
+                    `[TAREFAS NO INFLOW]\nNenhuma tarefa pendente encontrada para o filtro atual.`,
+                  )
+                }
+              } catch (_) {}
+            }
+
+            // 3. AGENDA / COMPROMISSOS
+            const isAppointmentQuery =
+              norm.includes('agenda') ||
+              norm.includes('compromisso') ||
+              norm.includes('reuniao') ||
+              norm.includes('reunioes') ||
+              norm.includes('lembrete') ||
+              norm.includes('agendad')
+
+            if (isAppointmentQuery) {
+              try {
+                let appFilter = 'status != "Finalizado"'
+                if (
+                  (norm.includes('minha') || norm.includes('tenho') || norm.includes('meu')) &&
+                  currentUserId
+                ) {
+                  appFilter = `assignee = "${currentUserId}" && status != "Finalizado"`
+                }
+                const foundApps = $app.findRecordsByFilter(
+                  'appointments',
+                  appFilter,
+                  'date,time',
+                  8,
+                  0,
+                )
+                queriesLogged.push({
+                  collection: 'appointments',
+                  filter: appFilter,
+                  count: foundApps.length,
+                })
+                if (foundApps && foundApps.length > 0) {
+                  const appLines = []
+                  for (let a = 0; a < foundApps.length; a++) {
+                    const rec = foundApps[a]
+                    const title = rec.getString('title') || 'Compromisso'
+                    const d = rec.getString('date')
+                      ? rec.getString('date').substring(0, 10)
+                      : 'Data não definida'
+                    const tm = rec.getString('time') || ''
+                    const urg = rec.getString('urgency') || 'Pouco Urgente'
+                    const itemType = rec.getString('item_type') || 'compromisso'
+                    const st = rec.getString('status') || 'Pendente'
+                    appLines.push(
+                      `- [${itemType.toUpperCase()}] "${title}" | Data/Hora: ${d} ${tm} | Urgência: ${urg} | Status: ${st}`,
+                    )
+                  }
+                  contextSections.push(`[AGENDA E COMPROMISSOS NO INFLOW]\n` + appLines.join('\n'))
+                } else {
+                  contextSections.push(
+                    `[AGENDA NO INFLOW]\nNenhum compromisso pendente encontrado no momento.`,
+                  )
+                }
+              } catch (_) {}
+            }
+
+            // 4. CHECKLISTS E ROTINAS
+            const isChecklistQuery =
+              norm.includes('checklist') ||
+              norm.includes('rotina') ||
+              norm.includes('rotinas') ||
+              norm.includes('itens do mes')
+
+            if (isChecklistQuery) {
+              try {
+                let chkFilter = currentUserSector
+                  ? `sector = "${currentUserSector.replace(/["\\]/g, '')}"`
+                  : ''
+                const foundItems = $app.findRecordsByFilter(
+                  'checklist_items',
+                  chkFilter,
+                  '-year_month,order',
+                  8,
+                  0,
+                )
+                queriesLogged.push({
+                  collection: 'checklist_items',
+                  filter: chkFilter,
+                  count: foundItems.length,
+                })
+                if (foundItems && foundItems.length > 0) {
+                  const chkLines = []
+                  for (let k = 0; k < foundItems.length; k++) {
+                    const rec = foundItems[k]
+                    const title = rec.getString('title') || 'Rotina'
+                    const ym = rec.getString('year_month') || ''
+                    const sec = rec.getString('sector') || 'Geral'
+                    const completed = rec.getBool('completed') ? 'Concluído' : 'Pendente'
+                    chkLines.push(`- [${completed}] "${title}" (${ym}) | Setor: ${sec}`)
+                  }
+                  contextSections.push(
+                    `[CHECKLISTS E ROTINAS MENSAIS DO INFLOW]\n` + chkLines.join('\n'),
+                  )
+                }
+              } catch (_) {}
+            }
+
+            // 5. VENDAS / DEALS
+            const isDealQuery =
+              norm.includes('negocio') ||
+              norm.includes('negocios') ||
+              norm.includes('proposta') ||
+              norm.includes('funil') ||
+              (norm.includes('venda') && !norm.includes('script'))
+
+            if (isDealQuery) {
+              try {
+                const foundDeals = $app.findRecordsByFilter('comercial_deals', '', '-created', 6, 0)
+                queriesLogged.push({
+                  collection: 'comercial_deals',
+                  filter: '',
+                  count: foundDeals.length,
+                })
+                if (foundDeals && foundDeals.length > 0) {
+                  const dealLines = []
+                  for (let d = 0; d < foundDeals.length; d++) {
+                    const rec = foundDeals[d]
+                    const title = rec.getString('title') || 'Oportunidade'
+                    const cust = rec.getString('customer_name') || ''
+                    const stage = rec.getString('stage') || 'Prospecção'
+                    const val = rec.getInt('value') || 0
+                    dealLines.push(
+                      `- "${title}" | Cliente: ${cust} | Etapa: ${stage} | Valor: R$ ${val}`,
+                    )
+                  }
+                  contextSections.push(
+                    `[OPORTUNIDADES E VENDAS NO INFLOW]\n` + dealLines.join('\n'),
+                  )
+                }
+              } catch (_) {}
+            }
+
+            // 6. BASE INSTITUCIONAL INFOLEGIS (infolegis_knowledge)
+            const requestedAgent = opts.agent || 'secretaria'
+            const agentFilterPart =
+              requestedAgent === 'iris'
+                ? '(agent = "iris" || agent = "ambas" || agent = "")'
+                : requestedAgent === 'secretaria'
+                  ? '(agent = "secretaria" || agent = "ambas" || agent = "")'
+                  : '1=1'
+
+            const isInstitutionalQuery =
+              norm.includes('empresa') ||
+              norm.includes('infolegis') ||
+              norm.includes('curso') ||
+              norm.includes('cursos') ||
+              norm.includes('servico') ||
+              norm.includes('servicos') ||
+              norm.includes('endereco') ||
+              norm.includes('onde fica') ||
+              norm.includes('localiza') ||
+              norm.includes('onde esta') ||
+              norm.includes('onde voces estao') ||
+              norm.includes('contato') ||
+              norm.includes('telefone') ||
+              norm.includes('whats') ||
+              norm.includes('email') ||
+              norm.includes('e-mail') ||
+              norm.includes('treinamento') ||
+              norm.includes('capacitac') ||
+              norm.includes('preco') ||
+              norm.includes('valor') ||
+              norm.includes('script') ||
+              norm.includes('faq') ||
+              norm.includes('politica') ||
+              norm.includes('regras') ||
+              norm.includes('atendimento') ||
+              norm.includes('quem sao voces') ||
+              norm.includes('quem e voces') ||
+              norm.includes('quem e a infolegis') ||
+              norm.includes('o que voces fazem')
+
+            try {
+              const kFilter = `is_active = true && ${agentFilterPart}`
+              const foundKnow = $app.findRecordsByFilter(
+                'infolegis_knowledge',
+                kFilter,
+                'order,created',
+                isInstitutionalQuery ? 25 : 12,
+                0,
+              )
+              queriesLogged.push({
+                collection: 'infolegis_knowledge',
+                filter: kFilter,
+                count: foundKnow.length,
+              })
+
+              if (foundKnow && foundKnow.length > 0) {
+                const queryStopWords = [
+                  'onde',
+                  'fica',
+                  'qual',
+                  'quais',
+                  'como',
+                  'quem',
+                  'voce',
+                  'voces',
+                  'esta',
+                  'estao',
+                  'para',
+                  'com',
+                  'por',
+                  'que',
+                  'dos',
+                  'das',
+                  'uma',
+                  'uns',
+                  'umas',
+                ]
+                const rawWords = norm.split(/\s+/).filter((w) => w.length >= 3)
+                const words = rawWords.filter((w) => !queryStopWords.includes(w))
+                const effectiveWords = words.length > 0 ? words : rawWords
+
+                const scored = []
+                for (let k = 0; k < foundKnow.length; k++) {
+                  const rec = foundKnow[k]
+                  const cat = rec.getString('category') || ''
+                  const title = rec.getString('title') || ''
+                  const content = rec.getString('content') || ''
+                  const fullText = (title + ' ' + content + ' ' + cat)
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                  let score = 0
+
+                  if (
+                    (norm.includes('onde fica') ||
+                      norm.includes('endereco') ||
+                      norm.includes('localiza')) &&
+                    (cat.includes('endereco') ||
+                      cat.includes('contato') ||
+                      title.toLowerCase().includes('endereço') ||
+                      title.toLowerCase().includes('contato'))
+                  ) {
+                    score += 20
+                  }
+                  if (
+                    (norm.includes('telefone') ||
+                      norm.includes('contato') ||
+                      norm.includes('email') ||
+                      norm.includes('e-mail')) &&
+                    (cat.includes('contato') ||
+                      title.toLowerCase().includes('contato') ||
+                      content.toLowerCase().includes('telefone'))
+                  ) {
+                    score += 20
+                  }
+                  if (
+                    (norm.includes('curso') ||
+                      norm.includes('cursos') ||
+                      norm.includes('capacitac')) &&
+                    (cat.includes('curso') || title.toLowerCase().includes('curso'))
+                  ) {
+                    score += 15
+                  }
+                  if (
+                    (norm.includes('servico') || norm.includes('servicos')) &&
+                    (cat.includes('servico') || title.toLowerCase().includes('serviço'))
+                  ) {
+                    score += 15
+                  }
+                  if (
+                    (norm.includes('infolegis') ||
+                      norm.includes('empresa') ||
+                      norm.includes('o que')) &&
+                    (title.toLowerCase().includes('o que a infolegis faz') ||
+                      cat.includes('sobre_empresa'))
+                  ) {
+                    score += 10
+                  }
+
+                  const normTitle = title
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                  for (let w = 0; w < effectiveWords.length; w++) {
+                    const word = effectiveWords[w]
+                    if (normTitle.includes(word)) score += 3
+                    else if (fullText.includes(word)) score += 1
+                  }
+
+                  scored.push({
+                    rec,
+                    cat,
+                    title,
+                    content,
+                    score,
+                    order: rec.getInt('order') || 999,
+                  })
+                }
+
+                scored.sort((a, b) => {
+                  if (b.score !== a.score) return b.score - a.score
+                  return a.order - b.order
+                })
+
+                const kLines = []
+                const takeCount = Math.min(scored.length, isInstitutionalQuery ? 12 : 5)
+                for (let k = 0; k < takeCount; k++) {
+                  const item = scored[k]
+                  let formattedContent = item.content
+                  if (!isInstitutionalQuery && item.content.length > 500) {
+                    formattedContent = item.content.substring(0, 500) + '...'
+                  }
+                  kLines.push(`- [${item.cat.toUpperCase()}] ${item.title}: ${formattedContent}`)
+                }
+
+                if (kLines.length > 0) {
+                  contextSections.push(
+                    `[BASE DE CONHECIMENTO OFICIAL DA INFOLEGIS]\n` + kLines.join('\n'),
+                  )
+                }
+              }
+            } catch (kErr) {
+              console.log(
+                `[inflow_ai_context] FALHA ao consultar infolegis_knowledge: ${kErr.message}`,
+              )
+            }
+
+            if (queriesLogged.length > 0) {
+              const summaryLog = queriesLogged
+                .map((q) => `${q.collection}(${q.filter || 'all'} => ${q.count})`)
+                .join(', ')
+              console.log(
+                `[inflow_ai_context] Consultas realizadas para "${msg.substring(0, 40)}": ${summaryLog}`,
+              )
+            }
+
+            if (contextSections.length === 0) return ''
+
+            return (
+              '--- DADOS REAIS CONSULTADOS NO BANCO DO INFLOW ---\n' +
+              contextSections.join('\n\n') +
+              '\n--- FIM DOS DADOS REAIS DO INFLOW ---\n\n' +
+              'INSTRUÇÃO AO ASSISTENTE: Utilize os dados reais acima para fundamentar sua resposta com exatidão. ' +
+              'Nunca invente dados inexistentes. Se a informação não constar nos dados acima e for um dado do sistema, diga que não encontrou no Inflow. ' +
+              'Se o usuário perguntou sobre dados financeiros (devedores, contas), informe educadamente que estão no sistema Financeiro e não no Inflow. ' +
+              'Mantenha a resposta em português fluido, sem asteriscos, sem exibir IDs internos do banco.\n\n'
+            )
+          } catch (globalErr) {
+            console.log(
+              '[inflow_ai_context] Falha global silenciosa ao montar contexto:',
+              globalErr.message,
+            )
+            return ''
+          }
+        })(message, {
+          currentUser: authUser,
+          sector: authUser ? authUser.getString('sector') : '',
+          agent: 'secretaria',
+        })
       }
+
+      console.log(
+        `[agent_chat] Tamanho do dbContextPrompt gerado: ${dbContextPrompt ? dbContextPrompt.length : 0} caracteres para pergunta: "${message.substring(0, 50)}"`,
+      )
     } catch (ctxErr) {
       console.log('[agent_chat] Erro ao obter contexto do banco:', ctxErr.message)
     }

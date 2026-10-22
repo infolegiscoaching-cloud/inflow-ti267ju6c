@@ -26,16 +26,31 @@ routerAdd('POST', '/backend/v1/groq/chat', (e) => {
     // Contexto enriquecido com consultas reais ao banco do Inflow
     let dbContextPrompt = ''
     try {
-      if (typeof buildInflowDatabaseContext === 'function') {
-        dbContextPrompt = buildInflowDatabaseContext(message, {
-          currentUser: auth,
-          sector: auth.getString('sector') || '',
-          persona: persona,
-          agent: persona === 'comercial' ? 'iris' : 'secretaria',
-        })
-        console.log(
-          `[groq_brain] Tamanho do dbContextPrompt gerado: ${dbContextPrompt ? dbContextPrompt.length : 0} caracteres para pergunta: "${message.substring(0, 50)}"`,
-        )
+      if (typeof require === 'function') {
+        try {
+          const hooksPath =
+            typeof __hooks !== 'undefined'
+              ? `${__hooks}/inflow_ai_context.js`
+              : './inflow_ai_context.js'
+          const ctxMod = require(hooksPath)
+          const getContextFn =
+            ctxMod && typeof ctxMod.buildInflowDatabaseContext === 'function'
+              ? ctxMod.buildInflowDatabaseContext
+              : typeof ctxMod === 'function'
+                ? ctxMod
+                : null
+          if (typeof getContextFn === 'function') {
+            dbContextPrompt = getContextFn(message, {
+              currentUser: auth,
+              sector: auth.getString('sector') || '',
+              persona: persona,
+              agent: persona === 'comercial' ? 'iris' : 'secretaria',
+            })
+            console.log(
+              `[groq_brain] Tamanho do dbContextPrompt gerado: ${dbContextPrompt ? dbContextPrompt.length : 0} caracteres para pergunta: "${message.substring(0, 50)}"`,
+            )
+          }
+        } catch (_) {}
       }
     } catch (ctxErr) {
       console.log('[groq_brain] Erro ao obter contexto do banco:', ctxErr.message)
