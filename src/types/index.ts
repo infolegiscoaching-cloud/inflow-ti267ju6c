@@ -382,15 +382,26 @@ export interface ComercialDealRecord {
 
 export interface ChatNotificationItem {
   id: string
-  conversationId: string
-  conversationType: 'direct' | 'channel'
-  conversationTitle?: string
-  senderId: string
+  // Identificação do tipo de origem
+  sourceType: 'internal' | 'whatsapp'
+  // Campos comuns
+  title: string
   senderName: string
-  senderAvatarUrl?: string | null
-  sender?: Partial<UserRecord> | null
   messageText: string
   timestamp: string
+  avatarUrl?: string | null
+  // Para Chat Interno
+  conversationId?: string
+  conversationType?: 'direct' | 'channel'
+  conversationTitle?: string
+  senderId?: string
+  sender?: Partial<UserRecord> | null
+  // Para WhatsApp Comercial
+  whatsappNumberId?: string
+  sector?: string
+  sectorDisplayName?: string
+  contactNumber?: string
+  contactName?: string
 }
 
 export type PendingTaskStatus = 'em_analise' | 'aprovada' | 'reprovada'

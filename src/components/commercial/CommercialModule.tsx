@@ -80,7 +80,7 @@ const COMMERCIAL_AREAS: CommercialSubAreaConfig[] = [
 ]
 
 export const CommercialModule: React.FC = () => {
-  const { currentUser, allUsers } = useAuth()
+  const { currentUser, allUsers, setWhatsAppNavigationHandler } = useAuth()
   const { toast } = useToast()
 
   const [activeArea, setActiveArea] = useState<CommercialSubArea>('atendimentos')
@@ -128,6 +128,19 @@ export const CommercialModule: React.FC = () => {
   useEffect(() => {
     loadData()
   }, [])
+
+  // Registrar handler para abrir o canal WhatsApp certo quando clicar no popup
+  useEffect(() => {
+    if (setWhatsAppNavigationHandler) {
+      setWhatsAppNavigationHandler((numberId: string) => {
+        if (numberId) {
+          setSelectedNumberId(numberId)
+        }
+        setCurrentView('chat')
+        setActiveArea('canais')
+      })
+    }
+  }, [setWhatsAppNavigationHandler])
 
   const [initialContactNumber, setInitialContactNumber] = useState<string | null>(null)
 

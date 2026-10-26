@@ -41,7 +41,7 @@ interface AuthContextType {
   // WhatsApp-style chat notifications
   chatNotifications: ChatNotificationItem[]
   dismissChatNotification: (id: string) => void
-  openChatConversation: (conversationId: string) => void
+  openChatConversation: (target: string | ChatNotificationItem) => void
   setChatNavigationHandler: (handler: ((conversationId: string) => void) | null) => void
   isChatTabActive: boolean
   setIsChatTabActive: (active: boolean) => void
@@ -66,6 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const chatNavHandlerRef = React.useRef<((convId: string) => void) | null>(null)
   const waNavHandlerRef = React.useRef<((numberId: string) => void) | null>(null)
   const taskNavHandlerRef = React.useRef<((taskId: string) => void) | null>(null)
+  const processedMessageIdsRef = React.useRef<Set<string>>(new Set())
+  const processedWaMessageIdsRef = React.useRef<Set<string>>(new Set())
   const { toast } = useToast()
 
   const refreshSectors = async () => {
@@ -218,8 +220,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [])
 
   const openChatConversation = useCallback(
-    (conversationId: string) => {
-      // Dismiss any popups for this conversation
+    (target: string | ChatNotificationItem) => {
+      if (typeof target === 'object' && target !== null) {
+        // Objeto ChatNotificationItem completo clicado
+        const notif = target
+        setChatNotifications((prev) => prev.filter((item) => item.id !== notif.id))
+
+        if (notif.sourceType === 'whatsapp') {
+          const numId =
+            notif.whatsappNumberId ||
+            (notif.conversationId ? notif.conversationId.replace('wa-num-', '') : '')
+          if (numId && waNavHandlerRef.current) {
+            waNavHandlerRef.current(numId)
+          }
+          return
+        }
+
+        // Chat Interno
+        const convId = notif.conversationId || ''
+        if (convId) {
+          setSelectedConversationId(convId)
+          if (chatNavHandlerRef.current) {
+            chatNavHandlerRef.current(convId)
+          }
+        }
+        return
+      }
+
+      // String legada (conversationId)
+      const conversationId = target
       setChatNotifications((prev) => prev.filter((item) => item.conversationId !== conversationId))
       if (conversationId.startsWith('wa-num-')) {
         const numId = conversationId.replace('wa-num-', '')
@@ -230,7 +259,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       setSelectedConversationId(conversationId)
-      // Call navigation handler if registered
       if (chatNavHandlerRef.current) {
         chatNavHandlerRef.current(conversationId)
       }
@@ -372,36 +400,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // - Direct conversation where currentUser is in participants
   // - Channel conversation belonging to currentUser's sector or 'Geral'
   // - Gestor receives for all conversations
-  // Condition to suppress popup:
-  // - Message is from the logged-in user themselves
-  // - User is currently in the chat module AND has this exact conversation open and document has focus
+  // Deduplicação: cada mensagem só gera um popup
   useRealtime<ChatMessageRecord>(
     'chat_messages',
     async (e) => {
       if (e.action === 'create' && e.record) {
         const newMsg = e.record
-        // Nunca notificar o próprio remetente
+
+        // Deduplicação estrita: uma notificação por mensagem
+        if (newMsg.id && processedMessageIdsRef.current.has(newMsg.id)) {
+          return
+        }
+        if (newMsg.id) {
+          processedMessageIdsRef.current.add(newMsg.id)
+          // Limitar tamanho do Set em memória
+          if (processedMessageIdsRef.current.size > 200) {
+            const first = processedMessageIdsRef.current.values().next().value
+            if (first) processedMessageIdsRef.current.delete(first)
+          }
+        }
+
+        // Nunca disparar popup pela própria mensagem do usuário
         if (currentUser && newMsg.sender !== currentUser.id) {
           const isDocFocused =
             typeof document !== 'undefined' && typeof document.hasFocus === 'function'
               ? document.hasFocus()
               : true
 
-          // Regra precisa de supressão:
-          // Apenas suprimir o popup e som se o usuário estiver EXATAMENTE na aba/módulo do Chat ('chat'),
-          // com ESTA mesma conversa selecionada/aberta, e com o navegador/documento em foco.
-          // Em qualquer outra aba ou módulo (Tarefas, Agenda, Checklists, Produtividade, Secretária, Regras de Setor),
-          // o popup de alerta DEVE ser exibido, conforme requisito.
+          // Apenas suprimir o popup e som se o usuário estiver EXATAMENTE na aba do Chat ('chat'),
+          // com ESTA mesma conversa selecionada/aberta, e com o navegador em foco.
           const isViewingThisExactChatInFocus =
             isChatTabActive && selectedConversationId === newMsg.conversation && isDocFocused
 
           if (isViewingThisExactChatInFocus) {
-            // Conversa já está aberta diante dos olhos do usuário no chat
             return
           }
 
           try {
-            // Fetch conversation details to verify if currentUser is actually involved
+            // Fetch conversation details to verify if currentUser has access
             const conv = await pb.collection('chat_conversations').getOne(newMsg.conversation)
             let userIsInvolved = false
 
@@ -444,15 +480,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             // Resolve sender details
             const sender = allUsers.find((u) => u.id === newMsg.sender)
-            const senderName = sender ? sender.name : 'Colega de equipe'
+            let senderName = 'Colega de equipe'
+            if (sender) {
+              senderName = normalizeOperatorName(sender.name, sender.is_ai)
+            } else if (newMsg.sender_name) {
+              senderName = normalizeOperatorName(newMsg.sender_name)
+            }
             const senderAvatar = sender ? getUserAvatarUrl(sender) : null
 
-            // Determine channel/conversation title
             let conversationTitle = ''
             if (conv.type === 'channel') {
               conversationTitle = conv.title || conv.sector || 'Canal Geral'
             } else {
-              // For direct chat, show either sender's sector or 'Mensagem Direta'
               conversationTitle = sender?.sector ? `Direto • ${sender.sector}` : 'Mensagem Direta'
             }
 
@@ -462,16 +501,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 ? '📎 Enviou um anexo'
                 : 'Nova mensagem'
 
-            const notificationId = `chat-notif-${newMsg.id || Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+            const notificationId = `chat-notif-${newMsg.id || Date.now()}`
 
             const notificationItem: ChatNotificationItem = {
               id: notificationId,
+              sourceType: 'internal',
+              title: 'Chat Interno',
               conversationId: newMsg.conversation,
               conversationType: conv.type === 'channel' ? 'channel' : 'direct',
               conversationTitle,
               senderId: newMsg.sender,
               senderName,
-              senderAvatarUrl: senderAvatar,
+              avatarUrl: senderAvatar,
               sender,
               messageText: previewText,
               timestamp: new Date().toLocaleTimeString('pt-BR', {
@@ -480,13 +521,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }),
             }
 
-            // Push to WhatsApp-style popup stack (max 3 visible, latest first)
-            setChatNotifications((prev) => [notificationItem, ...prev.slice(0, 4)])
+            // Push to WhatsApp-style popup stack (max 4 visible, latest first)
+            setChatNotifications((prev) => [
+              notificationItem,
+              ...prev.filter((item) => item.id !== notificationId).slice(0, 3),
+            ])
 
-            // Auto-dismiss popup after ~5.5 seconds
+            // Auto-dismiss popup after ~6.5 seconds
             setTimeout(() => {
               setChatNotifications((prev) => prev.filter((item) => item.id !== notificationId))
-            }, 5500)
+            }, 6500)
           } catch (fetchErr) {
             console.warn('Erro ao processar notificação de mensagem:', fetchErr)
           }
@@ -497,25 +541,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   )
 
   // Listener em tempo real para novas mensagens recebidas de clientes no WhatsApp por setor
+  // Respeita permissões: gestores ou operadores do setor / ativos na linha
+  // Deduplicação garantida por ID de mensagem
   useRealtime<WhatsAppMessageRecord>(
     'whatsapp_messages',
     async (e) => {
       if (e.action === 'create' && e.record) {
         const waMsg = e.record
-        // Somente mensagens recebidas de contatos externos geram notificação para a equipe
+
+        // Deduplicação estrita: uma notificação por mensagem
+        if (waMsg.id && processedWaMessageIdsRef.current.has(waMsg.id)) {
+          return
+        }
+        if (waMsg.id) {
+          processedWaMessageIdsRef.current.add(waMsg.id)
+          if (processedWaMessageIdsRef.current.size > 200) {
+            const first = processedWaMessageIdsRef.current.values().next().value
+            if (first) processedWaMessageIdsRef.current.delete(first)
+          }
+        }
+
+        // Não disparar popup pela própria mensagem enviada pelo usuário no Inflow
+        if (waMsg.direction === 'outbound' && waMsg.operator_user === currentUser?.id) {
+          return
+        }
+
+        // Somente mensagens inbound (ou outbound vindas do celular do setor que a equipe precisa acompanhar)
+        // Para clientes externos: sempre notificar quem tem acesso à linha
         if (waMsg.direction === 'inbound') {
-          // Checar se o usuário atual é gestor ou está vinculado a este setor / número
+          // Checar se o usuário atual é gestor ou tem acesso a esta linha / setor
           const isGestor = currentUser?.role === 'gestor'
           const mySectors = getUserSectors(currentUser)
+          const resolvedSector = getSectorDisplayName(waMsg.sector, allSectors)
           const isMySector = mySectors.some(
-            (s) => s.toLowerCase() === (waMsg.sector || '').toLowerCase(),
+            (s) =>
+              s.toLowerCase() === (waMsg.sector || '').toLowerCase() ||
+              s.toLowerCase() === resolvedSector.toLowerCase() ||
+              (resolvedSector.toLowerCase() === 'financeiro' &&
+                s.toLowerCase() === 'administrativo'),
           )
 
-          // Checar se o colaborador está ativo neste número
+          // Checar se o colaborador está ativo neste número de WhatsApp
           let isAssigned = false
           try {
             const activeList = await whatsappService.getActiveAssignments(waMsg.whatsapp_number)
-            isAssigned = activeList.some((a) => a.user === currentUser?.id)
+            isAssigned = activeList.some((a) => a.user === currentUser?.id && a.is_active)
           } catch {
             /* intentionally ignored */
           }
@@ -527,30 +597,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // Disparar som de notificação oficial do sistema
           soundNotifier.playChime()
 
-          const notifId = `wa-notif-${waMsg.id || Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-          const contactTitle = waMsg.contact_name
-            ? `${waMsg.contact_name} (${waMsg.contact_number})`
-            : waMsg.contact_number
+          const notifId = `wa-notif-${waMsg.id || Date.now()}`
+          const senderDisplayName = waMsg.contact_name?.trim()
+            ? waMsg.contact_name.trim()
+            : formatPhone(waMsg.contact_number) || waMsg.contact_number
+
+          const sectorDisplay = resolvedSector || 'Geral'
+          const previewText = waMsg.text?.trim()
+            ? waMsg.text
+            : waMsg.media_type
+              ? `📎 [${waMsg.media_type}]`
+              : 'Nova mensagem recebida no WhatsApp'
 
           const notifItem: ChatNotificationItem = {
             id: notifId,
-            conversationId: `wa-num-${waMsg.whatsapp_number}`,
-            conversationType: 'channel',
-            conversationTitle: `WhatsApp • Setor ${waMsg.sector}`,
-            senderId: waMsg.contact_number,
-            senderName: contactTitle,
-            messageText: waMsg.text,
+            sourceType: 'whatsapp',
+            title: `WhatsApp — Linha ${sectorDisplay}`,
+            senderName: senderDisplayName,
+            messageText: previewText,
             timestamp: new Date().toLocaleTimeString('pt-BR', {
               hour: '2-digit',
               minute: '2-digit',
             }),
+            avatarUrl: null,
+            whatsappNumberId: waMsg.whatsapp_number,
+            sector: waMsg.sector,
+            sectorDisplayName: sectorDisplay,
+            contactNumber: formatPhone(waMsg.contact_number),
+            contactName: waMsg.contact_name,
+            conversationId: `wa-num-${waMsg.whatsapp_number}`,
           }
 
-          setChatNotifications((prev) => [notifItem, ...prev.slice(0, 4)])
+          setChatNotifications((prev) => [
+            notifItem,
+            ...prev.filter((item) => item.id !== notifId).slice(0, 3),
+          ])
 
           setTimeout(() => {
             setChatNotifications((prev) => prev.filter((item) => item.id !== notifId))
-          }, 6000)
+          }, 7000)
         }
       }
     },

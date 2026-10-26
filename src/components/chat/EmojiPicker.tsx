@@ -1,114 +1,229 @@
-import React from 'react'
-import {
-  Smile,
-  ThumbsUp,
-  Heart,
-  PartyPopper,
-  Flame,
-  Check,
-  Star,
-  Coffee,
-  Rocket,
-  AlertCircle,
-  Clock,
-  Sparkles,
-} from 'lucide-react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { Search, Clock, Smile } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EMOJI_PALETTE, getRecentEmojis, recordRecentEmoji, EmojiItem } from '@/lib/emojis'
 
-const EMOJI_CATEGORIES = [
-  {
-    name: 'Frequentes & Trabalho',
-    emojis: ['👍', '👏', '✅', '🚀', '🔥', '🎉', '💡', '📌', '📊', '📈', '🤝', '🙌'],
-  },
-  {
-    name: 'Expressões & Carinhas',
-    emojis: [
-      '😀',
-      '😃',
-      '😄',
-      '😁',
-      '😊',
-      '😎',
-      '🤩',
-      '🤔',
-      '🧐',
-      '😅',
-      '🙌',
-      '🙏',
-      '❤️',
-      '💯',
-      '✨',
-      '💪',
-    ],
-  },
-  {
-    name: 'Documentos & Operacional',
-    emojis: ['📄', '📁', '💼', '📅', '🕒', '✉️', '🔒', '🔑', '🎯', '⭐', '☕', '💻'],
-  },
-  {
-    name: 'Status & Alertas',
-    emojis: ['🟢', '🟡', '🔴', '⚠️', '🚨', '❓', '❗', '💬', '📢', '🔔', '🏷️', '📦'],
-  },
-]
-
-interface EmojiPickerProps {
-  onSelectEmoji: (emoji: string) => void
+export interface EmojiPickerProps {
+  onSelectEmoji?: (emoji: string) => void
+  onSelect?: (emoji: string) => void
   disabled?: boolean
+  className?: string
+  buttonClassName?: string
 }
 
-export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelectEmoji, disabled }) => {
+export const EmojiPicker: React.FC<EmojiPickerProps> = ({
+  onSelectEmoji,
+  onSelect,
+  disabled = false,
+  buttonClassName,
+}) => {
+  const [isOpen, setIsOpen] = useState(false)
+  const [activeCategory, setActiveCategory] = useState<string>('recentes')
+  const [search, setSearch] = useState('')
+  const [recentEmojis, setRecentEmojis] = useState<string[]>([])
+  const containerRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const triggerSelect = (emoji: string) => {
+    recordRecentEmoji(emoji)
+    setRecentEmojis(getRecentEmojis())
+    if (onSelectEmoji) onSelectEmoji(emoji)
+    if (onSelect) onSelect(emoji)
+  }
+
+  useEffect(() => {
+    if (isOpen) {
+      setRecentEmojis(getRecentEmojis())
+      setTimeout(() => inputRef.current?.focus(), 80)
+    }
+  }, [isOpen])
+
+  // Fechar ao clicar fora
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isOpen])
+
+  // Filtragem de busca
+  const searchResults = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return null
+    const matches: EmojiItem[] = []
+    const seen = new Set<string>()
+
+    for (const cat of EMOJI_PALETTE) {
+      for (const item of cat.emojis) {
+        if (seen.has(item.emoji)) continue
+        const inName = item.name.toLowerCase().includes(q)
+        const inKw = item.keywords.some((k) => k.toLowerCase().includes(q))
+        if (inName || inKw) {
+          seen.add(item.emoji)
+          matches.push(item)
+        }
+      }
+    }
+    return matches
+  }, [search])
+
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled={disabled}
-          className="h-9 w-9 text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-lg transition-colors"
-          title="Inserir emoji"
-        >
-          <Smile className="w-5 h-5" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="end"
-        className="w-72 p-3 bg-[#161922] border border-white/10 shadow-xl rounded-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
+    <div className="relative inline-block" ref={containerRef}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        disabled={disabled}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={
+          buttonClassName ||
+          'h-9 w-9 sm:h-10 sm:w-10 text-[#94A3B8] hover:text-[#D4AF37] hover:bg-[#1B1F2A] rounded-xl'
+        }
+        title="Inserir emoji"
       >
-        <div className="space-y-3">
-          <div className="flex items-center justify-between pb-1 border-b border-white/10">
-            <span className="text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Emojis da Equipe
-            </span>
-            <span className="text-[10px] text-[#64748B]">Clique para inserir</span>
+        <Smile className="w-4 h-4 sm:w-5 sm:h-5" />
+      </Button>
+
+      {isOpen && (
+        <div
+          className="absolute bottom-12 left-0 sm:left-auto sm:right-0 z-50 w-80 sm:w-96 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-2xl border border-slate-200/80 dark:border-slate-800/80 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          style={{ height: '390px' }}
+        >
+          {/* Barra de busca estilo WhatsApp */}
+          <div className="p-2.5 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="relative flex items-center">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+              <input
+                ref={inputRef}
+                type="text"
+                placeholder="Pesquisar emoji..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 transition"
+              />
+            </div>
           </div>
 
-          <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
-            {EMOJI_CATEGORIES.map((category) => (
-              <div key={category.name} className="space-y-1.5">
-                <span className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wider block">
-                  {category.name}
-                </span>
-                <div className="grid grid-cols-6 gap-1">
-                  {category.emojis.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => onSelectEmoji(emoji)}
-                      className="h-8 w-8 flex items-center justify-center text-lg rounded-lg hover:bg-[#1B1F2A] hover:scale-125 transition-all duration-150 active:scale-95"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
+          {/* Categorias estilo WhatsApp */}
+          {!search && (
+            <div className="flex items-center px-1.5 py-1 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/70 overflow-x-auto scrollbar-none gap-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveCategory('recentes')}
+                title="Recentes"
+                className={`flex items-center justify-center w-8 h-8 rounded-lg text-sm transition shrink-0 ${
+                  activeCategory === 'recentes'
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/30'
+                    : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <Clock className="w-4 h-4" />
+              </button>
+              {EMOJI_PALETTE.map((cat) => {
+                const isActive = activeCategory === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActiveCategory(cat.id)}
+                    title={cat.label}
+                    className={`flex items-center justify-center w-8 h-8 rounded-lg text-base transition shrink-0 ${
+                      isActive
+                        ? 'bg-emerald-500/15 border border-emerald-500/30 scale-105'
+                        : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800/60 opacity-80 hover:opacity-100'
+                    }`}
+                  >
+                    <span>{cat.icon}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Grid de Emojis */}
+          <div className="flex-1 p-3 overflow-y-auto overflow-x-hidden scrollbar-thin">
+            {search ? (
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1 mb-2">
+                  Resultados ({searchResults?.length || 0})
                 </div>
+                {searchResults && searchResults.length > 0 ? (
+                  <div className="grid grid-cols-7 sm:grid-cols-8 gap-1">
+                    {searchResults.map((item) => (
+                      <button
+                        key={item.emoji}
+                        type="button"
+                        onClick={() => triggerSelect(item.emoji)}
+                        title={item.name}
+                        className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
+                      >
+                        {item.emoji}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-10 text-xs text-slate-400">
+                    Nenhum emoji encontrado para &quot;{search}&quot;
+                  </div>
+                )}
               </div>
-            ))}
+            ) : activeCategory === 'recentes' ? (
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1 mb-2">
+                  Recentes & Frequentes
+                </div>
+                {recentEmojis.length > 0 ? (
+                  <div className="grid grid-cols-7 sm:grid-cols-8 gap-1">
+                    {recentEmojis.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => triggerSelect(emoji)}
+                        className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-10 text-xs text-slate-400">
+                    Seus emojis usados aparecerão aqui
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                {EMOJI_PALETTE.filter((c) => c.id === activeCategory).map((cat) => (
+                  <div key={cat.id}>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1 mb-2">
+                      {cat.label}
+                    </div>
+                    <div className="grid grid-cols-7 sm:grid-cols-8 gap-1">
+                      {cat.emojis.map((item) => (
+                        <button
+                          key={item.emoji}
+                          type="button"
+                          onClick={() => triggerSelect(item.emoji)}
+                          title={item.name}
+                          className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
+                        >
+                          {item.emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-      </PopoverContent>
-    </Popover>
+      )}
+    </div>
   )
 }
+export default EmojiPicker
