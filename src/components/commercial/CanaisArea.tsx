@@ -132,14 +132,53 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
     }
   }
 
-  const userSector = currentUser?.sector || 'Geral'
+  // Lista unificada de setores do usuário atual (array 'setores' com fallback para o campo único 'sector')
+  const rawUserSectors: string[] = []
+  if (Array.isArray(currentUser?.setores) && currentUser.setores.length > 0) {
+    currentUser.setores.forEach((s) => {
+      const trimmed = (s || '').trim()
+      if (trimmed && !rawUserSectors.includes(trimmed)) {
+        rawUserSectors.push(trimmed)
+      }
+    })
+  }
+  if (currentUser?.sector) {
+    const trimmed = currentUser.sector.trim()
+    if (trimmed && !rawUserSectors.includes(trimmed)) {
+      rawUserSectors.push(trimmed)
+    }
+  }
+  if (rawUserSectors.length === 0) {
+    rawUserSectors.push('Geral')
+  }
+
+  // Helper para verificar se um número de WhatsApp pertence a algum dos setores do usuário
+  const isUserSectorNumber = (numSector: string): boolean => {
+    const targetSector = (numSector || '').trim().toLowerCase()
+    const resolvedTarget = getSectorDisplayName(numSector, allSectors).toLowerCase()
+
+    return rawUserSectors.some((s) => {
+      const sLower = s.toLowerCase()
+      const resolvedUser = getSectorDisplayName(s, allSectors).toLowerCase()
+      return (
+        sLower === targetSector ||
+        resolvedUser === targetSector ||
+        sLower === resolvedTarget ||
+        resolvedUser === resolvedTarget ||
+        // Equivalência clássica Administrativo / Financeiro
+        ((sLower.includes('administrativo') || sLower.includes('financeiro')) &&
+          (targetSector.includes('administrativo') || targetSector.includes('financeiro')))
+      )
+    })
+  }
 
   // Visibilidade:
   // Gestor vê os números de todos os setores.
-  // Colaborador vê o número do seu setor ou os aos quais tem atribuição ativa.
+  // Colaborador vê TODAS as linhas dos seus setores + linhas com atribuição ativa.
+  // NÃO mostrar ao colaborador linhas de setores que não são dele.
   const visibleNumbers = numbers.filter((num) => {
     if (isGestor) return true
-    if (num.sector.toLowerCase() === userSector.toLowerCase()) return true
+    if (isUserSectorNumber(num.sector)) return true
     const hasAssignment = assignments.some(
       (a) => a.whatsapp_number === num.id && a.user === currentUser?.id && a.is_active,
     )
@@ -147,13 +186,13 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   })
 
   // Permissões do usuário para o número selecionado:
-  // O colaborador pode conectar QR code apenas para o SEU setor (ou se gestor).
+  // Colaborador pode conectar QR code em qualquer linha do seu setor (ou se gestor).
   const canConnectQr = (num: WhatsAppNumberRecord) => {
     if (isGestor) return true
-    return num.sector.toLowerCase() === userSector.toLowerCase()
+    return isUserSectorNumber(num.sector)
   }
 
-  const selectedNumber = numbers.find((n) => n.id === selectedNumberId) || visibleNumbers[0]
+  const selectedNumber = visibleNumbers.find((n) => n.id === selectedNumberId) || visibleNumbers[0]
 
   const getActiveAssignmentsForNumber = (numId: string) => {
     return assignments.filter((a) => a.whatsapp_number === numId && a.is_active)
@@ -358,7 +397,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     (num.evolution_server_url && num.evolution_api_key) ||
                     (num.access_token && num.phone_number_id),
                   )
-                const isMySector = num.sector.toLowerCase() === userSector.toLowerCase()
+                const isMySector = isUserSectorNumber(num.sector)
                 const amIAssigned = activeList.some((a) => a.user === currentUser?.id)
                 const aiEnabled = num.ai_auto_reply !== false
 

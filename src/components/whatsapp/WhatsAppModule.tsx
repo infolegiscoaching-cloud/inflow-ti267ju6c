@@ -84,12 +84,36 @@ export const WhatsAppModule: React.FC = () => {
     loadData()
   }, [])
 
+  const userSectorsList: string[] = []
+  if (Array.isArray(currentUser?.setores) && currentUser.setores.length > 0) {
+    currentUser.setores.forEach((s) => {
+      const t = (s || '').trim()
+      if (t && !userSectorsList.includes(t)) userSectorsList.push(t)
+    })
+  }
+  if (currentUser?.sector && !userSectorsList.includes(currentUser.sector.trim())) {
+    userSectorsList.push(currentUser.sector.trim())
+  }
+  if (userSectorsList.length === 0) userSectorsList.push('Geral')
+
+  const isUserSectorNumber = (sec: string) => {
+    const secLower = (sec || '').toLowerCase()
+    return userSectorsList.some((us) => {
+      const usLower = us.toLowerCase()
+      return (
+        usLower === secLower ||
+        ((usLower.includes('administrativo') || usLower.includes('financeiro')) &&
+          (secLower.includes('administrativo') || secLower.includes('financeiro')))
+      )
+    })
+  }
+
   // Filtragem de visibilidade:
   // Gestor vê todos os 3 números (Administrativo, Cursos, Contábil).
-  // Colaborador vê os números/setores aos quais está vinculado ou autorizado, ou o do seu próprio setor.
+  // Colaborador vê os números/setores aos quais está vinculado ou autorizado, ou de seus setores.
   const visibleNumbers = numbers.filter((num) => {
     if (isGestor) return true
-    if (num.sector.toLowerCase() === userSector.toLowerCase()) return true
+    if (isUserSectorNumber(num.sector)) return true
     // Se o colaborador tem atribuição ativa neste número, também vê
     const hasAssignment = assignments.some(
       (a) => a.whatsapp_number === num.id && a.user === currentUser?.id && a.is_active,

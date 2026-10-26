@@ -25,52 +25,70 @@ const SingleNotificationPopup: React.FC<SinglePopupProps> = ({
 }) => {
   const isWhatsApp = notification.sourceType === 'whatsapp'
 
-  // Estilização diferenciada conforme o tipo
-  // WhatsApp: Verde oficial (#25D366 / emerald), borda verde sutil, ícone WhatsApp
-  // Chat Interno: Indigo / Violeta institucional, ícone de balão de mensagem interno
-  const headerTheme = isWhatsApp
+  // Estilização diferenciada com alto contraste e glow característico:
+  // WhatsApp: Verde oficial (#25D366), gradiente sutil, borda/esmaecimento verde, ícone com glow verde
+  // Chat Interno: Índigo / Violeta vivo (#6366F1 / #8B5CF6), borda violeta, ícone com glow violeta
+  const theme = isWhatsApp
     ? {
-        accentBorder: 'border-l-4 border-l-[#25D366]',
-        headerBadgeBg:
-          'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
-        iconBg: 'bg-[#25D366] text-white shadow-sm',
+        cardBorder: 'border border-[#25D366]/40 hover:border-[#25D366]/70',
+        cardGlow: 'shadow-[0_10px_30px_-5px_rgba(37,211,102,0.3)]',
+        accentBar: 'border-l-4 border-l-[#25D366]',
+        headerBg: 'bg-gradient-to-r from-[#0d2a1b] via-[#103822] to-[#0f172a]',
+        headerBadgeText: 'text-[#25D366]',
+        headerBadgeBg: 'bg-[#25D366]/15 border border-[#25D366]/30',
+        iconBg: 'bg-[#25D366] text-white shadow-[0_0_12px_rgba(37,211,102,0.6)]',
+        badgePill: 'bg-[#25D366] text-[#051a0e]',
         buttonClass:
-          'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm focus:ring-emerald-500',
-        dotColor: 'bg-emerald-500',
+          'bg-[#25D366] hover:bg-[#20bd5a] text-[#051a0e] font-bold shadow-[0_2px_8px_rgba(37,211,102,0.35)] focus:ring-[#25D366]',
+        dotColor: 'bg-[#25D366] shadow-[0_0_8px_#25D366]',
+        bodyHover: 'hover:bg-[#1a2332]/60',
+        ringColor: 'ring-[#25D366]/50',
       }
     : {
-        accentBorder: 'border-l-4 border-l-indigo-500',
-        headerBadgeBg: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
-        iconBg: 'bg-indigo-600 text-white shadow-sm',
-        buttonClass: 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm focus:ring-indigo-500',
-        dotColor: 'bg-indigo-500',
+        cardBorder: 'border border-indigo-500/40 hover:border-indigo-400/70',
+        cardGlow: 'shadow-[0_10px_30px_-5px_rgba(99,102,241,0.3)]',
+        accentBar: 'border-l-4 border-l-indigo-500',
+        headerBg: 'bg-gradient-to-r from-[#1e1b4b] via-[#241a54] to-[#0f172a]',
+        headerBadgeText: 'text-indigo-300',
+        headerBadgeBg: 'bg-indigo-500/20 border border-indigo-500/40',
+        iconBg: 'bg-indigo-600 text-white shadow-[0_0_12px_rgba(99,102,241,0.6)]',
+        badgePill: 'bg-indigo-500 text-white',
+        buttonClass:
+          'bg-indigo-500 hover:bg-indigo-600 text-white font-bold shadow-[0_2px_8px_rgba(99,102,241,0.35)] focus:ring-indigo-400',
+        dotColor: 'bg-indigo-400 shadow-[0_0_8px_#818cf8]',
+        bodyHover: 'hover:bg-[#1e2235]/60',
+        ringColor: 'ring-indigo-500/50',
       }
 
   return (
     <div
       role="alert"
-      className={`relative w-84 sm:w-96 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden transition-all duration-200 transform translate-y-0 opacity-100 hover:shadow-emerald-500/10 dark:hover:shadow-indigo-500/10 ${headerTheme.accentBorder}`}
+      className={`relative w-84 sm:w-96 rounded-xl bg-[#11141c] text-[#F8FAFC] overflow-hidden transition-all duration-200 transform translate-y-0 opacity-100 ${theme.cardBorder} ${theme.cardGlow} ${theme.accentBar}`}
     >
-      {/* Top Header estilo WhatsApp Web toast */}
-      <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800/80">
+      {/* Top Header com gradiente vivo e alto contraste */}
+      <div
+        className={`flex items-center justify-between px-3.5 py-2.5 ${theme.headerBg} border-b border-white/10`}
+      >
         <div className="flex items-center gap-2 min-w-0">
           <div
-            className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${headerTheme.iconBg}`}
+            className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${theme.iconBg}`}
           >
             {isWhatsApp ? (
               <WhatsAppIcon className="w-3.5 h-3.5" />
             ) : (
-              <MessageSquare className="w-3.5 h-3.5" />
+              <MessageSquare className="w-3.5 h-3.5 text-white" />
             )}
           </div>
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+          <span className="text-xs font-bold text-white tracking-wide truncate">
             {notification.title}
           </span>
-          <span className={`w-2 h-2 rounded-full shrink-0 animate-pulse ${headerTheme.dotColor}`} />
+          <span className={`w-2 h-2 rounded-full shrink-0 animate-pulse ${theme.dotColor}`} />
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-          <span className="text-[10px] text-slate-400 font-mono">{notification.timestamp}</span>
+        <div className="flex items-center gap-2 shrink-0 ml-2">
+          <span className="text-[11px] text-slate-300 font-mono font-medium">
+            {notification.timestamp}
+          </span>
           <button
             type="button"
             onClick={(e) => {
@@ -78,17 +96,17 @@ const SingleNotificationPopup: React.FC<SinglePopupProps> = ({
               onDismiss(notification.id)
             }}
             aria-label="Fechar notificação"
-            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition"
+            className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Body com Avatar, Remetente em Negrito e Prévia */}
+      {/* Body com Avatar, Remetente em Branco Bold e Prévia legível */}
       <div
         onClick={() => onOpen(notification)}
-        className="p-3.5 cursor-pointer hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition flex items-start gap-3"
+        className={`p-3.5 cursor-pointer bg-[#11141c] ${theme.bodyHover} transition flex items-start gap-3`}
       >
         {/* Avatar ou Ícone do remetente */}
         <div className="shrink-0 mt-0.5 relative">
@@ -96,41 +114,41 @@ const SingleNotificationPopup: React.FC<SinglePopupProps> = ({
             user={notification.sender || undefined}
             name={notification.senderName}
             avatarUrl={notification.avatarUrl || undefined}
-            className="w-10 h-10 ring-2 ring-white dark:ring-slate-900 shadow-sm"
+            className={`w-10 h-10 ring-2 ${theme.ringColor} shadow-md`}
           />
-          <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center shadow-xs">
+          <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#11141c] flex items-center justify-center shadow-xs">
             {isWhatsApp ? (
-              <div className="w-3 h-3 rounded-full bg-[#25D366] text-white flex items-center justify-center text-[7px] font-bold">
+              <div className="w-3.5 h-3.5 rounded-full bg-[#25D366] text-[#051a0e] flex items-center justify-center text-[8px] font-black">
                 W
               </div>
             ) : (
-              <div className="w-3 h-3 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[7px] font-bold">
+              <div className="w-3.5 h-3.5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[8px] font-black">
                 I
               </div>
             )}
           </div>
         </div>
 
-        {/* Textos com remetente em negrito */}
+        {/* Textos com remetente em branco negrito e prévia legível */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between gap-1 mb-0.5">
-            <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+          <div className="flex items-baseline justify-between gap-1 mb-1">
+            <p className="text-xs font-bold text-white tracking-tight truncate drop-shadow-xs">
               {notification.senderName}
             </p>
             {notification.contactNumber && isWhatsApp && (
-              <span className="text-[10px] text-slate-400 font-mono shrink-0">
+              <span className="text-[11px] text-emerald-300 font-mono shrink-0 font-medium">
                 {notification.contactNumber}
               </span>
             )}
           </div>
 
-          <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed break-words font-normal">
+          <p className="text-xs text-slate-200 line-clamp-2 leading-relaxed break-words font-medium">
             {notification.messageText || 'Nova mensagem recebida'}
           </p>
 
           {/* Rodapé interativo: Botão Abrir Conversa Direto */}
-          <div className="mt-2.5 flex items-center justify-between pt-1">
-            <span className="text-[10px] font-medium text-slate-400">
+          <div className="mt-3 flex items-center justify-between pt-1 border-t border-white/5">
+            <span className="text-[10px] font-semibold text-slate-400">
               Clique no popup para abrir
             </span>
             <button
@@ -139,10 +157,10 @@ const SingleNotificationPopup: React.FC<SinglePopupProps> = ({
                 e.stopPropagation()
                 onOpen(notification)
               }}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-lg transition active:scale-95 ${headerTheme.buttonClass}`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition active:scale-95 cursor-pointer ${theme.buttonClass}`}
             >
               <span>Abrir conversa</span>
-              <ArrowRight className="w-3 h-3" />
+              <ArrowRight className="w-3 h-3 stroke-[2.5]" />
             </button>
           </div>
         </div>
@@ -170,13 +188,15 @@ export const ChatNotificationStack: React.FC<ChatNotificationStackProps> = ({
     if (onOpenConversation) onOpenConversation(notif)
   }
 
-  // Mostrar até 4 notificações empilhadas no canto superior direito estilo WhatsApp Web
+  // Mostrar até 4 notificações empilhadas no canto inferior direito, de baixo para cima.
+  // bottom-22 no mobile (para descolar da barra de navegação inferior/botão flutuante) e bottom-24 / md:bottom-24
+  // garantindo que não sobreponha o botão flutuante da Íris (bottom-20 md:bottom-6 right-3 sm:right-6).
   const visible = notifications.slice(0, 4)
 
   return (
     <div
       aria-live="polite"
-      className="fixed top-4 right-4 z-[9999] flex flex-col gap-2.5 max-w-sm pointer-events-auto"
+      className="fixed bottom-22 md:bottom-24 right-3 sm:right-6 z-50 flex flex-col-reverse gap-2.5 max-w-sm pointer-events-auto"
     >
       {visible.map((notif) => (
         <SingleNotificationPopup

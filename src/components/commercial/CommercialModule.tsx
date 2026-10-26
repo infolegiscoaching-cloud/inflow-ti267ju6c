@@ -94,8 +94,6 @@ export const CommercialModule: React.FC = () => {
   const [loading, setLoading] = useState(true)
 
   const isGestor = currentUser?.role === 'gestor'
-  const userSector = currentUser?.sector || 'Geral'
-
   const loadData = async () => {
     try {
       setLoading(true)
@@ -108,9 +106,28 @@ export const CommercialModule: React.FC = () => {
       setAssignments(allAssigns)
 
       if (!selectedNumberId && allNums.length > 0) {
-        const mySectorNumber = allNums.find(
-          (n) => n.sector.toLowerCase() === userSector.toLowerCase(),
-        )
+        const userSectorsList: string[] = []
+        if (Array.isArray(currentUser?.setores) && currentUser.setores.length > 0) {
+          currentUser.setores.forEach((s) => {
+            const t = (s || '').trim()
+            if (t && !userSectorsList.includes(t)) userSectorsList.push(t)
+          })
+        }
+        if (currentUser?.sector && !userSectorsList.includes(currentUser.sector.trim())) {
+          userSectorsList.push(currentUser.sector.trim())
+        }
+
+        const mySectorNumber = allNums.find((n) => {
+          const sec = n.sector.toLowerCase()
+          return userSectorsList.some((us) => {
+            const usLower = us.toLowerCase()
+            return (
+              usLower === sec ||
+              ((usLower.includes('administrativo') || usLower.includes('financeiro')) &&
+                (sec.includes('administrativo') || sec.includes('financeiro')))
+            )
+          })
+        })
         setSelectedNumberId(mySectorNumber ? mySectorNumber.id : allNums[0].id)
       }
     } catch (err) {
