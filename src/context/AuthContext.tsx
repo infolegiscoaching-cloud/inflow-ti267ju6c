@@ -11,7 +11,12 @@ import { sectorService, userService, whatsappService } from '@/services/dataServ
 import { useRealtime } from '@/hooks/use-realtime'
 import { soundNotifier } from '@/lib/soundNotifier'
 import { useToast } from '@/hooks/use-toast'
-import { getUserAvatarUrl } from '@/lib/formatters'
+import {
+  getUserAvatarUrl,
+  formatPhone,
+  getSectorDisplayName,
+  normalizeOperatorName,
+} from '@/lib/formatters'
 
 interface AuthContextType {
   currentUser: UserRecord | null
@@ -248,19 +253,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // String legada (conversationId)
-      const conversationId = target
-      setChatNotifications((prev) => prev.filter((item) => item.conversationId !== conversationId))
-      if (conversationId.startsWith('wa-num-')) {
-        const numId = conversationId.replace('wa-num-', '')
-        if (waNavHandlerRef.current) {
-          waNavHandlerRef.current(numId)
+      if (typeof target === 'string') {
+        const conversationId = target
+        setChatNotifications((prev) =>
+          prev.filter((item) => item.conversationId !== conversationId),
+        )
+        if (conversationId.startsWith('wa-num-')) {
+          const numId = conversationId.replace('wa-num-', '')
+          if (waNavHandlerRef.current) {
+            waNavHandlerRef.current(numId)
+          }
+          return
         }
-        return
-      }
 
-      setSelectedConversationId(conversationId)
-      if (chatNavHandlerRef.current) {
-        chatNavHandlerRef.current(conversationId)
+        setSelectedConversationId(conversationId)
+        if (chatNavHandlerRef.current) {
+          chatNavHandlerRef.current(conversationId)
+        }
       }
     },
     [setSelectedConversationId],
@@ -481,10 +490,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // Resolve sender details
             const sender = allUsers.find((u) => u.id === newMsg.sender)
             let senderName = 'Colega de equipe'
-            if (sender) {
-              senderName = normalizeOperatorName(sender.name, sender.is_ai)
-            } else if (newMsg.sender_name) {
-              senderName = normalizeOperatorName(newMsg.sender_name)
+            if (sender?.name) {
+              senderName = normalizeOperatorName(sender.name)
+            } else if (newMsg.expand?.sender?.name) {
+              senderName = normalizeOperatorName(newMsg.expand.sender.name)
             }
             const senderAvatar = sender ? getUserAvatarUrl(sender) : null
 
