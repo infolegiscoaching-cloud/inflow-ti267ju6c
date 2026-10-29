@@ -590,7 +590,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                     </div>
 
                     {/* Footer do Card */}
-                    <div className="p-3 bg-[#0F111A] border-t border-white/5 flex items-center justify-between gap-2">
+                    <div className="p-3 bg-[#0F111A] border-t border-white/5 flex flex-wrap items-center justify-between gap-2">
                       <Button
                         size="sm"
                         variant="outline"
@@ -598,46 +598,48 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                           setSelectedNumberId(num.id)
                           setCurrentView('chat')
                         }}
-                        className="text-xs h-8 flex-1 min-w-fit px-3 bg-[#161922] hover:bg-[#1B1F2A] text-[#F8FAFC] border-white/10 hover:border-[#D4AF37]/40 gap-1.5 shrink-0 whitespace-nowrap font-medium"
+                        className="text-xs h-8 flex-1 min-w-[120px] px-2.5 sm:px-3 bg-[#161922] hover:bg-[#1B1F2A] text-[#F8FAFC] border-white/10 hover:border-[#D4AF37]/40 gap-1.5 shrink-0 whitespace-nowrap font-medium"
                       >
                         <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                        <span className="shrink-0 whitespace-nowrap">Abrir Conversas</span>
+                        <span className="whitespace-nowrap">Abrir Conversas</span>
                       </Button>
 
-                      <Button
-                        size="sm"
-                        onClick={() => setAssignModalNumber(num)}
-                        className="text-xs h-8 bg-indigo-500 hover:bg-indigo-600 text-white gap-1"
-                      >
-                        <UserPlus className="w-3.5 h-3.5" />
-                        {isGestor ? 'Alocar' : 'Assumir'}
-                      </Button>
-
-                      {canConnectQr(num) && (
-                        <button
-                          type="button"
-                          title={
-                            isGestor
-                              ? 'Conectar WhatsApp via QR code'
-                              : `Conectar celular do setor ${getSectorDisplayName(num.sector, allSectors)} via QR code`
-                          }
-                          onClick={() => setQrModalNumber(num)}
-                          className="p-2 rounded-lg text-emerald-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors cursor-pointer"
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          size="sm"
+                          onClick={() => setAssignModalNumber(num)}
+                          className="text-xs h-8 px-2.5 bg-indigo-500 hover:bg-indigo-600 text-white gap-1 shrink-0 whitespace-nowrap font-medium"
                         >
-                          <QrCode className="w-4 h-4" />
-                        </button>
-                      )}
+                          <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isGestor ? 'Alocar' : 'Assumir'}</span>
+                        </Button>
 
-                      {isGestor && (
-                        <button
-                          type="button"
-                          title="Configurar credenciais Evolution API"
-                          onClick={() => setConfigModalNumber(num)}
-                          className="p-2 rounded-lg text-[#94A3B8] hover:text-indigo-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors"
-                        >
-                          <Settings className="w-4 h-4" />
-                        </button>
-                      )}
+                        {canConnectQr(num) && (
+                          <button
+                            type="button"
+                            title={
+                              isGestor
+                                ? 'Conectar WhatsApp via QR code'
+                                : `Conectar celular do setor ${getSectorDisplayName(num.sector, allSectors)} via QR code`
+                            }
+                            onClick={() => setQrModalNumber(num)}
+                            className="p-2 rounded-lg text-emerald-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors cursor-pointer shrink-0"
+                          >
+                            <QrCode className="w-4 h-4 shrink-0" />
+                          </button>
+                        )}
+
+                        {isGestor && (
+                          <button
+                            type="button"
+                            title="Configurar credenciais Evolution API"
+                            onClick={() => setConfigModalNumber(num)}
+                            className="p-2 rounded-lg text-[#94A3B8] hover:text-indigo-400 hover:bg-[#161922] border border-transparent hover:border-white/10 transition-colors shrink-0"
+                          >
+                            <Settings className="w-4 h-4 shrink-0" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )
@@ -880,12 +882,14 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
         numberRecord={configModalNumber}
         onSaved={onReload}
       />
-      {/* Modal de Conexão por QR Code (padrão Financeiro) */}
+      {/* Modal de Conexão por QR Code */}
       <WhatsAppQrModal
         isOpen={Boolean(qrModalNumber)}
         onClose={() => setQrModalNumber(null)}
         numberRecord={qrModalNumber}
         isGestor={isGestor}
+        currentUser={currentUser}
+        allSectors={allSectors}
         onStatusChange={onReload}
       />
       {/* Modal de Configuração do Instagram (Gestor) */}{' '}

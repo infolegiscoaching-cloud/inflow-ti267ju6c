@@ -14,9 +14,25 @@ routerAdd(
       const text = (body.text || '').trim()
       const customOperatorName = (body.operator_name || '').trim()
 
-      if (!whatsappNumberId || !contactNumber || !text) {
+      // Parâmetros de mídia / anexo
+      const mediaFile = body.media_file || ''
+      const mediaType = body.media_type || ''
+      const mediaFilename = body.media_filename || ''
+      const mediaMime = body.media_mime || ''
+      const mediaSize = Number(body.media_size) || 0
+      let mediaUrl = body.media_url || ''
+      const mediaBase64 = body.media_base64 || ''
+      const isMedia = Boolean(mediaType || mediaFile || mediaUrl || mediaBase64)
+
+      if (!whatsappNumberId || !contactNumber) {
         return e.json(400, {
-          error: 'Parâmetros obrigatórios: whatsapp_number_id, contact_number e text.',
+          error: 'Parâmetros obrigatórios: whatsapp_number_id, contact_number.',
+        })
+      }
+
+      if (!text && !isMedia) {
+        return e.json(400, {
+          error: 'A mensagem deve conter texto ou arquivo de mídia anexado.',
         })
       }
 
@@ -138,82 +154,158 @@ routerAdd(
         if (evolutionServerUrl.endsWith('/')) {
           evolutionServerUrl = evolutionServerUrl.slice(0, -1)
         }
-        const evoUrl = `${evolutionServerUrl}/message/sendText/${encodeURIComponent(evolutionInstance)}`
-        const evoPayload = {
-          number: cleanedPhone,
-          text: externalFormattedText,
-          delay: 1200,
-          linkPreview: false,
-        }
 
-        // Se houver mensagem citada (quote/reply)
-        if (quotedMessageId) {
-          let quotedWamId = quotedMessageId
-          // Tentar buscar o wam_id real da mensagem citada se o quotedMessageId for ID interno do PocketBase
+        if (isMedia) {
+          // Envio de mídia via Evolution API (/message/sendMedia)
+          const evoMediaUrl = `${evolutionServerUrl}/message/sendMedia/${encodeURIComponent(evolutionInstance)}`
+          let evoMediaType = 'document'
+          if (mediaType === 'image') evoMediaType = 'image'
+          else if (mediaType === 'audio') evoMediaType = 'audio'
+          else if (mediaType === 'video') evoMediaType = 'video'
+
+          const evoPayload = {
+            number: cleanedPhone,
+            mediatype: evoMediaType,
+            mimetype: mediaMime || 'application/octet-stream',
+            caption: externalFormattedText || '',
+            media: mediaBase64 || mediaUrl || '',
+            fileName: mediaFilename || 'arquivo',
+            delay: 1200,
+          }
+
           try {
-            const qRec = $app.findRecordById('whatsapp_messages', quotedMessageId)
-            if (qRec && qRec.getString('wam_id')) {
-              quotedWamId = qRec.getString('wam_id')
+            const response = $http.send({
+              url: evoMediaUrl,
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: evolutionApiKey,
+              },
+              body: JSON.stringify(evoPayload),
+              timeout: 30,
+            })
+
+            const resJson = response.json || {}
+            if (response.statusCode >= 200 && response.statusCode < 300) {
+              sendSuccess = true
+              wamId =
+                (resJson.key && resJson.key.id) ||
+                (resJson.messages &&
+                  resJson.messages[0] &&
+                  resJson.messages[0].key &&
+                  resJson.messages[0].key.id) ||
+                `evo_${Date.now()}`
+            } else {
+              errorMessage =
+                (resJson.response && resJson.response.message) ||
+                resJson.message ||
+                `Erro Evolution API Media (${response.statusCode})`
             }
-          } catch (_) {}
-
-          evoPayload.quoted = {
-            key: {
-              id: quotedWamId,
-              remoteJid: `${cleanedPhone}@s.whatsapp.net`,
-            },
-            message: {
-              conversation: quotedText || 'Mensagem citada',
-            },
-          }
-        }
-
-        try {
-          const response = $http.send({
-            url: evoUrl,
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: evolutionApiKey,
-            },
-            body: JSON.stringify(evoPayload),
-            timeout: 20,
-          })
-
-          const resJson = response.json || {}
-
-          if (response.statusCode >= 200 && response.statusCode < 300) {
-            sendSuccess = true
-            wamId =
-              (resJson.key && resJson.key.id) ||
-              (resJson.messages &&
-                resJson.messages[0] &&
-                resJson.messages[0].key &&
-                resJson.messages[0].key.id) ||
-              `evo_${Date.now()}`
-          } else {
+          } catch (evoErr) {
             errorMessage =
-              (resJson.response && resJson.response.message) ||
-              resJson.message ||
-              `Erro Evolution API (${response.statusCode})`
+              evoErr.message ||
+              'Falha ao conectar ao servidor da Evolution API para envio de mídia.'
           }
-        } catch (evoErr) {
-          errorMessage = evoErr.message || 'Falha ao conectar ao servidor da Evolution API.'
+        } else {
+          // Envio de texto normal via Evolution API
+          const evoUrl = `${evolutionServerUrl}/message/sendText/${encodeURIComponent(evolutionInstance)}`
+          const evoPayload = {
+            number: cleanedPhone,
+            text: externalFormattedText,
+            delay: 1200,
+            linkPreview: false,
+          }
+
+          // Se houver mensagem citada (quote/reply)
+          if (quotedMessageId) {
+            let quotedWamId = quotedMessageId
+            // Tentar buscar o wam_id real da mensagem citada se o quotedMessageId for ID interno do PocketBase
+            try {
+              const qRec = $app.findRecordById('whatsapp_messages', quotedMessageId)
+              if (qRec && qRec.getString('wam_id')) {
+                quotedWamId = qRec.getString('wam_id')
+              }
+            } catch (_) {}
+
+            evoPayload.quoted = {
+              key: {
+                id: quotedWamId,
+                remoteJid: `${cleanedPhone}@s.whatsapp.net`,
+              },
+              message: {
+                conversation: quotedText || 'Mensagem citada',
+              },
+            }
+          }
+
+          try {
+            const response = $http.send({
+              url: evoUrl,
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: evolutionApiKey,
+              },
+              body: JSON.stringify(evoPayload),
+              timeout: 20,
+            })
+
+            const resJson = response.json || {}
+
+            if (response.statusCode >= 200 && response.statusCode < 300) {
+              sendSuccess = true
+              wamId =
+                (resJson.key && resJson.key.id) ||
+                (resJson.messages &&
+                  resJson.messages[0] &&
+                  resJson.messages[0].key &&
+                  resJson.messages[0].key.id) ||
+                `evo_${Date.now()}`
+            } else {
+              errorMessage =
+                (resJson.response && resJson.response.message) ||
+                resJson.message ||
+                `Erro Evolution API (${response.statusCode})`
+            }
+          } catch (evoErr) {
+            errorMessage = evoErr.message || 'Falha ao conectar ao servidor da Evolution API.'
+          }
         }
       }
 
       // TENTATIVA 2: Meta Cloud API (se não enviou via Evolution e tem credenciais Meta)
       if (!sendSuccess && hasMeta) {
         const graphUrl = `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`
-        const metaPayload = {
-          messaging_product: 'whatsapp',
-          recipient_type: 'individual',
-          to: cleanedPhone,
-          type: 'text',
-          text: {
-            preview_url: false,
-            body: externalFormattedText,
-          },
+        let metaPayload = null
+
+        if (isMedia && mediaUrl) {
+          let metaMediaType = 'document'
+          if (mediaType === 'image') metaMediaType = 'image'
+          else if (mediaType === 'audio') metaMediaType = 'audio'
+          else if (mediaType === 'video') metaMediaType = 'video'
+
+          metaPayload = {
+            messaging_product: 'whatsapp',
+            recipient_type: 'individual',
+            to: cleanedPhone,
+            type: metaMediaType,
+            [metaMediaType]: {
+              link: mediaUrl,
+              caption: externalFormattedText || undefined,
+              filename: mediaFilename || undefined,
+            },
+          }
+        } else {
+          metaPayload = {
+            messaging_product: 'whatsapp',
+            recipient_type: 'individual',
+            to: cleanedPhone,
+            type: 'text',
+            text: {
+              preview_url: false,
+              body: externalFormattedText,
+            },
+          }
         }
 
         try {
@@ -225,7 +317,7 @@ routerAdd(
               Authorization: `Bearer ${accessToken}`,
             },
             body: JSON.stringify(metaPayload),
-            timeout: 20,
+            timeout: 25,
           })
 
           const resBody = response.json || {}
@@ -254,9 +346,20 @@ routerAdd(
         failedMsg.set('direction', 'outbound')
         failedMsg.set('contact_number', cleanedPhone)
         failedMsg.set('contact_name', body.contact_name || '')
-        failedMsg.set('text', dbFormattedText)
+        failedMsg.set(
+          'text',
+          dbFormattedText || (mediaFilename ? `[Arquivo: ${mediaFilename}]` : ''),
+        )
         failedMsg.set('operator_user', authRecord.id)
         failedMsg.set('operator_name', operatorName)
+        if (isMedia) {
+          if (mediaFile) failedMsg.set('media_file', mediaFile)
+          if (mediaType) failedMsg.set('media_type', mediaType)
+          if (mediaFilename) failedMsg.set('media_filename', mediaFilename)
+          if (mediaMime) failedMsg.set('media_mime', mediaMime)
+          if (mediaSize) failedMsg.set('media_size', mediaSize)
+          if (mediaUrl) failedMsg.set('media_url', mediaUrl)
+        }
         failedMsg.set('delivery_status', 'failed')
         failedMsg.set('error_message', errorMessage)
         $app.save(failedMsg)
@@ -274,11 +377,19 @@ routerAdd(
       newMsg.set('direction', 'outbound')
       newMsg.set('contact_number', cleanedPhone)
       newMsg.set('contact_name', body.contact_name || '')
-      newMsg.set('text', dbFormattedText)
+      newMsg.set('text', dbFormattedText || (mediaFilename ? `[Arquivo: ${mediaFilename}]` : ''))
       newMsg.set('operator_user', authRecord.id)
       newMsg.set('operator_name', operatorName)
       newMsg.set('wam_id', wamId)
       newMsg.set('delivery_status', 'sent')
+      if (isMedia) {
+        if (mediaFile) newMsg.set('media_file', mediaFile)
+        if (mediaType) newMsg.set('media_type', mediaType)
+        if (mediaFilename) newMsg.set('media_filename', mediaFilename)
+        if (mediaMime) newMsg.set('media_mime', mediaMime)
+        if (mediaSize) newMsg.set('media_size', mediaSize)
+        if (mediaUrl) newMsg.set('media_url', mediaUrl)
+      }
       if (quotedMessageId) {
         newMsg.set('quoted_message_id', quotedMessageId)
         newMsg.set('quoted_text', quotedText)
@@ -349,7 +460,9 @@ routerAdd(
         message_id: newMsg.id,
         wam_id: wamId,
         operator_name: operatorName,
-        text: dbFormattedText,
+        text: dbFormattedText || (mediaFilename ? `[Arquivo: ${mediaFilename}]` : ''),
+        media_type: isMedia ? mediaType : undefined,
+        media_filename: isMedia ? mediaFilename : undefined,
       })
     } catch (err) {
       return e.json(500, {

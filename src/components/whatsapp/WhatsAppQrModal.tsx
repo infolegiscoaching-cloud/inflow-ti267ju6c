@@ -19,26 +19,30 @@ import {
 } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
-import type { WhatsAppNumberRecord } from '@/types'
+import type { WhatsAppNumberRecord, UserRecord } from '@/types'
 
 interface WhatsAppQrModalProps {
   isOpen: boolean
   onClose: () => void
   numberRecord: WhatsAppNumberRecord | null
   isGestor?: boolean
+  currentUser?: UserRecord | null
+  allSectors?: Array<{ id: string; name: string }>
   onStatusChange: () => void
 }
 
-// Conexão do WhatsApp por QR code (padrão do Sistema Financeiro):
+// Conexão do WhatsApp por QR code:
 // cria a instância na Evolution API, mostra o QR/código de pareamento na tela
 // e verifica a conexão a cada 5 segundos até o chip parear.
-// Tema dark grafite Infolegis (#0B0C11 / #161922 / #1B1F2A / #F8FAFC / #94A3B8).
-// A área do QR mantém fundo branco (.keep-white) para o celular escanear.
+// Regras de permissão: gestor conecta qualquer linha; colaborador conecta as linhas
+// dos seus setores (array 'setores', fallback 'sector', equivalências) ou atribuições ativas.
 export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
   isOpen,
   onClose,
   numberRecord,
   isGestor = true,
+  currentUser = null,
+  allSectors = [],
   onStatusChange,
 }) => {
   const { toast } = useToast()
@@ -64,8 +68,56 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
     }
   }
 
+  // Lista unificada de setores do usuário atual para validação de permissão
+  const rawUserSectors: string[] = []
+  if (Array.isArray(currentUser?.setores) && currentUser.setores.length > 0) {
+    currentUser.setores.forEach((s) => {
+      const trimmed = (s || '').trim()
+      if (trimmed && !rawUserSectors.includes(trimmed)) {
+        rawUserSectors.push(trimmed)
+      }
+    })
+  }
+  if (currentUser?.sector) {
+    const trimmed = currentUser.sector.trim()
+    if (trimmed && !rawUserSectors.includes(trimmed)) {
+      rawUserSectors.push(trimmed)
+    }
+  }
+  if (rawUserSectors.length === 0) {
+    rawUserSectors.push('Geral')
+  }
+
+  const isUserSector = (numSector?: string): boolean => {
+    if (!numSector) return false
+    const targetSector = numSector.trim().toLowerCase()
+    return rawUserSectors.some((s) => {
+      const sLower = s.toLowerCase()
+      return (
+        sLower === targetSector ||
+        ((sLower.includes('administrativo') || sLower.includes('financeiro')) &&
+          (targetSector.includes('administrativo') || targetSector.includes('financeiro')))
+      )
+    })
+  }
+
+  // Permissão para conectar QR: gestor conecta qualquer um; colaborador conecta se for do seu setor
+  const hasPermission = isGestor || !currentUser || isUserSector(numberRecord?.sector)
+
   const conectar = async () => {
     if (!numberRecord) return
+
+    if (!hasPermission) {
+      const permMsg = `Você não possui permissão para conectar o WhatsApp do setor ${numberRecord.sector || 'selecionado'}. Apenas colaboradores deste setor ou gestores podem parear.`
+      setError(permMsg)
+      toast({
+        title: 'Permissão negada',
+        description: permMsg,
+        variant: 'destructive',
+      })
+      return
+    }
+
     setLoading(true)
     setError('')
     setQrImg('')
@@ -86,10 +138,27 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
           setPairingCode(res.pairingCode || '')
         }
       } else {
-        setError(res.error || 'Falha ao comunicar com a Evolution API.')
+        const errMsg = res.error || 'Falha ao comunicar com a Evolution API.'
+        setError(errMsg)
+        toast({
+          title: 'Erro ao gerar QR Code',
+          description: errMsg,
+          variant: 'destructive',
+        })
       }
     } catch (err: any) {
-      setError(err?.response?.message || err?.message || String(err))
+      const realError =
+        err?.response?.data?.error ||
+        err?.response?.message ||
+        err?.data?.error ||
+        err?.message ||
+        String(err)
+      setError(realError)
+      toast({
+        title: 'Falha na conexão com a Evolution API',
+        description: realError,
+        variant: 'destructive',
+      })
     } finally {
       setLoading(false)
     }

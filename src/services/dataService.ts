@@ -1569,7 +1569,7 @@ export const whatsappService = {
     })
   },
 
-  // Enviar mensagem via backend pb_hooks oficial WhatsApp Cloud API
+  // Enviar mensagem via backend pb_hooks oficial WhatsApp Cloud API / Evolution
   async sendMessage(params: {
     whatsappNumberId: string
     contactNumber: string
@@ -1579,6 +1579,13 @@ export const whatsappService = {
     quotedMessageId?: string
     quotedText?: string
     quotedSenderName?: string
+    media_file?: string
+    media_type?: import('@/types').MessageMediaType
+    media_filename?: string
+    media_mime?: string
+    media_size?: number
+    media_url?: string
+    media_base64?: string
   }): Promise<{
     success: boolean
     message_id?: string
@@ -1587,6 +1594,8 @@ export const whatsappService = {
     text?: string
     error?: string
     needs_credentials?: boolean
+    media_type?: string
+    media_url?: string
   }> {
     return await pb.send('/backend/v1/whatsapp/send', {
       method: 'POST',
@@ -1599,8 +1608,50 @@ export const whatsappService = {
         quoted_message_id: params.quotedMessageId,
         quoted_text: params.quotedText,
         quoted_sender_name: params.quotedSenderName,
+        media_file: params.media_file,
+        media_type: params.media_type,
+        media_filename: params.media_filename,
+        media_mime: params.media_mime,
+        media_size: params.media_size,
+        media_url: params.media_url,
+        media_base64: params.media_base64,
       },
     })
+  },
+
+  // Upload de anexo de mídia no PocketBase (armazenamento oficial na coleção whatsapp_messages)
+  async uploadMediaAttachment(
+    file: File,
+    meta: {
+      whatsappNumberId: string
+      sector: string
+      direction: 'outbound'
+      contactNumber: string
+      contactName?: string
+      operatorUserId?: string
+      operatorName?: string
+      text?: string
+      media_type: import('@/types').MessageMediaType
+    },
+  ): Promise<WhatsAppMessageRecord> {
+    const formData = new FormData()
+    formData.append('media_file', file)
+    formData.append('whatsapp_number', meta.whatsappNumberId)
+    formData.append('sector', meta.sector)
+    formData.append('direction', meta.direction)
+    formData.append('contact_number', meta.contactNumber)
+    if (meta.contactName) formData.append('contact_name', meta.contactName)
+    if (meta.operatorUserId) formData.append('operator_user', meta.operatorUserId)
+    if (meta.operatorName) formData.append('operator_name', meta.operatorName)
+    formData.append('text', meta.text || `[Arquivo: ${file.name}]`)
+    formData.append('media_type', meta.media_type)
+    formData.append('media_filename', file.name)
+    formData.append('media_mime', file.type || 'application/octet-stream')
+    formData.append('media_size', String(file.size))
+    formData.append('delivery_status', 'sent')
+    formData.append('origin', 'inflow')
+
+    return await pb.collection('whatsapp_messages').create<WhatsAppMessageRecord>(formData)
   },
 
   // Registrar mensagem localmente no histórico (para modo teste/demonstração quando ainda sem token)

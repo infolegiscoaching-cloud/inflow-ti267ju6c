@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/UserAvatar'
 import { useToast } from '@/hooks/use-toast'
+import pb from '@/lib/pocketbase/client'
 import { whatsappService } from '@/services/dataService'
 import {
   normalizeOperatorName,
@@ -94,6 +95,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const [isTestModeSending, setIsTestModeSending] = useState(false)
   // Estado de citação/resposta para a mensagem selecionada
   const [replyingToMessage, setReplyingToMessage] = useState<WhatsAppMessageRecord | null>(null)
+  const [uploadingAttachment, setUploadingAttachment] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -292,6 +295,152 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         ? `Atendimento aberto com ${name} (${phone}).`
         : `Atendimento aberto com ${phone}.`,
     })
+  }
+
+  // Detectar o MessageMediaType com base no MIME / extensão
+  const detectMediaType = (file: File): import('@/types').MessageMediaType => {
+    const type = file.type || ''
+    if (type.startsWith('image/')) return 'image'
+    if (type.startsWith('audio/')) return 'audio'
+    if (type.startsWith('video/')) return 'video'
+    return 'document'
+  }
+
+  // Converter File em base64 para envio via Evolution API / sendMedia
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        const result = reader.result as string
+        resolve(result)
+      }
+      reader.onerror = (err) => reject(err)
+      reader.readAsDataURL(file)
+    })
+  }
+
+  // Envio REAL de anexo selecionado pelo clipe
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    // Limpar o input para permitir selecionar o mesmo arquivo se desejar
+    e.target.value = ''
+    if (!file || !selectedContact) return
+
+    // Limite de tamanho de ~16MB (WhatsApp padrão)
+    const MAX_SIZE = 16 * 1024 * 1024
+    if (file.size > MAX_SIZE) {
+      toast({
+        title: 'Arquivo muito grande',
+        description: `O arquivo "${file.name}" excede o limite de 16MB do WhatsApp. Envie um arquivo menor.`,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!isAuthorizedToSendMessage) {
+      toast({
+        title: 'Atendente não vinculado',
+        description: `Você precisa estar vinculado ao WhatsApp do setor ${getSectorDisplayName(selectedNumber.sector, allSectors)} para enviar anexos.`,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setUploadingAttachment(true)
+    const mediaType = detectMediaType(file)
+    const captionText = messageInput.trim()
+
+    try {
+      // 1. Upload do arquivo para a coleção whatsapp_messages no PocketBase
+      const savedMsgRecord = await whatsappService.uploadMediaAttachment(file, {
+        whatsappNumberId: selectedNumber.id,
+        sector: selectedNumber.sector,
+        direction: 'outbound',
+        contactNumber: selectedContact,
+        contactName: selectedContactInfo?.contactName,
+        operatorUserId: currentUser?.id,
+        operatorName: currentOperatorName,
+        text: captionText ? `${currentOperatorName}: ${captionText}` : undefined,
+        media_type: mediaType,
+      })
+
+      // Gerar URL do arquivo armazenado no PocketBase
+      const mediaPbUrl = pb.files.getURL(savedMsgRecord, savedMsgRecord.media_file || '')
+
+      // 2. Se houver integração com Evolution API / Meta ativa, despachar mídia externamente
+      if (hasCredentials) {
+        let base64Data: string | undefined
+        try {
+          base64Data = await fileToBase64(file)
+        } catch (b64Err) {
+          console.warn('Não foi possível gerar base64 para anexo:', b64Err)
+        }
+
+        const sendRes = await whatsappService.sendMessage({
+          whatsappNumberId: selectedNumber.id,
+          contactNumber: selectedContact,
+          text: captionText,
+          operatorName: currentOperatorName,
+          media_file: savedMsgRecord.media_file,
+          media_type: mediaType,
+          media_filename: file.name,
+          media_mime: file.type || 'application/octet-stream',
+          media_size: file.size,
+          media_url: mediaPbUrl,
+          media_base64: base64Data,
+        })
+
+        if (!sendRes.success) {
+          // Marcar erro no registro se falhou
+          try {
+            await pb.collection('whatsapp_messages').update(savedMsgRecord.id, {
+              delivery_status: 'failed',
+              error_message: sendRes.error,
+            })
+          } catch {
+            /* intentionally ignored */
+          }
+          throw new Error(sendRes.error || 'Falha ao despachar mídia pela WhatsApp API.')
+        }
+
+        // Atualizar wam_id se retornado
+        if (sendRes.wam_id) {
+          try {
+            await pb.collection('whatsapp_messages').update(savedMsgRecord.id, {
+              wam_id: sendRes.wam_id,
+            })
+          } catch {
+            /* intentionally ignored */
+          }
+        }
+
+        toast({
+          title: 'Anexo enviado com sucesso!',
+          description: `Arquivo "${file.name}" despachado como ${currentOperatorName}.`,
+        })
+      } else {
+        toast({
+          title: 'Anexo registrado no histórico!',
+          description: `Arquivo "${file.name}" salvo. Conecte a Evolution API via QR code para disparo externo.`,
+        })
+      }
+
+      // Limpar campos e recarregar histórico
+      setMessageInput('')
+      setReplyingToMessage(null)
+      if (textareaRef.current) {
+        textareaRef.current.style.height = '40px'
+      }
+      await loadMessages()
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao enviar anexo',
+        description: err.message || 'Falha durante o upload ou envio da mídia.',
+        variant: 'destructive',
+      })
+    } finally {
+      setUploadingAttachment(false)
+    }
   }
 
   const handleSendMessage = async (e?: React.FormEvent) => {
@@ -1216,19 +1365,28 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         }}
                       />
 
+                      {/* Input oculto para seleção de anexo */}
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileSelected}
+                        className="hidden"
+                        accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar"
+                      />
+
                       {/* Ícone de anexo estilo WhatsApp */}
                       <button
                         type="button"
-                        onClick={() => {
-                          toast({
-                            title: 'Envio de anexos',
-                            description: 'Envie textos com links ou simule anexos recebidos.',
-                          })
-                        }}
-                        className="w-10 h-10 rounded-full text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] flex items-center justify-center shrink-0 transition-colors"
-                        title="Anexar arquivo"
+                        disabled={uploadingAttachment || sending}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-10 h-10 rounded-full text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1B1F2A] disabled:opacity-50 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                        title="Anexar arquivo (imagem, PDF, documento, áudio, vídeo - até 16MB)"
                       >
-                        <Paperclip className="w-5 h-5 rotate-45" />
+                        {uploadingAttachment ? (
+                          <RefreshCw className="w-5 h-5 animate-spin text-emerald-400" />
+                        ) : (
+                          <Paperclip className="w-5 h-5 rotate-45" />
+                        )}
                       </button>
 
                       {/* Campo de mensagem arredondado que cresce até ~4 linhas */}
