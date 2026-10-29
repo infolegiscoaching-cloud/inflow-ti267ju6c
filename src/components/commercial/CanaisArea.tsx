@@ -21,6 +21,8 @@ import {
   Check,
   QrCode,
   ShieldAlert,
+  History,
+  Loader2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -83,6 +85,38 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   const [historyModalNumber, setHistoryModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [qrModalNumber, setQrModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
+  const [syncingHistoryId, setSyncingHistoryId] = useState<string | null>(null)
+
+  const handleSyncHistory = async (num: WhatsAppNumberRecord) => {
+    if (syncingHistoryId) return
+    setSyncingHistoryId(num.id)
+    try {
+      const res = await whatsappService.importarHistorico(num.id)
+      if (res.imported > 0) {
+        toast({
+          title: 'Histórico sincronizado!',
+          description: `${res.imported} mensagem${res.imported === 1 ? '' : 's'} importada${res.imported === 1 ? '' : 's'} com sucesso do WhatsApp.`,
+        })
+      } else {
+        toast({
+          title: 'Nenhuma mensagem importada',
+          description:
+            res.explanation ||
+            'Não foram encontradas mensagens anteriores na Evolution API para este número.',
+          variant: 'default',
+        })
+      }
+      await onReload()
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao sincronizar histórico',
+        description: err?.message || 'Falha ao buscar histórico na Evolution API.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSyncingHistoryId(null)
+    }
+  }
 
   // Instagram channels state
   const [igChannels, setIgChannels] = useState<InstagramChannelRecord[]>([])
@@ -320,6 +354,29 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
 
             {selectedNumber && (
               <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                {selectedNumber.status === 'conectado' &&
+                  (isGestor || isUserSectorNumber(selectedNumber.sector)) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSyncHistory(selectedNumber)}
+                      disabled={syncingHistoryId === selectedNumber.id}
+                      className="text-xs h-7.5 px-2.5 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 gap-1 font-semibold cursor-pointer"
+                      title="Puxar mensagens e histórico recente do WhatsApp"
+                    >
+                      {syncingHistoryId === selectedNumber.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <History className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        <span className="hidden sm:inline">
+                          {syncingHistoryId === selectedNumber.id ? 'Sincronizando' : 'Sincronizar'}
+                        </span>{' '}
+                        Histórico
+                      </span>
+                    </Button>
+                  )}
                 {canConnectQr(selectedNumber) && (
                   <Button
                     variant="outline"
@@ -462,17 +519,38 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         </p>
                       )}
 
-                      {/* Status de Sincronização no Card */}
+                      {/* Status de Sincronização e Botão de Histórico no Card */}
                       {num.status === 'conectado' && (
-                        <div className="mt-2.5 pt-2 border-t border-white/10">
-                          <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
-                            <span className="flex items-center gap-1 text-emerald-400 font-medium">
-                              <Check className="w-3 h-3 text-emerald-400" /> Sincronização ativa
+                        <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1 text-[11px] text-[#94A3B8]">
+                            <Check className="w-3 h-3 text-emerald-400 shrink-0" />
+                            <span className="text-emerald-400 font-medium">
+                              Sincronização ativa
                             </span>
-                            <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] px-1.5 py-0">
-                              Automático
-                            </Badge>
                           </div>
+
+                          {(isGestor || isUserSectorNumber(num.sector)) && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleSyncHistory(num)}
+                              disabled={syncingHistoryId === num.id}
+                              className="text-[11px] h-6.5 px-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30 gap-1 font-semibold shrink-0 cursor-pointer"
+                              title="Puxar mensagens e conversas antigas do WhatsApp deste número"
+                            >
+                              {syncingHistoryId === num.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <History className="w-3 h-3" />
+                              )}
+                              <span>
+                                {syncingHistoryId === num.id
+                                  ? 'Sincronizando...'
+                                  : 'Sincronizar histórico'}
+                              </span>
+                            </Button>
+                          )}
                         </div>
                       )}
                     </div>

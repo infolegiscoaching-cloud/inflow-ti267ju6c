@@ -8,6 +8,7 @@ import {
   Copy,
   Smartphone,
   ShieldAlert,
+  History,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -55,6 +56,7 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
+  const [syncingHistory, setSyncingHistory] = useState(false)
   const [webhookInfo, setWebhookInfo] = useState<{
     status: string
     url: string
@@ -324,6 +326,68 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                   A instância <strong>{instanceName}</strong> está pareada e pronta para receber
                   mensagens na Fila Central de Atendimentos.
                 </p>
+              </div>
+
+              {/* Sincronização manual de histórico recente */}
+              <div className="p-3.5 rounded-xl bg-[#0F111A] border border-white/10 text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <History className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <div>
+                      <span className="font-semibold text-[#CBD5E1] block text-[11px]">
+                        Histórico de Conversas do WhatsApp
+                      </span>
+                      <span className="text-[10px] text-[#64748B]">
+                        Importa conversas anteriores registradas no chip para o Inflow
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      if (!numberRecord || syncingHistory) return
+                      setSyncingHistory(true)
+                      try {
+                        const res = await whatsappService.importarHistorico(numberRecord.id)
+                        if (res.imported > 0) {
+                          toast({
+                            title: 'Histórico sincronizado!',
+                            description: `${res.imported} mensagem${res.imported === 1 ? '' : 's'} importada${res.imported === 1 ? '' : 's'} com sucesso do WhatsApp.`,
+                          })
+                        } else {
+                          toast({
+                            title: 'Nenhuma mensagem importada',
+                            description:
+                              res.explanation ||
+                              'Não foram encontradas mensagens anteriores na Evolution API para este número.',
+                            variant: 'default',
+                          })
+                        }
+                        onStatusChange()
+                      } catch (err: any) {
+                        toast({
+                          title: 'Erro ao sincronizar histórico',
+                          description:
+                            err?.message || 'Falha ao buscar histórico na Evolution API.',
+                          variant: 'destructive',
+                        })
+                      } finally {
+                        setSyncingHistory(false)
+                      }
+                    }}
+                    disabled={syncingHistory}
+                    className="h-7 text-[11px] px-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30 gap-1 font-semibold shrink-0 cursor-pointer"
+                  >
+                    {syncingHistory ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <History className="w-3 h-3" />
+                    )}
+                    <span>{syncingHistory ? 'Sincronizando...' : 'Sincronizar histórico'}</span>
+                  </Button>
+                </div>
               </div>
 
               {/* Status do Webhook MESSAGES_UPSERT */}

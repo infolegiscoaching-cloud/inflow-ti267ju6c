@@ -152,11 +152,11 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
     try {
       console.log('[whatsapp_connect] Buscando chats na Evolution v2 para:', instanceName)
       findChatsRes = $http.send({
-        url: base + '/chat/findChats/' + encodeURIComponent(instanceName) + '?take=50&skip=0',
+        url: base + '/chat/findChats/' + encodeURIComponent(instanceName) + '?take=100&skip=0',
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: key },
-        body: JSON.stringify({ take: 50, skip: 0 }),
-        timeout: 25,
+        body: JSON.stringify({ take: 100, skip: 0 }),
+        timeout: 30,
       })
       console.log(
         '[whatsapp_connect] Resposta /chat/findChats HTTP',
@@ -197,7 +197,7 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
     }
 
     var candidateJids = []
-    for (var ci = 0; ci < chatsList.length && ci < 30; ci++) {
+    for (var ci = 0; ci < chatsList.length && ci < 100; ci++) {
       var c = chatsList[ci] || {}
       var jid = c.id || c.remoteJid || c.jid || ''
       if (jid && !jid.includes('@g.us') && !jid.includes('status@broadcast')) {
@@ -207,6 +207,10 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
         })
       }
     }
+    console.log(
+      '[whatsapp_connect] Total de conversas elegíveis encontradas:',
+      candidateJids.length,
+    )
 
     var isInstancePushName = function (name) {
       if (!name) return false
@@ -425,7 +429,7 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
           console.log('[whatsapp_connect] Buscando mensagens para jid:', targetChat.jid)
           var fetchRes = $http.send({
             url:
-              base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=50&skip=0',
+              base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=200&skip=0',
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: key },
             body: JSON.stringify({
@@ -434,17 +438,12 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
                   remoteJid: targetChat.jid,
                 },
               },
-              take: 50,
+              take: 200,
+              limit: 200,
               skip: 0,
             }),
-            timeout: 20,
+            timeout: 25,
           })
-          console.log(
-            '[whatsapp_connect] Resposta findMessages:',
-            fetchRes.statusCode,
-            'body:',
-            String(fetchRes.raw || '').slice(0, 300),
-          )
           if (fetchRes.json) {
             var fj = fetchRes.json
             if (Array.isArray(fj)) msgs = fj
@@ -452,6 +451,12 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
             else if (Array.isArray(fj.data)) msgs = fj.data
             else if (fj.records && Array.isArray(fj.records)) msgs = fj.records
           }
+          console.log(
+            '[whatsapp_connect] Resposta findMessages:',
+            fetchRes.statusCode,
+            'msgs encontradas:',
+            msgs.length,
+          )
         } catch (fetchErr) {
           console.log('[whatsapp_connect] Erro findMessages:', fetchErr)
         }
@@ -464,10 +469,11 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
               headers: { 'Content-Type': 'application/json', apikey: key },
               body: JSON.stringify({
                 remoteJid: targetChat.jid,
-                take: 50,
+                take: 200,
+                limit: 200,
                 skip: 0,
               }),
-              timeout: 20,
+              timeout: 25,
             })
             if (fetchRes2.json) {
               var f2 = fetchRes2.json
@@ -475,6 +481,9 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
               else if (Array.isArray(f2.messages)) msgs = f2.messages
               else if (Array.isArray(f2.data)) msgs = f2.data
               else if (f2.records && Array.isArray(f2.records)) msgs = f2.records
+            }
+            if (msgs.length > 0) {
+              console.log('[whatsapp_connect] findMessages (forma 2) retornou:', msgs.length)
             }
           } catch (_) {}
         }
@@ -487,17 +496,20 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
               headers: { 'Content-Type': 'application/json', apikey: key },
               body: JSON.stringify({
                 number: chatNum,
-                take: 50,
+                take: 200,
                 skip: 0,
-                limit: 50,
+                limit: 200,
               }),
-              timeout: 20,
+              timeout: 25,
             })
             if (fetchRes3.json) {
               var f3 = fetchRes3.json
               if (Array.isArray(f3)) msgs = f3
               else if (Array.isArray(f3.messages)) msgs = f3.messages
               else if (Array.isArray(f3.data)) msgs = f3.data
+            }
+            if (msgs.length > 0) {
+              console.log('[whatsapp_connect] fetchMessages retornou:', msgs.length)
             }
           } catch (_) {}
         }
@@ -513,21 +525,16 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
           instanceName,
         )
         var globalRes = $http.send({
-          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=50&skip=0',
+          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=200&skip=0',
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: key },
           body: JSON.stringify({
-            take: 50,
+            take: 200,
+            limit: 200,
             skip: 0,
           }),
           timeout: 25,
         })
-        console.log(
-          '[whatsapp_connect] Resposta global findMessages HTTP',
-          globalRes.statusCode,
-          'body:',
-          String(globalRes.raw || '').slice(0, 300),
-        )
         var gmList = []
         if (globalRes.json) {
           var gj = globalRes.json
@@ -547,6 +554,12 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
             body: String(globalRes.raw || '').slice(0, 300),
           })
         }
+        console.log(
+          '[whatsapp_connect] Resposta global findMessages HTTP',
+          globalRes.statusCode,
+          'messages_found:',
+          gmList.length,
+        )
 
         for (var gmi = 0; gmi < gmList.length; gmi++) {
           processSingleMessage(gmList[gmi], '', '')
@@ -586,6 +599,7 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
         instanceName: instanceName,
         qrcode: true,
         integration: 'WHATSAPP-BAILEYS',
+        syncFullHistory: true,
       })
       if (!criacao.ok) {
         var msgErro =
@@ -800,11 +814,11 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
     try {
       console.log('[whatsapp_status] Buscando chats na Evolution v2 para:', instanceName)
       findChatsRes = $http.send({
-        url: base + '/chat/findChats/' + encodeURIComponent(instanceName) + '?take=50&skip=0',
+        url: base + '/chat/findChats/' + encodeURIComponent(instanceName) + '?take=100&skip=0',
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: key },
-        body: JSON.stringify({ take: 50, skip: 0 }),
-        timeout: 25,
+        body: JSON.stringify({ take: 100, skip: 0 }),
+        timeout: 30,
       })
       console.log(
         '[whatsapp_status] Resposta /chat/findChats HTTP',
@@ -845,7 +859,7 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
     }
 
     var candidateJids = []
-    for (var ci = 0; ci < chatsList.length && ci < 30; ci++) {
+    for (var ci = 0; ci < chatsList.length && ci < 100; ci++) {
       var c = chatsList[ci] || {}
       var jid = c.id || c.remoteJid || c.jid || ''
       if (jid && !jid.includes('@g.us') && !jid.includes('status@broadcast')) {
@@ -855,6 +869,7 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
         })
       }
     }
+    console.log('[whatsapp_status] Total de conversas elegíveis encontradas:', candidateJids.length)
 
     var isInstancePushName = function (name) {
       if (!name) return false
@@ -1069,7 +1084,7 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
           console.log('[whatsapp_status] Buscando mensagens para jid:', targetChat.jid)
           var fetchRes = $http.send({
             url:
-              base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=50&skip=0',
+              base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=200&skip=0',
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: key },
             body: JSON.stringify({
@@ -1078,17 +1093,12 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
                   remoteJid: targetChat.jid,
                 },
               },
-              take: 50,
+              take: 200,
+              limit: 200,
               skip: 0,
             }),
-            timeout: 20,
+            timeout: 25,
           })
-          console.log(
-            '[whatsapp_status] Resposta findMessages:',
-            fetchRes.statusCode,
-            'body:',
-            String(fetchRes.raw || '').slice(0, 300),
-          )
           if (fetchRes.json) {
             var fj = fetchRes.json
             if (Array.isArray(fj)) msgs = fj
@@ -1096,6 +1106,12 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
             else if (Array.isArray(fj.data)) msgs = fj.data
             else if (fj.records && Array.isArray(fj.records)) msgs = fj.records
           }
+          console.log(
+            '[whatsapp_status] Resposta findMessages:',
+            fetchRes.statusCode,
+            'msgs encontradas:',
+            msgs.length,
+          )
         } catch (fetchErr) {
           console.log('[whatsapp_status] Erro findMessages:', fetchErr)
         }
@@ -1108,10 +1124,11 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
               headers: { 'Content-Type': 'application/json', apikey: key },
               body: JSON.stringify({
                 remoteJid: targetChat.jid,
-                take: 50,
+                take: 200,
+                limit: 200,
                 skip: 0,
               }),
-              timeout: 20,
+              timeout: 25,
             })
             if (fetchRes2.json) {
               var f2 = fetchRes2.json
@@ -1119,6 +1136,9 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
               else if (Array.isArray(f2.messages)) msgs = f2.messages
               else if (Array.isArray(f2.data)) msgs = f2.data
               else if (f2.records && Array.isArray(f2.records)) msgs = f2.records
+            }
+            if (msgs.length > 0) {
+              console.log('[whatsapp_status] findMessages (forma 2) retornou:', msgs.length)
             }
           } catch (_) {}
         }
@@ -1131,17 +1151,20 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
               headers: { 'Content-Type': 'application/json', apikey: key },
               body: JSON.stringify({
                 number: chatNum,
-                take: 50,
+                take: 200,
                 skip: 0,
-                limit: 50,
+                limit: 200,
               }),
-              timeout: 20,
+              timeout: 25,
             })
             if (fetchRes3.json) {
               var f3 = fetchRes3.json
               if (Array.isArray(f3)) msgs = f3
               else if (Array.isArray(f3.messages)) msgs = f3.messages
               else if (Array.isArray(f3.data)) msgs = f3.data
+            }
+            if (msgs.length > 0) {
+              console.log('[whatsapp_status] fetchMessages retornou:', msgs.length)
             }
           } catch (_) {}
         }
@@ -1157,21 +1180,16 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
           instanceName,
         )
         var globalRes = $http.send({
-          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=50&skip=0',
+          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=200&skip=0',
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: key },
           body: JSON.stringify({
-            take: 50,
+            take: 200,
+            limit: 200,
             skip: 0,
           }),
           timeout: 25,
         })
-        console.log(
-          '[whatsapp_status] Resposta global findMessages HTTP',
-          globalRes.statusCode,
-          'body:',
-          String(globalRes.raw || '').slice(0, 300),
-        )
         var gmList = []
         if (globalRes.json) {
           var gj = globalRes.json
@@ -1191,6 +1209,12 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
             body: String(globalRes.raw || '').slice(0, 300),
           })
         }
+        console.log(
+          '[whatsapp_status] Resposta global findMessages HTTP',
+          globalRes.statusCode,
+          'messages_found:',
+          gmList.length,
+        )
 
         for (var gmi = 0; gmi < gmList.length; gmi++) {
           processSingleMessage(gmList[gmi], '', '')
@@ -1341,11 +1365,11 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
     try {
       console.log('[whatsapp_import_history] Buscando chats na Evolution v2 para:', instanceName)
       findChatsRes = $http.send({
-        url: base + '/chat/findChats/' + encodeURIComponent(instanceName) + '?take=50&skip=0',
+        url: base + '/chat/findChats/' + encodeURIComponent(instanceName) + '?take=100&skip=0',
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: key },
-        body: JSON.stringify({ take: 50, skip: 0 }),
-        timeout: 25,
+        body: JSON.stringify({ take: 100, skip: 0 }),
+        timeout: 30,
       })
       console.log(
         '[whatsapp_import_history] Resposta /chat/findChats HTTP',
@@ -1386,7 +1410,7 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
     }
 
     var candidateJids = []
-    for (var ci = 0; ci < chatsList.length && ci < 30; ci++) {
+    for (var ci = 0; ci < chatsList.length && ci < 100; ci++) {
       var c = chatsList[ci] || {}
       var jid = c.id || c.remoteJid || c.jid || ''
       if (jid && !jid.includes('@g.us') && !jid.includes('status@broadcast')) {
@@ -1396,11 +1420,91 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
         })
       }
     }
+    console.log(
+      '[whatsapp_import_history] Total de conversas elegíveis encontradas:',
+      candidateJids.length,
+    )
+
+    var isInstancePushName = function (name) {
+      if (!name) return false
+      var nLower = String(name).trim().toLowerCase()
+      if (instanceName && nLower === instanceName.toLowerCase()) return true
+      var instDisplay = String(numberRecord.getString('display_name') || '').toLowerCase()
+      if (instDisplay && nLower === instDisplay) return true
+      if (
+        nLower.indexOf('infolegis') !== -1 ||
+        nLower.indexOf('cursos') !== -1 ||
+        nLower.indexOf('administrativo') !== -1 ||
+        nLower.indexOf('contábil') !== -1 ||
+        nLower.indexOf('contabil') !== -1
+      ) {
+        return true
+      }
+      return false
+    }
+
+    var resolveClientNameForHistory = function (contactNum, candidateName) {
+      if (candidateName && candidateName !== contactNum && !isInstancePushName(candidateName)) {
+        return candidateName
+      }
+      try {
+        var convs = $app.findRecordsByFilter(
+          'whatsapp_conversations',
+          `whatsapp_number = "${targetNumberId}" && contact_number = "${contactNum}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (convs && convs.length > 0) {
+          var cName = convs[0].getString('contact_name')
+          if (cName && cName !== contactNum && !isInstancePushName(cName)) return cName
+        }
+      } catch (_) {}
+
+      try {
+        var priorInbounds = $app.findRecordsByFilter(
+          'whatsapp_messages',
+          `contact_number = "${contactNum}" && direction = "inbound"`,
+          '-created',
+          1,
+          0,
+        )
+        if (priorInbounds && priorInbounds.length > 0) {
+          var inbName = priorInbounds[0].getString('contact_name')
+          if (inbName && inbName !== contactNum && !isInstancePushName(inbName)) return inbName
+        }
+      } catch (_) {}
+
+      try {
+        var cleanPhone = contactNum.replace(/\D/g, '')
+        var phoneFilter = cleanPhone.length >= 8 ? cleanPhone.slice(-8) : cleanPhone
+        var leads = $app.findRecordsByFilter(
+          'leads',
+          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+          '-created',
+          1,
+          0,
+        )
+        if (leads && leads.length > 0) {
+          var lName = leads[0].getString('name')
+          if (lName && !isInstancePushName(lName)) return lName
+        }
+      } catch (_) {}
+
+      if (candidateName && !isInstancePushName(candidateName)) {
+        return candidateName
+      }
+      return contactNum
+    }
 
     var processSingleMessage = function (m, defaultJid, defaultName) {
       try {
         var keyObj = m.key || {}
         var remoteJid = keyObj.remoteJid || m.remoteJid || defaultJid || ''
+        if (!remoteJid || remoteJid.indexOf('@lid') !== -1) {
+          var altJid = keyObj.participant || m.participant || defaultJid || ''
+          if (altJid && altJid.indexOf('@lid') === -1) remoteJid = altJid
+        }
         if (remoteJid.includes('@g.us') || remoteJid.includes('status@broadcast')) {
           return false
         }
@@ -1423,7 +1527,8 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
         }
 
         var isFromMe = keyObj.fromMe === true || m.fromMe === true
-        var pushName = m.pushName || m.name || defaultName || fromNumber
+        var rawName = defaultName || m.pushName || m.name || ''
+        var clientName = resolveClientNameForHistory(fromNumber, isFromMe ? defaultName : rawName)
 
         var textContent = ''
         var mediaType = ''
@@ -1459,7 +1564,7 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
         rec.set('direction', isFromMe ? 'outbound' : 'inbound')
         rec.set('origin', 'histórico')
         rec.set('contact_number', fromNumber)
-        rec.set('contact_name', pushName)
+        rec.set('contact_name', clientName)
         rec.set('wam_id', wamId)
         rec.set('delivery_status', isFromMe ? 'sent' : 'received')
         rec.set('is_ai_response', false)
@@ -1530,8 +1635,10 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
 
         var msgs = []
         try {
+          console.log('[whatsapp_import_history] Buscando mensagens para jid:', targetChat.jid)
           var fetchRes = $http.send({
-            url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+            url:
+              base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=200&skip=0',
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: key },
             body: JSON.stringify({
@@ -1540,9 +1647,11 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
                   remoteJid: targetChat.jid,
                 },
               },
-              limit: 50,
+              take: 200,
+              limit: 200,
+              skip: 0,
             }),
-            timeout: 20,
+            timeout: 25,
           })
           if (fetchRes.json) {
             var fj = fetchRes.json
@@ -1551,25 +1660,65 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
             else if (Array.isArray(fj.data)) msgs = fj.data
             else if (fj.records && Array.isArray(fj.records)) msgs = fj.records
           }
-        } catch (_) {}
+          console.log(
+            '[whatsapp_import_history] Resposta findMessages:',
+            fetchRes.statusCode,
+            'msgs encontradas:',
+            msgs.length,
+          )
+        } catch (fetchErr) {
+          console.log('[whatsapp_import_history] Erro findMessages:', fetchErr)
+        }
 
         if (msgs.length === 0) {
           try {
             var fetchRes2 = $http.send({
-              url: base + '/chat/fetchMessages/' + encodeURIComponent(instanceName),
+              url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
               method: 'POST',
               headers: { 'Content-Type': 'application/json', apikey: key },
               body: JSON.stringify({
-                number: chatNum,
-                limit: 50,
+                remoteJid: targetChat.jid,
+                take: 200,
+                limit: 200,
+                skip: 0,
               }),
-              timeout: 20,
+              timeout: 25,
             })
             if (fetchRes2.json) {
               var f2 = fetchRes2.json
               if (Array.isArray(f2)) msgs = f2
               else if (Array.isArray(f2.messages)) msgs = f2.messages
               else if (Array.isArray(f2.data)) msgs = f2.data
+              else if (f2.records && Array.isArray(f2.records)) msgs = f2.records
+            }
+            if (msgs.length > 0) {
+              console.log('[whatsapp_import_history] findMessages (forma 2) retornou:', msgs.length)
+            }
+          } catch (_) {}
+        }
+
+        if (msgs.length === 0) {
+          try {
+            var fetchRes3 = $http.send({
+              url: base + '/chat/fetchMessages/' + encodeURIComponent(instanceName),
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: key },
+              body: JSON.stringify({
+                number: chatNum,
+                take: 200,
+                skip: 0,
+                limit: 200,
+              }),
+              timeout: 25,
+            })
+            if (fetchRes3.json) {
+              var f3 = fetchRes3.json
+              if (Array.isArray(f3)) msgs = f3
+              else if (Array.isArray(f3.messages)) msgs = f3.messages
+              else if (Array.isArray(f3.data)) msgs = f3.data
+            }
+            if (msgs.length > 0) {
+              console.log('[whatsapp_import_history] fetchMessages retornou:', msgs.length)
             }
           } catch (_) {}
         }
@@ -1580,12 +1729,18 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
       }
     } else {
       try {
+        console.log(
+          '[whatsapp_import_history] Fallback global: buscando findMessages global para',
+          instanceName,
+        )
         var globalRes = $http.send({
-          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName),
+          url: base + '/chat/findMessages/' + encodeURIComponent(instanceName) + '?take=200&skip=0',
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: key },
           body: JSON.stringify({
-            limit: 100,
+            take: 200,
+            limit: 200,
+            skip: 0,
           }),
           timeout: 25,
         })
@@ -1608,6 +1763,12 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/import-history', (e) => {
             body: String(globalRes.raw || '').slice(0, 300),
           })
         }
+        console.log(
+          '[whatsapp_import_history] Resposta global findMessages HTTP',
+          globalRes.statusCode,
+          'messages_found:',
+          gmList.length,
+        )
 
         for (var gmi = 0; gmi < gmList.length; gmi++) {
           processSingleMessage(gmList[gmi], '', '')

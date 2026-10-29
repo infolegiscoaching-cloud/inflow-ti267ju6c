@@ -1763,6 +1763,18 @@ export const whatsappService = {
     return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/connect`, { method: 'DELETE' })
   },
 
+  async importarHistorico(numberId: string): Promise<{
+    success: boolean
+    imported: number
+    details?: any
+    explanation?: string
+    error?: string
+  }> {
+    return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/import-history`, {
+      method: 'POST',
+    })
+  },
+
   // 4. Busca unificada de contatos em todas as fontes (clients, leads, conversas, evolution)
   async searchUnifiedContacts(
     query: string,
