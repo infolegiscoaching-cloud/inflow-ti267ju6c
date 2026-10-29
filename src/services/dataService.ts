@@ -1744,7 +1744,7 @@ export const whatsappService = {
     error?: string
     webhook?: import('@/types').WhatsAppWebhookInfo
   }> {
-    return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/connect`, { method: 'GET' })
+    return await pb.send(`/backend/v1/whatsapp-numbers/${numberId}/connect`, { method: 'POST' })
   },
 
   async sincronizarStatusConexao(numberId: string): Promise<{
