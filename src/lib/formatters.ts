@@ -317,6 +317,157 @@ export function getSectorDisplayName(
 }
 
 /**
+ * Remove acentos, pontuações e converte para minúsculas para comparação permissiva.
+ */
+export function normalizeSectorText(val?: string | null): string {
+  if (!val) return ''
+  return val
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+/**
+ * Extrai a lista unificada e limpa de setores de um operador/usuário.
+ * Suporta defensivamente:
+ *  - array de strings: ['Cursos', 'Financeiro/Administrativo']
+ *  - string JSON serializada: "[\"Cursos\",\"Financeiro/Administrativo\"]"
+ *  - string delimitada por vírgula/barra/ponto-e-vírgula: "Cursos, Financeiro"
+ *  - fallback para o campo único user.sector
+ */
+export function extractUserSectors(
+  user?: {
+    setores?: string[] | string | null
+    sector?: string | null
+  } | null,
+): string[] {
+  if (!user) return []
+  const result: string[] = []
+
+  const appendSector = (raw: unknown) => {
+    if (typeof raw !== 'string') return
+    const trimmed = raw.trim()
+    if (!trimmed) return
+
+    // Se a string parece JSON array (ex: '["Cursos", "Financeiro"]')
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (Array.isArray(parsed)) {
+          parsed.forEach((item) => appendSector(item))
+          return
+        }
+      } catch {
+        // não é JSON válido, segue como texto
+      }
+    }
+
+    if (!result.includes(trimmed)) {
+      result.push(trimmed)
+    }
+  }
+
+  // Processa user.setores
+  if (Array.isArray(user.setores)) {
+    user.setores.forEach((s) => appendSector(s))
+  } else if (typeof user.setores === 'string') {
+    appendSector(user.setores)
+  }
+
+  // Processa user.sector
+  if (user.sector && typeof user.sector === 'string') {
+    appendSector(user.sector)
+  }
+
+  return result
+}
+
+/**
+ * Verifica equivalência semântica e flexível entre dois nomes de setor.
+ * Cobre:
+ *  - Igualdade exata ou case-insensitive
+ *  - Normalização sem acentos (contabil === contábil, gestão === gestao)
+ *  - Setores compostos com barra: "Financeiro/Administrativo" casa com "Financeiro" e com "Administrativo"
+ *  - Equivalência institucional direta: Administrativo <-> Financeiro
+ *  - Resolução dinâmica via tabela sectors (sectorsList)
+ */
+export function isSectorMatch(
+  sectorA?: string | null,
+  sectorB?: string | null,
+  sectorsList?: { name?: string; description?: string }[],
+): boolean {
+  if (!sectorA || !sectorB) return false
+
+  const rawA = sectorA.trim()
+  const rawB = sectorB.trim()
+  if (!rawA || !rawB) return false
+
+  const normA = normalizeSectorText(rawA)
+  const normB = normalizeSectorText(rawB)
+
+  // 1. Igualdade direta pós normalização de acentos/case
+  if (normA === normB) return true
+
+  // 2. Resolução dinâmica via display name (ex: Administrativo -> Financeiro)
+  if (sectorsList && sectorsList.length > 0) {
+    const dispA = normalizeSectorText(getSectorDisplayName(rawA, sectorsList))
+    const dispB = normalizeSectorText(getSectorDisplayName(rawB, sectorsList))
+    if (dispA && dispB && dispA === dispB) return true
+    if (dispA && dispA === normB) return true
+    if (dispB && normA === dispB) return true
+  }
+
+  // 3. Fallback estático de display name
+  const staticDispA = normalizeSectorText(getSectorDisplayName(rawA))
+  const staticDispB = normalizeSectorText(getSectorDisplayName(rawB))
+  if (staticDispA && staticDispB && staticDispA === staticDispB) return true
+  if (staticDispA && staticDispA === normB) return true
+  if (staticDispB && normA === staticDispB) return true
+
+  // 4. Quebra de barras (ex: "Financeiro/Administrativo" -> ["financeiro", "administrativo"])
+  const partsA = rawA
+    .split('/')
+    .map((p) => normalizeSectorText(p))
+    .filter(Boolean)
+  const partsB = rawB
+    .split('/')
+    .map((p) => normalizeSectorText(p))
+    .filter(Boolean)
+
+  if (partsA.some((p) => partsB.includes(p) || p === normB)) return true
+  if (partsB.some((p) => partsA.includes(p) || p === normA)) return true
+
+  // 5. Equivalência clássica de domínio: Administrativo <-> Financeiro
+  const isAdmFinA = normA.includes('administrativ') || normA.includes('financeir')
+  const isAdmFinB = normB.includes('administrativ') || normB.includes('financeir')
+  if (isAdmFinA && isAdmFinB) return true
+
+  return false
+}
+
+/**
+ * Verifica se um setor alvo (ex: setor da linha de WhatsApp) pertence à lista de setores do usuário.
+ */
+export function userMatchesSector(
+  user:
+    | {
+        setores?: string[] | string | null
+        sector?: string | null
+      }
+    | null
+    | undefined,
+  targetSector?: string | null,
+  sectorsList?: { name?: string; description?: string }[],
+): boolean {
+  if (!targetSector) return false
+  const userSectors = extractUserSectors(user)
+  if (userSectors.length === 0) return false
+
+  return userSectors.some((userSec) => isSectorMatch(userSec, targetSector, sectorsList))
+}
+
+/**
  * Formata o título ou display_name do número de WhatsApp para exibição.
  * Ex: "WhatsApp - Setor Administrativo" -> "WhatsApp - Setor Financeiro"
  */

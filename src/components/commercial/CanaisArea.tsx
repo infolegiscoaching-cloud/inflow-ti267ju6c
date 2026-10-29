@@ -34,7 +34,13 @@ import { WhatsAppAssignModal } from '@/components/whatsapp/WhatsAppAssignModal'
 import { WhatsAppChatView } from '@/components/whatsapp/WhatsAppChatView'
 import { InstagramConfigModal } from '@/components/commercial/InstagramConfigModal'
 import { instagramService } from '@/services/dataService'
-import { getSectorDisplayName, formatWhatsAppDisplayName } from '@/lib/formatters'
+import {
+  getSectorDisplayName,
+  formatWhatsAppDisplayName,
+  extractUserSectors,
+  userMatchesSector,
+  isSectorMatch,
+} from '@/lib/formatters'
 import type {
   WhatsAppNumberRecord,
   WhatsAppAssignmentRecord,
@@ -132,44 +138,16 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
     }
   }
 
-  // Lista unificada de setores do usuário atual (array 'setores' com fallback para o campo único 'sector')
-  const rawUserSectors: string[] = []
-  if (Array.isArray(currentUser?.setores) && currentUser.setores.length > 0) {
-    currentUser.setores.forEach((s) => {
-      const trimmed = (s || '').trim()
-      if (trimmed && !rawUserSectors.includes(trimmed)) {
-        rawUserSectors.push(trimmed)
-      }
-    })
-  }
-  if (currentUser?.sector) {
-    const trimmed = currentUser.sector.trim()
-    if (trimmed && !rawUserSectors.includes(trimmed)) {
-      rawUserSectors.push(trimmed)
-    }
-  }
+  // Lista unificada de setores do usuário atual (array 'setores' ou JSON/string com fallback para o campo único 'sector')
+  const rawUserSectors: string[] = extractUserSectors(currentUser)
   if (rawUserSectors.length === 0) {
     rawUserSectors.push('Geral')
   }
 
-  // Helper para verificar se um número de WhatsApp pertence a algum dos setores do usuário
+  // Helper defensivo e robusto para verificar se um número de WhatsApp pertence a algum dos setores do usuário
   const isUserSectorNumber = (numSector: string): boolean => {
-    const targetSector = (numSector || '').trim().toLowerCase()
-    const resolvedTarget = getSectorDisplayName(numSector, allSectors).toLowerCase()
-
-    return rawUserSectors.some((s) => {
-      const sLower = s.toLowerCase()
-      const resolvedUser = getSectorDisplayName(s, allSectors).toLowerCase()
-      return (
-        sLower === targetSector ||
-        resolvedUser === targetSector ||
-        sLower === resolvedTarget ||
-        resolvedUser === resolvedTarget ||
-        // Equivalência clássica Administrativo / Financeiro
-        ((sLower.includes('administrativo') || sLower.includes('financeiro')) &&
-          (targetSector.includes('administrativo') || targetSector.includes('financeiro')))
-      )
-    })
+    if (!numSector) return false
+    return userMatchesSector(currentUser, numSector, allSectors)
   }
 
   // Visibilidade:

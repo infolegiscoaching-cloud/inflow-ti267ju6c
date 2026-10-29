@@ -16,6 +16,8 @@ import {
   formatPhone,
   getSectorDisplayName,
   normalizeOperatorName,
+  extractUserSectors,
+  isSectorMatch,
 } from '@/lib/formatters'
 
 interface AuthContextType {
@@ -292,18 +294,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // 1. Gestores see everything
   // 2. Colaboradores see items belonging to ANY of their sectors, items created by them or assigned to them
   const getUserSectors = (user?: UserRecord | null): string[] => {
-    if (!user) return []
-    const list: string[] = []
-    if (Array.isArray(user.setores)) {
-      user.setores.forEach((s) => {
-        const trimmed = (s || '').trim()
-        if (trimmed && !list.includes(trimmed)) list.push(trimmed)
-      })
-    }
-    if (user.sector && !list.includes(user.sector.trim())) {
-      list.push(user.sector.trim())
-    }
-    return list
+    return extractUserSectors(user)
   }
 
   const canViewSector = (sector: string): boolean => {
@@ -311,7 +302,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (currentUser.role === 'gestor') return true
     if (!sector) return false
     const mySectors = getUserSectors(currentUser)
-    return mySectors.some((s) => s.toLowerCase() === sector.toLowerCase())
+    return mySectors.some((s) => isSectorMatch(s, sector, allSectors))
   }
 
   const canViewAssignee = (assigneeId?: string): boolean => {
@@ -323,7 +314,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!assigneeUser) return true
     const mySectors = getUserSectors(currentUser)
     const otherSectors = getUserSectors(assigneeUser)
-    return mySectors.some((s) => otherSectors.some((os) => os.toLowerCase() === s.toLowerCase()))
+    return mySectors.some((s) => otherSectors.some((os) => isSectorMatch(s, os, allSectors)))
   }
 
   // Helper universal para verificar visibilidade de itens (compromissos, tarefas, etc)

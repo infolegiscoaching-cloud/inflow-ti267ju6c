@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
+import { extractUserSectors, userMatchesSector } from '@/lib/formatters'
 import type { WhatsAppNumberRecord, UserRecord } from '@/types'
 
 interface WhatsAppQrModalProps {
@@ -69,36 +70,14 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
   }
 
   // Lista unificada de setores do usuário atual para validação de permissão
-  const rawUserSectors: string[] = []
-  if (Array.isArray(currentUser?.setores) && currentUser.setores.length > 0) {
-    currentUser.setores.forEach((s) => {
-      const trimmed = (s || '').trim()
-      if (trimmed && !rawUserSectors.includes(trimmed)) {
-        rawUserSectors.push(trimmed)
-      }
-    })
-  }
-  if (currentUser?.sector) {
-    const trimmed = currentUser.sector.trim()
-    if (trimmed && !rawUserSectors.includes(trimmed)) {
-      rawUserSectors.push(trimmed)
-    }
-  }
+  const rawUserSectors: string[] = extractUserSectors(currentUser)
   if (rawUserSectors.length === 0) {
     rawUserSectors.push('Geral')
   }
 
   const isUserSector = (numSector?: string): boolean => {
     if (!numSector) return false
-    const targetSector = numSector.trim().toLowerCase()
-    return rawUserSectors.some((s) => {
-      const sLower = s.toLowerCase()
-      return (
-        sLower === targetSector ||
-        ((sLower.includes('administrativo') || sLower.includes('financeiro')) &&
-          (targetSector.includes('administrativo') || targetSector.includes('financeiro')))
-      )
-    })
+    return userMatchesSector(currentUser, numSector, allSectors)
   }
 
   // Permissão para conectar QR: gestor conecta qualquer um; colaborador conecta se for do seu setor
