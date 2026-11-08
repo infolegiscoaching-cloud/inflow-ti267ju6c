@@ -69,14 +69,15 @@ export const TaskPrioritySelector: React.FC<TaskPrioritySelectorProps> = ({
           !disabled && 'hover:brightness-125',
         )}
       >
-        <Flag className={cn(compact ? 'w-2.5 h-2.5' : 'w-3 h-3')} style={{ color: style.dot }} />
+        <Flag className={cn('w-2.5 h-2.5 shrink-0', style.text)} />
+        <span className="leading-none">{style.label}</span>
         {!disabled && <span className="text-[8px] leading-none opacity-70">▾</span>}
       </button>
 
       {open && !disabled && (
         <div
           role="menu"
-          className="absolute right-0 bottom-full mb-1 z-50 min-w-[150px] rounded-lg border border-white/10 bg-[#161922] shadow-lg py-1 overflow-hidden"
+          className="absolute right-0 bottom-full mb-1 z-50 min-w-[170px] rounded-lg border border-white/10 bg-[#161922] shadow-lg py-1 overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {TASK_PRIORITIES.map((priority) => {
@@ -98,10 +99,7 @@ export const TaskPrioritySelector: React.FC<TaskPrioritySelectorProps> = ({
                     : 'text-[#CBD5E1] hover:bg-[#0F111A] hover:text-[#F8FAFC]',
                 )}
               >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: pStyle.dot }}
-                />
+                <span className={cn('w-2 h-2 rounded-full shrink-0', pStyle.marker)} />
                 <span className="flex-1">{pStyle.label}</span>
                 <span className="text-[9px] text-[#64748B]">{pStyle.description}</span>
               </button>

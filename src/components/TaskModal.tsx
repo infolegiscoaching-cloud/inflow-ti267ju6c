@@ -24,7 +24,14 @@ import { useAuth } from '@/context/AuthContext'
 import { taskService, chatService } from '@/services/dataService'
 import pb from '@/lib/pocketbase/client'
 import { toast } from '@/hooks/use-toast'
-import type { TaskRecord, TaskStatus, TaskChecklistItem, TaskAttachmentRecord } from '@/types'
+import type {
+  TaskRecord,
+  TaskStatus,
+  TaskPriority,
+  TaskChecklistItem,
+  TaskAttachmentRecord,
+} from '@/types'
+import { TaskPrioritySelector } from '@/components/TaskPrioritySelector'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
 import { TaskCompletionModal } from '@/components/TaskCompletionModal'
 import { TaskPostponeModal } from '@/components/TaskPostponeModal'

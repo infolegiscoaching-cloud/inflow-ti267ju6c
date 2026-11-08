@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import type { TaskPriority } from '@/types'
+import { getTaskPriorityWeight } from '@/lib/formatters'
 import { taskService, pendingTaskService } from '@/services/dataService'
 import { useAuth } from '@/context/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
@@ -415,6 +417,48 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
     }
   }
 
+  // Ordenação dentro da coluna: prioridade (Urgente → Baixa) e, em empate, prazo mais próximo.
+  // Reordena apenas a lista renderizada — não interfere no drag-and-drop (que muda status/coluna).
+  const sortByPriorityAndDeadline = useCallback((list: TaskRecord[]): TaskRecord[] => {
+    return [...list].sort((a, b) => {
+      const pDelta = getTaskPriorityWeight(a.priority) - getTaskPriorityWeight(b.priority)
+      if (pDelta !== 0) return pDelta
+      const da = a.deadline ? new Date(a.deadline.replace(' ', 'T')).getTime() : Infinity
+      const db = b.deadline ? new Date(b.deadline.replace(' ', 'T')).getTime() : Infinity
+      return da - db
+    })
+  }, [])
+
+  // Mudança de prioridade pelo cartão do Kanban: atualização otimista + persistência pelo caminho existente
+  const handlePriorityChange = async (task: TaskRecord, priority: TaskPriority) => {
+    if (task.priority === priority) return
+    if (!isGestor && task.assignee !== currentUser?.id) {
+      toast({
+        title: 'Ação não permitida',
+        description: 'Você só pode alterar a prioridade das suas próprias tarefas.',
+        variant: 'destructive',
+      })
+      return
+    }
+    // Optimistic UI: a tarefa muda de posição na hora (a lista é reordenada por prioridade)
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, priority } : t)))
+    try {
+      await taskService.update(task.id, { priority })
+      toast({
+        title: 'Prioridade atualizada',
+        description: `"${task.title}" agora tem prioridade ${priority}.`,
+      })
+    } catch (err: any) {
+      console.error('Failed to update task priority:', err)
+      fetchTasks()
+      toast({
+        title: 'Erro ao salvar prioridade',
+        description: err?.message || 'Não foi possível salvar a nova prioridade.',
+        variant: 'destructive',
+      })
+    }
+  }
+
   const handleEditTask = (task: TaskRecord) => {
     setTaskToEdit(task)
     setTaskToDuplicate(null)
@@ -581,7 +625,9 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
           {/* 4 Columns Kanban Board: A Fazer, Em Andamento, Em Revisão, Concluído */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
             {COLUMNS.map((col) => {
-              const colTasks = kanbanTasks.filter((t) => t.status === col.status)
+              const colTasks = sortByPriorityAndDeadline(
+                kanbanTasks.filter((t) => t.status === col.status),
+              )
               const isOver = dragOverColumn === col.status
               const Icon = col.icon
 
@@ -645,6 +691,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
                             setIsPostponeModalOpen(true)
                           }}
                           onDuplicate={handleDuplicateTask}
+                          onPriorityChange={handlePriorityChange}
+                          canEditPriority={isGestor || task.assignee === currentUser?.id}
                         />
                       ))
                     ) : (
@@ -675,6 +723,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
           }}
           onSelectTask={handleEditTask}
           onStatusChange={handleStatusChangeRequest}
+          onPriorityChange={handlePriorityChange}
           isGestor={isGestor}
         />
       )}

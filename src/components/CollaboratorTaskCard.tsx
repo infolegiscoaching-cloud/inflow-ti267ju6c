@@ -1,8 +1,14 @@
 import React, { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-import { getSectorColor, formatDeadline } from '@/lib/formatters'
-import type { TaskRecord } from '@/types'
+import {
+  getSectorColor,
+  formatDeadline,
+  getTaskPriorityStyle,
+  getTaskPriorityWeight,
+} from '@/lib/formatters'
+import type { TaskRecord, TaskPriority } from '@/types'
+import { TaskPrioritySelector } from '@/components/TaskPrioritySelector'
 import {
   Calendar,
   AlertCircle,
@@ -66,12 +72,18 @@ interface CollaboratorTaskCardProps {
   onClick: () => void
   /** Mudança rápida de status (persistida pelo pai via taskService) */
   onStatusChange?: (task: TaskRecord, nextStatus: 'A Fazer' | 'Em Andamento') => void
+  /** Mudança de prioridade persistida pelo pai (taskService.update + otimista) */
+  onPriorityChange?: (task: TaskRecord, priority: TaskPriority) => void
+  /** Se falso, o seletor fica somente leitura */
+  canEditPriority?: boolean
 }
 
 export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
   task,
   onClick,
   onStatusChange,
+  onPriorityChange,
+  canEditPriority = false,
 }) => {
   const checklist = Array.isArray(task.checklist) ? task.checklist : []
   const doneChk = checklist.filter((i) => i.completed).length
@@ -101,6 +113,23 @@ export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          {/* Etiqueta de prioridade (sempre visível) + seletor quando autorizado */}
+          <span
+            onClick={(e) => e.stopPropagation()}
+            title={
+              canEditPriority && onPriorityChange
+                ? 'Prioridade da tarefa — clique para alterar'
+                : 'Prioridade da tarefa (somente leitura)'
+            }
+            className={canEditPriority && onPriorityChange ? '' : 'pointer-events-none'}
+          >
+            <TaskPrioritySelector
+              value={(task.priority as TaskPriority) || 'Média'}
+              disabled={!canEditPriority || !onPriorityChange}
+              onChange={(p) => onPriorityChange && onPriorityChange(task, p)}
+              compact
+            />
+          </span>
           {task.status === 'Concluído' && typeof task.complexity_score === 'number' && (
             <Badge
               variant="outline"
@@ -217,8 +246,23 @@ interface CollaboratorTaskSectionBlockProps {
   tasks: TaskRecord[]
   onSelectTask: (task: TaskRecord) => void
   onStatusChange?: (task: TaskRecord, nextStatus: 'A Fazer' | 'Em Andamento') => void
+  /** Mudança de prioridade persistida pelo pai (taskService.update + otimista) */
+  onPriorityChange?: (task: TaskRecord, priority: TaskPriority) => void
+  /** Se falso, o seletor fica somente leitura */
+  canEditPriority?: boolean
   /** Espaço visual próprio: cada seção tem sua própria altura/scroll */
   maxHeightClass?: string
+}
+
+/** Ordenação dentro da seção: prioridade (Urgente → Baixa) e, em empate, prazo mais próximo */
+function sortTasksByPriorityAndDeadline(list: TaskRecord[]): TaskRecord[] {
+  return [...list].sort((a, b) => {
+    const pDelta = getTaskPriorityWeight(a.priority) - getTaskPriorityWeight(b.priority)
+    if (pDelta !== 0) return pDelta
+    const da = a.deadline ? new Date(a.deadline.replace(' ', 'T')).getTime() : Infinity
+    const db = b.deadline ? new Date(b.deadline.replace(' ', 'T')).getTime() : Infinity
+    return da - db
+  })
 }
 
 /** Bloco de seção (A Fazer / Em Andamento / Concluídas) com espaço visual próprio */
@@ -227,6 +271,8 @@ export const CollaboratorTaskSectionBlock: React.FC<CollaboratorTaskSectionBlock
   tasks,
   onSelectTask,
   onStatusChange,
+  onPriorityChange,
+  canEditPriority = false,
   maxHeightClass = 'max-h-[150px]',
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false)
@@ -272,12 +318,14 @@ export const CollaboratorTaskSectionBlock: React.FC<CollaboratorTaskSectionBlock
               Nenhuma tarefa nesta seção
             </div>
           ) : (
-            tasks.map((t) => (
+            sortTasksByPriorityAndDeadline(tasks).map((t) => (
               <CollaboratorTaskCard
                 key={t.id}
                 task={t}
                 onClick={() => onSelectTask(t)}
                 onStatusChange={onStatusChange}
+                onPriorityChange={onPriorityChange}
+                canEditPriority={canEditPriority}
               />
             ))
           )}

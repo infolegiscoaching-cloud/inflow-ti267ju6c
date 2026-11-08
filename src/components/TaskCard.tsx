@@ -18,9 +18,10 @@ import {
   CalendarClock,
   Copy,
 } from 'lucide-react'
-import type { TaskRecord, UserRecord } from '@/types'
-import { formatDeadline, getSectorColor } from '@/lib/formatters'
+import type { TaskRecord, TaskPriority, UserRecord } from '@/types'
+import { formatDeadline, getSectorColor, getTaskPriorityStyle } from '@/lib/formatters'
 import { UserAvatar } from '@/components/UserAvatar'
+import { TaskPrioritySelector } from '@/components/TaskPrioritySelector'
 
 interface TaskCardProps {
   task: TaskRecord
@@ -30,6 +31,10 @@ interface TaskCardProps {
   onComplete?: () => void
   onPostpone?: (task: TaskRecord) => void
   onDuplicate?: (task: TaskRecord) => void
+  /** Mudança de prioridade persistida pelo pai (taskService.update + otimista) */
+  onPriorityChange?: (task: TaskRecord, priority: TaskPriority) => void
+  /** Quem pode editar a prioridade (regra: gestor ou responsável pela tarefa) */
+  canEditPriority?: boolean
 }
 export const TaskCard: React.FC<TaskCardProps> = ({
   task,
@@ -39,7 +44,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onComplete,
   onPostpone,
   onDuplicate,
+  onPriorityChange,
+  canEditPriority = false,
 }) => {
+  const priorityStyle = getTaskPriorityStyle(task.priority)
   const assigneeUser = task.expand?.assignee || allUsers.find((u) => u.id === task.assignee)
   const deadlineInfo = formatDeadline(task.deadline)
 
@@ -133,8 +141,27 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           )}
         </div>
 
-        <div className="text-[#475569] group-hover:text-[#64748B] p-0.5 transition-colors">
-          <GripVertical className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Prioridade: etiqueta sempre visível; clicável quando autorizado */}
+          <span
+            onClick={(e) => e.stopPropagation()}
+            className={canEditPriority && onPriorityChange ? '' : 'pointer-events-none'}
+            title={
+              canEditPriority
+                ? 'Prioridade da tarefa — clique para alterar'
+                : 'Prioridade da tarefa (somente leitura)'
+            }
+          >
+            <TaskPrioritySelector
+              value={(task.priority as TaskPriority) || 'Média'}
+              disabled={!canEditPriority}
+              onChange={(p) => onPriorityChange && onPriorityChange(task, p)}
+              compact
+            />
+          </span>
+          <div className="text-[#475569] group-hover:text-[#64748B] p-0.5 transition-colors">
+            <GripVertical className="w-3.5 h-3.5" />
+          </div>
         </div>
       </div>
 

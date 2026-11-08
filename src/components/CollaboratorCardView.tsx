@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { UserAvatar } from '@/components/UserAvatar'
 import { getSectorColor } from '@/lib/formatters'
-import type { TaskRecord, UserRecord } from '@/types'
+import type { TaskRecord, TaskPriority, UserRecord } from '@/types'
 import { useAuth } from '@/context/AuthContext'
 import { chatService } from '@/services/dataService'
 import { useToast } from '@/hooks/use-toast'
@@ -80,6 +80,7 @@ interface CollaboratorCardViewProps {
   onOpenNewTaskForCollaborator: (userId: string, userSector?: string) => void
   onSelectTask: (task: TaskRecord) => void
   onStatusChange: (task: TaskRecord, nextStatus: 'A Fazer' | 'Em Andamento') => void
+  onPriorityChange?: (task: TaskRecord, priority: TaskPriority) => void
   isGestor: boolean
 }
 
@@ -89,6 +90,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
   onOpenNewTaskForCollaborator,
   onSelectTask,
   onStatusChange,
+  onPriorityChange,
   isGestor,
 }) => {
   const { currentUser, openChatConversation } = useAuth()
@@ -505,6 +507,8 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                           tasks={sectionedTasks['A Fazer']}
                           onSelectTask={onSelectTask}
                           onStatusChange={canMoveTasks ? onStatusChange : undefined}
+                          onPriorityChange={canMoveTasks ? onPriorityChange : undefined}
+                          canEditPriority={canMoveTasks}
                           maxHeightClass="max-h-[190px]"
                         />
                         <CollaboratorTaskSectionBlock
@@ -512,12 +516,16 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                           tasks={sectionedTasks['Em Andamento']}
                           onSelectTask={onSelectTask}
                           onStatusChange={canMoveTasks ? onStatusChange : undefined}
+                          onPriorityChange={canMoveTasks ? onPriorityChange : undefined}
+                          canEditPriority={canMoveTasks}
                           maxHeightClass="max-h-[160px]"
                         />
                         <CollaboratorTaskSectionBlock
                           section="Concluídas"
                           tasks={sectionedTasks['Concluídas']}
                           onSelectTask={onSelectTask}
+                          onPriorityChange={canMoveTasks ? onPriorityChange : undefined}
+                          canEditPriority={canMoveTasks}
                           maxHeightClass="max-h-[140px]"
                         />
                       </div>

@@ -554,6 +554,12 @@ export interface TaskPriorityStyle {
   text: string
   /** Cor de fundo sutil (para o seletor / dropdown) */
   surface: string
+  /** Cor bruta em hex (para style={{ color }} em SVGs e dots) */
+  dot: string
+  /** Rótulo legível do nível */
+  label: string
+  /** Descrição curta exibida no seletor */
+  description: string
 }
 
 /** Visual por nível de prioridade — coerente com o tema escuro do quadro */
@@ -563,24 +569,36 @@ export const TASK_PRIORITY_STYLES: Record<string, TaskPriorityStyle> = {
     marker: 'bg-red-500',
     text: 'text-red-300',
     surface: 'bg-red-500/10',
+    dot: '#f87171',
+    label: 'Urgente',
+    description: 'Fazer agora',
   },
   Alta: {
     badge: 'bg-amber-500/15 text-amber-300 border border-amber-500/40',
     marker: 'bg-amber-500',
     text: 'text-amber-300',
     surface: 'bg-amber-500/10',
+    dot: '#fbbf24',
+    label: 'Alta',
+    description: 'Assim que possível',
   },
   Média: {
     badge: 'bg-[#D4AF37]/15 text-[#E8C96A] border border-[#D4AF37]/40',
     marker: 'bg-[#D4AF37]',
     text: 'text-[#E8C96A]',
     surface: 'bg-[#D4AF37]/10',
+    dot: '#D4AF37',
+    label: 'Média',
+    description: 'Fluxo normal',
   },
   Baixa: {
     badge: 'bg-slate-500/15 text-slate-300 border border-slate-500/40',
     marker: 'bg-slate-500',
     text: 'text-slate-300',
     surface: 'bg-slate-500/10',
+    dot: '#94a3b8',
+    label: 'Baixa',
+    description: 'Pode esperar',
   },
 }
 
