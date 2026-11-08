@@ -80,6 +80,12 @@ routerAdd(
           newTask.set('checklist', chk)
         }
 
+        // Preserva o histórico de transferências (quem transferiu, para quem e quando)
+        const transferHistory = pendingRec.get('transfer_history')
+        if (transferHistory) {
+          newTask.set('transfer_history', transferHistory)
+        }
+
         const originTaskId = pendingRec.getString('origin_task_id')
         if (originTaskId) {
           newTask.set('origin_task_id', originTaskId)

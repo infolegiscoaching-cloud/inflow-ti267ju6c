@@ -770,6 +770,37 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           updatePayload.status = finalStatus
           updatePayload.assignee = finalAssignee || (null as any)
           updatePayload.sector = sector || currentUser?.sector || 'Fiscal'
+
+          // Transferência de responsável: registra QUEM transferiu, PARA QUEM e QUANDO
+          // (atualiza o registro existente — nunca cria tarefa nova; checklist e histórico preservados)
+          const prevAssignee = taskToEdit.assignee || ''
+          const nextAssignee = finalAssignee || ''
+          if (prevAssignee !== nextAssignee && prevAssignee) {
+            const fromUser = allUsers.find((u) => u.id === prevAssignee)
+            const toUser = nextAssignee ? allUsers.find((u) => u.id === nextAssignee) : null
+            let priorHistory: TaskTransferHistoryEntry[] = []
+            if (Array.isArray(taskToEdit.transfer_history)) {
+              priorHistory = taskToEdit.transfer_history
+            } else if (typeof (taskToEdit as any).transfer_history === 'string') {
+              try {
+                const parsed = JSON.parse((taskToEdit as any).transfer_history)
+                if (Array.isArray(parsed)) priorHistory = parsed
+              } catch {
+                /* intentionally ignored */
+              }
+            }
+            priorHistory = priorHistory.filter((h) => h && typeof h === 'object')
+            const entry: TaskTransferHistoryEntry = {
+              at: new Date().toISOString(),
+              from_user: prevAssignee,
+              from_name: fromUser?.name || 'Colaborador',
+              to_user: nextAssignee || undefined,
+              to_name: toUser?.name || undefined,
+              transferred_by: currentUser.id,
+              transferred_by_name: currentUser.name || 'Gestor',
+            }
+            updatePayload.transfer_history = [...priorHistory, entry]
+          }
         }
 
         // Atualizar dependência se alterada
@@ -1119,6 +1150,59 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 </div>
               )}
 
+              {/* Histórico de transferências (rastreabilidade do repasse) */}
+              {(() => {
+                let transferList: TaskTransferHistoryEntry[] = []
+                const rawTransfer = taskToEdit?.transfer_history
+                if (Array.isArray(rawTransfer)) {
+                  transferList = rawTransfer
+                } else if (typeof rawTransfer === 'string' && rawTransfer.trim().length > 0) {
+                  try {
+                    const parsed = JSON.parse(rawTransfer)
+                    if (Array.isArray(parsed)) transferList = parsed
+                  } catch {
+                    /* intentionally ignored */
+                  }
+                }
+                transferList = transferList.filter((t) => t && typeof t === 'object')
+
+                if (transferList.length === 0) return null
+
+                return (
+                  <div className="pt-1 text-[10px] text-[#CBD5E1] border-t border-white/10 mt-2">
+                    <span className="font-semibold text-[#F8FAFC] flex items-center gap-1 mb-1 mt-2">
+                      <Users2 className="w-3 h-3 text-[#D4AF37]" />
+                      Histórico de Transferências:
+                    </span>
+                    <div className="space-y-1 max-h-24 overflow-y-auto">
+                      {transferList.map((tr, idx) => (
+                        <div
+                          key={idx}
+                          className="bg-[#0F111A] p-1.5 rounded border border-[#D4AF37]/25 flex items-center justify-between gap-2"
+                        >
+                          <span>
+                            <strong className="text-[#D4AF37]">
+                              {tr.transferred_by_name || 'Gestor'}
+                            </strong>{' '}
+                            transferiu de{' '}
+                            <strong className="text-[#F8FAFC]">
+                              {tr.from_name || 'Colaborador'}
+                            </strong>{' '}
+                            para{' '}
+                            <strong className="text-[#F8FAFC]">
+                              {tr.to_name || 'Sem responsável'}
+                            </strong>
+                          </span>
+                          <span className="text-[#64748B] ml-2 shrink-0">
+                            {tr.at ? tr.at.substring(0, 16).replace('T', ' ') : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
+
               {/* Histórico transparente */}
               {(() => {
                 let historyList: any[] = []
@@ -1376,7 +1460,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">
-                        <span className="text-amber-400 font-medium">Nenhum (Disponível)</span>
+                        <span className="text-amber-400 font-medium">Sem responsável</span>
                       </SelectItem>
                       {eligibleAssignees.map((user) => {
                         const userSecs = getUserSectors(user)
@@ -1395,7 +1479,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     id="task-assignee"
                     value={
                       allUsers.find((u) => u.id === assigneeId)?.name ||
-                      (assigneeId === '__none__' ? 'Nenhum (Disponível)' : 'Não atribuído')
+                      (assigneeId === '__none__' ? 'Sem responsável' : 'Não atribuído')
                     }
                     readOnly
                     disabled

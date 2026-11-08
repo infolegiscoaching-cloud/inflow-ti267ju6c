@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-08T23:18:50.976Z",
+  "generatedAt": "2026-11-08T23:36:53.316Z",
   "collections": [
     {
       "name": "users",
@@ -350,6 +350,12 @@
           "required": false,
           "system": false,
           "selectValues": ["Urgente", "Alta", "Média", "Baixa"]
+        },
+        {
+          "name": "transfer_history",
+          "type": "json",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

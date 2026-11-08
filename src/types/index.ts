@@ -101,6 +101,18 @@ export interface TaskCompletionHistoryEntry {
   postpone_number?: number
 }
 
+// Histórico de transferências de tarefa entre colaboradores (rastreabilidade):
+// grava QUEM transferiu, PARA QUEM e QUANDO — nunca duplica a tarefa.
+export interface TaskTransferHistoryEntry {
+  at: string
+  from_user?: string
+  from_name?: string
+  to_user?: string
+  to_name?: string
+  transferred_by?: string
+  transferred_by_name?: string
+}
+
 export interface TaskRecord {
   id: string
   collectionId: string
@@ -161,6 +173,7 @@ export interface TaskRecord {
   dependency_status?: 'pendente' | 'resolvido'
   dependency_history?: TaskDependencyHistoryEntry[]
   dependency_communicated_at?: string
+  transfer_history?: TaskTransferHistoryEntry[]
 }
 
 export type AppointmentUrgency = 'Pouco Urgente' | 'Urgente' | 'Extremamente Urgente'
