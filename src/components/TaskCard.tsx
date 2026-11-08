@@ -17,6 +17,7 @@ import {
   Users2,
   CalendarClock,
   Copy,
+  Sparkles,
 } from 'lucide-react'
 import type { TaskRecord, TaskPriority, UserRecord } from '@/types'
 import { formatDeadline, getSectorColor, getTaskPriorityStyle } from '@/lib/formatters'
