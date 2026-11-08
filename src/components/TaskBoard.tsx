@@ -24,7 +24,14 @@ import {
   KanbanSquare,
   CheckCheck,
   ShieldAlert,
+  List,
+  CalendarDays,
 } from 'lucide-react'
+import { TaskCalendarView } from '@/components/TaskCalendarView'
+import { UserAvatar } from '@/components/UserAvatar'
+import { TASK_PRIORITY_STYLES } from '@/lib/formatters'
+import type { UserRecord } from '@/types'
+import { TASK_PRIORITIES } from '@/types'
 import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus, PendingTaskRecord } from '@/types'
 import { CollaboratorCardView } from '@/components/CollaboratorCardView'
@@ -98,6 +105,26 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
   const [activeSubTab, setActiveSubTab] = useState<
     'kanban' | 'collaborators' | 'available' | 'pending_review' | 'suspicious_review'
   >('kanban')
+
+  // Modo de exibição das tarefas: Lista (cartões de colaboradores) | Kanban | Calendário
+  // Estado local de sessão — sem persistência em banco
+  const [viewMode, setViewMode] = useState<'list' | 'kanban' | 'calendar'>('kanban')
+  // Troca de modo sincroniza a sub-aba correspondente (Lista↔Cartões, Kanban/Calendário↔Quadro)
+  const switchViewMode = useCallback((mode: 'list' | 'kanban' | 'calendar') => {
+    setViewMode(mode)
+    if (mode === 'list') setActiveSubTab('collaborators')
+    else setActiveSubTab('kanban') // kanban e calendário vivem sob a sub-aba Quadro Kanban
+  }, [])
+  // Se o usuário muda de sub-aba manualmente, o modo acompanha
+  const switchSubTab = useCallback(
+    (tab: 'kanban' | 'collaborators' | 'available' | 'pending_review' | 'suspicious_review') => {
+      setActiveSubTab(tab)
+      if (tab === 'collaborators') setViewMode('list')
+      else if (tab === 'kanban') setViewMode(viewMode === 'calendar' ? 'calendar' : 'kanban')
+      else setViewMode('kanban')
+    },
+    [viewMode],
+  )
 
   const [pendingTasks, setPendingTasks] = useState<PendingTaskRecord[]>([])
 
@@ -486,11 +513,51 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
           </span>
         </div>
 
+        {/* Alternador de visão: Lista | Kanban | Calendário (Lista = Cartões dos Colaboradores; Kanban = Quadro) */}
+        <div className="flex items-center bg-[#0F111A] p-1 rounded-xl text-xs font-medium text-[#CBD5E1] border border-white/10 gap-1 shrink-0">
+          <button
+            onClick={() => switchViewMode('list')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+              viewMode === 'list'
+                ? 'bg-[#1B1F2A] text-[#D4AF37] shadow-xs font-bold'
+                : 'hover:text-[#F8FAFC]'
+            }`}
+            title="Lista de tarefas por colaborador"
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>Lista</span>
+          </button>
+          <button
+            onClick={() => switchViewMode('kanban')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+              viewMode === 'kanban'
+                ? 'bg-[#1B1F2A] text-[#D4AF37] shadow-xs font-bold'
+                : 'hover:text-[#F8FAFC]'
+            }`}
+            title="Quadro Kanban por status"
+          >
+            <KanbanSquare className="w-3.5 h-3.5" />
+            <span>Kanban</span>
+          </button>
+          <button
+            onClick={() => switchViewMode('calendar')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+              viewMode === 'calendar'
+                ? 'bg-[#1B1F2A] text-[#D4AF37] shadow-xs font-bold'
+                : 'hover:text-[#F8FAFC]'
+            }`}
+            title="Calendário mensal de prazos"
+          >
+            <CalendarDays className="w-3.5 h-3.5" />
+            <span>Calendário</span>
+          </button>
+        </div>
+
         {/* View Switcher Tabs: Kanban | Cartões Colaboradores | Tarefas Disponíveis */}
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           <div className="flex items-center bg-[#0F111A] p-1 rounded-xl text-xs font-medium text-[#CBD5E1] border border-white/10 gap-1">
             <button
-              onClick={() => setActiveSubTab('kanban')}
+              onClick={() => switchSubTab('kanban')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                 activeSubTab === 'kanban'
                   ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-bold'
@@ -502,7 +569,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
             </button>
 
             <button
-              onClick={() => setActiveSubTab('collaborators')}
+              onClick={() => switchSubTab('collaborators')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                 activeSubTab === 'collaborators'
                   ? 'bg-[#1B1F2A] text-[#F8FAFC] shadow-xs font-bold'
@@ -514,7 +581,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
             </button>
 
             <button
-              onClick={() => setActiveSubTab('available')}
+              onClick={() => switchSubTab('available')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
                 activeSubTab === 'available'
                   ? 'bg-[#1B1F2A] text-sky-400 shadow-xs font-bold'
@@ -531,7 +598,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
             </button>
 
             <button
-              onClick={() => setActiveSubTab('pending_review')}
+              onClick={() => switchSubTab('pending_review')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
                 activeSubTab === 'pending_review'
                   ? 'bg-[#1B1F2A] text-amber-400 shadow-xs font-bold'
@@ -556,7 +623,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
             {isGestor && (
               <button
                 type="button"
-                onClick={() => setActiveSubTab('suspicious_review')}
+                onClick={() => switchSubTab('suspicious_review')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all relative ${
                   activeSubTab === 'suspicious_review'
                     ? 'bg-[#1B1F2A] text-amber-400 shadow-xs font-bold'
@@ -586,43 +653,44 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
         </div>
       </div>
 
+      {/* Barra de Filtro de Setores: Gestor vê todos os setores cadastrados; Colaborador com múltiplos setores pode filtrar por qualquer um dos seus ou por todos — compartilhada entre o Kanban e o Calendário */}
+      {activeSubTab === 'kanban' && (isGestor || mySectors.length > 1) && (
+        <div className="flex items-center justify-between bg-[#161922] px-4 py-2.5 rounded-xl border border-white/10 text-xs flex-wrap gap-2">
+          <span className="font-semibold text-[#CBD5E1] flex items-center gap-1.5">
+            <Filter className="w-3.5 h-3.5 text-[#CBD5E1]" />
+            {isGestor ? 'Filtrar por Setor:' : 'Filtrar por seus Setores:'}
+          </span>
+          <div className="flex items-center gap-1 flex-wrap">
+            <button
+              onClick={() => setSectorFilter('all')}
+              className={`px-2.5 py-1 rounded-md transition-all text-xs ${
+                sectorFilter === 'all'
+                  ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
+                  : 'bg-[#0F111A] text-[#CBD5E1] border border-white/10 hover:text-[#F8FAFC]'
+              }`}
+            >
+              {isGestor ? 'Todos' : 'Todos os meus setores'}
+            </button>
+            {(isGestor ? availableSectors : mySectors).map((secName) => (
+              <button
+                key={secName}
+                onClick={() => setSectorFilter(secName)}
+                className={`px-2.5 py-1 rounded-md transition-all text-xs ${
+                  sectorFilter.trim().toLowerCase() === secName.trim().toLowerCase()
+                    ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
+                    : 'bg-[#0F111A] text-[#CBD5E1] border border-white/10 hover:text-[#F8FAFC]'
+                }`}
+              >
+                {secName}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* VIEW 1: KANBAN BOARD */}
-      {activeSubTab === 'kanban' && (
+      {activeSubTab === 'kanban' && viewMode !== 'calendar' && (
         <div className="space-y-4">
-          {/* Barra de Filtro de Setores: Gestor vê todos os setores cadastrados; Colaborador com múltiplos setores pode filtrar por qualquer um dos seus ou por todos */}
-          {(isGestor || mySectors.length > 1) && (
-            <div className="flex items-center justify-between bg-[#161922] px-4 py-2.5 rounded-xl border border-white/10 text-xs flex-wrap gap-2">
-              <span className="font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-[#CBD5E1]" />
-                {isGestor ? 'Filtrar Kanban por Setor:' : 'Filtrar por seus Setores:'}
-              </span>
-              <div className="flex items-center gap-1 flex-wrap">
-                <button
-                  onClick={() => setSectorFilter('all')}
-                  className={`px-2.5 py-1 rounded-md transition-all text-xs ${
-                    sectorFilter === 'all'
-                      ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
-                      : 'bg-[#0F111A] text-[#CBD5E1] border border-white/10 hover:text-[#F8FAFC]'
-                  }`}
-                >
-                  {isGestor ? 'Todos' : 'Todos os meus setores'}
-                </button>
-                {(isGestor ? availableSectors : mySectors).map((secName) => (
-                  <button
-                    key={secName}
-                    onClick={() => setSectorFilter(secName)}
-                    className={`px-2.5 py-1 rounded-md transition-all text-xs ${
-                      sectorFilter.trim().toLowerCase() === secName.trim().toLowerCase()
-                        ? 'bg-[#1B1F2A] text-[#D4AF37] border border-[#D4AF37]/30 font-semibold'
-                        : 'bg-[#0F111A] text-[#CBD5E1] border border-white/10 hover:text-[#F8FAFC]'
-                    }`}
-                  >
-                    {secName}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           {/* Área de tarefas sem responsável — visível apenas ao gestor, acima das colunas */}
           {isGestor && (
             <UnassignedTasksArea
@@ -722,6 +790,18 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
             })}
           </div>
         </div>
+      )}
+
+      {/* VIEW 1.5: CALENDÁRIO MENSAL DE PRAZOS — mesmas tasks do kanbanTasks (realtime + regras de visibilidade + filtro de setor), leitura organizada de outra forma */}
+      {activeSubTab === 'kanban' && viewMode === 'calendar' && (
+        <TaskCalendarView
+          tasks={kanbanTasks}
+          allUsers={allUsers}
+          isGestor={isGestor}
+          currentUser={currentUser}
+          getUserSectors={getUserSectors}
+          onSelectTask={handleEditTask}
+        />
       )}
 
       {/* VIEW 2: CARTÕES DE COLABORADORES & LANÇAMENTO DIRETO */}
