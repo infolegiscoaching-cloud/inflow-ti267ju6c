@@ -57,6 +57,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   const completedChecklist = checklist.filter((i) => i.completed).length
   const checklistPercent =
     totalChecklist > 0 ? Math.round((completedChecklist / totalChecklist) * 100) : 0
+  const checklistAllDone = totalChecklist > 0 && completedChecklist === totalChecklist
 
   return (
     <div
@@ -197,6 +198,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               checklistPercent === 100 ? '[&>div]:bg-emerald-500' : '[&>div]:bg-[#D4AF37]'
             }`}
           />
+          {checklistAllDone && task.status !== 'Concluído' && (
+            <span
+              title="Checklist 100% concluído — abra a tarefa para concluir pelo modal"
+              className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-md px-1.5 py-0.5 w-fit"
+            >
+              <Sparkles className="w-3 h-3" />
+              Sugestão: concluir tarefa
+            </span>
+          )}
         </div>
       )}
 

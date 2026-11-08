@@ -532,7 +532,22 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     setPendingFiles((prev) => prev.filter((_, idx) => idx !== index))
   }
 
-  // Gestor adds item to checklist
+  // Persiste o checklist na tarefa já salva (otimista + silencioso)
+  const persistChecklist = async (updated: TaskChecklistItem[]) => {
+    if (!taskToEdit) return
+    try {
+      await taskService.update(taskToEdit.id, { checklist: updated })
+    } catch (err: any) {
+      console.error('Error saving checklist:', err)
+      toast({
+        title: 'Erro ao salvar checklist',
+        description: err?.message || 'Não foi possível salvar a alteração do checklist.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Gestor adds item to checklist (persiste na hora em tarefa já salva)
   const handleAddChecklistItem = (text: string) => {
     if (!text.trim()) return
     const newItem: TaskChecklistItem = {
@@ -540,12 +555,29 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       text: text.trim(),
       completed: false,
     }
-    setChecklist((prev) => [...prev, newItem])
+    setChecklist((prev) => {
+      const updated = [...prev, newItem]
+      if (taskToEdit) void persistChecklist(updated)
+      return updated
+    })
   }
 
-  // Gestor removes item from checklist
+  // Gestor renames checklist item (persiste na hora em tarefa já salva)
+  const handleEditChecklistItem = (id: string, newText: string) => {
+    setChecklist((prev) => {
+      const updated = prev.map((i) => (i.id === id ? { ...i, text: newText } : i))
+      if (taskToEdit) void persistChecklist(updated)
+      return updated
+    })
+  }
+
+  // Gestor removes item from checklist (persiste na hora em tarefa já salva)
   const handleRemoveChecklistItem = (id: string) => {
-    setChecklist((prev) => prev.filter((i) => i.id !== id))
+    setChecklist((prev) => {
+      const updated = prev.filter((i) => i.id !== id)
+      if (taskToEdit) void persistChecklist(updated)
+      return updated
+    })
   }
 
   // Colaborador or gestor marks/unmarks checklist item with immediate strike-through and persistence
@@ -568,18 +600,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
     // If editing existing task, sync directly to backend
     if (taskToEdit) {
-      try {
-        await taskService.update(taskToEdit.id, {
-          checklist: updated,
-        })
-      } catch (err: any) {
-        console.error('Error saving checklist toggle:', err)
-        toast({
-          title: 'Erro ao salvar ponto do checklist',
-          description: err?.message || 'Não foi possível salvar a alteração.',
-          variant: 'destructive',
-        })
-      }
+      await persistChecklist(updated)
     }
   }
 
@@ -1651,7 +1672,33 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               canAttach={canEditTaskFields}
               onToggleItem={handleToggleChecklistItem}
               onAddItem={isGestor ? handleAddChecklistItem : undefined}
+              onEditItem={isGestor ? handleEditChecklistItem : undefined}
               onRemoveItem={isGestor ? handleRemoveChecklistItem : undefined}
+              footerHint={
+                checklist.length > 0 &&
+                checklist.every((c) => c.completed) &&
+                taskToEdit &&
+                taskToEdit.status !== 'Concluído' ? (
+                  <div className="w-full space-y-2">
+                    <span className="text-emerald-300 font-semibold block">
+                      🎉 Todos os itens do checklist estão concluídos! Sugestão: mover esta tarefa
+                      para Concluídas — a conclusão passa pelo modal com avaliação de complexidade
+                      (nunca é automática).
+                    </span>
+                    {(isGestor || isAssignee) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setIsCompletionModalOpen(true)}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Concluir Tarefa agora
+                      </Button>
+                    )}
+                  </div>
+                ) : undefined
+              }
               onAttachFiles={handleUploadChecklistFiles}
               onRemoveAttachment={handleDeleteAttachment}
               onGetAttachmentUrl={taskService.getAttachmentUrl}

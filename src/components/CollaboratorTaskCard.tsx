@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronRight,
   ListChecks,
+  Sparkles,
 } from 'lucide-react'
 
 /** Seções de status do cartão do colaborador (espelham as colunas do Kanban) */
@@ -88,6 +89,7 @@ export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
   const checklist = Array.isArray(task.checklist) ? task.checklist : []
   const doneChk = checklist.filter((i) => i.completed).length
   const pct = checklist.length > 0 ? Math.round((doneChk / checklist.length) * 100) : 0
+  const checkAllDone = checklist.length > 0 && doneChk === checklist.length
   const deadlineInfo = formatDeadline(task.deadline)
   const isPostponed = Boolean(task.is_postponed)
 
@@ -211,6 +213,19 @@ export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
             </span>
           )}
         </div>
+
+        {onStatusChange &&
+          checkAllDone &&
+          task.status !== 'Concluído' &&
+          task.status !== 'Em Revisão' && (
+            <span
+              title="Checklist 100% concluído — abra a tarefa para concluir pelo modal"
+              className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-md px-1.5 py-0.5 animate-pulse"
+            >
+              <Sparkles className="w-3 h-3" />
+              Sugerir concluir
+            </span>
+          )}
 
         {onStatusChange && task.status !== 'Concluído' && task.status !== 'Em Revisão' && (
           <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>

@@ -16,6 +16,7 @@ import {
   FileIcon,
   X,
   Upload,
+  Pencil,
 } from 'lucide-react'
 import type { TaskAttachmentRecord } from '@/types'
 
@@ -42,6 +43,7 @@ interface UnifiedChecklistViewProps {
   canAttach?: boolean
   onToggleItem: (item: UnifiedChecklistItem) => void
   onAddItem?: (text: string) => void
+  onEditItem?: (id: string, newText: string) => void
   onRemoveItem?: (id: string) => void
   onAttachFiles?: (itemId: string, files: FileList | File[]) => void
   onRemoveAttachment?: (attachmentId: string) => void
@@ -49,6 +51,7 @@ interface UnifiedChecklistViewProps {
   loading?: boolean
   emptyMessage?: string
   className?: string
+  footerHint?: React.ReactNode
   onOpenHelp?: (item: UnifiedChecklistItem) => void
 }
 
@@ -60,6 +63,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
   canAttach = true,
   onToggleItem,
   onAddItem,
+  onEditItem,
   onRemoveItem,
   onAttachFiles,
   onRemoveAttachment,
@@ -67,10 +71,32 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
   loading = false,
   emptyMessage = 'Nenhum ponto adicionado a este checklist.',
   className = '',
+  footerHint,
   onOpenHelp,
 }) => {
   const [newItemText, setNewItemText] = useState('')
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null)
+  const [editingItemId, setEditingItemId] = useState<string | null>(null)
+  const [editingText, setEditingText] = useState('')
+
+  const startEditingItem = (item: UnifiedChecklistItem) => {
+    setEditingItemId(item.id)
+    setEditingText(item.text)
+  }
+
+  const cancelEditingItem = () => {
+    setEditingItemId(null)
+    setEditingText('')
+  }
+
+  const saveEditingItem = () => {
+    if (!editingItemId || !onEditItem) return
+    const trimmed = editingText.trim()
+    if (trimmed && trimmed !== items.find((i) => i.id === editingItemId)?.text) {
+      onEditItem(editingItemId, trimmed)
+    }
+    cancelEditingItem()
+  }
 
   const totalItems = items.length
   const completedItems = items.filter((i) => i.completed).length
@@ -176,6 +202,7 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
         ) : (
           items.map((item, index) => {
             const isCompleted = !!item.completed
+            const isEditingItem = editingItemId === item.id
             const itemAttachments = item.attachments || []
 
             return (
@@ -188,47 +215,115 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
                 }`}
               >
                 <div className="flex items-start sm:items-center justify-between gap-3 p-2.5 sm:p-3">
-                  {/* Botão de toque confortável (área mínima 40px no mobile para acessibilidade) */}
-                  <button
-                    type="button"
-                    onClick={() => onToggleItem(item)}
-                    disabled={loading}
-                    className="flex items-center gap-3 flex-1 min-w-0 text-left py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 rounded-md"
-                  >
-                    <div className="shrink-0 mt-0.5 sm:mt-0">
-                      {isCompleted ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400 fill-emerald-500/20 transition-transform active:scale-95" />
-                      ) : (
-                        <Circle className="w-5 h-5 text-[#475569] group-hover:text-[#D4AF37] transition-colors" />
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <span
-                        className={`text-xs sm:text-sm leading-snug break-words transition-all duration-150 ${
-                          isCompleted
-                            ? 'line-through text-[#64748B] italic'
-                            : 'text-[#F8FAFC] font-medium'
-                        }`}
+                  {/* Modo edição (renomear ponto): editor fora do botão de marcar */}
+                  {isEditingItem ? (
+                    <div className="flex items-center gap-1.5 flex-1 min-w-0 py-0.5">
+                      <Input
+                        autoFocus
+                        value={editingText}
+                        onChange={(e) => setEditingText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            saveEditingItem()
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault()
+                            cancelEditingItem()
+                          }
+                        }}
+                        className="h-7 text-xs sm:text-sm bg-[#0B0C11] border-[#D4AF37]/40 text-[#F8FAFC] focus-visible:ring-[#D4AF37]/60"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={saveEditingItem}
+                        disabled={!editingText.trim()}
+                        className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-1 shrink-0"
                       >
-                        {item.text}
-                      </span>
-
-                      {/* Metadata: quem marcou e quando (se houver) */}
-                      {(item.completed_by_name || item.completed_at || item.badgeLabel) && (
-                        <div className="flex items-center gap-2 mt-0.5 text-[10px] text-[#CBD5E1] flex-wrap">
-                          {item.badgeLabel && (
-                            <span className="font-semibold text-[#D4AF37]">{item.badgeLabel}</span>
-                          )}
-                          {item.completed_by_name && isCompleted && (
-                            <span>Marcado por {item.completed_by_name}</span>
-                          )}
-                        </div>
-                      )}
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Salvar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={cancelEditingItem}
+                        className="h-7 px-2 text-[11px] text-[#CBD5E1] hover:text-[#F8FAFC] shrink-0"
+                      >
+                        Cancelar
+                      </Button>
                     </div>
-                  </button>
+                  ) : (
+                    /* Botão de toque confortável (área mínima 40px no mobile para acessibilidade) */
+                    <button
+                      type="button"
+                      onClick={() => onToggleItem(item)}
+                      disabled={loading}
+                      className="flex items-center gap-3 flex-1 min-w-0 text-left py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 rounded-md"
+                    >
+                      <div className="shrink-0 mt-0.5 sm:mt-0">
+                        {isCompleted ? (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-400 fill-emerald-500/20 transition-transform active:scale-95" />
+                        ) : (
+                          <Circle className="w-5 h-5 text-[#475569] group-hover:text-[#D4AF37] transition-colors" />
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <span
+                          className={`text-xs sm:text-sm leading-snug break-words transition-all duration-150 ${
+                            isCompleted
+                              ? 'line-through text-[#64748B] italic'
+                              : 'text-[#F8FAFC] font-medium'
+                          }`}
+                        >
+                          {item.text}
+                        </span>
+
+                        {/* Metadata: quem marcou e quando (se houver) */}
+                        {(item.completed_by_name || item.completed_at || item.badgeLabel) && (
+                          <div className="flex items-center gap-2 mt-0.5 text-[10px] text-[#CBD5E1] flex-wrap">
+                            {item.badgeLabel && (
+                              <span className="font-semibold text-[#D4AF37]">
+                                {item.badgeLabel}
+                              </span>
+                            )}
+                            {item.completed_by_name && isCompleted && (
+                              <span>Marcado por {item.completed_by_name}</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  )}
 
                   <div className="flex items-center gap-1 shrink-0 self-center">
+                    {isEditingItem && onRemoveItem && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onRemoveItem(item.id)}
+                        className="h-7 w-7 text-[#CBD5E1] hover:text-rose-400 hover:bg-rose-500/10 shrink-0 transition-colors"
+                        title="Remover ponto"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                    {/* Botão de Editar Ponto (renomear) */}
+                    {onEditItem && !isEditingItem && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => startEditingItem(item)}
+                        className="h-7 w-7 text-[#CBD5E1] hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 shrink-0 transition-colors"
+                        title="Editar texto deste ponto"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+
                     {/* Botão de Ajuda Infolegis */}
                     {onOpenHelp && (
                       <button
@@ -370,6 +465,14 @@ export const UnifiedChecklistView: React.FC<UnifiedChecklistViewProps> = ({
           <p className="text-[10px] text-[#CBD5E1] mt-1 pl-1">
             Dica do Gestor: Pressione Enter para adicionar o ponto rapidamente.
           </p>
+        </div>
+      )}
+
+      {/* Sugestão de conclusão: nunca auto-conclui — lembra o usuário do fluxo pelo modal */}
+      {footerHint && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 flex items-start gap-2 text-xs">
+          <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+          <div className="text-[#CBD5E1]">{footerHint}</div>
         </div>
       )}
 
