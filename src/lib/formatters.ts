@@ -541,6 +541,69 @@ export function getSectorColor(sector: string) {
   }
 }
 
+// ===========================================================================
+// Prioridade de tarefas (Urgente / Alta / Média / Baixa)
+// ===========================================================================
+
+export interface TaskPriorityStyle {
+  /** Classes do badge (padrão das badges existentes do tema) */
+  badge: string
+  /** Cor da barra lateral / marcador do cartão */
+  marker: string
+  /** Cor do texto (para uso em ícones, dots, etc.) */
+  text: string
+  /** Cor de fundo sutil (para o seletor / dropdown) */
+  surface: string
+}
+
+/** Visual por nível de prioridade — coerente com o tema escuro do quadro */
+export const TASK_PRIORITY_STYLES: Record<string, TaskPriorityStyle> = {
+  Urgente: {
+    badge: 'bg-red-500/15 text-red-300 border border-red-500/40',
+    marker: 'bg-red-500',
+    text: 'text-red-300',
+    surface: 'bg-red-500/10',
+  },
+  Alta: {
+    badge: 'bg-amber-500/15 text-amber-300 border border-amber-500/40',
+    marker: 'bg-amber-500',
+    text: 'text-amber-300',
+    surface: 'bg-amber-500/10',
+  },
+  Média: {
+    badge: 'bg-[#D4AF37]/15 text-[#E8C96A] border border-[#D4AF37]/40',
+    marker: 'bg-[#D4AF37]',
+    text: 'text-[#E8C96A]',
+    surface: 'bg-[#D4AF37]/10',
+  },
+  Baixa: {
+    badge: 'bg-slate-500/15 text-slate-300 border border-slate-500/40',
+    marker: 'bg-slate-500',
+    text: 'text-slate-300',
+    surface: 'bg-slate-500/10',
+  },
+}
+
+export function getTaskPriorityStyle(priority?: string | null): TaskPriorityStyle {
+  return TASK_PRIORITY_STYLES[priority || ''] || TASK_PRIORITY_STYLES['Média']
+}
+
+/** Peso para ordenação: maior = mais prioritário */
+export function getTaskPriorityWeight(priority?: string | null): number {
+  switch (priority) {
+    case 'Urgente':
+      return 4
+    case 'Alta':
+      return 3
+    case 'Média':
+      return 2
+    case 'Baixa':
+      return 1
+    default:
+      return 2 // tarefas sem campo assumem "Média"
+  }
+}
+
 /**
  * Normaliza o nome do operador / atendente:
  * Legados como 'Natasha', 'Secretária IA' ou 'IA Infolegis' viram 'Íris'.

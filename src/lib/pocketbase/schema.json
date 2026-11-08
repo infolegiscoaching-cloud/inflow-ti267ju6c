@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-08T22:04:35.222Z",
+  "generatedAt": "2026-11-08T22:25:22.965Z",
   "collections": [
     {
       "name": "users",
@@ -343,6 +343,13 @@
           "required": false,
           "system": false,
           "collectionRef": "tasks"
+        },
+        {
+          "name": "priority",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Urgente", "Alta", "Média", "Baixa"]
         }
       ],
       "indexes": [
@@ -1353,6 +1360,13 @@
           "type": "text",
           "required": false,
           "system": false
+        },
+        {
+          "name": "priority",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Urgente", "Alta", "Média", "Baixa"]
         }
       ],
       "indexes": [

@@ -27,6 +27,9 @@ routerAdd(
       const checklist = body.checklist || []
       const order = body.order || Date.now()
       const forceRelease = Boolean(body.forceRelease)
+      // Prioridade (Urgente/Alta/Média/Baixa) — default "Média" quando não enviada/inválida
+      const VALID_PRIORITIES = ['Urgente', 'Alta', 'Média', 'Baixa']
+      const priority = VALID_PRIORITIES.indexOf(body.priority) !== -1 ? body.priority : 'Média'
 
       if (!title) {
         return e.badRequestError('Título da tarefa é obrigatório.')
@@ -53,6 +56,7 @@ routerAdd(
         taskRec.set('sector', sector)
         taskRec.set('order', order)
         taskRec.set('checklist', checklist)
+        taskRec.set('priority', priority)
         if (originTaskId) {
           taskRec.set('origin_task_id', originTaskId)
           taskRec.set('origin_task', originTaskId)
@@ -376,6 +380,7 @@ routerAdd(
         pendingRec.set('sector', sector)
         pendingRec.set('order', order)
         pendingRec.set('checklist', checklist)
+        pendingRec.set('priority', priority)
         pendingRec.set('created_by', creatorId)
         pendingRec.set('creator_name', creatorName)
         if (originTaskId) {
@@ -444,6 +449,7 @@ routerAdd(
       taskRec.set('sector', sector)
       taskRec.set('order', order)
       taskRec.set('checklist', checklist)
+      taskRec.set('priority', priority)
       if (originTaskId) {
         taskRec.set('origin_task_id', originTaskId)
         taskRec.set('origin_task', originTaskId)

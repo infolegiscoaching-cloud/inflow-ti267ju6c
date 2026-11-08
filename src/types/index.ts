@@ -30,6 +30,9 @@ export interface UserRecord {
 
 export type TaskStatus = 'Disponível' | 'A Fazer' | 'Em Andamento' | 'Em Revisão' | 'Concluído'
 
+export type TaskPriority = 'Urgente' | 'Alta' | 'Média' | 'Baixa'
+export const TASK_PRIORITIES: TaskPriority[] = ['Urgente', 'Alta', 'Média', 'Baixa']
+
 export interface TaskAttachmentRecord {
   id: string
   collectionId: string
@@ -122,6 +125,7 @@ export interface TaskRecord {
   deadline?: string
   status: TaskStatus
   sector: string
+  priority?: TaskPriority
   order?: number
   checklist?: TaskChecklistItem[]
   requested_action?: string
@@ -417,6 +421,7 @@ export interface PendingTaskRecord {
   status: PendingTaskStatus
   target_status?: TaskStatus
   sector?: string
+  priority?: TaskPriority
   order?: number
   checklist?: TaskChecklistItem[]
   origin_task_id?: string

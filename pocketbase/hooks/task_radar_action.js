@@ -69,6 +69,12 @@ routerAdd(
         newTask.set('sector', pendingRec.getString('sector') || 'Geral')
         newTask.set('order', pendingRec.getFloat('order') || Date.now())
 
+        // Preserva a prioridade escolhida pelo colaborador no fluxo de liberação
+        const pendingPriority = pendingRec.getString('priority')
+        if (['Urgente', 'Alta', 'Média', 'Baixa'].indexOf(pendingPriority) !== -1) {
+          newTask.set('priority', pendingPriority)
+        }
+
         const chk = pendingRec.get('checklist')
         if (chk) {
           newTask.set('checklist', chk)
