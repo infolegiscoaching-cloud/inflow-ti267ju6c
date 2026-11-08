@@ -29,6 +29,7 @@ import { toast } from '@/hooks/use-toast'
 import type { TaskRecord, TaskStatus, PendingTaskRecord } from '@/types'
 import { CollaboratorCardView } from '@/components/CollaboratorCardView'
 import { AvailableTasksView } from '@/components/AvailableTasksView'
+import { UnassignedTasksArea } from '@/components/UnassignedTasksArea'
 import { PendingTasksManagerView } from '@/components/PendingTasksManagerView'
 import { SuspiciousTasksReviewView } from '@/components/SuspiciousTasksReviewView'
 
@@ -622,6 +623,16 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
               </div>
             </div>
           )}
+          {/* Área de tarefas sem responsável — visível apenas ao gestor, acima das colunas */}
+          {isGestor && (
+            <UnassignedTasksArea
+              tasks={tasks}
+              allUsers={allUsers}
+              onSelectTask={handleEditTask}
+              onOpenNewTask={() => openNewTaskModal('A Fazer', '__none__')}
+            />
+          )}
+
           {/* 4 Columns Kanban Board: A Fazer, Em Andamento, Em Revisão, Concluído */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
             {COLUMNS.map((col) => {

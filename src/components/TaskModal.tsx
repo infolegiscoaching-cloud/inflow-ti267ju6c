@@ -30,6 +30,7 @@ import type {
   TaskPriority,
   TaskChecklistItem,
   TaskAttachmentRecord,
+  TaskTransferHistoryEntry,
 } from '@/types'
 import { TaskPrioritySelector } from '@/components/TaskPrioritySelector'
 import { UnifiedChecklistView, type UnifiedChecklistItem } from '@/components/UnifiedChecklistView'
@@ -1153,9 +1154,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               {/* Histórico de transferências (rastreabilidade do repasse) */}
               {(() => {
                 let transferList: TaskTransferHistoryEntry[] = []
-                const rawTransfer = taskToEdit?.transfer_history
+                const rawTransfer: unknown = taskToEdit?.transfer_history
                 if (Array.isArray(rawTransfer)) {
-                  transferList = rawTransfer
+                  transferList = rawTransfer as TaskTransferHistoryEntry[]
                 } else if (typeof rawTransfer === 'string' && rawTransfer.trim().length > 0) {
                   try {
                     const parsed = JSON.parse(rawTransfer)

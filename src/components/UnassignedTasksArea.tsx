@@ -1,12 +1,17 @@
 import React, { useMemo } from 'react'
-import { Inbox, UserX, ArrowRightLeft } from 'lucide-react'
+import { Inbox, UserX } from 'lucide-react'
 import type { TaskRecord, UserRecord } from '@/types'
-import { CollaboratorTaskSectionBlock } from '@/components/CollaboratorTaskCard'
+import {
+  CollaboratorTaskSectionBlock,
+  sectionForStatus,
+  type CollaboratorTaskSection,
+} from '@/components/CollaboratorTaskCard'
 import { getTaskPriorityWeight } from '@/lib/formatters'
 
 interface UnassignedTasksAreaProps {
   tasks: TaskRecord[]
-  allUsers: UserRecord[]
+  /** Paridade com os cartões de colaborador (disponível para exibição de responsáveis) */
+  allUsers?: UserRecord[]
   onSelectTask: (task: TaskRecord) => void
   onOpenNewTask: () => void
 }
@@ -19,7 +24,6 @@ interface UnassignedTasksAreaProps {
  */
 export const UnassignedTasksArea: React.FC<UnassignedTasksAreaProps> = ({
   tasks,
-  allUsers,
   onSelectTask,
   onOpenNewTask,
 }) => {
@@ -35,6 +39,19 @@ export const UnassignedTasksArea: React.FC<UnassignedTasksAreaProps> = ({
       return da - db
     })
   }, [tasks])
+
+  // Agrupa por seção (A Fazer / Em Andamento) igual aos cartões de colaborador,
+  // para que cada tarefa apareça na seção correspondente ao seu status atual.
+  const sections = useMemo(() => {
+    const groups = new Map<CollaboratorTaskSection, TaskRecord[]>()
+    unassignedTasks.forEach((t) => {
+      const key = sectionForStatus(t.status)
+      const arr = groups.get(key) ?? []
+      arr.push(t)
+      groups.set(key, arr)
+    })
+    return Array.from(groups.entries())
+  }, [unassignedTasks])
 
   const overdueCount = unassignedTasks.filter((t) => {
     if (!t.deadline) return false
@@ -80,17 +97,17 @@ export const UnassignedTasksArea: React.FC<UnassignedTasksAreaProps> = ({
         </button>
       </div>
 
-      {/* Lista no mesmo formato das seções dos cartões de colaborador */}
-      <CollaboratorTaskSectionBlock
-        title="Aguardando responsável"
-        icon={<ArrowRightLeft className="w-3.5 h-3.5 text-[#D4AF37]" />}
-        tasks={unassignedTasks}
-        allUsers={allUsers}
-        onSelectTask={onSelectTask}
-        onStatusChange={() => {}} // sem dono: ninguém movimenta até ser atribuída (gestor abre e atribui)
-        onPriorityChange={() => {}}
-        emptyMessage="Nenhuma tarefa sem responsável. Tudo atribuído!"
-      />
+      {/* Lista no mesmo formato das seções dos cartões de colaborador.
+          onStatusChange/onPriorityChange indefinidos: sem dono, ninguém movimenta até ser
+          atribuída (o gestor abre a tarefa e atribui pelo modal). */}
+      {sections.map(([section, list]) => (
+        <CollaboratorTaskSectionBlock
+          key={section}
+          section={section}
+          tasks={list}
+          onSelectTask={onSelectTask}
+        />
+      ))}
     </div>
   )
 }
