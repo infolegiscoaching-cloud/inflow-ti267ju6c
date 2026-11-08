@@ -381,6 +381,40 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
     setIsModalOpen(true)
   }
 
+  // Mudança de status reaproveitada: cartões de colaboradores e Kanban seguem a mesma regra
+  // (conclusão exige o modal; persistência via taskService + realtime)
+  const handleStatusChangeRequest = async (
+    task: TaskRecord,
+    nextStatus: 'A Fazer' | 'Em Andamento',
+  ) => {
+    if (task.status === nextStatus) return
+    if (!isGestor && task.assignee !== currentUser?.id) {
+      toast({
+        title: 'Ação não permitida',
+        description: 'Você só pode movimentar suas próprias tarefas.',
+        variant: 'destructive',
+      })
+      return
+    }
+    // Optimistic UI update (Kanban e cartões atualizam na hora, sem refresh)
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t)))
+    try {
+      await taskService.update(task.id, { status: nextStatus })
+      toast({
+        title: 'Tarefa movida',
+        description: `"${task.title}" agora está em "${nextStatus}".`,
+      })
+    } catch (err: any) {
+      console.error('Failed to update task status:', err)
+      fetchTasks()
+      toast({
+        title: 'Erro ao mover tarefa',
+        description: err?.message || 'Não foi possível persistir a nova coluna.',
+        variant: 'destructive',
+      })
+    }
+  }
+
   const handleEditTask = (task: TaskRecord) => {
     setTaskToEdit(task)
     setTaskToDuplicate(null)
@@ -640,6 +674,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
             openNewTaskModal('A Fazer', userId)
           }}
           onSelectTask={handleEditTask}
+          onStatusChange={handleStatusChangeRequest}
           isGestor={isGestor}
         />
       )}

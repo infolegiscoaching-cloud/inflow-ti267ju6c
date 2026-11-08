@@ -9,6 +9,11 @@ import type { TaskRecord, UserRecord } from '@/types'
 import { useAuth } from '@/context/AuthContext'
 import { chatService } from '@/services/dataService'
 import { useToast } from '@/hooks/use-toast'
+import {
+  CollaboratorTaskSectionBlock,
+  sectionForStatus,
+  type CollaboratorTaskSection,
+} from '@/components/CollaboratorTaskCard'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Plus,
@@ -20,13 +25,61 @@ import {
   ShieldAlert,
   MessageCircle,
   Loader2,
+  X,
 } from 'lucide-react'
+
+/** Filtros clicáveis de prazo aplicados sobre as seções do cartão do colaborador */
+type DeadlineFilter = 'all' | 'no_prazo' | 'atrasadas' | 'adiada'
+
+function parseDeadlineTime(deadline?: string): number | null {
+  if (!deadline) return null
+  try {
+    const d = new Date(deadline.replace(' ', 'T'))
+    return isNaN(d.getTime()) ? null : d.getTime()
+  } catch {
+    return null
+  }
+}
+
+/** Prazo vencido e não concluída */
+function isTaskOverdue(t: TaskRecord, nowTime: number): boolean {
+  if (t.status === 'Concluído') return false
+  const dl = parseDeadlineTime(t.deadline)
+  return dl !== null && dl < nowTime
+}
+
+/** Dentro do prazo (inclui concluídas no prazo e tarefas sem prazo) */
+function isTaskOnTime(t: TaskRecord, nowTime: number): boolean {
+  if (!t.deadline) return true
+  const dl = parseDeadlineTime(t.deadline)
+  if (dl === null) return true
+  if (t.status === 'Concluído' && t.completed_at) {
+    const comp = parseDeadlineTime(t.completed_at)
+    return comp !== null ? comp <= dl : true
+  }
+  return dl >= nowTime
+}
+
+/** Marcada como adiada (is_postponed ou com adiamentos registrados) */
+function isTaskPostponed(t: TaskRecord): boolean {
+  return Boolean(t.is_postponed) || (typeof t.postpone_count === 'number' && t.postpone_count > 0)
+}
+
+const DEADLINE_FILTERS: Record<
+  Exclude<DeadlineFilter, 'all'>,
+  { label: string; predicate: (t: TaskRecord, nowTime: number) => boolean }
+> = {
+  no_prazo: { label: 'No prazo', predicate: isTaskOnTime },
+  atrasadas: { label: 'Atrasadas', predicate: isTaskOverdue },
+  adiada: { label: 'Adiada', predicate: isTaskPostponed },
+}
 
 interface CollaboratorCardViewProps {
   collaborators: UserRecord[]
   tasks: TaskRecord[]
   onOpenNewTaskForCollaborator: (userId: string, userSector?: string) => void
   onSelectTask: (task: TaskRecord) => void
+  onStatusChange: (task: TaskRecord, nextStatus: 'A Fazer' | 'Em Andamento') => void
   isGestor: boolean
 }
 
@@ -35,12 +88,15 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
   tasks,
   onOpenNewTaskForCollaborator,
   onSelectTask,
+  onStatusChange,
   isGestor,
 }) => {
   const { currentUser, openChatConversation } = useAuth()
   const { toast } = useToast()
   const [selectedSectorFilter, setSelectedSectorFilter] = useState<string>('all')
   const [startingChatUserId, setStartingChatUserId] = useState<string | null>(null)
+  // Filtro de prazo ativo por colaborador (chave = id do colaborador)
+  const [deadlineFilters, setDeadlineFilters] = useState<Record<string, DeadlineFilter>>({})
 
   const handleStartChatWith = async (collaborator: UserRecord) => {
     if (!currentUser) return
@@ -161,38 +217,9 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
 
             // Contadores de prazos e adiamentos
             const nowTime = new Date().getTime()
-            const atrasadasCount = userTasks.filter((t) => {
-              if (t.status === 'Concluído') return false
-              if (!t.deadline) return false
-              try {
-                const clean = t.deadline.replace(' ', 'T')
-                const d = new Date(clean)
-                return !isNaN(d.getTime()) && d.getTime() < nowTime
-              } catch {
-                return false
-              }
-            }).length
-
-            const noPrazoCount = userTasks.filter((t) => {
-              if (!t.deadline) return true
-              try {
-                const clean = t.deadline.replace(' ', 'T')
-                const d = new Date(clean)
-                if (isNaN(d.getTime())) return true
-                if (t.status === 'Concluído' && t.completed_at) {
-                  const compDate = new Date(t.completed_at.replace(' ', 'T'))
-                  return compDate.getTime() <= d.getTime()
-                }
-                return d.getTime() >= nowTime
-              } catch {
-                return true
-              }
-            }).length
-
-            const adiadasCount = userTasks.filter(
-              (t) =>
-                !!t.is_postponed || (typeof t.postpone_count === 'number' && t.postpone_count > 0),
-            ).length
+            const atrasadasCount = userTasks.filter((t) => isTaskOverdue(t, nowTime)).length
+            const noPrazoCount = userTasks.filter((t) => isTaskOnTime(t, nowTime)).length
+            const adiadasCount = userTasks.filter((t) => isTaskPostponed(t)).length
 
             // Tarefas suspeitas do colaborador
             const suspiciousCount = userTasks.filter((t) => t.is_suspicious === true).length
@@ -207,10 +234,31 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
               }
             })
 
-            const overallChecklistPercent =
-              totalChecklistItems > 0
-                ? Math.round((completedChecklistItems / totalChecklistItems) * 100)
-                : 0
+            // Filtro de prazo clicável (No prazo / Atrasadas / Adiada) — complementa as seções
+            const deadlineFilter = deadlineFilters[collaborator.id] || 'all'
+            const visibleTasks =
+              deadlineFilter === 'all'
+                ? userTasks
+                : userTasks.filter((t) => DEADLINE_FILTERS[deadlineFilter].predicate(t, nowTime))
+
+            // Três seções com espaço visual próprio (espelham as colunas do Kanban)
+            const sectionedTasks: Record<CollaboratorTaskSection, TaskRecord[]> = {
+              'A Fazer': [],
+              'Em Andamento': [],
+              Concluídas: [],
+            }
+            visibleTasks.forEach((t) => {
+              sectionedTasks[sectionForStatus(t.status)].push(t)
+            })
+
+            const canMoveTasks = isGestor || currentUser?.id === collaborator.id
+
+            const toggleDeadlineFilter = (key: Exclude<DeadlineFilter, 'all'>) => {
+              setDeadlineFilters((prev) => ({
+                ...prev,
+                [collaborator.id]: prev[collaborator.id] === key ? 'all' : key,
+              }))
+            }
 
             return (
               <Card
@@ -346,20 +394,64 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                     </div>
                     <Progress value={completionPercent} className="h-2 bg-[#1B1F2A]" />
 
-                    {/* Contadores rápidos: No Prazo, Atrasadas, Adiada */}
+                    {/* Contadores rápidos: No Prazo, Atrasadas, Adiada — agora filtros clicáveis */}
                     <div className="grid grid-cols-3 gap-1 pt-1 text-center text-[10px]">
-                      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded p-1">
-                        <span className="text-emerald-400 font-semibold block">No Prazo</span>
-                        <span className="font-bold text-emerald-400">{noPrazoCount}</span>
-                      </div>
-                      <div className="bg-rose-500/10 border border-rose-500/20 rounded p-1">
-                        <span className="text-rose-400 font-semibold block">Atrasadas</span>
-                        <span className="font-bold text-rose-400">{atrasadasCount}</span>
-                      </div>
-                      <div className="bg-amber-500/10 border border-amber-500/20 rounded p-1">
-                        <span className="text-amber-400 font-semibold block">Adiada</span>
-                        <span className="font-bold text-amber-400">{adiadasCount}</span>
-                      </div>
+                      {(
+                        [
+                          {
+                            key: 'no_prazo',
+                            label: 'No Prazo',
+                            count: noPrazoCount,
+                            box: 'bg-emerald-500/10 border-emerald-500/20',
+                            text: 'text-emerald-400',
+                            active: 'ring-2 ring-emerald-400/60 bg-emerald-500/20',
+                          },
+                          {
+                            key: 'atrasadas',
+                            label: 'Atrasadas',
+                            count: atrasadasCount,
+                            box: 'bg-rose-500/10 border-rose-500/20',
+                            text: 'text-rose-400',
+                            active: 'ring-2 ring-rose-400/60 bg-rose-500/20',
+                          },
+                          {
+                            key: 'adiada',
+                            label: 'Adiada',
+                            count: adiadasCount,
+                            box: 'bg-amber-500/10 border-amber-500/20',
+                            text: 'text-amber-400',
+                            active: 'ring-2 ring-amber-400/60 bg-amber-500/20',
+                          },
+                        ] as {
+                          key: Exclude<DeadlineFilter, 'all'>
+                          label: string
+                          count: number
+                          box: string
+                          text: string
+                          active: string
+                        }[]
+                      ).map((ind) => {
+                        const isActive = deadlineFilter === ind.key
+                        return (
+                          <button
+                            key={ind.key}
+                            type="button"
+                            onClick={() => toggleDeadlineFilter(ind.key)}
+                            aria-pressed={isActive}
+                            title={
+                              isActive
+                                ? `Limpar filtro "${ind.label}" e voltar à visão completa`
+                                : `Mostrar apenas tarefas: ${ind.label}`
+                            }
+                            className={`border rounded p-1 transition-all ${ind.box} ${
+                              isActive ? `${ind.active} font-bold` : 'hover:brightness-125'
+                            }`}
+                          >
+                            <span className={`${ind.text} font-semibold block`}>{ind.label}</span>
+                            <span className={`font-bold ${ind.text}`}>{ind.count}</span>
+                          </button>
+                        )
+                      })}
                     </div>
 
                     {suspiciousCount > 0 && (
@@ -375,8 +467,8 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                     )}
                   </div>
 
-                  {/* Task list inside this collaborator card */}
-                  <CardContent className="p-4 space-y-2.5 max-h-[360px] overflow-y-auto">
+                  {/* Task list inside this collaborator card: três seções com espaço visual próprio */}
+                  <CardContent className="p-4 space-y-2.5 max-h-[520px] overflow-y-auto">
                     <div className="flex items-center justify-between text-xs font-bold text-[#CBD5E1]">
                       <span>Tarefas Atribuídas ({userTasks.length})</span>
                       <span className="text-[11px] text-[#94A3B8] font-normal">
@@ -384,89 +476,51 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                       </span>
                     </div>
 
+                    {deadlineFilter !== 'all' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeadlineFilters((prev) => ({ ...prev, [collaborator.id]: 'all' }))
+                        }
+                        title="Limpar filtro e voltar à visão completa"
+                        className="w-full flex items-center justify-center gap-1.5 py-1 rounded-lg text-[10px] font-semibold bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 hover:bg-[#D4AF37]/20 transition-all"
+                      >
+                        <X className="w-3 h-3" />
+                        Filtro ativo: {DEADLINE_FILTERS[deadlineFilter].label} — clique para limpar
+                      </button>
+                    )}
+
                     {userTasks.length === 0 ? (
                       <div className="py-6 text-center text-[#64748B] text-xs italic bg-[#0F111A]/50 rounded-xl border border-dashed border-white/10">
                         Nenhuma tarefa atribuída a este colaborador.
                       </div>
+                    ) : visibleTasks.length === 0 ? (
+                      <div className="py-4 text-center text-[#64748B] text-xs italic bg-[#0F111A]/50 rounded-xl border border-dashed border-white/10">
+                        Nenhuma tarefa corresponde ao filtro selecionado.
+                      </div>
                     ) : (
-                      userTasks.map((t) => {
-                        const taskChk = Array.isArray(t.checklist) ? t.checklist : []
-                        const doneChk = taskChk.filter((i) => i.completed).length
-                        const pct =
-                          taskChk.length > 0 ? Math.round((doneChk / taskChk.length) * 100) : 0
-
-                        return (
-                          <div
-                            key={t.id}
-                            onClick={() => onSelectTask(t)}
-                            className="p-2.5 rounded-xl border border-white/10 bg-[#0F111A] hover:border-[#D4AF37]/40 hover:shadow-xs transition-all cursor-pointer space-y-1.5 text-left group"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1">
-                                <span className="text-xs font-semibold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors leading-tight line-clamp-1">
-                                  {t.title}
-                                </span>
-                                {t.sector && (
-                                  <span className="inline-block mt-0.5 text-[9px] px-1.5 py-0 rounded bg-[#1B1F2A] text-[#94A3B8] border border-white/5 font-medium">
-                                    {t.sector}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                {t.status === 'Concluído' &&
-                                  typeof t.complexity_score === 'number' && (
-                                    <Badge
-                                      variant="outline"
-                                      className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30 text-[9px] font-bold px-1.5 py-0"
-                                    >
-                                      {t.complexity_score} pts
-                                    </Badge>
-                                  )}
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[9px] px-1.5 py-0 font-medium ${
-                                    t.status === 'Concluído'
-                                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                      : t.status === 'Em Revisão'
-                                        ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
-                                        : 'bg-[#1B1F2A] text-[#94A3B8] border-white/10'
-                                  }`}
-                                >
-                                  {t.status}
-                                </Badge>
-                              </div>
-                            </div>
-
-                            {/* Checklist mini progress inside task */}
-                            {taskChk.length > 0 ? (
-                              <div className="space-y-1 pt-0.5">
-                                <div className="flex items-center justify-between text-[10px] text-[#94A3B8]">
-                                  <span>
-                                    Pontos: {doneChk} de {taskChk.length}
-                                  </span>
-                                  <span
-                                    className={`font-bold ${
-                                      pct === 100 ? 'text-emerald-400' : 'text-[#D4AF37]'
-                                    }`}
-                                  >
-                                    {pct}%
-                                  </span>
-                                </div>
-                                <Progress
-                                  value={pct}
-                                  className={`h-1.5 bg-[#1B1F2A] ${
-                                    pct === 100 ? '[&>div]:bg-emerald-500' : '[&>div]:bg-[#D4AF37]'
-                                  }`}
-                                />
-                              </div>
-                            ) : (
-                              <span className="text-[10px] text-[#64748B] italic block">
-                                Sem pontos anexados
-                              </span>
-                            )}
-                          </div>
-                        )
-                      })
+                      <div className="space-y-2.5">
+                        <CollaboratorTaskSectionBlock
+                          section="A Fazer"
+                          tasks={sectionedTasks['A Fazer']}
+                          onSelectTask={onSelectTask}
+                          onStatusChange={canMoveTasks ? onStatusChange : undefined}
+                          maxHeightClass="max-h-[190px]"
+                        />
+                        <CollaboratorTaskSectionBlock
+                          section="Em Andamento"
+                          tasks={sectionedTasks['Em Andamento']}
+                          onSelectTask={onSelectTask}
+                          onStatusChange={canMoveTasks ? onStatusChange : undefined}
+                          maxHeightClass="max-h-[160px]"
+                        />
+                        <CollaboratorTaskSectionBlock
+                          section="Concluídas"
+                          tasks={sectionedTasks['Concluídas']}
+                          onSelectTask={onSelectTask}
+                          maxHeightClass="max-h-[140px]"
+                        />
+                      </div>
                     )}
                   </CardContent>
                 </div>
