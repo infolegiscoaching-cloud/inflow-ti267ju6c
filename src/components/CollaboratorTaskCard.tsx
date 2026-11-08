@@ -22,6 +22,11 @@ import {
   ListChecks,
   Sparkles,
 } from 'lucide-react'
+import {
+  StagnantTaskBadge,
+  STAGNANT_BORDER_CLASS,
+  isTaskStagnant,
+} from '@/components/CollaboratorSummary'
 
 /** Seções de status do cartão do colaborador (espelham as colunas do Kanban) */
 export type CollaboratorTaskSection = 'A Fazer' | 'Em Andamento' | 'Concluídas'
@@ -77,6 +82,8 @@ interface CollaboratorTaskCardProps {
   onPriorityChange?: (task: TaskRecord, priority: TaskPriority) => void
   /** Se falso, o seletor fica somente leitura */
   canEditPriority?: boolean
+  /** Timestamp atual (para detectar tarefa parada); default = agora */
+  nowTime?: number
 }
 
 export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
@@ -85,6 +92,7 @@ export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
   onStatusChange,
   onPriorityChange,
   canEditPriority = false,
+  nowTime = Date.now(),
 }) => {
   const checklist = Array.isArray(task.checklist) ? task.checklist : []
   const doneChk = checklist.filter((i) => i.completed).length
@@ -101,7 +109,9 @@ export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
   return (
     <div
       onClick={() => onClick()}
-      className="p-2.5 rounded-xl border border-white/10 bg-[#0F111A] hover:border-[#D4AF37]/40 hover:shadow-xs transition-all cursor-pointer space-y-1.5 text-left group"
+      className={`p-2.5 rounded-xl border bg-[#0F111A] hover:border-[#D4AF37]/40 hover:shadow-xs transition-all cursor-pointer space-y-1.5 text-left group ${
+        isTaskStagnant(task, nowTime) ? STAGNANT_BORDER_CLASS : 'border-white/10'
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -115,6 +125,8 @@ export const CollaboratorTaskCard: React.FC<CollaboratorTaskCardProps> = ({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          {/* Marcação de tarefa parada (Em Andamento sem atualização há 5+ dias) */}
+          <StagnantTaskBadge task={task} nowTime={nowTime} />
           {/* Etiqueta de prioridade (sempre visível) + seletor quando autorizado */}
           <span
             onClick={(e) => e.stopPropagation()}
@@ -267,6 +279,8 @@ interface CollaboratorTaskSectionBlockProps {
   canEditPriority?: boolean
   /** Espaço visual próprio: cada seção tem sua própria altura/scroll */
   maxHeightClass?: string
+  /** Timestamp atual (propagado aos cartões para a marcação de tarefa parada) */
+  nowTime?: number
 }
 
 /** Ordenação dentro da seção: prioridade (Urgente → Baixa) e, em empate, prazo mais próximo */
@@ -289,6 +303,7 @@ export const CollaboratorTaskSectionBlock: React.FC<CollaboratorTaskSectionBlock
   onPriorityChange,
   canEditPriority = false,
   maxHeightClass = 'max-h-[150px]',
+  nowTime = Date.now(),
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const meta = SECTION_META[section]
@@ -341,6 +356,7 @@ export const CollaboratorTaskSectionBlock: React.FC<CollaboratorTaskSectionBlock
                 onStatusChange={onStatusChange}
                 onPriorityChange={onPriorityChange}
                 canEditPriority={canEditPriority}
+                nowTime={nowTime}
               />
             ))
           )}

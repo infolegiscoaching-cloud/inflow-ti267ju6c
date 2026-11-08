@@ -27,6 +27,13 @@ import {
   Loader2,
   X,
 } from 'lucide-react'
+import {
+  CollaboratorSummaryRow,
+  OverloadBadge,
+  computeSummaryStats,
+  isTaskStagnant,
+  STAGNANT_BORDER_CLASS,
+} from '@/components/CollaboratorSummary'
 
 /** Filtros clicáveis de prazo aplicados sobre as seções do cartão do colaborador */
 type DeadlineFilter = 'all' | 'no_prazo' | 'atrasadas' | 'adiada'
@@ -223,6 +230,9 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
             const noPrazoCount = userTasks.filter((t) => isTaskOnTime(t, nowTime)).length
             const adiadasCount = userTasks.filter((t) => isTaskPostponed(t)).length
 
+            // Tarefas paradas (Em Andamento sem atualização há 5+ dias) — contagem para o indicador
+            const stagnantCount = userTasks.filter((t) => isTaskStagnant(t, nowTime)).length
+
             // Tarefas suspeitas do colaborador
             const suspiciousCount = userTasks.filter((t) => t.is_suspicious === true).length
 
@@ -253,6 +263,9 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
               sectionedTasks[sectionForStatus(t.status)].push(t)
             })
 
+            // Resumo compacto (em aberto / atrasadas / concluídas / total) — acompanha o filtro de prazo
+            const summaryStats = computeSummaryStats(visibleTasks, nowTime)
+
             const canMoveTasks = isGestor || currentUser?.id === collaborator.id
 
             const toggleDeadlineFilter = (key: Exclude<DeadlineFilter, 'all'>) => {
@@ -279,8 +292,9 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                           fallbackClassName="text-sm font-bold"
                         />
                         <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-[#F8FAFC] truncate">
-                            {collaborator.name}
+                          <h4 className="text-sm font-bold text-[#F8FAFC] truncate flex items-center gap-1.5">
+                            <span className="truncate">{collaborator.name}</span>
+                            <OverloadBadge openCount={summaryStats.open} />
                           </h4>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <Badge
@@ -471,12 +485,8 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
 
                   {/* Task list inside this collaborator card: três seções com espaço visual próprio */}
                   <CardContent className="p-4 space-y-2.5 max-h-[520px] overflow-y-auto">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#CBD5E1]">
-                      <span>Tarefas Atribuídas ({userTasks.length})</span>
-                      <span className="text-[11px] text-[#94A3B8] font-normal">
-                        {activeTasks.length} ativas • {completedTasks.length} concluídas
-                      </span>
-                    </div>
+                    {/* Resumo da situação do colaborador: em aberto / atrasadas / concluídas / total */}
+                    <CollaboratorSummaryRow stats={summaryStats} />
 
                     {deadlineFilter !== 'all' && (
                       <button
@@ -510,6 +520,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                           onPriorityChange={canMoveTasks ? onPriorityChange : undefined}
                           canEditPriority={canMoveTasks}
                           maxHeightClass="max-h-[190px]"
+                          nowTime={nowTime}
                         />
                         <CollaboratorTaskSectionBlock
                           section="Em Andamento"
@@ -519,6 +530,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                           onPriorityChange={canMoveTasks ? onPriorityChange : undefined}
                           canEditPriority={canMoveTasks}
                           maxHeightClass="max-h-[160px]"
+                          nowTime={nowTime}
                         />
                         <CollaboratorTaskSectionBlock
                           section="Concluídas"
@@ -527,6 +539,7 @@ export const CollaboratorCardView: React.FC<CollaboratorCardViewProps> = ({
                           onPriorityChange={canMoveTasks ? onPriorityChange : undefined}
                           canEditPriority={canMoveTasks}
                           maxHeightClass="max-h-[140px]"
+                          nowTime={nowTime}
                         />
                       </div>
                     )}
