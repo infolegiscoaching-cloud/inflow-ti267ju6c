@@ -68,6 +68,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const dragCounterRef = useRef<number>(0)
   // Ref do contêiner raiz: usado para centralizar o painel de emojis sobre o campo
   const composerRef = useRef<HTMLDivElement>(null)
+
+  const isChannel = conversation.type === 'channel'
+
+  // Identify direct chat partner or participants
+  const isDirectParticipant = Boolean(
+    !isChannel &&
+    conversation.participants &&
+    currentUser &&
+    conversation.participants.includes(currentUser.id),
+  )
+
   // Desabilitar escrita apenas quando NÃO há permissão real de participação
   const canParticipate = Boolean(
     isChannel || isDirectParticipant || (currentUser?.role === 'gestor' && !isChannel),
@@ -88,16 +99,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     // Only show scrollbar if content exceeds max-height
     el.style.overflowY = scrollH > 180 ? 'auto' : 'hidden'
   }, [inputText])
-
-  const isChannel = conversation.type === 'channel'
-
-  // Identify direct chat partner or participants
-  const isDirectParticipant = Boolean(
-    !isChannel &&
-    conversation.participants &&
-    currentUser &&
-    conversation.participants.includes(currentUser.id),
-  )
 
   const isSectorChannel =
     isChannel && Boolean(conversation.sector && conversation.sector.toLowerCase() !== 'geral')

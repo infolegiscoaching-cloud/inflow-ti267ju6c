@@ -10,6 +10,8 @@ export interface EmojiPickerProps {
   disabled?: boolean
   className?: string
   buttonClassName?: string
+  /** Contêiner cujo topo delimita a área útil: o painel nunca passa dele (ex.: janela do chat) */
+  anchorRef?: React.RefObject<HTMLDivElement | null>
 }
 
 export const EmojiPicker: React.FC<EmojiPickerProps> = ({
@@ -17,6 +19,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
   onSelect,
   disabled = false,
   buttonClassName,
+  anchorRef,
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState<string>('recentes')
@@ -39,7 +42,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
       setRecentEmojis(getRecentEmojis())
       setTimeout(() => inputRef.current?.focus(), 80)
     }
-  }, [isOpen])
+  }, [isOpen, anchorRef])
 
   // Fechar ao clicar fora
   useEffect(() => {
@@ -72,10 +75,14 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
         margin,
         Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - margin),
       )
+      // Limite superior: topo do contêiner âncora (a janela do chat) quando informado,
+      // garantindo que o painel caiba inteiro na área visível da conversa
+      const anchorTop = anchorRef?.current?.getBoundingClientRect().top
+      const lowerBound = anchorTop != null ? anchorTop + margin : margin
       setPanelStyle({
         left,
         bottom: window.innerHeight - rect.top + margin,
-        maxHeight: Math.max(240, rect.top - margin * 2),
+        maxHeight: Math.max(200, rect.top - margin - lowerBound),
       })
     }
     updatePosition()

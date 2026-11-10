@@ -63,6 +63,7 @@ import {
 } from '@/components/ui/select'
 import { getSectorColor } from '@/lib/formatters'
 import { UserAvatar } from '@/components/UserAvatar'
+import { OperatorManagementModal } from '@/components/OperatorManagementModal'
 
 export const SectorManagementView: React.FC = () => {
   const { currentUser, allUsers, allSectors, refreshUsers, refreshSectors, getUserSectors } =
@@ -104,6 +105,9 @@ export const SectorManagementView: React.FC = () => {
   const [memberToRemove, setMemberToRemove] = useState<UserRecord | null>(null)
   const [isRemoveMemberModalOpen, setIsRemoveMemberModalOpen] = useState<boolean>(false)
   const [removingMember, setRemovingMember] = useState<boolean>(false)
+
+  // Modal de cadastro/convite de operadores (reutilizado de MainLayout/CommercialModule)
+  const [isOperatorsModalOpen, setIsOperatorsModalOpen] = useState<boolean>(false)
 
   // Load sectors from DB
   const loadSectors = useCallback(async () => {
@@ -460,6 +464,15 @@ export const SectorManagementView: React.FC = () => {
               title="Recarregar setores"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+
+            <Button
+              onClick={() => setIsOperatorsModalOpen(true)}
+              className="bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] shadow-sm gap-2 font-semibold text-sm h-10 px-4"
+              title="Cadastrar ou convidar novos operadores para a equipe"
+            >
+              <UserPlus className="w-4 h-4" />
+              Cadastrar operadores
             </Button>
 
             <Button
@@ -1060,6 +1073,14 @@ export const SectorManagementView: React.FC = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ======================================================== */}
+      {/* MODAL: CADASTRO / CONVITE DE OPERADORES                  */}
+      {/* ======================================================== */}
+      <OperatorManagementModal
+        isOpen={isOperatorsModalOpen}
+        onClose={() => setIsOperatorsModalOpen(false)}
+      />
     </div>
   )
 }
