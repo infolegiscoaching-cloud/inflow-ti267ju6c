@@ -82,6 +82,19 @@ export const OperatorManagementModal: React.FC<{
     emailSent: boolean
   } | null>(null)
 
+  // Result of access recovery (resend activation / reset access) — same banner pattern
+  const [recoveryResult, setRecoveryResult] = useState<{
+    name: string
+    email: string
+    activationUrl: string
+    emailSent: boolean
+    mode: 'resend' | 'reset'
+  } | null>(null)
+  const [isRecovering, setIsRecovering] = useState(false)
+  // Operator e-mail typed in the invite form that hit an "already exists" error —
+  // the UI then offers the recovery actions instead of just the error.
+  const [conflictEmail, setConflictEmail] = useState<string | null>(null)
+
   // Edit modal state
   const [userToEdit, setUserToEdit] = useState<UserRecord | null>(null)
   const [editName, setEditName] = useState('')
@@ -124,19 +137,21 @@ export const OperatorManagementModal: React.FC<{
     }
 
     setIsSubmitting(true)
+    const normalizedEmail = email.trim().toLowerCase()
     try {
       const primarySector = selectedSectors[0]
       const res = await userService.inviteOperator({
         name: name.trim(),
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         role,
         sector: primarySector,
         setores: selectedSectors,
       })
 
+      setConflictEmail(null)
       setLastInviteResult({
         name: name.trim(),
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         activationUrl: res.activation_url,
         emailSent: res.email_sent,
       })
@@ -154,13 +169,121 @@ export const OperatorManagementModal: React.FC<{
       await refreshUsers()
     } catch (err: any) {
       console.error('Error inviting operator:', err)
+      const rawMessage = String(err?.message || err?.response?.message || '')
+      const isDuplicateEmail =
+        /já existe|existe um operador|duplicate|unique|e-mail.*exist/i.test(rawMessage) ||
+        err?.status === 400
+      if (isDuplicateEmail) {
+        // E-mail já cadastrado: oferecer as ações de resgate em vez de só o erro.
+        setConflictEmail(normalizedEmail)
+        setLastInviteResult(null)
+        toast({
+          title: 'E-mail já cadastrado',
+          description: `${normalizedEmail} já existe no sistema. Use uma das opções de resgate abaixo para reenviar o link de ativação ou redefinir o acesso.`,
+        })
+      } else {
+        toast({
+          title: 'Erro ao cadastrar operador',
+          description: rawMessage || 'Falha ao cadastrar e enviar convite.',
+          variant: 'destructive',
+        })
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // (1) Reenviar link de ativação — operador existente ainda NÃO verificado.
+  const handleResendActivation = async (targetEmail?: string) => {
+    const emailToRecover = (targetEmail || conflictEmail || '').trim().toLowerCase()
+    if (!emailToRecover) {
       toast({
-        title: 'Erro ao cadastrar operador',
-        description: err?.message || 'Falha ao cadastrar e enviar convite.',
+        title: 'E-mail necessário',
+        description: 'Informe o e-mail do operador para reenviar o link de ativação.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setIsRecovering(true)
+    try {
+      const res = await userService.resendActivation(emailToRecover)
+      setRecoveryResult({
+        name: res.name,
+        email: res.email,
+        activationUrl: res.activation_url,
+        emailSent: res.email_sent,
+        mode: 'resend',
+      })
+      setConflictEmail(null)
+      toast({
+        title: 'Link de ativação reenviado!',
+        description: res.email_sent
+          ? `Novo link enviado para ${res.email}.`
+          : 'Novo link gerado — copie abaixo e envie ao operador.',
+      })
+      await refreshUsers()
+    } catch (err: any) {
+      console.error('Error resending activation:', err)
+      toast({
+        title: 'Erro ao reenviar link',
+        description: err?.message || 'Não foi possível reenviar o link de ativação.',
         variant: 'destructive',
       })
     } finally {
-      setIsSubmitting(false)
+      setIsRecovering(false)
+    }
+  }
+
+  // (2) Redefinir acesso — operador JÁ verificado com senha perdida:
+  // invalida a senha antiga e gera novo link de ativação (/ativar?token=).
+  const handleResetAccess = async (targetEmail?: string) => {
+    const emailToRecover = (targetEmail || conflictEmail || '').trim().toLowerCase()
+    if (!emailToRecover) {
+      toast({
+        title: 'E-mail necessário',
+        description: 'Informe o e-mail do operador para redefinir o acesso.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const knownUser = allUsers.find((u) => (u.email || '').trim().toLowerCase() === emailToRecover)
+    const isConfirmed =
+      knownUser && window.confirm
+        ? window.confirm(
+            `Redefinir o acesso de ${knownUser.name} (${emailToRecover})? A senha atual será invalidada e um novo link de ativação será enviado.`,
+          )
+        : true
+    if (!isConfirmed) return
+
+    setIsRecovering(true)
+    try {
+      const res = await userService.resetOperatorAccess(emailToRecover)
+      setRecoveryResult({
+        name: res.name,
+        email: res.email,
+        activationUrl: res.activation_url,
+        emailSent: res.email_sent,
+        mode: 'reset',
+      })
+      setConflictEmail(null)
+      toast({
+        title: 'Acesso redefinido!',
+        description: res.email_sent
+          ? `Instruções enviadas para ${res.email}. A senha anterior foi desativada.`
+          : 'Novo link gerado — copie abaixo e envie ao operador.',
+      })
+      await refreshUsers()
+    } catch (err: any) {
+      console.error('Error resetting access:', err)
+      toast({
+        title: 'Erro ao redefinir acesso',
+        description: err?.message || 'Não foi possível redefinir o acesso do operador.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsRecovering(false)
     }
   }
 
@@ -515,6 +638,58 @@ export const OperatorManagementModal: React.FC<{
                   </div>
                 </form>
 
+                {/* Recovery conflict: e-mail already exists — offer rescue actions */}
+                {conflictEmail && !lastInviteResult && (
+                  <div className="mt-4 p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 space-y-2 animate-fade-in text-xs text-amber-400">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold flex items-center gap-1.5 text-amber-400">
+                        <AlertTriangle className="w-4 h-4 text-amber-400" />
+                        E-mail já cadastrado: {conflictEmail}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className="bg-amber-500/10 text-amber-400 border-amber-500/30 text-[10px]"
+                      >
+                        Resgate de Acesso
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-amber-400/90 leading-relaxed">
+                      Já existe um operador com este e-mail. Escolha a ação adequada: se a conta
+                      ainda não foi ativada, reenvie o link de ativação; se a senha foi perdida,
+                      redefina o acesso (a senha atual será invalidada).
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        disabled={isRecovering}
+                        onClick={() => handleResendActivation(conflictEmail)}
+                        className="h-7 px-2 text-xs font-semibold gap-1 bg-[#D4AF37] hover:bg-[#B8962E] text-[#0B0C11] border border-[#D4AF37]"
+                      >
+                        {isRecovering ? (
+                          <RefreshCw className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Send className="w-3 h-3" />
+                        )}
+                        Reenviar link de ativação
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isRecovering}
+                        onClick={() => handleResetAccess(conflictEmail)}
+                        className="h-7 px-2 text-xs font-semibold gap-1 text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
+                      >
+                        {isRecovering ? (
+                          <RefreshCw className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <ShieldAlert className="w-3 h-3" />
+                        )}
+                        Redefinir acesso
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Banner with last invite generated */}
                 {lastInviteResult && (
                   <div className="mt-4 p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 space-y-2 animate-fade-in text-xs text-emerald-400">
@@ -543,6 +718,72 @@ export const OperatorManagementModal: React.FC<{
                         variant="outline"
                         onClick={() => handleCopyLink(lastInviteResult.activationUrl)}
                         className="h-7 px-2 text-xs font-semibold gap-1 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                      >
+                        <Copy className="w-3 h-3" />
+                        Copiar Link
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Banner with recovery result (resend activation / reset access) */}
+                {recoveryResult && (
+                  <div
+                    className={`mt-4 p-3 rounded-xl border space-y-2 animate-fade-in text-xs ${
+                      recoveryResult.mode === 'reset'
+                        ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                        : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold flex items-center gap-1.5">
+                        {recoveryResult.mode === 'reset' ? (
+                          <>
+                            <ShieldAlert className="w-4 h-4 text-amber-400" />
+                            Acesso redefinido para {recoveryResult.name} ({recoveryResult.email})
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                            Link reenviado para {recoveryResult.name} ({recoveryResult.email})
+                          </>
+                        )}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] ${
+                          recoveryResult.mode === 'reset'
+                            ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                            : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                        }`}
+                      >
+                        {recoveryResult.emailSent ? 'E-mail Enviado' : 'Link Pronto'}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] opacity-90 leading-relaxed">
+                      {recoveryResult.mode === 'reset'
+                        ? 'A senha anterior foi invalidada. O operador deve abrir o link abaixo, definir uma nova senha e então entrar.'
+                        : 'Novo link de ativação gerado para o cadastro existente (sem duplicar registro). O operador pode usar o e-mail ou o link abaixo:'}
+                    </p>
+                    <div
+                      className={`flex items-center gap-2 bg-[#0B0C11] p-2 rounded-lg border ${
+                        recoveryResult.mode === 'reset'
+                          ? 'border-amber-500/20'
+                          : 'border-emerald-500/20'
+                      }`}
+                    >
+                      <code className="text-[11px] font-mono truncate flex-1">
+                        {recoveryResult.activationUrl}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleCopyLink(recoveryResult.activationUrl)}
+                        className={`h-7 px-2 text-xs font-semibold gap-1 ${
+                          recoveryResult.mode === 'reset'
+                            ? 'text-amber-400 border-amber-500/30 hover:bg-amber-500/10'
+                            : 'text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10'
+                        }`}
                       >
                         <Copy className="w-3 h-3" />
                         Copiar Link
@@ -658,6 +899,28 @@ export const OperatorManagementModal: React.FC<{
                               <Clock className="w-3 h-3 text-amber-400" />
                               Aguardando Ativação
                             </Badge>
+                          )}
+
+                          {/* Access recovery: resend activation (unverified) / reset access (verified) */}
+                          {!isSelf && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={isRecovering}
+                              onClick={() =>
+                                user.verified
+                                  ? handleResetAccess(user.email)
+                                  : handleResendActivation(user.email)
+                              }
+                              className="h-8 w-8 p-0 text-[#64748B] hover:text-amber-400 hover:bg-[#1B1F2A] rounded-lg"
+                              title={
+                                user.verified
+                                  ? 'Redefinir acesso (gerar novo link de ativação e invalidar a senha atual)'
+                                  : 'Reenviar link de ativação'
+                              }
+                            >
+                              <ShieldAlert className="w-3.5 h-3.5" />
+                            </Button>
                           )}
 
                           {/* Edit button: allowed for all operators */}

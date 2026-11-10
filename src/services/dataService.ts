@@ -20,6 +20,16 @@ import type {
   SdrProspectionRecord,
 } from '@/types'
 
+export interface OperatorAccessRecoveryResult {
+  success: boolean
+  user_id: string
+  email: string
+  name: string
+  email_sent: boolean
+  activation_url: string
+  activation_token: string
+}
+
 export const taskService = {
   async getAll(): Promise<TaskRecord[]> {
     const records = await pb.collection('tasks').getFullList<TaskRecord>({
@@ -553,6 +563,24 @@ export const userService = {
     return await pb.send('/backend/v1/activate-operator', {
       method: 'POST',
       body: data,
+    })
+  },
+
+  // Resgate de acesso: reenvia o link de ativação para um operador que JÁ EXISTE
+  // no banco e ainda NÃO está verificado (atualiza o registro, não duplica).
+  async resendActivation(email: string): Promise<OperatorAccessRecoveryResult> {
+    return await pb.send('/backend/v1/resend-operator-invite', {
+      method: 'POST',
+      body: { email },
+    })
+  },
+
+  // Resgate de acesso: operador JÁ VERIFICADO com senha perdida — invalida a senha
+  // antiga e gera novo link de ativação para definir nova senha (fluxo /ativar).
+  async resetOperatorAccess(email: string): Promise<OperatorAccessRecoveryResult> {
+    return await pb.send('/backend/v1/reset-operator-access', {
+      method: 'POST',
+      body: { email },
     })
   },
 
