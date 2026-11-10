@@ -66,6 +66,15 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const dragCounterRef = useRef<number>(0)
+  // Ref do contêiner raiz: usado para centralizar o painel de emojis sobre o campo
+  const composerRef = useRef<HTMLDivElement>(null)
+  // Desabilitar escrita apenas quando NÃO há permissão real de participação
+  const canParticipate = Boolean(
+    isChannel || isDirectParticipant || (currentUser?.role === 'gestor' && !isChannel),
+  )
+  const canGestorObserve = Boolean(
+    currentUser?.role === 'gestor' && !isChannel && !isDirectParticipant,
+  )
 
   // Auto-resize textarea to fit content comfortably up to max height without premature scrollbar
   useEffect(() => {
@@ -460,7 +469,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   return (
     <div
-      className="flex flex-col h-full min-h-0 w-full bg-[#0B0C11] relative min-w-0 overflow-hidden"
+      ref={composerRef}
+      className="flex flex-col h-full min-h-0 w-full bg-[#0B0C11] relative min-w-0 overflow-visible"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -897,7 +907,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               <Paperclip className="w-4 h-4 sm:w-5 sm:h-5" />
             </Button>
 
-            <EmojiPicker onSelectEmoji={handleSelectEmoji} disabled={isSending} />
+            <EmojiPicker
+              onSelectEmoji={handleSelectEmoji}
+              disabled={isSending}
+              anchorRef={composerRef}
+            />
           </div>
 
           {/* Text Input Area - Full flex-grow between attachments and send button */}
@@ -919,6 +933,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                       : `Mensagem para ${partner?.name || 'colega'} (cole Ctrl+V ou arraste arquivos)...`
               }
               style={{ overflowY: 'hidden' }}
+              readOnly={!canParticipate}
               className="block w-full min-h-[50px] sm:min-h-[52px] max-h-44 leading-relaxed text-base sm:text-sm bg-[#0B0C11] border border-white/10 text-[#F8FAFC] focus:border-[#D4AF37]/60 focus:ring-2 focus:ring-[#D4AF37]/20 rounded-xl px-3.5 py-3 resize-none outline-none transition-all placeholder:text-[#64748B] custom-scrollbar"
             />
           </div>
@@ -926,7 +941,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           {/* Send Button */}
           <Button
             type="submit"
-            disabled={isSending || (!inputText.trim() && selectedFiles.length === 0)}
+            disabled={
+              isSending || !canParticipate || (!inputText.trim() && selectedFiles.length === 0)
+            }
             className="h-[50px] sm:h-[52px] px-3.5 sm:px-5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-emerald-600/20 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             <Send className="w-4 h-4" />
