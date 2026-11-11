@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { TaskPriority } from '@/types'
 import { getTaskPriorityWeight } from '@/lib/formatters'
 import { taskService, pendingTaskService } from '@/services/dataService'
@@ -37,6 +37,7 @@ import type { TaskRecord, TaskStatus, PendingTaskRecord } from '@/types'
 import { CollaboratorCardView } from '@/components/CollaboratorCardView'
 import { AvailableTasksView } from '@/components/AvailableTasksView'
 import { UnassignedTasksArea } from '@/components/UnassignedTasksArea'
+import { UnassignedTasksAlert } from '@/components/UnassignedTasksAlert'
 import { PendingTasksManagerView } from '@/components/PendingTasksManagerView'
 import { SuspiciousTasksReviewView } from '@/components/SuspiciousTasksReviewView'
 
@@ -100,6 +101,23 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
   const [taskToPostpone, setTaskToPostpone] = useState<TaskRecord | null>(null)
   const [isPostponeModalOpen, setIsPostponeModalOpen] = useState<boolean>(false)
   const [sectorFilter, setSectorFilter] = useState<string>('all')
+
+  // Ref da área "Tarefas Sem Responsável" — o alerta de topo rola até ela ao clicar
+  const unassignedAreaRef = useRef<HTMLDivElement | null>(null)
+  // [ref, viewMode] do destino do clique no alerta: leva à área mesmo se estiver em outra sub-aba
+  const [highlightUnassigned, setHighlightUnassigned] = useState(false)
+
+  // Clique no alerta: leva à sub-aba correta e rola até a área "Tarefas Sem Responsável".
+  // A área existe apenas na sub-aba Quadro (isGestor); em outros modos, o quadro é aberto primeiro.
+  const goToUnassignedArea = useCallback(() => {
+    setActiveSubTab('kanban')
+    setViewMode((prev) => prev) // modo de exibição (kanban/calendário) segue o já escolhido
+    window.setTimeout(() => {
+      unassignedAreaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      setHighlightUnassigned(true)
+      window.setTimeout(() => setHighlightUnassigned(false), 2500)
+    }, 120)
+  }, [])
 
   // Sub-tabs in Task Board: "kanban" | "collaborators" | "available" | "pending_review" | "suspicious_review"
   const [activeSubTab, setActiveSubTab] = useState<
@@ -295,6 +313,25 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
   // Setores do usuário logado (gestor vê todos; colaborador vê a lista de seus múltiplos setores)
   const mySectors = useMemo(() => getUserSectors(currentUser), [currentUser, getUserSectors])
   const mySectorsNorm = useMemo(() => mySectors.map((s) => s.trim().toLowerCase()), [mySectors])
+
+  // Contagem de tarefas sem responsável visíveis para o usuário (mesmas regras do quadro, sem alterá-las)
+  const unassignedVisibleTasks = useMemo(
+    () =>
+      tasks.filter((t) => {
+        if (t.assignee) return false
+        if (t.status === 'Concluído' || t.status === 'Disponível') return false
+        if (isGestor) return true
+        if (!currentUser) return false
+        const taskSectorNorm = (t.sector || '').trim().toLowerCase()
+        const isMyTask = t.assignee === currentUser.id || t.created_by === currentUser.id
+        if (isMyTask) return true
+        const matchesUserSector = mySectorsNorm.includes(taskSectorNorm)
+        const isGeneralOrUnassigned =
+          !taskSectorNorm || taskSectorNorm === 'todos' || taskSectorNorm === 'geral' || !t.assignee
+        return matchesUserSector || isGeneralOrUnassigned
+      }),
+    [tasks, isGestor, currentUser, mySectorsNorm],
+  )
 
   // Filter for kanban columns (exclude unassigned 'Disponível' from regular Kanban to keep it dedicated)
   // Regra de exibição e normalização universal:
@@ -497,6 +534,17 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
 
   return (
     <div className="space-y-6">
+      {/* Alerta dourado de tarefas disponíveis para o setor (banner topo, todas as visões) */}
+      {unassignedVisibleTasks.length > 0 && (
+        <UnassignedTasksAlert
+          tasks={tasks}
+          currentUser={currentUser}
+          mySectors={mySectors}
+          isGestor={isGestor}
+          onGoToArea={goToUnassignedArea}
+        />
+      )}
+
       {/* Header Bar with Action & Explanatory Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161922] p-3 sm:p-4 rounded-xl border border-white/10 shadow-sm">
         <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
@@ -691,14 +739,24 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ onRegisterOpenTask }) => {
       {/* VIEW 1: KANBAN BOARD */}
       {activeSubTab === 'kanban' && viewMode !== 'calendar' && (
         <div className="space-y-4">
-          {/* Área de tarefas sem responsável — visível apenas ao gestor, acima das colunas */}
+          {/* Área de tarefas sem responsável — visível apenas ao gestor, acima das colunas.
+              O alerta dourado do topo rola até aqui (ref + destaque temporário). */}
           {isGestor && (
-            <UnassignedTasksArea
-              tasks={tasks}
-              allUsers={allUsers}
-              onSelectTask={handleEditTask}
-              onOpenNewTask={() => openNewTaskModal('A Fazer', '__none__')}
-            />
+            <div
+              ref={unassignedAreaRef}
+              className={`rounded-2xl transition-shadow duration-500 ${
+                highlightUnassigned
+                  ? 'ring-4 ring-[#D4AF37]/50 shadow-[0_0_0_6px_rgba(212,175,55,0.15)]'
+                  : ''
+              }`}
+            >
+              <UnassignedTasksArea
+                tasks={tasks}
+                allUsers={allUsers}
+                onSelectTask={handleEditTask}
+                onOpenNewTask={() => openNewTaskModal('A Fazer', '__none__')}
+              />
+            </div>
           )}
 
           {/* 4 Columns Kanban Board: A Fazer, Em Andamento, Em Revisão, Concluído */}
