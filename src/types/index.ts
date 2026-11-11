@@ -306,9 +306,12 @@ export interface ChatMessageRecord {
   text?: string
   attachments?: string[]
   is_edited?: boolean
+  edited_at?: string
+  reply_to?: string
   expand?: {
     sender?: UserRecord
     conversation?: ChatConversationRecord
+    reply_to?: ChatMessageRecord
   }
 }
 

@@ -1193,12 +1193,12 @@ export const chatService = {
     )
   },
 
-  // Get messages for a conversation
+  // Get messages for a conversation (expandindo reply_to para citar a original)
   async getMessages(conversationId: string): Promise<ChatMessageRecord[]> {
     return await pb.collection('chat_messages').getFullList<ChatMessageRecord>({
       filter: `conversation = "${conversationId}"`,
       sort: 'created',
-      expand: 'sender',
+      expand: 'sender,reply_to,reply_to.sender',
     })
   },
 
@@ -1277,6 +1277,72 @@ export const chatService = {
   // Get PocketBase file URL for attachments
   getFileUrl(record: ChatMessageRecord, filename: string): string {
     return pb.files.getURL(record, filename)
+  },
+
+  // Editar a própria mensagem (indicador "editada" persistido no banco)
+  async editMessage(messageId: string, text: string): Promise<ChatMessageRecord> {
+    return await pb.collection('chat_messages').update<ChatMessageRecord>(
+      messageId,
+      {
+        text,
+        is_edited: true,
+        edited_at: new Date().toISOString(),
+      },
+      {
+        expand: 'sender,reply_to,reply_to.sender',
+      },
+    )
+  },
+
+  // Responder uma mensagem citando a original (relação reply_to persistida)
+  async replyToMessage(params: {
+    conversationId: string
+    senderId: string
+    text: string
+    replyToId: string
+    files?: File[]
+  }): Promise<ChatMessageRecord> {
+    const nowIso = new Date().toISOString()
+
+    let record: ChatMessageRecord
+    if (params.files && params.files.length > 0) {
+      const formData = new FormData()
+      formData.append('conversation', params.conversationId)
+      formData.append('sender', params.senderId)
+      formData.append('text', params.text)
+      formData.append('reply_to', params.replyToId)
+      for (const file of params.files) {
+        formData.append('attachments', file)
+      }
+      record = await pb.collection('chat_messages').create<ChatMessageRecord>(formData, {
+        expand: 'sender,reply_to,reply_to.sender',
+      })
+    } else {
+      record = await pb.collection('chat_messages').create<ChatMessageRecord>(
+        {
+          conversation: params.conversationId,
+          sender: params.senderId,
+          text: params.text,
+          reply_to: params.replyToId,
+        },
+        {
+          expand: 'sender,reply_to,reply_to.sender',
+        },
+      )
+    }
+
+    // Atualizar prévia da conversa
+    try {
+      await pb.collection('chat_conversations').update(params.conversationId, {
+        last_message_text: params.text,
+        last_message_time: nowIso,
+        last_message_sender: params.senderId,
+      })
+    } catch (err) {
+      console.warn('Failed to update conversation last message:', err)
+    }
+
+    return record
   },
 }
 

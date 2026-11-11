@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { Search, Clock, Smile } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { EMOJI_PALETTE, getRecentEmojis, recordRecentEmoji, EmojiItem } from '@/lib/emojis'
+import { EMOJI_PALETTE, getRecentEmojis, recordRecentEmoji } from '@/lib/emojis'
+import { AppleEmojiImg, searchAppleEmojis } from '@/lib/appleEmoji'
 
 export interface EmojiPickerProps {
   onSelectEmoji?: (emoji: string) => void
@@ -94,25 +95,10 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
     }
   }, [isOpen])
 
-  // Filtragem de busca
+  // Filtragem de busca (nome/palavras-chave, todas as categorias)
   const searchResults = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return null
-    const matches: EmojiItem[] = []
-    const seen = new Set<string>()
-
-    for (const cat of EMOJI_PALETTE) {
-      for (const item of cat.emojis) {
-        if (seen.has(item.emoji)) continue
-        const inName = item.name.toLowerCase().includes(q)
-        const inKw = item.keywords.some((k) => k.toLowerCase().includes(q))
-        if (inName || inKw) {
-          seen.add(item.emoji)
-          matches.push(item)
-        }
-      }
-    }
-    return matches
+    if (!search.trim()) return null
+    return searchAppleEmojis(search)
   }, [search])
 
   return (
@@ -205,9 +191,9 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
                           type="button"
                           onClick={() => triggerSelect(item.emoji)}
                           title={item.name}
-                          className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
+                          className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
                         >
-                          {item.emoji}
+                          <AppleEmojiImg emoji={item.emoji} size={28} title={item.name} />
                         </button>
                       ))}
                     </div>
@@ -229,9 +215,9 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
                           key={emoji}
                           type="button"
                           onClick={() => triggerSelect(emoji)}
-                          className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
+                          className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
                         >
-                          {emoji}
+                          <AppleEmojiImg emoji={emoji} size={28} />
                         </button>
                       ))}
                     </div>
@@ -255,9 +241,9 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({
                             type="button"
                             onClick={() => triggerSelect(item.emoji)}
                             title={item.name}
-                            className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
+                            className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 active:scale-95 transition transform cursor-pointer"
                           >
-                            {item.emoji}
+                            <AppleEmojiImg emoji={item.emoji} size={28} title={item.name} />
                           </button>
                         ))}
                       </div>

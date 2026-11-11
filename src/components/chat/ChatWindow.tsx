@@ -22,6 +22,8 @@ import {
   ArrowLeft,
   UploadCloud,
   FileUp,
+  Pencil,
+  Reply,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -41,6 +43,8 @@ interface ChatWindowProps {
   messages: ChatMessageRecord[]
   isLoadingMessages: boolean
   onSendMessage: (text?: string, files?: File[]) => Promise<void>
+  onEditMessage?: (messageId: string, text: string) => Promise<void>
+  onReplyMessage?: (text: string, files: File[] | undefined, replyToId: string) => Promise<void>
   onBackMobile?: () => void
 }
 
@@ -49,6 +53,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   messages,
   isLoadingMessages,
   onSendMessage,
+  onEditMessage,
+  onReplyMessage,
   onBackMobile,
 }) => {
   const { currentUser, allUsers, isUserOnline } = useAuth()
@@ -61,6 +67,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const [selectedImagePreview, setSelectedImagePreview] = useState<string | null>(null)
   const [isDraggingOver, setIsDraggingOver] = useState(false)
   const [filePreviews, setFilePreviews] = useState<Record<string, string>>({})
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
+  const [editingText, setEditingText] = useState('')
+  const [replyingTo, setReplyingTo] = useState<ChatMessageRecord | null>(null)
+  const [openMessageMenuId, setOpenMessageMenuId] = useState<string | null>(null)
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -143,6 +153,29 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const scrollToBottom = (smooth = true) => {
     messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' })
   }
+
+  // Rolar até a mensagem original ao clicar na citação (destaque breve)
+  const scrollToMessage = (messageId: string) => {
+    const el = document.getElementById(`chat-msg-${messageId}`)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.classList.add('ring-2', 'ring-[#D4AF37]/60')
+      setTimeout(() => el.classList.remove('ring-2', 'ring-[#D4AF37]/60'), 1500)
+    }
+  }
+
+  // Fechar menu de mensagem ao clicar fora
+  useEffect(() => {
+    if (!openMessageMenuId) return
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (!target.closest('[data-message-menu]')) {
+        setOpenMessageMenuId(null)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [openMessageMenuId])
 
   useEffect(() => {
     scrollToBottom(false)
@@ -441,6 +474,91 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     textareaRef.current?.focus()
   }
 
+  // Envia a resposta citando a mensagem original (relação reply_to no banco)
+  const handleSendReply = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    if (!replyingTo || isSending) return
+    if (!inputText.trim() && selectedFiles.length === 0) return
+
+    const textToSend = inputText.trim()
+    const filesToSend = [...selectedFiles]
+    const replyTargetId = replyingTo.id
+
+    setInputText('')
+    setSelectedFiles([])
+    setIsSending(true)
+    focusInput()
+
+    try {
+      await onReplyMessage?.(textToSend, filesToSend, replyTargetId)
+      setReplyingTo(null)
+      setTimeout(() => scrollToBottom(true), 100)
+    } catch (err) {
+      console.error('Error sending reply:', err)
+      toast({
+        title: 'Erro ao responder mensagem',
+        description: 'Tente novamente.',
+        variant: 'destructive',
+      })
+      setInputText(textToSend)
+      setSelectedFiles(filesToSend)
+    } finally {
+      setIsSending(false)
+      requestAnimationFrame(() => focusInput())
+    }
+  }
+
+  // --- Editar mensagem (autor) ---
+  const startEditing = (msg: ChatMessageRecord) => {
+    setEditingMessageId(msg.id)
+    setEditingText(msg.text || '')
+    setOpenMessageMenuId(null)
+    setTimeout(() => {
+      const el = document.getElementById(`edit-input-${msg.id}`) as HTMLTextAreaElement | null
+      if (el) {
+        el.focus()
+        el.setSelectionRange(el.value.length, el.value.length)
+      }
+    }, 50)
+  }
+
+  const cancelEditing = () => {
+    setEditingMessageId(null)
+    setEditingText('')
+  }
+
+  const saveEditing = async (msg: ChatMessageRecord) => {
+    const trimmed = editingText.trim()
+    if (!trimmed || !onEditMessage) {
+      cancelEditing()
+      return
+    }
+    try {
+      await onEditMessage(msg.id, trimmed)
+      cancelEditing()
+    } catch (err) {
+      console.error('Error editing message:', err)
+      toast({
+        title: 'Erro ao editar mensagem',
+        description: 'Tente novamente.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // --- Responder mensagem (citação estilo WhatsApp) ---
+  const startReplying = (msg: ChatMessageRecord) => {
+    setReplyingTo(msg)
+    setOpenMessageMenuId(null)
+    setTimeout(() => {
+      textareaRef.current?.focus()
+    }, 50)
+  }
+
+  const cancelReplying = () => {
+    setReplyingTo(null)
+  }
+
   // Filter messages in chat by search
   const displayedMessages = messages.filter((msg) => {
     if (!searchInChat.trim()) return true
@@ -698,6 +816,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 )}
 
                 <div
+                  id={`chat-msg-${msg.id}`}
                   className={`flex gap-3 items-end w-full ${isMe ? 'justify-end' : 'justify-start'}`}
                 >
                   {!isMe && (
@@ -732,6 +851,54 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                       </div>
                     )}
 
+                    {/* Menu editar/responder (autor pode editar; todos podem responder) */}
+                    {isMe && onEditMessage ? (
+                      <div className="relative self-end -mb-1" data-message-menu>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMessageMenuId(openMessageMenuId === msg.id ? null : msg.id)
+                          }
+                          className="w-6 h-6 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#F8FAFC] hover:bg-white/10 transition-colors"
+                          title="Editar mensagem"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        {openMessageMenuId === msg.id && (
+                          <div className="absolute right-0 bottom-7 z-30 min-w-[130px] rounded-xl border border-white/10 bg-[#161922] shadow-2xl py-1 overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => startEditing(msg)}
+                              className="w-full flex items-center gap-2 px-3 py-2 text-[11px] text-[#F8FAFC] hover:bg-white/10 transition-colors text-left"
+                            >
+                              <Pencil className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startReplying(msg)}
+                              className="w-full flex items-center gap-2 px-3 py-2 text-[11px] text-[#F8FAFC] hover:bg-white/10 transition-colors text-left"
+                            >
+                              <Reply className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              Responder
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onReplyMessage && startReplying(msg)}
+                        disabled={!onReplyMessage}
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#F8FAFC] hover:bg-white/10 transition-colors ${
+                          onReplyMessage ? '' : 'invisible'
+                        }`}
+                        title="Responder mensagem"
+                      >
+                        <Reply className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
                     {/* Message Bubble */}
                     <div
                       className={`rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] shadow-xs break-words relative leading-relaxed ${
@@ -740,11 +907,88 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                           : 'bg-[#1B1F2A] text-[#F8FAFC] border border-white/10 rounded-bl-xs'
                       }`}
                     >
-                      {/* Text content */}
-                      {msg.text && (
-                        <p className="whitespace-pre-wrap leading-relaxed select-text">
-                          {msg.text}
-                        </p>
+                      {/* Citação da mensagem original (resposta) */}
+                      {msg.expand?.reply_to && (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => scrollToMessage(msg.expand!.reply_to!.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') scrollToMessage(msg.expand!.reply_to!.id)
+                          }}
+                          className={`mb-1.5 flex items-stretch gap-2 rounded-lg px-2 py-1 cursor-pointer overflow-hidden ${
+                            isMe
+                              ? 'bg-emerald-500/25 hover:bg-emerald-500/35'
+                              : 'bg-[#0F111A] hover:bg-white/10'
+                          }`}
+                        >
+                          <div className="w-0.5 rounded-full bg-emerald-400/70 shrink-0 self-stretch" />
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold text-emerald-400/90 truncate">
+                              {(() => {
+                                const origSender =
+                                  msg.expand.reply_to.expand?.sender ||
+                                  allUsers.find((u) => u.id === msg.expand!.reply_to!.sender)
+                                return (
+                                  origSender?.name ||
+                                  (msg.expand.reply_to.sender === currentUser?.id
+                                    ? 'Você'
+                                    : 'Colega')
+                                )
+                              })()}
+                            </p>
+                            <p className="text-[10px] text-[#94A3B8] truncate">
+                              {msg.expand.reply_to.text ||
+                                (msg.expand.reply_to.attachments?.length ? '📎 Anexo' : 'Mensagem')}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Edição inline da própria mensagem */}
+                      {editingMessageId === msg.id ? (
+                        <div className="w-full min-w-[220px] space-y-1.5">
+                          <textarea
+                            id={`edit-input-${msg.id}`}
+                            value={editingText}
+                            onChange={(e) => setEditingText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault()
+                                saveEditing(msg)
+                              }
+                              if (e.key === 'Escape') cancelEditing()
+                            }}
+                            rows={2}
+                            className="w-full text-xs bg-[#0B0C11] border border-[#D4AF37]/50 rounded-lg px-2.5 py-2 text-[#F8FAFC] resize-none outline-none focus:ring-2 focus:ring-[#D4AF37]/20 leading-relaxed custom-scrollbar"
+                          />
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={cancelEditing}
+                              className="px-2 py-1 rounded-md text-[10px] font-semibold text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/10 transition-colors"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveEditing(msg)}
+                              disabled={!editingText.trim()}
+                              className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50"
+                            >
+                              Salvar
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Text content */}
+                          {msg.text && (
+                            <p className="whitespace-pre-wrap leading-relaxed select-text">
+                              {msg.text}
+                            </p>
+                          )}
+                        </>
                       )}
 
                       {/* Attachments */}
@@ -796,12 +1040,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                         </div>
                       )}
 
-                      {/* Timestamp & checkmarks */}
+                      {/* Timestamp, checkmarks e indicador "editada" */}
                       <div
                         className={`flex items-center justify-end gap-1 mt-1 text-[9px] ${
                           isMe ? 'text-emerald-300/80' : 'text-[#64748B]'
                         }`}
                       >
+                        {msg.is_edited && (
+                          <span className="italic opacity-80" title="Mensagem editada">
+                            editada
+                          </span>
+                        )}
                         <span>{timeFormatted}</span>
                         {isMe && <CheckCheck className="w-3 h-3 text-emerald-300/80" />}
                       </div>
@@ -814,6 +1063,37 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         )}
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Barra de prévia da resposta (citação estilo WhatsApp) */}
+      {replyingTo && (
+        <div className="px-3 sm:px-4 py-2 bg-[#0F111A] border-t border-white/10 shrink-0 w-full animate-in slide-in-from-bottom-2">
+          <div className="flex items-stretch gap-2.5">
+            <div className="w-1 rounded-full bg-emerald-500/80 shrink-0 self-stretch" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[11px] font-bold text-emerald-400/90 truncate">
+                {(() => {
+                  const replySender =
+                    replyingTo.expand?.sender || allUsers.find((u) => u.id === replyingTo.sender)
+                  return (
+                    replySender?.name || (replyingTo.sender === currentUser?.id ? 'Você' : 'Colega')
+                  )
+                })()}
+              </p>
+              <p className="text-[11px] text-[#94A3B8] truncate">
+                {replyingTo.text || (replyingTo.attachments?.length ? '📎 Anexo' : 'Mensagem')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={cancelReplying}
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#F8FAFC] hover:bg-white/10 transition-colors shrink-0 self-center"
+              title="Cancelar resposta"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Selected Files Preview Bar with Immediate Thumbnail for Images */}
       {selectedFiles.length > 0 && (
@@ -883,7 +1163,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
       {/* Message Input Form */}
       <div className="p-2.5 sm:p-3.5 lg:p-4 bg-[#161922] border-t border-white/10 shrink-0 w-full">
-        <form onSubmit={handleSend} className="flex items-end gap-1.5 sm:gap-2.5 w-full">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (replyingTo) {
+              handleSendReply()
+            } else {
+              handleSend()
+            }
+          }}
+          className="flex items-end gap-1.5 sm:gap-2.5 w-full"
+        >
           {/* Hidden File Input */}
           <input
             ref={fileInputRef}
@@ -943,7 +1233,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           <Button
             type="submit"
             disabled={
-              isSending || !canParticipate || (!inputText.trim() && selectedFiles.length === 0)
+              isSending ||
+              !canParticipate ||
+              (!inputText.trim() && selectedFiles.length === 0) ||
+              Boolean(editingMessageId)
             }
             className="h-[50px] sm:h-[52px] px-3.5 sm:px-5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shrink-0 font-bold shadow-sm shadow-emerald-600/20 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
           >

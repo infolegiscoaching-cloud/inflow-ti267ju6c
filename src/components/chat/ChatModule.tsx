@@ -140,14 +140,27 @@ export const ChatModule: React.FC = () => {
     if (e.action === 'create' && e.record) {
       const newMsg = e.record
       if (newMsg.conversation === selectedConversationId) {
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === newMsg.id)) return prev
-          return [...prev, newMsg]
-        })
+        if (newMsg.reply_to) {
+          // Respostas chegam sem expand no payload realtime: recarrega em silêncio
+          // para renderizar a citação completa para todos os participantes
+          loadMessages(selectedConversationId, true)
+        } else {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === newMsg.id)) return prev
+            return [...prev, newMsg]
+          })
+        }
         markConversationAsRead(selectedConversationId)
       }
       // Update last message in local conversation list silently without full unmount/flicker
       loadConversations(true)
+    }
+    // Edição de mensagem: atualiza texto/indicador "editada" em tempo real
+    if (e.action === 'update' && e.record) {
+      const edited = e.record
+      if (edited.conversation === selectedConversationId) {
+        loadMessages(selectedConversationId, true)
+      }
     }
   })
 
@@ -195,6 +208,21 @@ export const ChatModule: React.FC = () => {
       senderId: currentUser.id,
       text,
       files,
+    })
+  }
+
+  const handleEditMessage = async (messageId: string, text: string) => {
+    await chatService.editMessage(messageId, text)
+  }
+
+  const handleReplyMessage = async (text: string, files: File[] | undefined, replyToId: string) => {
+    if (!selectedConversationId || !currentUser) return
+    await chatService.replyToMessage({
+      conversationId: selectedConversationId,
+      senderId: currentUser.id,
+      text,
+      files,
+      replyToId,
     })
   }
 
@@ -310,6 +338,8 @@ export const ChatModule: React.FC = () => {
               messages={messages}
               isLoadingMessages={isLoadingMessages}
               onSendMessage={handleSendMessage}
+              onEditMessage={handleEditMessage}
+              onReplyMessage={handleReplyMessage}
               onBackMobile={() => setSelectedConversationId(null)}
             />
           ) : (
