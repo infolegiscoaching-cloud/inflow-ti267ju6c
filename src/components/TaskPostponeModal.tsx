@@ -90,8 +90,13 @@ export const TaskPostponeModal: React.FC<TaskPostponeModalProps> = ({
       return
     }
 
-    // Montar nova data e hora
-    const combinedIso = `${newDate}T${newTime}:00Z`
+    // Montar nova data e hora no FUSO LOCAL do usuário (o backend armazena em UTC).
+    // Sem sufixo "Z": antes, o horário digitado era tratado como UTC e a hora real se perdia.
+    const combinedLocal = `${newDate}T${newTime}:00`
+    const parsedLocal = new Date(combinedLocal)
+    const combinedIso = isNaN(parsedLocal.getTime())
+      ? ''
+      : parsedLocal.toISOString().replace('T', ' ').substring(0, 19) + 'Z'
 
     setLoading(true)
     try {

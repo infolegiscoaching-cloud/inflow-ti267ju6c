@@ -747,31 +747,30 @@ export const YouTubeTranscribeView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Banner Principal com Gradiente Indigo/Slate */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-800 via-slate-700 to-indigo-700 text-white p-6 sm:p-7 shadow-xl shadow-indigo-950/20 relative overflow-hidden">
+    <div className="space-y-4">
+      {/* Banner Principal com Gradiente Indigo/Slate (compacto) */}
+      <div className="rounded-xl bg-gradient-to-r from-slate-800 via-slate-700 to-indigo-700 text-white p-4 sm:p-5 shadow-lg shadow-indigo-950/20 relative overflow-hidden">
         <div className="absolute -right-8 -bottom-8 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-xs border border-white/15">
-              <Sparkles className="w-3.5 h-3.5" />
+          <div className="space-y-1 max-w-3xl">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold backdrop-blur-xs border border-white/15">
+              <Sparkles className="w-3 h-3" />
               <span>IA Whisper na VPS Infolegis</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
-              <Youtube className="w-7 h-7 text-indigo-200" />
+            <h2 className="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
+              <Youtube className="w-6 h-6 text-indigo-200" />
               Transcrever Vídeos (IA Whisper)
             </h2>
-            <p className="text-sm text-white/80 leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-white/80 leading-relaxed">
               Cole o link de um canal (
-              <code className="text-xs bg-white/15 px-1 rounded">@handle</code> ou{' '}
-              <code className="text-xs bg-white/15 px-1 rounded">/channel/</code>) para listar os
-              vídeos e enfileirar em lote na VPS, ou cole o link de um vídeo individual para
-              transcrever direto. O áudio é processado pela IA Whisper mesmo para vídeos sem nenhuma
-              legenda oficial.
+              <code className="text-[11px] bg-white/15 px-1 rounded">@handle</code> ou{' '}
+              <code className="text-[11px] bg-white/15 px-1 rounded">/channel/</code>) para listar e
+              enfileirar em lote, ou o link de um vídeo individual para transcrever direto — o
+              Whisper processa mesmo vídeos sem legenda oficial.
             </p>
           </div>
           <div className="shrink-0 flex items-center gap-3">
-            <div className="hidden sm:flex flex-col items-end text-xs text-indigo-100/80 bg-black/20 px-3.5 py-2 rounded-xl border border-white/10">
+            <div className="hidden sm:flex flex-col items-end text-[11px] text-indigo-100/80 bg-black/20 px-3 py-1.5 rounded-lg border border-white/10">
               <span className="font-semibold text-white">Processamento na VPS</span>
               <span>Limite sugerido: 10 vídeos por vez</span>
             </div>
@@ -781,25 +780,24 @@ export const YouTubeTranscribeView: React.FC = () => {
 
       {/* Caixa de Entrada Unificada (Canal, Playlist ou Vídeo) */}
       <Card className="border-slate-200 shadow-sm bg-white">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base sm:text-lg flex items-center gap-2 text-slate-900">
+        <CardHeader className="px-4 pt-3.5 pb-2">
+          <CardTitle className="text-sm sm:text-base flex items-center gap-2 text-slate-900">
             <Search className="w-4 h-4 text-indigo-600" />
             Fluxo Unificado: Canal, Playlist ou Vídeo do YouTube
           </CardTitle>
-          <CardDescription className="text-xs sm:text-sm text-slate-500">
+          <CardDescription className="text-[11px] sm:text-xs text-slate-500">
             Cole qualquer link de canal (
-            <code className="bg-slate-100 text-slate-700 px-1 py-0.5 rounded text-[11px]">
+            <code className="bg-slate-100 text-slate-700 px-1 py-0.5 rounded text-[10px]">
               youtube.com/@handle
             </code>
             ,{' '}
-            <code className="bg-slate-100 text-slate-700 px-1 py-0.5 rounded text-[11px]">
+            <code className="bg-slate-100 text-slate-700 px-1 py-0.5 rounded text-[10px]">
               youtube.com/channel/UC...
             </code>
-            ), playlist ou vídeo individual. O sistema identifica se há legenda oficial e sugere a
-            rota certa em cada cartão.
+            ), playlist ou vídeo — o sistema identifica a legenda oficial e sugere a rota certa.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-4 pb-3.5">
           <form onSubmit={handleMainSubmit} className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
               <Youtube className="w-4 h-4 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -807,14 +805,14 @@ export const YouTubeTranscribeView: React.FC = () => {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="Cole a URL do vídeo, canal (@handle) ou playlist..."
-                className="pl-10 h-11 text-sm bg-slate-50 border-slate-200 focus-visible:ring-indigo-500 focus-visible:border-indigo-500"
+                className="pl-9 h-10 text-sm bg-slate-50 border-slate-200 focus-visible:ring-indigo-500 focus-visible:border-indigo-500"
                 disabled={sending || isSearchingChannel}
               />
             </div>
             <Button
               type="submit"
               disabled={sending || isSearchingChannel || !url.trim()}
-              className="h-11 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-all shadow-sm shrink-0"
+              className="h-10 px-5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all shadow-sm shrink-0"
             >
               {sending || isSearchingChannel ? (
                 <>
@@ -832,7 +830,7 @@ export const YouTubeTranscribeView: React.FC = () => {
             </Button>
           </form>
 
-          <div className="mt-3 flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-500">
+          <div className="mt-2 flex items-center justify-between flex-wrap gap-1.5 text-[11px] text-slate-500">
             <div className="flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
               <span>
@@ -847,7 +845,7 @@ export const YouTubeTranscribeView: React.FC = () => {
 
       {/* Canal Identificado (quando o usuário colou URL de canal) */}
       {channelInfo && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fade-in">
+        <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-in">
           <div className="flex items-center gap-3.5">
             {channelInfo.thumbnail ? (
               <img
@@ -1306,21 +1304,21 @@ export const YouTubeTranscribeView: React.FC = () => {
       )}
 
       {/* Seção da Fila de Transcrições do Whisper (Progresso por vídeo) */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <div className="space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
           <div>
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Clock className="w-4 h-4 text-indigo-600" />
               Fila de Transcrição Whisper na VPS
               {items.length > 0 && (
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-[11px] font-normal text-slate-500">
                   ({items.length} {items.length === 1 ? 'item' : 'itens'})
                 </span>
               )}
+              <span className="text-[11px] font-normal text-slate-500 hidden sm:inline">
+                — status em tempo real (atualiza a cada 6s)
+              </span>
             </h3>
-            <p className="text-xs text-slate-500">
-              Acompanhamento de status por vídeo em tempo real (atualiza sozinho a cada 6 segundos).
-            </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -1404,8 +1402,8 @@ export const YouTubeTranscribeView: React.FC = () => {
         </div>
 
         {items.length === 0 && (
-          <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-10 text-center space-y-2">
-            <ListMusic className="w-10 h-10 text-slate-300 mx-auto" />
+          <div className="rounded-xl border-2 border-dashed border-slate-200 bg-white p-4 text-center space-y-1">
+            <ListMusic className="w-7 h-7 text-slate-300 mx-auto" />
             <p className="text-sm font-medium text-slate-700">
               Nenhuma transcrição solicitada ainda
             </p>
@@ -1425,16 +1423,16 @@ export const YouTubeTranscribeView: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-xs transition-all duration-150 space-y-3 ${
+                className={`rounded-xl border bg-white p-3 sm:p-3.5 shadow-xs transition-all duration-150 space-y-2.5 ${
                   isSelected
                     ? 'border-indigo-300 bg-indigo-50/20 ring-1 ring-indigo-400/20'
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                {/* Linha principal: em telas pequenas empilha em bloco vertical; em sm/md fica horizontal com miniatura >= 160px */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  {/* Bloco Esquerdo: Checkbox + Miniatura Grande + Informações */}
-                  <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                {/* Linha principal: em telas pequenas empilha em bloco vertical; em sm/md fica horizontal com miniatura menor */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  {/* Bloco Esquerdo: Checkbox + Miniatura + Informações */}
+                  <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                     {/* Checkbox de seleção para lote */}
                     <button
                       type="button"
@@ -1449,8 +1447,8 @@ export const YouTubeTranscribeView: React.FC = () => {
                       <CheckSquare className="w-4 h-4" />
                     </button>
 
-                    {/* Miniatura maior: mínimo ~160px de largura */}
-                    <div className="relative w-40 sm:w-44 md:w-48 aspect-video rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200 shadow-xs">
+                    {/* Miniatura compacta: ~120px de largura */}
+                    <div className="relative w-30 sm:w-32 md:w-36 aspect-video rounded-lg overflow-hidden bg-slate-900 shrink-0 border border-slate-200 shadow-xs">
                       <img
                         src={`https://i.ytimg.com/vi/${item.video_id}/mqdefault.jpg`}
                         alt={titleText}
@@ -1471,12 +1469,12 @@ export const YouTubeTranscribeView: React.FC = () => {
                     </div>
 
                     {/* Informações: Título completo em até 2 linhas e status do Whisper visível abaixo do título */}
-                    <div className="min-w-0 flex-1 space-y-2">
+                    <div className="min-w-0 flex-1 space-y-1.5">
                       <a
                         href={item.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-semibold text-sm sm:text-base text-slate-900 hover:text-indigo-600 line-clamp-2 leading-snug transition-colors"
+                        className="font-semibold text-[13px] sm:text-sm text-slate-900 hover:text-indigo-600 line-clamp-2 leading-snug transition-colors"
                         title={titleText}
                       >
                         {titleText}
@@ -1484,7 +1482,7 @@ export const YouTubeTranscribeView: React.FC = () => {
 
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge
-                          className={`text-xs px-2.5 py-1 font-semibold border ${
+                          className={`text-[11px] px-2 py-0.5 font-semibold border ${
                             STATUS_COLOR[item.status] ||
                             'bg-slate-50 text-slate-700 border-slate-200'
                           }`}
@@ -1513,7 +1511,7 @@ export const YouTubeTranscribeView: React.FC = () => {
                   </div>
 
                   {/* Bloco Direito: Ações (Parar, Baixar, Salvar, Excluir) alinhadas à direita */}
-                  <div className="flex items-center justify-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 flex-wrap">
+                  <div className="flex items-center justify-end gap-1.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 flex-wrap">
                     {(item.status === 'pendente' ||
                       item.status === 'transcrevendo' ||
                       item.status === 'coletando') && (
@@ -1521,7 +1519,7 @@ export const YouTubeTranscribeView: React.FC = () => {
                         size="sm"
                         variant="outline"
                         disabled={sending}
-                        className="border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold h-9"
+                        className="border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold h-8"
                         onClick={async () => {
                           setSending(true)
                           try {
@@ -1558,7 +1556,7 @@ export const YouTubeTranscribeView: React.FC = () => {
                         size="sm"
                         variant="outline"
                         disabled={sending}
-                        className="text-xs h-9"
+                        className="text-xs h-8"
                         onClick={async () => {
                           setSending(true)
                           try {
@@ -1592,14 +1590,14 @@ export const YouTubeTranscribeView: React.FC = () => {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-xs h-9 border-slate-300"
+                          className="text-xs h-8 border-slate-300"
                           onClick={() => downloadTxt(item)}
                         >
                           <Download className="w-3.5 h-3.5 mr-1.5 text-slate-600" /> Baixar .txt
                         </Button>
                         <Button
                           size="sm"
-                          className="bg-emerald-600 hover:bg-emerald-700 text-xs text-white font-semibold h-9 shadow-xs"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-xs text-white font-semibold h-8 shadow-xs"
                           disabled={savingId === item.id || isSavingBatch || isDeletingBatch}
                           onClick={() => saveToKnowledge(item)}
                         >
@@ -1618,7 +1616,7 @@ export const YouTubeTranscribeView: React.FC = () => {
                       size="sm"
                       variant="outline"
                       disabled={isSavingBatch || isDeletingBatch}
-                      className="border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 hover:border-red-200 text-xs h-9 transition-colors"
+                      className="border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 hover:border-red-200 text-xs h-8 transition-colors"
                       onClick={() => setItemToDelete(item)}
                       title="Excluir este vídeo da fila e remover transcrição salva"
                     >
@@ -1630,23 +1628,23 @@ export const YouTubeTranscribeView: React.FC = () => {
 
                 {/* Mensagem de Erro (se houver) */}
                 {item.status === 'erro' && item.error && (
-                  <p className="text-xs text-red-600 bg-red-50 rounded-lg p-2.5 font-mono border border-red-200">
+                  <p className="text-xs text-red-600 bg-red-50 rounded-lg p-2 font-mono border border-red-200">
                     {item.error.slice(0, 300)}
                   </p>
                 )}
 
                 {/* Prévia expansível da transcrição concluída */}
                 {item.status === 'concluido' && (
-                  <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                  <div className="pt-1.5 border-t border-slate-100 space-y-1">
                     <button
                       type="button"
                       onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                      className="text-xs text-indigo-600 hover:underline font-semibold inline-flex items-center gap-1"
+                      className="text-[11px] text-indigo-600 hover:underline font-semibold inline-flex items-center gap-1"
                     >
                       {expandedId === item.id ? 'Ocultar transcrição' : 'Ver transcrição do vídeo'}
                     </button>
                     <pre
-                      className={`text-xs text-slate-600 bg-slate-50/80 rounded-xl p-3.5 overflow-auto whitespace-pre-wrap font-sans leading-relaxed border border-slate-200/80 ${
+                      className={`text-[11px] text-slate-600 bg-slate-50/80 rounded-lg p-2.5 overflow-auto whitespace-pre-wrap font-sans leading-relaxed border border-slate-200/80 ${
                         expandedId === item.id ? 'max-h-96' : 'max-h-24'
                       }`}
                     >

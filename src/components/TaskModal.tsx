@@ -742,10 +742,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
     setLoading(true)
     try {
-      // Montar prazo ISO formatado (UTC)
-      const combinedDateTime = `${deadlineDate}T${deadlineTime}:00Z`
-      const deadlineIso =
-        new Date(combinedDateTime).toISOString().replace('T', ' ').substring(0, 19) + 'Z'
+      // Montar prazo ISO (UTC) interpretando data/hora digitadas no FUSO LOCAL do usuário.
+      // Sem o sufixo "Z" na entrada: antes, o horário digitado era tratado como UTC e
+      // deslocava/conversão descartava a hora real na exibição e no banco.
+      const combinedDateTime = `${deadlineDate}T${deadlineTime}:00`
+      const parsedDeadline = new Date(combinedDateTime)
+      const deadlineIso = isNaN(parsedDeadline.getTime())
+        ? ''
+        : parsedDeadline.toISOString().replace('T', ' ').substring(0, 19) + 'Z'
 
       const finalAssignee = assigneeId && assigneeId !== '__none__' ? assigneeId : undefined
       const finalStatus = !finalAssignee && status === 'Disponível' ? 'Disponível' : status
