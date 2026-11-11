@@ -1448,7 +1448,7 @@ export const YouTubeTranscribeView: React.FC = () => {
                     </button>
 
                     {/* Miniatura compacta: ~120px de largura */}
-                    <div className="relative w-30 sm:w-32 md:w-36 aspect-video rounded-lg overflow-hidden bg-slate-900 shrink-0 border border-slate-200 shadow-xs">
+                    <div className="relative w-32 sm:w-32 md:w-36 aspect-video rounded-lg overflow-hidden bg-slate-900 shrink-0 border border-slate-200 shadow-xs">
                       <img
                         src={`https://i.ytimg.com/vi/${item.video_id}/mqdefault.jpg`}
                         alt={titleText}
