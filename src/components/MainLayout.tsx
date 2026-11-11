@@ -11,7 +11,6 @@ import {
   FileText,
   BookOpen,
   Youtube,
-  GraduationCap,
   Layers,
   LogOut,
   Camera,
@@ -48,7 +47,6 @@ export type ActiveTabType =
   | 'reports'
   | 'knowledge_base'
   | 'youtube'
-  | 'learning'
 
 interface LayoutProps {
   children: React.ReactNode
@@ -200,12 +198,6 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
           gestorOnly: true,
         },
         {
-          id: 'learning',
-          label: 'Treinamentos',
-          sublabel: 'Cursos & Quiz',
-          icon: GraduationCap,
-        },
-        {
           id: 'youtube',
           label: 'YouTube',
           sublabel: 'Extração & Legendas',
@@ -239,8 +231,6 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
         return 'Relatórios de Gestão'
       case 'knowledge_base':
         return 'Base de Conhecimento'
-      case 'learning':
-        return 'Treinamentos'
       case 'youtube':
         return 'YouTube'
       default:

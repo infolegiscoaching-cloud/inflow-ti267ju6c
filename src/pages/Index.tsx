@@ -11,7 +11,7 @@ import { SectorManagementView } from '@/components/SectorManagementView'
 import { ReportsView } from '@/components/ReportsView'
 import { UnifiedKnowledgeBaseView } from '@/components/knowledge/UnifiedKnowledgeBaseView'
 import { YouTubeView } from '@/components/YouTubeView'
-import { LearningModule } from '@/components/lms/LearningModule'
+
 import { LoginPage } from '@/pages/LoginPage'
 import { useAuth } from '@/context/AuthContext'
 import { Loader2 } from 'lucide-react'
@@ -103,7 +103,6 @@ export function Index() {
       {activeTab === 'reports' && <ReportsView />}
       {activeTab === 'knowledge_base' && <UnifiedKnowledgeBaseView isGestor={isGestor} />}
       {activeTab === 'youtube' && <YouTubeView />}
-      {activeTab === 'learning' && <LearningModule />}
     </MainLayout>
   )
 }

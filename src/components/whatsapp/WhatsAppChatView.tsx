@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/UserAvatar'
 import { useToast } from '@/hooks/use-toast'
 import pb from '@/lib/pocketbase/client'
+import { useRealtime } from '@/hooks/use-realtime'
 import { whatsappService } from '@/services/dataService'
 import {
   normalizeOperatorName,
@@ -95,6 +96,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const [isTestModeSending, setIsTestModeSending] = useState(false)
   // Estado de citação/resposta para a mensagem selecionada
   const [replyingToMessage, setReplyingToMessage] = useState<WhatsAppMessageRecord | null>(null)
+  // Destaque temporário ao clicar numa citação (rola até a mensagem original)
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null)
+  const highlightTimerRef = useRef<number | null>(null)
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -165,6 +169,22 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }, 10000)
     return () => clearInterval(interval)
   }, [selectedNumber.id])
+
+  // Realtime: novas mensagens e atualizações (inclui respostas com citação) sem esperar o polling
+  useRealtime<WhatsAppMessageRecord>('whatsapp_messages', (e) => {
+    const rec = e.record
+    if (!rec || rec.whatsapp_number !== selectedNumber.id) return
+    setMessages((prev) => {
+      if (e.action === 'delete') return prev.filter((m) => m.id !== rec.id)
+      const idx = prev.findIndex((m) => m.id === rec.id)
+      if (idx >= 0) {
+        const next = [...prev]
+        next[idx] = { ...next[idx], ...rec }
+        return next
+      }
+      return [...prev, rec]
+    })
+  })
 
   // Agrupar mensagens por contato externo
   const contactsMap = React.useMemo(() => {
@@ -280,6 +300,37 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
   const selectedContactInfo = contactsMap.find((c) => c.contactNumber === selectedContact)
 
+  // Montar payload de citação da mensagem respondida (id interno do PocketBase;
+  // o backend resolve o wam_id real da Evolution API na hora do envio externo)
+  const buildQuotePayload = () => {
+    if (!replyingToMessage) return undefined
+    return {
+      quoted_message_id: replyingToMessage.id,
+      quoted_text: replyingToMessage.text?.slice(0, 300) || '',
+      quoted_sender_name:
+        replyingToMessage.direction === 'outbound' || replyingToMessage.direction === 'out'
+          ? replyingToMessage.operator_name || 'Atendente'
+          : replyingToMessage.contact_name ||
+            selectedContactInfo?.contactName ||
+            replyingToMessage.contact_number,
+    }
+  }
+
+  // Rola até a mensagem original citada e aplica destaque dourado temporário
+  const scrollToQuotedMessage = (quotedId?: string) => {
+    if (!quotedId) return
+    const target = currentConversationMessages.find(
+      (m) => m.id === quotedId || (m.wam_id && m.wam_id === quotedId),
+    )
+    if (!target) return
+    document
+      .getElementById(`wa-msg-${target.id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setHighlightedMessageId(target.id)
+    if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
+    highlightTimerRef.current = window.setTimeout(() => setHighlightedMessageId(null), 2200)
+  }
+
   const handleSelectNewContact = ({ phone, name }: { phone: string; name?: string }) => {
     if (name) {
       setCustomContactNames((prev) => ({
@@ -381,6 +432,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           contactNumber: selectedContact,
           text: captionText,
           operatorName: currentOperatorName,
+          quotedMessageId: replyingToMessage?.id,
+          quotedText: replyingToMessage?.text?.slice(0, 300) || '',
+          quotedSenderName: buildQuotePayload()?.quoted_sender_name,
           media_file: savedMsgRecord.media_file,
           media_type: mediaType,
           media_filename: file.name,
@@ -459,18 +513,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     const textToSend = messageInput.trim()
 
     // Preparar dados de citação/quote se houver mensagem sendo respondida
-    const quotePayload = replyingToMessage
-      ? {
-          quoted_message_id: replyingToMessage.wam_id || replyingToMessage.id,
-          quoted_text: replyingToMessage.text?.slice(0, 300) || '',
-          quoted_sender_name:
-            replyingToMessage.direction === 'outbound' || replyingToMessage.direction === 'out'
-              ? replyingToMessage.operator_name || 'Atendente'
-              : replyingToMessage.contact_name ||
-                selectedContactInfo?.contactName ||
-                replyingToMessage.contact_number,
-        }
-      : undefined
+    const quotePayload = buildQuotePayload()
 
     try {
       if (hasCredentials) {
@@ -1069,13 +1112,18 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
                           return (
                             <div
+                              id={`wa-msg-${msg.id}`}
                               className={`group/msg relative flex flex-col ${
                                 isOutbound ? 'items-end' : 'items-start'
                               } my-1 w-full`}
                             >
                               {/* Balão escuro unificado: recebidos #161922 com border-white/10, enviados bg-emerald-500/20 com border-emerald-500/30 */}
                               <div
-                                className={`relative w-fit max-w-[95%] sm:max-w-[88%] md:max-w-[84%] lg:max-w-[80%] xl:max-w-[75%] px-3.5 pt-2 pb-1.5 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl ${
+                                className={`relative w-fit max-w-[95%] sm:max-w-[88%] md:max-w-[84%] lg:max-w-[80%] xl:max-w-[75%] px-3.5 pt-2 pb-1.5 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl transition-all ${
+                                  highlightedMessageId === msg.id
+                                    ? 'ring-2 ring-[#D4AF37] ring-offset-2 ring-offset-[#0B0C11]'
+                                    : ''
+                                } ${
                                   isOutbound
                                     ? 'bg-emerald-500/20 text-[#F3F4F6] rounded-tr-xs ml-auto border border-emerald-500/30'
                                     : 'bg-[#161922] text-[#F3F4F6] rounded-tl-xs mr-auto border border-white/10'
@@ -1173,7 +1221,18 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
                                 {/* Bloco de CITAÇÃO / QUOTE (se esta mensagem citar outra) */}
                                 {(msg.quoted_text || msg.quoted_message_id) && (
-                                  <div className="mb-2 p-2 rounded-lg bg-black/35 border-l-4 border-[#D4AF37] text-left text-xs text-[#94A3B8] shadow-inner">
+                                  <div
+                                    onClick={() => scrollToQuotedMessage(msg.quoted_message_id)}
+                                    className={`mb-2 p-2 rounded-lg bg-black/35 border-l-4 border-[#D4AF37] text-left text-xs text-[#94A3B8] shadow-inner ${
+                                      currentConversationMessages.some(
+                                        (m) =>
+                                          m.id === msg.quoted_message_id ||
+                                          (m.wam_id && m.wam_id === msg.quoted_message_id),
+                                      )
+                                        ? 'cursor-pointer hover:bg-black/55 transition-colors'
+                                        : ''
+                                    }`}
+                                  >
                                     <span className="block font-bold text-[#D4AF37] text-[11px] truncate">
                                       {msg.quoted_sender_name || 'Mensagem citada'}
                                     </span>

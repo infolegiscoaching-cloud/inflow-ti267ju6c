@@ -93,8 +93,7 @@ R: Questões financeiras de contratos em andamento são tratadas diretamente com
 4. Encaminhamento para Fechamento:
 - Obter o nome completo, cargo e melhor telefone/horário.
 - Notificar o cliente de que o consultor especialista já entrará em contato para enviar a proposta sob medida.`,
-    defaultNotes:
-      '[TEMPLATE APLICADO] Treinamento de abordagem para a Íris no atendimento comercial.',
+    defaultNotes: '[TEMPLATE APLICADO] Abordagem padrão da Íris no atendimento comercial.',
   },
   {
     id: 'politicas_empresa',
@@ -136,7 +135,7 @@ R: Questões financeiras de contratos em andamento são tratadas diretamente com
 - Desenho de fluxogramas operacionais, identificação de gargalos e implantação de checklists de controle.
 - Integração de rotinas com ferramentas modernas de gestão de tarefas.
 
-3. Treinamentos In-Company Customizados:
+3. Capacitações In-Company Customizadas:
 - Programas fechados desenhados exclusivamente para a realidade da organização cliente.
 - Diagnóstico prévio com a liderança para calibrar os estudos de caso práticos.`,
     defaultNotes:

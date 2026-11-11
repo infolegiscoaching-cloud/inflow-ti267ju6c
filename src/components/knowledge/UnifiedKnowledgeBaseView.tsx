@@ -1158,7 +1158,7 @@ export const UnifiedKnowledgeBaseView: React.FC<UnifiedKnowledgeBaseViewProps> =
                   rows={12}
                   placeholder="Cole aqui o texto completo (manuais, propostas de cursos, políticas, FAQs)... Ex:
 # Sobre a Empresa
-A Infolegis atua com consultoria e treinamento...
+A Infolegis atua com consultoria e assessoria...
 
 # Cursos Oferecidos
 Curso de Licitações (32h, R$ 1.890)..."
