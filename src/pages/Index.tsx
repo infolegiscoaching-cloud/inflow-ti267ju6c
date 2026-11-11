@@ -10,6 +10,7 @@ import { CommercialModule } from '@/components/commercial/CommercialModule'
 import { SectorManagementView } from '@/components/SectorManagementView'
 import { ReportsView } from '@/components/ReportsView'
 import { UnifiedKnowledgeBaseView } from '@/components/knowledge/UnifiedKnowledgeBaseView'
+import { KnowledgeBaseGestorGate } from '@/components/knowledge/KnowledgeBaseGestorGate'
 import { YouTubeView } from '@/components/YouTubeView'
 
 import { LoginPage } from '@/pages/LoginPage'
@@ -101,7 +102,11 @@ export function Index() {
       {activeTab === 'agent' && <AgentChatModule />}
       {activeTab === 'sector_rules' && <SectorManagementView />}
       {activeTab === 'reports' && <ReportsView />}
-      {activeTab === 'knowledge_base' && <UnifiedKnowledgeBaseView isGestor={isGestor} />}
+      {activeTab === 'knowledge_base' && (
+        <KnowledgeBaseGestorGate>
+          <UnifiedKnowledgeBaseView isGestor={isGestor} />
+        </KnowledgeBaseGestorGate>
+      )}
       {activeTab === 'youtube' && <YouTubeView />}
     </MainLayout>
   )
