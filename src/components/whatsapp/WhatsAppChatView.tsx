@@ -186,13 +186,14 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     })
   })
 
-  // Agrupar mensagens por contato externo
+  // Agrupar mensagens por contato externo (grupos @g.us/@lid ficam como conversas próprias)
   const contactsMap = React.useMemo(() => {
     const map = new Map<
       string,
       {
         contactNumber: string
         contactName?: string
+        isGroup?: boolean
         lastMessage: WhatsAppMessageRecord
         total: number
       }
@@ -200,18 +201,27 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
     messages.forEach((msg) => {
       const key = msg.contact_number
+      const isGroupMsg = Boolean(msg.is_group) || /@(g\.us|lid)$/i.test(key)
       const existing = map.get(key)
       const resolvedCustom = customContactNames[key]
       if (!existing || new Date(msg.created) > new Date(existing.lastMessage.created)) {
         map.set(key, {
           contactNumber: key,
-          contactName: resolvedCustom || msg.contact_name || existing?.contactName,
+          contactName:
+            resolvedCustom ||
+            (isGroupMsg ? msg.group_name || msg.contact_name : msg.contact_name) ||
+            existing?.contactName,
+          isGroup: isGroupMsg || existing?.isGroup,
           lastMessage: msg,
           total: (existing?.total || 0) + 1,
         })
       } else {
+        if (isGroupMsg) existing.isGroup = true
+        const incomingName = isGroupMsg ? msg.group_name || msg.contact_name : msg.contact_name
         if (resolvedCustom && !existing.contactName) {
           existing.contactName = resolvedCustom
+        } else if (incomingName && !existing.contactName) {
+          existing.contactName = incomingName
         }
         existing.total += 1
       }
@@ -322,10 +332,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     const target = currentConversationMessages.find(
       (m) => m.id === quotedId || (m.wam_id && m.wam_id === quotedId),
     )
-    if (!target) return
-    document
-      .getElementById(`wa-msg-${target.id}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (!target)
+      return document
+        .getElementById(`wa-msg-${target.id}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     setHighlightedMessageId(target.id)
     if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
     highlightTimerRef.current = window.setTimeout(() => setHighlightedMessageId(null), 2200)

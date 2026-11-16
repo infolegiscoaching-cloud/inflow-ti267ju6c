@@ -97,6 +97,8 @@ routerAdd(
       var waMsgs = $app.findRecordsByFilter('whatsapp_messages', '', '-created', 1000, 0)
       for (var k = 0; k < waMsgs.length; k++) {
         var wm = waMsgs[k]
+        // Grupos (@g.us / @lid) não passam pelo normalizador de telefone — jid não é telefone
+        if (wm.getBool('is_group')) continue
         var wmPhoneNorm = normalizePhoneToInternational(wm.getString('contact_number'))
         if (wmPhoneNorm) {
           interactionPhones[wmPhoneNorm] = true
@@ -115,6 +117,37 @@ routerAdd(
     // Mapa unificado de contatos indexado pelo telefone normalizado
     var priorityMap = {} // contatos prioritários (clients, siaf, conversas reais, leads)
     var evolutionRawMap = {} // contatos brutos da agenda Evolution
+    // Mapa de GRUPOS do WhatsApp, chaveado pelo JID completo (@g.us / @lid) — sem normalização de país
+    var groupMap = {}
+
+    function addGroupRecord(jidRaw, nameRaw, sector, lastInteraction) {
+      if (!jidRaw) return
+      var jid = String(jidRaw).trim()
+      if (jid.indexOf('@g.us') === -1 && jid.indexOf('@lid') === -1) return
+      var existing = groupMap[jid]
+      if (!existing) {
+        groupMap[jid] = {
+          phone: jid,
+          rawPhone: jid,
+          name: (nameRaw || '').trim(),
+          sources: ['whatsapp_group'],
+          primarySource: 'whatsapp_group',
+          sectors: sector ? [sector] : [],
+          lastInteraction: lastInteraction || null,
+          instanceName: null,
+          hasInteraction: true,
+          isGroup: true,
+          groupJid: jid,
+        }
+      } else {
+        if (sector && existing.sectors.indexOf(sector) === -1) existing.sectors.push(sector)
+        if (lastInteraction) {
+          if (!existing.lastInteraction || lastInteraction > existing.lastInteraction) {
+            existing.lastInteraction = lastInteraction
+          }
+        }
+      }
+    }
 
     // Helper de hierarquia de fontes para unificação e badge principal
     var SOURCE_RANK = {
@@ -309,6 +342,16 @@ routerAdd(
         var waMsgsList = $app.findRecordsByFilter('whatsapp_messages', '', '-created', 1000, 0)
         for (var wIdx = 0; wIdx < waMsgsList.length; wIdx++) {
           var wMsg = waMsgsList[wIdx]
+          // (a) Grupos: alimentam o mapa próprio de grupos (jid completo como chave)
+          if (wMsg.getBool('is_group')) {
+            addGroupRecord(
+              wMsg.getString('group_jid') || wMsg.getString('contact_number'),
+              wMsg.getString('group_name'),
+              wMsg.getString('sector'),
+              wMsg.getString('created'),
+            )
+            continue
+          }
           addUnifiedRecord(
             priorityMap,
             wMsg.getString('contact_number'),
@@ -353,6 +396,51 @@ routerAdd(
       } catch (_) {}
 
       // 6. Agenda de contatos das instâncias Evolution API
+      // 6a. Grupos da agenda Evolution (findGroups) — reforço do mapa de grupos
+      try {
+        for (var ng = 0; ng < allNumbers.length; ng++) {
+          var numRecGroups = allNumbers[ng]
+          var instNameGroups = numRecGroups.getString('evolution_instance_name')
+          var gUrl =
+            numRecGroups.getString('evolution_server_url') ||
+            $os.getenv('EVOLUTION_API_URL') ||
+            $os.getenv('EVOLUTION_SERVER_URL') ||
+            ''
+          var gKey =
+            numRecGroups.getString('evolution_api_key') ||
+            $os.getenv('EVOLUTION_APIKEY') ||
+            $os.getenv('EVOLUTION_API_KEY') ||
+            ''
+          if (instNameGroups && gUrl && gKey) {
+            if (gUrl.endsWith('/')) gUrl = gUrl.slice(0, -1)
+            var gResp = $http.send({
+              url: gUrl + '/group/findGroups/' + encodeURIComponent(instNameGroups),
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: gKey },
+              body: JSON.stringify({ getParticipants: false }),
+              timeout: 6,
+            })
+            if (gResp.statusCode >= 200 && gResp.statusCode < 300) {
+              var gData = gResp.json || []
+              var gList = Array.isArray(gData)
+                ? gData
+                : Array.isArray(gData.groups)
+                  ? gData.groups
+                  : []
+              for (var gi = 0; gi < gList.length; gi++) {
+                var gItem = gList[gi]
+                var gJid = gItem.id || gItem.jid || gItem.remoteJid || ''
+                var gName = gItem.subject || gItem.name || gItem.pushName || ''
+                addGroupRecord(gJid, gName, numRecGroups.getString('sector'), gItem.updated || null)
+              }
+            }
+          }
+        }
+      } catch (evoGroupErr) {
+        console.log('[contacts-search] erro ao buscar grupos da Evolution:', evoGroupErr.message)
+      }
+
+      // 6. Agenda de contatos das instâncias Evolution API
       for (var n = 0; n < allNumbers.length; n++) {
         var numRec = allNumbers[n]
         var instName = numRec.getString('evolution_instance_name')
@@ -389,7 +477,7 @@ routerAdd(
                 var ecPhone = ec.id || ec.remoteJid || ec.number || ec.phone || ''
                 ecPhone = String(ecPhone).replace(/@.*$/, '') // remove @s.whatsapp.net
                 var ecName = ec.name || ec.pushName || ec.verifiedName || ec.notify || ''
-                if (ecPhone && !ecPhone.includes('@g.us')) {
+                if (ecPhone && !ecPhone.includes('@g.us') && !ecPhone.includes('@lid')) {
                   var normEvoPhone = normalizePhoneToInternational(ecPhone)
                   // Se esse contato já existe no mapa prioritário (ex: é cliente, lead ou teve conversa real)
                   if (priorityMap[normEvoPhone]) {
@@ -449,6 +537,34 @@ routerAdd(
 
         return false
       }
+
+      // Grupos: aplica regra de setores do operador (colaborador vê só os seus; gestor vê tudo)
+      // e o match rígido da query. Ordena por última interação.
+      var filteredGroups = []
+      for (var gk in groupMap) {
+        if (Object.prototype.hasOwnProperty.call(groupMap, gk)) {
+          var gEntry = groupMap[gk]
+          if (currentSector) {
+            var gSectors = gEntry.sectors || []
+            if (gSectors.length > 0 && gSectors.indexOf(currentSector) === -1) continue
+          }
+          if (!gEntry.name) {
+            var gDigits = gk.replace(/\D/g, '')
+            gEntry.name = 'Grupo ' + (gDigits.slice(-4) || 'WhatsApp')
+          }
+          if (matchesRigid(gEntry)) {
+            filteredGroups.push(gEntry)
+          }
+        }
+      }
+      filteredGroups.sort(function (a, b) {
+        if (a.lastInteraction && b.lastInteraction) {
+          return a.lastInteraction < b.lastInteraction ? 1 : -1
+        }
+        if (a.lastInteraction && !b.lastInteraction) return -1
+        if (!a.lastInteraction && b.lastInteraction) return 1
+        return (a.name || '').localeCompare(b.name || '')
+      })
 
       // Filtra e classifica contatos prioritários
       var filteredPriority = []
@@ -519,7 +635,8 @@ routerAdd(
 
       // Monta resposta unificada com listas categorizadas para o frontend renderizar
       // e também 'contacts' mesclada em ordem estrita de prioridade
-      var combinedContacts = finalPriority.slice(0, 35)
+      // Grupos entram no topo da lista unificada (máx. 15)
+      var combinedContacts = filteredGroups.slice(0, 15).concat(finalPriority.slice(0, 35))
 
       // Se não há contatos prioritários suficientes ou sobrou espaço, inclui a agenda
       if (rawQuery.length >= 3 && evolutionFallback.length > 0) {
