@@ -674,6 +674,10 @@ export interface WhatsAppMessageRecord {
   vcard_name?: string
   vcard_phone?: string
   vcard_raw?: string
+  is_group?: boolean
+  group_jid?: string
+  group_name?: string
+  sender_name?: string
   quoted_message_id?: string
   quoted_text?: string
   quoted_sender_name?: string
