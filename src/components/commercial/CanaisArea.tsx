@@ -78,7 +78,7 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
   initialContactNumber,
 }) => {
   const { toast } = useToast()
-  const { allSectors } = useAuth()
+  const { allSectors, waUnreadCounts } = useAuth()
   const [activeChannelTab, setActiveChannelTab] = useState<'whatsapp' | 'outros'>('whatsapp')
   const [configModalNumber, setConfigModalNumber] = useState<WhatsAppNumberRecord | null>(null)
   const [assignModalNumber, setAssignModalNumber] = useState<WhatsAppNumberRecord | null>(null)
@@ -212,6 +212,15 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
 
   const getHistoryForNumber = (numId: string) => {
     return assignments.filter((a) => a.whatsapp_number === numId)
+  }
+
+  // Total de não lidas estilo WhatsApp da linha (soma de todas as conversas do número)
+  const waUnreadForNumber = (numId: string): number => {
+    const prefix = `${numId}::`
+    return Object.entries(waUnreadCounts).reduce(
+      (acc, [key, value]) => (key.startsWith(prefix) ? acc + value : acc),
+      0,
+    )
   }
 
   const handleDeactivate = async (assignmentId: string, operatorName: string) => {
@@ -478,6 +487,19 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         <span className="font-mono font-medium text-[#F8FAFC]">
                           {num.phone_number || 'Telefone não configurado'}
                         </span>
+                        {/* Contador de não lidas estilo WhatsApp */}
+                        {(() => {
+                          const unread = waUnreadForNumber(num.id)
+                          if (unread <= 0) return null
+                          return (
+                            <span
+                              className="ml-auto text-[10px] font-bold min-w-[20px] h-5 px-1.5 rounded-full bg-[#EF4444] text-white flex items-center justify-center shadow-2xs"
+                              title={`${unread} mensagem${unread === 1 ? '' : 's'} não lida${unread === 1 ? '' : 's'} nesta linha`}
+                            >
+                              {unread > 99 ? '99+' : unread}
+                            </span>
+                          )
+                        })()}
                       </div>
 
                       {/* Controle do Agente de IA para este número */}

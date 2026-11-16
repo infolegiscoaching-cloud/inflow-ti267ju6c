@@ -625,6 +625,11 @@ export const MainLayout: React.FC<LayoutProps> = ({ children, activeTab, setActi
                                 {item.badge}
                               </span>
                             )}
+                            {item.id === 'chat' && totalUnreadCount > 0 && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.2 bg-[#EF4444] text-white rounded-full shrink-0">
+                                {totalUnreadCount}
+                              </span>
+                            )}
                           </button>
                         )
                       })}

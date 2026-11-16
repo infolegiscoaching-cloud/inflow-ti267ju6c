@@ -83,7 +83,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   initialContactNumber,
 }) => {
   const { toast } = useToast()
-  const { allSectors } = useAuth()
+  const { allSectors, waUnreadCounts, markWhatsAppConversationAsRead } = useAuth()
   const [messages, setMessages] = useState<WhatsAppMessageRecord[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedContact, setSelectedContact] = useState<string | null>(
@@ -375,6 +375,19 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       .filter((m) => m.contact_number === selectedContact)
       .sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime())
   }, [messages, selectedContact])
+
+  // Zerar o contador de não lidas da conversa aberta (mesma regra do chat interno:
+  // zera somente ao abrir/visualizar a conversa).
+  useEffect(() => {
+    if (!selectedContact) return
+    markWhatsAppConversationAsRead(selectedNumber.id, selectedContact)
+    // Também zera quando chegam mensagens novas na conversa aberta (polling/realtime)
+    const convCount = currentConversationMessages.length
+    if (convCount > 0) {
+      markWhatsAppConversationAsRead(selectedNumber.id, selectedContact)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedContact, selectedNumber.id, currentConversationMessages.length])
 
   // Gerenciamento inteligente de scroll para não pular a leitura do usuário
   useEffect(() => {
@@ -1018,6 +1031,20 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         >
                           {formatListTimestamp(lastMsg.created)}
                         </span>
+                        {/* Contador de não lidas estilo WhatsApp (zera ao abrir a conversa) */}
+                        {(() => {
+                          const unread =
+                            waUnreadCounts[`${selectedNumber.id}::${contact.contactNumber}`] || 0
+                          if (unread <= 0) return null
+                          return (
+                            <span
+                              className="absolute top-2 right-2 text-[10px] font-bold min-w-[18px] h-[18px] px-1.5 rounded-full bg-[#EF4444] text-white flex items-center justify-center shadow-2xs"
+                              title={`${unread} mensagem${unread === 1 ? '' : 's'} não lida${unread === 1 ? '' : 's'}`}
+                            >
+                              {unread > 99 ? '99+' : unread}
+                            </span>
+                          )
+                        })()}
                       </div>
 
                       {/* Última mensagem em 1 linha */}

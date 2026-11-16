@@ -43,6 +43,10 @@ interface AuthContextType {
   unreadCounts: Record<string, number>
   markConversationAsRead: (conversationId: string) => void
   totalUnreadCount: number
+  // Contador estilo WhatsApp para mensagens de WhatsApp não lidas (por número::contato)
+  waUnreadCounts: Record<string, number>
+  markWhatsAppConversationAsRead: (numberId: string, contactNumber: string) => void
+  totalWaUnreadCount: number
   onlineUserIds: Set<string>
   isUserOnline: (userId: string) => boolean
   // WhatsApp-style chat notifications
@@ -68,7 +72,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [systemHasUsers, setSystemHasUsers] = useState<boolean | null>(null)
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
+  const [waUnreadCounts, setWaUnreadCounts] = useState<Record<string, number>>({})
+  // Última mensagem visualizada por conversa de WhatsApp (numberId::contact -> ISO date).
+  // Serve para NÃO recontar mensagens antigas ao recarregar a página.
+  const waLastReadRef = React.useRef<Record<string, string>>({})
+  // Índice, por conversa (numberId::contact), do timestamp da última mensagem
+  // recebida — atualizado em tempo real pelo listener de whatsapp_messages.
+  const waLatestMessageRef = React.useRef<Record<string, string>>({})
   const [chatNotifications, setChatNotifications] = useState<ChatNotificationItem[]>([])
+
+  // ---------------------------------------------------------------------------
+  // Persistência por usuário dos contadores de não lidas (mesma abordagem do
+  // chat interno: localStorage com chave por usuário, zerando só ao visualizar).
+  // ---------------------------------------------------------------------------
+  const readUnreadStorage = useCallback((key: string): Record<string, number> => {
+    try {
+      const raw = localStorage.getItem(key)
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {}
+    } catch {
+      return {}
+    }
+  }, [])
+
+  const writeUnreadStorage = useCallback((key: string, value: Record<string, number>) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value))
+    } catch {
+      /* storage indisponível — segue só em memória */
+    }
+  }, [])
+
+  // (Re)carrega os contadores do usuário logado ao iniciar sessão / trocar de usuário
+  useEffect(() => {
+    if (!currentUser?.id) return
+    setUnreadCounts(readUnreadStorage(`inflow_unread_chat_${currentUser.id}`))
+    setWaUnreadCounts(readUnreadStorage(`inflow_unread_wa_${currentUser.id}`))
+    try {
+      waLastReadRef.current = JSON.parse(
+        localStorage.getItem(`inflow_wa_lastread_${currentUser.id}`) || '{}',
+      ) as Record<string, string>
+    } catch {
+      waLastReadRef.current = {}
+    }
+  }, [currentUser?.id, readUnreadStorage])
+
+  // Persiste sempre que os contadores mudam
+  useEffect(() => {
+    if (!currentUser?.id) return
+    writeUnreadStorage(`inflow_unread_chat_${currentUser.id}`, unreadCounts)
+  }, [unreadCounts, currentUser?.id, writeUnreadStorage])
+
+  useEffect(() => {
+    if (!currentUser?.id) return
+    writeUnreadStorage(`inflow_unread_wa_${currentUser.id}`, waUnreadCounts)
+  }, [waUnreadCounts, currentUser?.id, writeUnreadStorage])
+
   const [isChatTabActive, setIsChatTabActive] = useState<boolean>(false)
   const chatNavHandlerRef = React.useRef<((convId: string) => void) | null>(null)
   const waNavHandlerRef = React.useRef<((numberId: string) => void) | null>(null)
@@ -200,6 +258,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(null)
     setSelectedConversationId(null)
     setUnreadCounts({})
+    setWaUnreadCounts({})
+    waLastReadRef.current = {}
+    waLatestMessageRef.current = {}
     setChatNotifications([])
   }
 
@@ -394,6 +455,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const totalUnreadCount = useMemo(() => {
     return Object.values(unreadCounts).reduce((acc, curr) => acc + curr, 0)
   }, [unreadCounts])
+
+  // Zera o contador de uma conversa de WhatsApp ao visualizá-la e registra a
+  // última mensagem vista (para não recontar mensagens antigas ao recarregar).
+  const markWhatsAppConversationAsRead = useCallback(
+    (numberId: string, contactNumber: string) => {
+      if (!numberId || !contactNumber) return
+      const key = `${numberId}::${contactNumber}`
+      setWaUnreadCounts((prev) => {
+        if (!prev[key]) return prev
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+      const lastMsgTs = (waLatestMessageRef.current[key] || '').toString()
+      if (lastMsgTs && currentUser?.id) {
+        waLastReadRef.current[key] = lastMsgTs
+        try {
+          localStorage.setItem(
+            `inflow_wa_lastread_${currentUser.id}`,
+            JSON.stringify(waLastReadRef.current),
+          )
+        } catch {
+          /* storage indisponível */
+        }
+      }
+    },
+    [currentUser?.id],
+  )
+
+  const totalWaUnreadCount = useMemo(() => {
+    return Object.values(waUnreadCounts).reduce((acc, curr) => acc + curr, 0)
+  }, [waUnreadCounts])
 
   // Global realtime listener for chat messages:
   // Individual notification ONLY if the message's conversation involves the logged-in user:
@@ -594,6 +687,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return
           }
 
+          // Incrementar contador de não lidas estilo WhatsApp (por número::contato)
+          const waKey = `${waMsg.whatsapp_number}::${waMsg.contact_number}`
+          waLatestMessageRef.current[waKey] = waMsg.created || new Date().toISOString()
+          // Mensagem já visualizada antes (lastRead >= timestamp): não reconta
+          const lastReadTs = waLastReadRef.current[waKey]
+          if (!lastReadTs || lastReadTs < waLatestMessageRef.current[waKey]) {
+            setWaUnreadCounts((prev) => ({
+              ...prev,
+              [waKey]: (prev[waKey] || 0) + 1,
+            }))
+          }
+
           // Disparar som de notificação oficial do sistema
           soundNotifier.playChime()
 
@@ -676,6 +781,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unreadCounts,
         markConversationAsRead,
         totalUnreadCount,
+        waUnreadCounts,
+        markWhatsAppConversationAsRead,
+        totalWaUnreadCount,
         onlineUserIds,
         isUserOnline,
         chatNotifications,
