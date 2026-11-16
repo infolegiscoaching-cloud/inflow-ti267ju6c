@@ -1670,6 +1670,7 @@ export const whatsappService = {
     contactName?: string
     text: string
     operatorName?: string
+    groupName?: string
     quotedMessageId?: string
     quotedText?: string
     quotedSenderName?: string
@@ -1699,6 +1700,7 @@ export const whatsappService = {
         contact_name: params.contactName,
         text: params.text,
         operator_name: params.operatorName,
+        group_name: params.groupName,
         quoted_message_id: params.quotedMessageId,
         quoted_text: params.quotedText,
         quoted_sender_name: params.quotedSenderName,
@@ -1725,6 +1727,7 @@ export const whatsappService = {
       operatorUserId?: string
       operatorName?: string
       text?: string
+      groupName?: string
       media_type: import('@/types').MessageMediaType
     },
   ): Promise<WhatsAppMessageRecord> {
@@ -1737,6 +1740,11 @@ export const whatsappService = {
     if (meta.contactName) formData.append('contact_name', meta.contactName)
     if (meta.operatorUserId) formData.append('operator_user', meta.operatorUserId)
     if (meta.operatorName) formData.append('operator_name', meta.operatorName)
+    if (meta.groupName) {
+      formData.append('is_group', 'true')
+      formData.append('group_jid', meta.contactNumber)
+      formData.append('group_name', meta.groupName)
+    }
     formData.append('text', meta.text || `[Arquivo: ${file.name}]`)
     formData.append('media_type', meta.media_type)
     formData.append('media_filename', file.name)
@@ -1759,6 +1767,7 @@ export const whatsappService = {
     operatorUserId?: string
     operatorName?: string
     isAiResponse?: boolean
+    groupName?: string
     interestDetected?: boolean
     needsHumanTakeover?: boolean
     media_file?: string
@@ -1799,6 +1808,9 @@ export const whatsappService = {
       operator_name: params.operatorName,
       delivery_status: params.direction === 'outbound' ? 'sent' : 'received',
       is_ai_response: Boolean(params.isAiResponse),
+      is_group: Boolean(params.groupName),
+      group_jid: params.groupName ? params.contactNumber : undefined,
+      group_name: params.groupName || undefined,
       interest_detected: Boolean(params.interestDetected),
       needs_human_takeover: Boolean(params.needsHumanTakeover),
       media_file: params.media_file,

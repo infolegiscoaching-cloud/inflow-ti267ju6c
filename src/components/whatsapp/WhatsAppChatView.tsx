@@ -22,6 +22,7 @@ import {
   MoreVertical,
   ArrowLeft,
   Calendar,
+  Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -55,6 +56,12 @@ import type {
   WhatsAppMessageRecord,
   UserRecord,
 } from '@/types'
+
+// Grupo do WhatsApp vindo da busca unificada de contatos (hook contacts-search)
+interface WhatsAppGroupContact {
+  group_jid: string
+  group_name: string
+}
 
 interface WhatsAppChatViewProps {
   selectedNumber: WhatsAppNumberRecord
@@ -90,6 +97,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
   const [customContactNames, setCustomContactNames] = useState<Record<string, string>>({})
   const [isNewChatOpen, setIsNewChatOpen] = useState(false)
+  // Grupos do WhatsApp monitorados pela linha (vinham do hook contacts-search; fallback para mensagens)
+  const [groupContacts, setGroupContacts] = useState<WhatsAppGroupContact[]>([])
   const [messageInput, setMessageInput] = useState('')
   const [sending, setSending] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -115,6 +124,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     myAssignment?.operator_name || currentUser?.name || 'Operador',
   )
   const isAuthorizedToSendMessage = isGestor || Boolean(myAssignment)
+
+  // A conversa selecionada é um grupo do WhatsApp (@g.us / @lid)?
+  const isSelectedContactGroup = Boolean(selectedContact && /@(g\.us|lid)$/i.test(selectedContact))
 
   // Mantém a ref sincronizada com o estado selecionado
   const changeSelectedContact = (contact: string | null) => {
@@ -169,6 +181,44 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }, 10000)
     return () => clearInterval(interval)
   }, [selectedNumber.id])
+
+  // Carrega os GRUPOS (@g.us / @lid) da linha via contacts-search.
+  // O hook já aplica a regra de setores do operador (colaborador vê só os grupos dos seus setores).
+  useEffect(() => {
+    let cancelled = false
+    const loadGroups = async () => {
+      try {
+        const res = await whatsappService.searchUnifiedContacts('', selectedNumber.sector)
+        if (cancelled || !res?.success) return
+        const raw = (res.contacts || []) as unknown as Array<{
+          phone?: string
+          name?: string
+          isGroup?: boolean
+        }>
+        const seen = new Map<string, WhatsAppGroupContact>()
+        raw.forEach((c) => {
+          const jid = String(c.phone || '').trim()
+          const isGroup = Boolean(c.isGroup) || /@(g\.us|lid)$/i.test(jid)
+          if (!isGroup || !jid || !/@(g\.us|lid)$/i.test(jid)) return
+          if (!seen.has(jid)) {
+            seen.set(jid, {
+              group_jid: jid,
+              group_name: String(c.name || '').trim() || 'Grupo do WhatsApp',
+            })
+          }
+        })
+        if (!cancelled) setGroupContacts(Array.from(seen.values()))
+      } catch {
+        // Falha silenciosa: a lista de grupos ainda surge quando mensagens do grupo chegarem
+      }
+    }
+    loadGroups()
+    const groupsInterval = setInterval(loadGroups, 30000)
+    return () => {
+      cancelled = true
+      clearInterval(groupsInterval)
+    }
+  }, [selectedNumber.sector])
 
   // Realtime: novas mensagens e atualizações (inclui respostas com citação) sem esperar o polling
   useRealtime<WhatsAppMessageRecord>('whatsapp_messages', (e) => {
@@ -256,15 +306,63 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     )
   }, [messages])
 
+  // Lista ordenada com contatos sem mensagens ainda (grupos incluídos)
+  const allConversations = React.useMemo<Array<{ jid: string; name: string; isGroup: boolean }>>(
+    () => [
+      ...contactsMap.map((c) => ({
+        jid: c.contactNumber,
+        name: c.contactName || c.contactNumber,
+        isGroup: Boolean(c.isGroup) || /@(g\.us|lid)$/i.test(c.contactNumber),
+      })),
+      ...groupContacts
+        .filter((g) => !contactsMap.some((c) => c.contactNumber === g.group_jid))
+        .map((g) => ({
+          jid: g.group_jid,
+          name: g.group_name,
+          isGroup: true,
+        })),
+    ],
+    [contactsMap, groupContacts],
+  )
+
   // Filtrar contatos
-  const filteredContacts = contactsMap.filter((c) => {
-    const q = searchTerm.toLowerCase()
-    return (
-      c.contactNumber.toLowerCase().includes(q) ||
-      (c.contactName && c.contactName.toLowerCase().includes(q)) ||
-      c.lastMessage.text.toLowerCase().includes(q)
+  const filteredContacts = allConversations
+    .map((entry) => {
+      const existing = contactsMap.find((c) => c.contactNumber === entry.jid)
+      if (existing) return existing
+      return {
+        contactNumber: entry.jid,
+        contactName: entry.name,
+        isGroup: entry.isGroup,
+        lastMessage: {
+          id: `group-pending-${entry.jid}`,
+          whatsapp_number: selectedNumber.id,
+          sector: selectedNumber.sector,
+          direction: 'outbound',
+          contact_number: entry.jid,
+          contact_name: entry.name,
+          text: 'Grupo monitorado — aguardando novas mensagens',
+          delivery_status: 'sent',
+          created: new Date(0).toISOString(),
+          updated: new Date(0).toISOString(),
+          collectionId: 'whatsapp_messages',
+          collectionName: 'whatsapp_messages',
+        } as WhatsAppMessageRecord,
+        total: 0,
+      }
+    })
+    .filter((c) => {
+      const q = searchTerm.toLowerCase()
+      return (
+        c.contactNumber.toLowerCase().includes(q) ||
+        (c.contactName && c.contactName.toLowerCase().includes(q)) ||
+        c.lastMessage.text.toLowerCase().includes(q)
+      )
+    })
+    .sort(
+      (a, b) =>
+        new Date(b.lastMessage.created).getTime() - new Date(a.lastMessage.created).getTime(),
     )
-  })
 
   // Mensagens do contato selecionado ordenadas cronologicamente
   const currentConversationMessages = React.useMemo(() => {
@@ -309,6 +407,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   }, [messageInput])
 
   const selectedContactInfo = contactsMap.find((c) => c.contactNumber === selectedContact)
+  const selectedGroupContact = groupContacts.find((g) => g.group_jid === selectedContact)
 
   // Montar payload de citação da mensagem respondida (id interno do PocketBase;
   // o backend resolve o wam_id real da Evolution API na hora do envio externo)
@@ -320,7 +419,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       quoted_sender_name:
         replyingToMessage.direction === 'outbound' || replyingToMessage.direction === 'out'
           ? replyingToMessage.operator_name || 'Atendente'
-          : replyingToMessage.contact_name ||
+          : // Em grupo, o remetente citado é o participante da mensagem (nunca o nome do grupo)
+            (isSelectedContactGroup
+              ? replyingToMessage.sender_name
+              : replyingToMessage.contact_name) ||
             selectedContactInfo?.contactName ||
             replyingToMessage.contact_number,
     }
@@ -332,10 +434,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     const target = currentConversationMessages.find(
       (m) => m.id === quotedId || (m.wam_id && m.wam_id === quotedId),
     )
-    if (!target)
-      return document
-        .getElementById(`wa-msg-${target.id}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (!target) return
     setHighlightedMessageId(target.id)
     if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
     highlightTimerRef.current = window.setTimeout(() => setHighlightedMessageId(null), 2200)
@@ -419,6 +518,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         direction: 'outbound',
         contactNumber: selectedContact,
         contactName: selectedContactInfo?.contactName,
+        groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
         operatorUserId: currentUser?.id,
         operatorName: currentOperatorName,
         text: captionText ? `${currentOperatorName}: ${captionText}` : undefined,
@@ -441,6 +541,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           whatsappNumberId: selectedNumber.id,
           contactNumber: selectedContact,
           text: captionText,
+          contactName: selectedContactInfo?.contactName,
+          groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
           operatorName: currentOperatorName,
           quotedMessageId: replyingToMessage?.id,
           quotedText: replyingToMessage?.text?.slice(0, 300) || '',
@@ -532,6 +634,8 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           whatsappNumberId: selectedNumber.id,
           contactNumber: selectedContact,
           text: textToSend,
+          contactName: selectedContactInfo?.contactName,
+          groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
           operatorName: currentOperatorName,
           quotedMessageId: quotePayload?.quoted_message_id,
           quotedText: quotePayload?.quoted_text,
@@ -554,6 +658,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
           direction: 'outbound',
           contactNumber: selectedContact,
           contactName: selectedContactInfo?.contactName,
+          groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
           text: textToSend,
           operatorUserId: currentUser?.id,
           operatorName: currentOperatorName,
@@ -893,7 +998,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                           : `${avatarPalette.bg} text-white`
                       }`}
                     >
-                      {contact.contactName ? initials : <Phone className="w-5 h-5 text-white/90" />}
+                      {contact.isGroup ? (
+                        <Users className="w-5 h-5 text-white/90" />
+                      ) : contact.contactName ? (
+                        initials
+                      ) : (
+                        <Phone className="w-5 h-5 text-white/90" />
+                      )}
                     </div>
 
                     {/* Conteúdo: Nome + Data + Última Linha */}
@@ -914,6 +1025,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             >
                               <Flame className="w-2.5 h-2.5 text-rose-400" />
                               Lead Quente
+                            </span>
+                          )}
+                          {contact.isGroup && (
+                            <span
+                              className="text-[9px] bg-sky-500/15 text-sky-300 border border-sky-500/40 font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 shrink-0"
+                              title="Grupo do WhatsApp"
+                            >
+                              <Users className="w-2.5 h-2.5 text-sky-400" />
+                              Grupo
                             </span>
                           )}
                         </div>
@@ -976,7 +1096,16 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                 </>
                               )
                             }
-                            return <span>{parsed.bodyText}</span>
+                            return (
+                              <span>
+                                {contact.isGroup && !isOutbound && parsed.operatorName && (
+                                  <strong className="text-[#94A3B8]">
+                                    {parsed.operatorName}:{' '}
+                                  </strong>
+                                )}
+                                {parsed.bodyText}
+                              </span>
+                            )
                           })()}
                         </p>
                       </div>
@@ -1009,11 +1138,31 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-[#F8FAFC] truncate leading-tight">
-                      {selectedContactInfo?.contactName || selectedContact}
-                    </h3>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="text-sm font-bold text-[#F8FAFC] truncate leading-tight">
+                        {selectedContactInfo?.contactName ||
+                          selectedGroupContact?.group_name ||
+                          selectedContact}
+                      </h3>
+                      {isSelectedContactGroup && (
+                        <span
+                          className="text-[9px] bg-sky-500/15 text-sky-300 border border-sky-500/40 font-extrabold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 shrink-0"
+                          title="Grupo do WhatsApp"
+                        >
+                          <Users className="w-2.5 h-2.5 text-sky-400" />
+                          Grupo
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] truncate">
-                      <span className="font-mono">{selectedContact}</span>
+                      {isSelectedContactGroup ? (
+                        <span className="flex items-center gap-1">
+                          <Users className="w-3 h-3" />
+                          <span>Grupo do WhatsApp</span>
+                        </span>
+                      ) : (
+                        <span className="font-mono">{selectedContact}</span>
+                      )}
                       <span>•</span>
                       <span className="text-emerald-400 font-semibold">
                         Linha: {getSectorDisplayName(selectedNumber.sector, allSectors)}
@@ -1098,7 +1247,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         : normalizeOperatorName(msg.operator_name) ||
                           currentOperatorName ||
                           'Atendente'
-                      : msg.contact_name || msg.contact_number
+                      : isSelectedContactGroup
+                        ? msg.sender_name || parsed.operatorName || 'Participante'
+                        : msg.contact_name || msg.contact_number
 
                     return (
                       <React.Fragment key={msg.id}>
