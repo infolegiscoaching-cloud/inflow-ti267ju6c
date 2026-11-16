@@ -1674,6 +1674,8 @@ export const whatsappService = {
     quotedMessageId?: string
     quotedText?: string
     quotedSenderName?: string
+    /** Id de registro já criado no espelho (anexo): atualiza o registro em vez de duplicar */
+    existingMessageId?: string
     media_file?: string
     media_type?: import('@/types').MessageMediaType
     media_filename?: string
@@ -1692,27 +1694,45 @@ export const whatsappService = {
     media_type?: string
     media_url?: string
   }> {
-    return await pb.send('/backend/v1/whatsapp/send', {
-      method: 'POST',
-      body: {
-        whatsapp_number_id: params.whatsappNumberId,
-        contact_number: params.contactNumber,
-        contact_name: params.contactName,
-        text: params.text,
-        operator_name: params.operatorName,
-        group_name: params.groupName,
-        quoted_message_id: params.quotedMessageId,
-        quoted_text: params.quotedText,
-        quoted_sender_name: params.quotedSenderName,
-        media_file: params.media_file,
-        media_type: params.media_type,
-        media_filename: params.media_filename,
-        media_mime: params.media_mime,
-        media_size: params.media_size,
-        media_url: params.media_url,
-        media_base64: params.media_base64,
-      },
-    })
+    try {
+      const res = await pb.send('/backend/v1/whatsapp/send', {
+        method: 'POST',
+        body: {
+          whatsapp_number_id: params.whatsappNumberId,
+          contact_number: params.contactNumber,
+          contact_name: params.contactName,
+          text: params.text,
+          operator_name: params.operatorName,
+          group_name: params.groupName,
+          quoted_message_id: params.quotedMessageId,
+          quoted_text: params.quotedText,
+          quoted_sender_name: params.quotedSenderName,
+          existing_message_id: params.existingMessageId,
+          media_file: params.media_file,
+          media_type: params.media_type,
+          media_filename: params.media_filename,
+          media_mime: params.media_mime,
+          media_size: params.media_size,
+          media_url: params.media_url,
+          media_base64: params.media_base64,
+        },
+      })
+      return res
+    } catch (err: any) {
+      // pb.send lança em respostas 4xx/5xx: extrai o erro REAL do backend
+      // (inclusive a Evolution API propagada pelo hook) para exibir no toast
+      const rawError =
+        err?.response?.error ||
+        err?.response?.message ||
+        err?.message ||
+        'Falha ao enviar mensagem.'
+      const needsCredentials = Boolean(err?.response?.needs_credentials)
+      return {
+        success: false,
+        error: rawError,
+        needs_credentials: needsCredentials,
+      }
+    }
   },
 
   // Upload de anexo de mídia no PocketBase (armazenamento oficial na coleção whatsapp_messages)
@@ -1750,7 +1770,11 @@ export const whatsappService = {
     formData.append('media_filename', file.name)
     formData.append('media_mime', file.type || 'application/octet-stream')
     formData.append('media_size', String(file.size))
-    formData.append('delivery_status', 'sent')
+    // Status inicial 'failed' apenas como marcador provisório (o select da coleção
+    // não aceita 'pending'); o hook /whatsapp/send reescreve para 'sent' quando o
+    // despacho externo REAL via Evolution/Meta teve sucesso.
+    formData.append('delivery_status', 'failed')
+    formData.append('error_message', 'Aguardando confirmação do despacho externo.')
     formData.append('origin', 'inflow')
 
     return await pb.collection('whatsapp_messages').create<WhatsAppMessageRecord>(formData)
@@ -1806,7 +1830,11 @@ export const whatsappService = {
       text: formattedText,
       operator_user: params.operatorUserId,
       operator_name: params.operatorName,
-      delivery_status: params.direction === 'outbound' ? 'sent' : 'received',
+      // Status honesto: mensagens outbound gravadas AQUI nunca passaram pelo
+      // despacho externo — 'sent' só é definido pelo hook /whatsapp/send.
+      delivery_status: params.direction === 'outbound' ? 'failed' : 'received',
+      error_message:
+        params.direction === 'outbound' ? 'Aguardando confirmação do despacho externo.' : undefined,
       is_ai_response: Boolean(params.isAiResponse),
       is_group: Boolean(params.groupName),
       group_jid: params.groupName ? params.contactNumber : undefined,

@@ -113,7 +113,11 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const hasCredentials = Boolean(
+  // Indicador apenas VISUAL (banner amarelo). NÃO é usado como gate de envio:
+  // o despacho externo SEMPRE tenta via /backend/v1/whatsapp/send — o backend
+  // resolve as credenciais (campos do número + env vars EVOLUTION_*) e responde
+  // com o erro real caso a linha não tenha integração ativa.
+  const showsIntegrationBanner = Boolean(
     (selectedNumber.evolution_server_url && selectedNumber.evolution_api_key) ||
     (selectedNumber.access_token && selectedNumber.phone_number_id),
   )
@@ -528,68 +532,59 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       // Gerar URL do arquivo armazenado no PocketBase
       const mediaPbUrl = pb.files.getURL(savedMsgRecord, savedMsgRecord.media_file || '')
 
-      // 2. Se houver integração com Evolution API / Meta ativa, despachar mídia externamente
-      if (hasCredentials) {
-        let base64Data: string | undefined
-        try {
-          base64Data = await fileToBase64(file)
-        } catch (b64Err) {
-          console.warn('Não foi possível gerar base64 para anexo:', b64Err)
-        }
-
-        const sendRes = await whatsappService.sendMessage({
-          whatsappNumberId: selectedNumber.id,
-          contactNumber: selectedContact,
-          text: captionText,
-          contactName: selectedContactInfo?.contactName,
-          groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
-          operatorName: currentOperatorName,
-          quotedMessageId: replyingToMessage?.id,
-          quotedText: replyingToMessage?.text?.slice(0, 300) || '',
-          quotedSenderName: buildQuotePayload()?.quoted_sender_name,
-          media_file: savedMsgRecord.media_file,
-          media_type: mediaType,
-          media_filename: file.name,
-          media_mime: file.type || 'application/octet-stream',
-          media_size: file.size,
-          media_url: mediaPbUrl,
-          media_base64: base64Data,
-        })
-
-        if (!sendRes.success) {
-          // Marcar erro no registro se falhou
-          try {
-            await pb.collection('whatsapp_messages').update(savedMsgRecord.id, {
-              delivery_status: 'failed',
-              error_message: sendRes.error,
-            })
-          } catch {
-            /* intentionally ignored */
-          }
-          throw new Error(sendRes.error || 'Falha ao despachar mídia pela WhatsApp API.')
-        }
-
-        // Atualizar wam_id se retornado
-        if (sendRes.wam_id) {
-          try {
-            await pb.collection('whatsapp_messages').update(savedMsgRecord.id, {
-              wam_id: sendRes.wam_id,
-            })
-          } catch {
-            /* intentionally ignored */
-          }
-        }
-
-        toast({
-          title: 'Anexo enviado com sucesso!',
-          description: `Arquivo "${file.name}" despachado como ${currentOperatorName}.`,
-        })
-      } else {
-        toast({
-          title: 'Anexo registrado no histórico!',
-          description: `Arquivo "${file.name}" salvo. Conecte a Evolution API via QR code para disparo externo.`,
-        })
+      // 2. Despachar mídia externamente — SEMPRE via /backend/v1/whatsapp/send,
+      // mesmo sem credenciais visíveis no frontend (o backend resolve as
+      // credenciais da Evolution/Meta e responde com o erro real se falhar).
+      // media_base64 evita que a Evolution precise baixar a media_url do
+      // PocketBase (que exige autenticação).
+      let base64Data: string | undefined
+      try {
+        base64Data = await fileToBase64(file)
+      } catch (b64Err) {
+        console.warn('Não foi possível gerar base64 para anexo:', b64Err)
       }
+
+      const sendRes = await whatsappService.sendMessage({
+        whatsappNumberId: selectedNumber.id,
+        contactNumber: selectedContact,
+        text: captionText,
+        contactName: selectedContactInfo?.contactName,
+        groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
+        operatorName: currentOperatorName,
+        quotedMessageId: replyingToMessage?.id,
+        quotedText: replyingToMessage?.text?.slice(0, 300) || '',
+        quotedSenderName: buildQuotePayload()?.quoted_sender_name,
+        existingMessageId: savedMsgRecord.id,
+        media_file: savedMsgRecord.media_file,
+        media_type: mediaType,
+        media_filename: file.name,
+        media_mime: file.type || 'application/octet-stream',
+        media_size: file.size,
+        media_url: mediaPbUrl,
+        media_base64: base64Data,
+      })
+
+      if (!sendRes.success) {
+        // Falha no despacho externo: marca o registro como 'failed' com o erro
+        // real da Evolution/Meta propagado pelo backend.
+        try {
+          await pb.collection('whatsapp_messages').update(savedMsgRecord.id, {
+            delivery_status: 'failed',
+            error_message: sendRes.error,
+          })
+        } catch {
+          /* intentionally ignored */
+        }
+        throw new Error(sendRes.error || 'Falha ao despachar mídia pela WhatsApp API.')
+      }
+
+      // Sucesso: o hook /whatsapp/send já atualizou o registro existente
+      // (existing_message_id) com wam_id e delivery_status 'sent'.
+      // Nada mais a fazer: o espelho já reflete o despacho real.
+      toast({
+        title: 'Anexo enviado com sucesso!',
+        description: `Arquivo "${file.name}" despachado como ${currentOperatorName}.`,
+      })
 
       // Limpar campos e recarregar histórico
       setMessageInput('')
@@ -628,50 +623,29 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     const quotePayload = buildQuotePayload()
 
     try {
-      if (hasCredentials) {
-        // Envio REAL via WhatsApp Cloud API Meta / Evolution
-        const res = await whatsappService.sendMessage({
-          whatsappNumberId: selectedNumber.id,
-          contactNumber: selectedContact,
-          text: textToSend,
-          contactName: selectedContactInfo?.contactName,
-          groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
-          operatorName: currentOperatorName,
-          quotedMessageId: quotePayload?.quoted_message_id,
-          quotedText: quotePayload?.quoted_text,
-          quotedSenderName: quotePayload?.quoted_sender_name,
-        })
+      // Envio REAL — SEMPRE via /backend/v1/whatsapp/send, sem gate de
+      // credenciais no frontend: o backend resolve as credenciais da
+      // Evolution/Meta e devolve o erro real (exibido no toast) se falhar.
+      const res = await whatsappService.sendMessage({
+        whatsappNumberId: selectedNumber.id,
+        contactNumber: selectedContact,
+        text: textToSend,
+        contactName: selectedContactInfo?.contactName,
+        groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
+        operatorName: currentOperatorName,
+        quotedMessageId: quotePayload?.quoted_message_id,
+        quotedText: quotePayload?.quoted_text,
+        quotedSenderName: quotePayload?.quoted_sender_name,
+      })
 
-        if (!res.success) {
-          throw new Error(res.error || 'Falha ao enviar mensagem.')
-        }
-
-        toast({
-          title: 'Mensagem enviada com sucesso!',
-          description: `Identificada como ${currentOperatorName}.`,
-        })
-      } else {
-        // Modo com credenciais pendentes: registra no histórico com aviso amigável
-        await whatsappService.saveLocalMessage({
-          whatsappNumberId: selectedNumber.id,
-          sector: selectedNumber.sector,
-          direction: 'outbound',
-          contactNumber: selectedContact,
-          contactName: selectedContactInfo?.contactName,
-          groupName: isSelectedContactGroup ? selectedContactInfo?.contactName : undefined,
-          text: textToSend,
-          operatorUserId: currentUser?.id,
-          operatorName: currentOperatorName,
-          quoted_message_id: quotePayload?.quoted_message_id,
-          quoted_text: quotePayload?.quoted_text,
-          quoted_sender_name: quotePayload?.quoted_sender_name,
-        })
-
-        toast({
-          title: 'Mensagem registrada no histórico!',
-          description: `Identificada como ${currentOperatorName}. O envio externo ocorrerá quando a Evolution API for pareada via QR Code.`,
-        })
+      if (!res.success) {
+        throw new Error(res.error || 'Falha ao enviar mensagem.')
       }
+
+      toast({
+        title: 'Mensagem enviada com sucesso!',
+        description: `Identificada como ${currentOperatorName}.`,
+      })
 
       setMessageInput('')
       setReplyingToMessage(null)
@@ -842,7 +816,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   return (
     <div className="flex flex-col h-[calc(100vh-175px)] min-h-[620px] w-full bg-[#0B0C11] rounded-xl border border-white/10 shadow-xs overflow-hidden">
       {/* Banner de status da integração (caso pendente) */}
-      {!hasCredentials && (
+      {!showsIntegrationBanner && (
         <div className="bg-amber-500/10 border-b border-amber-300/80 px-3 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center gap-2 text-amber-900 min-w-0">
             <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />

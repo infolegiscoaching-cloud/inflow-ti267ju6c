@@ -78,6 +78,8 @@ routerAdd(
       const quotedMessageId = body.quoted_message_id || ''
       const quotedText = body.quoted_text || ''
       const quotedSenderName = body.quoted_sender_name || ''
+      // Registro já criado no espelho (anexo): atualiza em vez de duplicar
+      const existingMessageId = (body.existing_message_id || '').trim()
 
       // Resolve o wam_id real da mensagem citada (o id pode ser interno do PocketBase)
       const resolveQuotedWamId = () => {
@@ -356,17 +358,28 @@ routerAdd(
       // Se falhou nas duas APIs
       if (!sendSuccess) {
         const msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
-        const failedMsg = new Record(msgCol)
-        failedMsg.set('whatsapp_number', whatsappNumberId)
-        failedMsg.set('sector', sector)
-        failedMsg.set('direction', 'outbound')
-        failedMsg.set('contact_number', cleanedPhone)
-        failedMsg.set('contact_name', body.contact_name || '')
-        if (isGroupSend) {
-          failedMsg.set('is_group', true)
-          failedMsg.set('group_jid', cleanedPhone)
-          if (body.group_name) failedMsg.set('group_name', body.group_name)
-          failedMsg.set('sender_name', operatorName)
+        // Se o frontend já criou o registro do anexo, atualiza-o (não duplica)
+        let failedMsg = null
+        if (existingMessageId) {
+          try {
+            failedMsg = $app.findRecordById('whatsapp_messages', existingMessageId)
+          } catch (_) {
+            failedMsg = null
+          }
+        }
+        if (!failedMsg) {
+          failedMsg = new Record(msgCol)
+          failedMsg.set('whatsapp_number', whatsappNumberId)
+          failedMsg.set('sector', sector)
+          failedMsg.set('direction', 'outbound')
+          failedMsg.set('contact_number', cleanedPhone)
+          failedMsg.set('contact_name', body.contact_name || '')
+          if (isGroupSend) {
+            failedMsg.set('is_group', true)
+            failedMsg.set('group_jid', cleanedPhone)
+            if (body.group_name) failedMsg.set('group_name', body.group_name)
+            failedMsg.set('sender_name', operatorName)
+          }
         }
         failedMsg.set(
           'text',
@@ -393,17 +406,28 @@ routerAdd(
 
       // Sucesso no envio: persistir com status sent
       const msgCol = $app.findCollectionByNameOrId('whatsapp_messages')
-      const newMsg = new Record(msgCol)
-      newMsg.set('whatsapp_number', whatsappNumberId)
-      newMsg.set('sector', sector)
-      newMsg.set('direction', 'outbound')
-      newMsg.set('contact_number', cleanedPhone)
-      newMsg.set('contact_name', body.contact_name || '')
-      if (isGroupSend) {
-        newMsg.set('is_group', true)
-        newMsg.set('group_jid', cleanedPhone)
-        if (body.group_name) newMsg.set('group_name', body.group_name)
-        newMsg.set('sender_name', operatorName)
+      // Anexo: atualiza o registro já criado pelo frontend em vez de duplicar
+      let newMsg = null
+      if (existingMessageId) {
+        try {
+          newMsg = $app.findRecordById('whatsapp_messages', existingMessageId)
+        } catch (_) {
+          newMsg = null
+        }
+      }
+      if (!newMsg) {
+        newMsg = new Record(msgCol)
+        newMsg.set('whatsapp_number', whatsappNumberId)
+        newMsg.set('sector', sector)
+        newMsg.set('direction', 'outbound')
+        newMsg.set('contact_number', cleanedPhone)
+        newMsg.set('contact_name', body.contact_name || '')
+        if (isGroupSend) {
+          newMsg.set('is_group', true)
+          newMsg.set('group_jid', cleanedPhone)
+          if (body.group_name) newMsg.set('group_name', body.group_name)
+          newMsg.set('sender_name', operatorName)
+        }
       }
       newMsg.set('text', dbFormattedText || (mediaFilename ? `[Arquivo: ${mediaFilename}]` : ''))
       newMsg.set('operator_user', authRecord.id)
