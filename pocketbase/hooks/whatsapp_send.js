@@ -79,6 +79,16 @@ routerAdd(
       const quotedText = body.quoted_text || ''
       const quotedSenderName = body.quoted_sender_name || ''
 
+      // Resolve o wam_id real da mensagem citada (o id pode ser interno do PocketBase)
+      const resolveQuotedWamId = () => {
+        try {
+          const qRec = $app.findRecordById('whatsapp_messages', quotedMessageId)
+          return (qRec && qRec.getString('wam_id')) || quotedMessageId
+        } catch (_) {
+          return quotedMessageId
+        }
+      }
+
       // Regra de negócio mantida: Toda mensagem enviada pela empresa deve identificar quem é o colaborador
       // Ex: "Cleiton: Olá, como posso ajudar?" (sem colchetes)
       let formattedText = text
@@ -102,14 +112,21 @@ routerAdd(
 
       // No WhatsApp externo, remetente em negrito sem colchetes: *Nome*: mensagem
       const evoBoldPrefix = `*${operatorName}*: `
-      let externalFormattedText = `${evoBoldPrefix}${formattedText}`
+      // Grupos (@g.us / @lid): texto SEM prefixo de atendente — o WhatsApp mostra
+      // o nome de quem enviou naturalmente dentro do grupo.
+      const isGroupSend = contactNumber.includes('@g.us') || contactNumber.includes('@lid')
+      let externalFormattedText = isGroupSend ? formattedText : `${evoBoldPrefix}${formattedText}`
       // Para o banco e histórico local: "Nome: mensagem"
       let dbFormattedText = `${plainPrefix}${formattedText}`
 
       // 3. Formatar número do destinatário (apenas dígitos, código do país)
-      let cleanedPhone = contactNumber.replace(/\D/g, '')
-      if (cleanedPhone.length === 10 || cleanedPhone.length === 11) {
-        cleanedPhone = '55' + cleanedPhone
+      // Grupos passam o JID completo e não recebem prefixo de país
+      let cleanedPhone = contactNumber
+      if (!isGroupSend) {
+        cleanedPhone = contactNumber.replace(/\D/g, '')
+        if (cleanedPhone.length === 10 || cleanedPhone.length === 11) {
+          cleanedPhone = '55' + cleanedPhone
+        }
       }
 
       // 4. Obter credenciais: Evolution API (prioritária) ou Meta API (fallback)
@@ -172,6 +189,13 @@ routerAdd(
             fileName: mediaFilename || 'arquivo',
             delay: 1200,
           }
+          if (isGroupSend && quotedMessageId) {
+            evoPayload.options = {
+              quoted: {
+                key: { id: resolveQuotedWamId(), remoteJid: cleanedPhone },
+              },
+            }
+          }
 
           try {
             const response = $http.send({
@@ -218,19 +242,11 @@ routerAdd(
 
           // Se houver mensagem citada (quote/reply)
           if (quotedMessageId) {
-            let quotedWamId = quotedMessageId
-            // Tentar buscar o wam_id real da mensagem citada se o quotedMessageId for ID interno do PocketBase
-            try {
-              const qRec = $app.findRecordById('whatsapp_messages', quotedMessageId)
-              if (qRec && qRec.getString('wam_id')) {
-                quotedWamId = qRec.getString('wam_id')
-              }
-            } catch (_) {}
-
+            // Grupo: jid da citação é o próprio jid do grupo (sem @s.whatsapp.net)
             evoPayload.quoted = {
               key: {
-                id: quotedWamId,
-                remoteJid: `${cleanedPhone}@s.whatsapp.net`,
+                id: resolveQuotedWamId(),
+                remoteJid: isGroupSend ? cleanedPhone : `${cleanedPhone}@s.whatsapp.net`,
               },
               message: {
                 conversation: quotedText || 'Mensagem citada',
@@ -346,6 +362,12 @@ routerAdd(
         failedMsg.set('direction', 'outbound')
         failedMsg.set('contact_number', cleanedPhone)
         failedMsg.set('contact_name', body.contact_name || '')
+        if (isGroupSend) {
+          failedMsg.set('is_group', true)
+          failedMsg.set('group_jid', cleanedPhone)
+          if (body.group_name) failedMsg.set('group_name', body.group_name)
+          failedMsg.set('sender_name', operatorName)
+        }
         failedMsg.set(
           'text',
           dbFormattedText || (mediaFilename ? `[Arquivo: ${mediaFilename}]` : ''),
@@ -377,6 +399,12 @@ routerAdd(
       newMsg.set('direction', 'outbound')
       newMsg.set('contact_number', cleanedPhone)
       newMsg.set('contact_name', body.contact_name || '')
+      if (isGroupSend) {
+        newMsg.set('is_group', true)
+        newMsg.set('group_jid', cleanedPhone)
+        if (body.group_name) newMsg.set('group_name', body.group_name)
+        newMsg.set('sender_name', operatorName)
+      }
       newMsg.set('text', dbFormattedText || (mediaFilename ? `[Arquivo: ${mediaFilename}]` : ''))
       newMsg.set('operator_user', authRecord.id)
       newMsg.set('operator_name', operatorName)
@@ -424,36 +452,37 @@ routerAdd(
         )
       }
 
-      // CRM LEADS: Registrar interação no Lead existente quando atendente envia mensagem
-      try {
-        const leadsCol = $app.findCollectionByNameOrId('leads')
-        const nowIso = new Date().toISOString()
-        const cleanNumber = cleanedPhone.replace(/\D/g, '')
-        const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
+      // CRM LEADS: Registrar interação no Lead — nunca em grupo
+      if (!isGroupSend)
+        try {
+          const leadsCol = $app.findCollectionByNameOrId('leads')
+          const nowIso = new Date().toISOString()
+          const cleanNumber = cleanedPhone.replace(/\D/g, '')
+          const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
 
-        const existingLeads = $app.findRecordsByFilter(
-          'leads',
-          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
-          '-created',
-          1,
-          0,
-        )
+          const existingLeads = $app.findRecordsByFilter(
+            'leads',
+            `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+            '-created',
+            1,
+            0,
+          )
 
-        if (existingLeads && existingLeads.length > 0) {
-          const lead = existingLeads[0]
-          const curCount = lead.getInt('interaction_count') || 0
-          lead.set('last_interaction_at', nowIso)
-          lead.set('last_interaction_channel', 'WhatsApp')
-          lead.set('last_interaction_text', dbFormattedText)
-          lead.set('interaction_count', curCount + 1)
-          if (!lead.getString('assignee')) {
-            lead.set('assignee', authRecord.id)
+          if (existingLeads && existingLeads.length > 0) {
+            const lead = existingLeads[0]
+            const curCount = lead.getInt('interaction_count') || 0
+            lead.set('last_interaction_at', nowIso)
+            lead.set('last_interaction_channel', 'WhatsApp')
+            lead.set('last_interaction_text', dbFormattedText)
+            lead.set('interaction_count', curCount + 1)
+            if (!lead.getString('assignee')) {
+              lead.set('assignee', authRecord.id)
+            }
+            $app.save(lead)
           }
-          $app.save(lead)
+        } catch (crmOutboundErr) {
+          console.log('[whatsapp_send] Erro ao registrar interação no CRM:', crmOutboundErr.message)
         }
-      } catch (crmOutboundErr) {
-        console.log('[whatsapp_send] Erro ao registrar interação no CRM:', crmOutboundErr.message)
-      }
 
       return e.json(200, {
         success: true,

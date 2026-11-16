@@ -171,21 +171,45 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       // No WhatsApp/Evolution, para mensagens 1:1 (tanto recebidas quanto enviadas pelo celular conectado),
       // key.remoteJid representa a conversa com o CLIENTE.
       let chatJid = key.remoteJid || data.remoteJid || ''
+      const looksGroupJid = (jid) =>
+        String(jid || '').includes('@g.us') || String(jid || '').includes('@lid')
 
-      // Se for @lid ou vazio em caso especial, tentar participant / recipient / data.key
-      if (!chatJid || chatJid.includes('@lid')) {
+      // Se vazio, tentar participant / recipient / data.key.
+      // @lid em 1:1 (número enmascarado) cai para o participant; @g.us e @lid de GRUPO permanecem.
+      if (!chatJid) {
         const candidateAlt = key.participant || data.participant || data.recipient || ''
-        if (candidateAlt && !candidateAlt.includes('@lid')) {
+        if (candidateAlt) {
+          chatJid = candidateAlt
+        }
+      } else if (chatJid.includes('@lid')) {
+        const candidateAlt = key.participant || data.participant || data.recipient || ''
+        if (candidateAlt && !looksGroupJid(candidateAlt)) {
           chatJid = candidateAlt
         }
       }
 
-      // Ignorar mensagens de grupos (@g.us) ou status/broadcast
-      if (chatJid.includes('@g.us') || chatJid.includes('status@broadcast')) {
-        return e.json(200, { status: 'ignored_group_or_status' })
+      // IGNORAR APENAS status/broadcast — grupos agora são espelhados no Inflow
+      if (chatJid.includes('status@broadcast')) {
+        return e.json(200, { status: 'ignored_status_broadcast' })
       }
 
-      let targetContactNumber = chatJid.replace('@s.whatsapp.net', '').replace('@lid', '').trim()
+      const isGroupChat = chatJid.includes('@g.us') || chatJid.includes('@lid')
+
+      // Em grupo, o remetente real é key.participant (jid do participante);
+      // para grupos com @lid (jid enmascarado), usar o participant alternativo quando existir
+      let groupParticipantJid = ''
+      if (isGroupChat) {
+        const participantCandidate = key.participant || data.participant || data.sender || ''
+        if (participantCandidate && participantCandidate !== chatJid) {
+          groupParticipantJid = participantCandidate
+        }
+      }
+
+      let targetContactNumber = chatJid
+        .replace('@s.whatsapp.net', '')
+        .replace('@g.us', '')
+        .replace('@lid', '')
+        .trim()
       if (!targetContactNumber) {
         return e.json(200, { status: 'missing_contact_jid' })
       }
@@ -193,6 +217,7 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       let fromNumber = targetContactNumber
       const wamId = key.id || data.id || ''
       const rawPushName = data.pushName || data.name || ''
+      const rawGroupSubject = data.groupSubject || data.group_subject || data.groupName || ''
 
       // Extrair o conteúdo e detectar tipo de mídia
       let textContent = ''
@@ -434,6 +459,66 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
 
       const targetSector = targetNumber.getString('sector') || 'Administrativo'
       const targetNumberId = targetNumber.id
+
+      // =========================================================================
+      // GRUPOS: nome do remetente (pushName do participante) e nome do grupo
+      // =========================================================================
+      let senderDisplayName = ''
+      let groupName = ''
+      if (isGroupChat) {
+        senderDisplayName = (rawPushName || '').trim()
+        groupName = (rawGroupSubject || '').trim()
+
+        // Fallback 1: nome já conhecido em mensagens anteriores deste grupo
+        if (!groupName) {
+          try {
+            const priorGroupMsgs = $app.findRecordsByFilter(
+              'whatsapp_messages',
+              `whatsapp_number = "${targetNumberId}" && contact_number = "${fromNumber}" && is_group = true`,
+              '-created',
+              1,
+              0,
+            )
+            if (priorGroupMsgs.length > 0 && priorGroupMsgs[0].getString('group_name')) {
+              groupName = priorGroupMsgs[0].getString('group_name')
+            }
+          } catch (_) {}
+        }
+
+        // Fallback 2: buscar o subject do grupo na Evolution API
+        if (!groupName && chatJid.includes('@g.us')) {
+          try {
+            let gServerUrl =
+              targetNumber.getString('evolution_server_url') ||
+              $os.getenv('EVOLUTION_API_URL') ||
+              ''
+            let gKey =
+              targetNumber.getString('evolution_api_key') ||
+              $os.getenv('EVOLUTION_API_KEY') ||
+              $os.getenv('EVOLUTION_APIKEY') ||
+              ''
+            let gInstance = targetNumber.getString('evolution_instance_name') || instanceName || ''
+            if (gServerUrl && gKey && gInstance) {
+              if (gServerUrl.endsWith('/')) gServerUrl = gServerUrl.slice(0, -1)
+              const gRes = $http.send({
+                url: `${gServerUrl}/group/findGroupByJid/${encodeURIComponent(gInstance)}`,
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', apikey: gKey },
+                body: JSON.stringify({ groupJid: chatJid }),
+                timeout: 10,
+              })
+              const gj = gRes.json || {}
+              groupName = String(gj.subject || gj.name || (gj.data && gj.data.subject) || '').trim()
+            }
+          } catch (gErr) {
+            console.log('[whatsapp_webhook] Falha ao buscar nome do grupo:', gErr.message)
+          }
+        }
+
+        if (!groupName) {
+          groupName = 'Grupo ' + fromNumber.slice(0, 12)
+        }
+      }
 
       // Se a mensagem for de mídia, tentar baixar via Evolution API getBase64FromMediaMessage
       let pbMediaFile = null
@@ -739,6 +824,14 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         outRecord.set('origin', 'celular')
         outRecord.set('contact_number', fromNumber)
         outRecord.set('contact_name', clientResolvedName)
+        if (isGroupChat) {
+          outRecord.set('is_group', true)
+          outRecord.set('group_jid', chatJid)
+          if (groupName) outRecord.set('group_name', groupName)
+          if (operatorName) outRecord.set('sender_name', operatorName)
+          // Outbound do celular em grupo: NÃO alterar o texto com prefixo —
+          // quem escreveu é o próprio participante do grupo.
+        }
         outRecord.set('text', dbText)
         outRecord.set('operator_name', operatorName)
         if (operatorUserId) outRecord.set('operator_user', operatorUserId)
@@ -798,7 +891,14 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
           operatorName,
         )
 
-        // Atualizar Lead no CRM
+        // Atualizar Lead no CRM — nunca criar/atualizar lead a partir de grupo
+        if (isGroupChat) {
+          return e.json(200, {
+            status: 'success',
+            source: 'evolution_outbound_celular',
+            message_id: outRecord.id,
+          })
+        }
         try {
           const leadsCol = $app.findCollectionByNameOrId('leads')
           const nowIso = new Date().toISOString()
@@ -846,6 +946,17 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       newRecord.set('origin', 'celular')
       newRecord.set('contact_number', fromNumber)
       newRecord.set('contact_name', clientResolvedName)
+      if (isGroupChat) {
+        newRecord.set('is_group', true)
+        newRecord.set('group_jid', chatJid)
+        if (groupName) newRecord.set('group_name', groupName)
+        // Em grupo, o remetente real é o participante (não o cliente do chat 1-a-1)
+        newRecord.set(
+          'sender_name',
+          senderDisplayName ||
+            (groupParticipantJid ? String(groupParticipantJid).split('@')[0] : ''),
+        )
+      }
       newRecord.set('text', textContent)
       newRecord.set('wam_id', wamId)
       newRecord.set('delivery_status', 'received')
@@ -903,71 +1014,74 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
         '',
       )
 
-      // CRM LEADS: Sincronização
-      try {
-        const leadsCol = $app.findCollectionByNameOrId('leads')
-        const nowIso = new Date().toISOString()
-        const cleanNumber = fromNumber.replace(/\D/g, '')
-        const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
+      // CRM LEADS: Sincronização — não criar lead a partir de grupos
+      if (!isGroupChat)
+        try {
+          const leadsCol = $app.findCollectionByNameOrId('leads')
+          const nowIso = new Date().toISOString()
+          const cleanNumber = fromNumber.replace(/\D/g, '')
+          const phoneFilter = cleanNumber.length >= 8 ? cleanNumber.slice(-8) : cleanNumber
 
-        const existingLeads = $app.findRecordsByFilter(
-          'leads',
-          `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
-          '-created',
-          1,
-          0,
-        )
-
-        const summaryText = mediaType
-          ? mediaType === 'audio'
-            ? '🎤 Mensagem de voz'
-            : `📄 Documento: ${mediaFilename}`
-          : textContent
-
-        if (existingLeads && existingLeads.length > 0) {
-          const lead = existingLeads[0]
-          const curCount = lead.getInt('interaction_count') || 0
-          lead.set('last_interaction_at', nowIso)
-          lead.set('last_interaction_channel', 'WhatsApp')
-          lead.set('last_interaction_text', summaryText)
-          lead.set('interaction_count', curCount + 1)
-          if (!lead.getString('phone_number')) {
-            lead.set('phone_number', fromNumber)
-          }
-          if (!lead.getString('name') || lead.getString('name') === fromNumber) {
-            if (clientResolvedName && clientResolvedName !== fromNumber) {
-              lead.set('name', clientResolvedName)
-            }
-          }
-          $app.save(lead)
-        } else {
-          const newLead = new Record(leadsCol)
-          newLead.set('name', clientResolvedName || fromNumber)
-          newLead.set('contact', fromNumber)
-          newLead.set('phone_number', fromNumber)
-          newLead.set('channel', 'WhatsApp')
-          newLead.set('stage', 'Novo Lead')
-          newLead.set('status', 'Novo')
-          newLead.set('sector', targetSector)
-          newLead.set(
-            'notes',
-            `Lead criado via mensagem no WhatsApp (${targetSector}): "${summaryText}"`,
+          const existingLeads = $app.findRecordsByFilter(
+            'leads',
+            `contact ~ "${phoneFilter}" || phone_number ~ "${phoneFilter}"`,
+            '-created',
+            1,
+            0,
           )
-          newLead.set('last_interaction_at', nowIso)
-          newLead.set('last_interaction_channel', 'WhatsApp')
-          newLead.set('last_interaction_text', summaryText)
-          newLead.set('interaction_count', 1)
-          $app.save(newLead)
+
+          const summaryText = mediaType
+            ? mediaType === 'audio'
+              ? '🎤 Mensagem de voz'
+              : `📄 Documento: ${mediaFilename}`
+            : textContent
+
+          if (existingLeads && existingLeads.length > 0) {
+            const lead = existingLeads[0]
+            const curCount = lead.getInt('interaction_count') || 0
+            lead.set('last_interaction_at', nowIso)
+            lead.set('last_interaction_channel', 'WhatsApp')
+            lead.set('last_interaction_text', summaryText)
+            lead.set('interaction_count', curCount + 1)
+            if (!lead.getString('phone_number')) {
+              lead.set('phone_number', fromNumber)
+            }
+            if (!lead.getString('name') || lead.getString('name') === fromNumber) {
+              if (clientResolvedName && clientResolvedName !== fromNumber) {
+                lead.set('name', clientResolvedName)
+              }
+            }
+            $app.save(lead)
+          } else {
+            const newLead = new Record(leadsCol)
+            newLead.set('name', clientResolvedName || fromNumber)
+            newLead.set('contact', fromNumber)
+            newLead.set('phone_number', fromNumber)
+            newLead.set('channel', 'WhatsApp')
+            newLead.set('stage', 'Novo Lead')
+            newLead.set('status', 'Novo')
+            newLead.set('sector', targetSector)
+            newLead.set(
+              'notes',
+              `Lead criado via mensagem no WhatsApp (${targetSector}): "${summaryText}"`,
+            )
+            newLead.set('last_interaction_at', nowIso)
+            newLead.set('last_interaction_channel', 'WhatsApp')
+            newLead.set('last_interaction_text', summaryText)
+            newLead.set('interaction_count', 1)
+            $app.save(newLead)
+          }
+        } catch (crmLeadErr) {
+          console.log('[whatsapp_webhook] Erro ao sincronizar CRM Lead:', crmLeadErr.message)
         }
-      } catch (crmLeadErr) {
-        console.log('[whatsapp_webhook] Erro ao sincronizar CRM Lead:', crmLeadErr.message)
-      }
 
       // =======================================================================
       // FLUXO DO AGENTE DE IA DA INFOLEGIS (somente para mensagens de texto)
       // Áudios e arquivos não disparam resposta automática de IA nesta fase
       // =======================================================================
-      const aiEnabled = targetNumber.getBool('ai_auto_reply') !== false
+      // REGRA PERMANENTE: a Íris NUNCA responde em grupo (@g.us ou @lid).
+      // Envio em grupo só acontece quando um operador humano digita e envia.
+      const aiEnabled = targetNumber.getBool('ai_auto_reply') !== false && !isGroupChat
 
       if (aiEnabled && !mediaType) {
         let hasHumanAttendant = false
