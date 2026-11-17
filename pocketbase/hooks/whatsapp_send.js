@@ -128,6 +128,8 @@ routerAdd(
         }
       }
 
+      // Captura do erro real de envio (gravado em error_message quando falha)
+      let errorMessage = ''
       // Resolve a mídia em base64 server-side: usa o base64 recebido do
       // frontend (se houver) ou lê o arquivo do armazenamento PocketBase.
       let evoMediaBase64 = ''
@@ -241,7 +243,6 @@ routerAdd(
 
       let wamId = ''
       let sendSuccess = false
-      errorMessage = ''
 
       // TENTATIVA 1: Evolution API
       if (hasEvolution) {
@@ -307,7 +308,7 @@ routerAdd(
               evoErr.message ||
               'Falha ao conectar ao servidor da Evolution API para envio de mídia.'
           }
-        } else {
+        } else if (!isMedia) {
           // Envio de texto normal via Evolution API
           const evoUrl = `${evolutionServerUrl}/message/sendText/${encodeURIComponent(evolutionInstance)}`
           const evoPayload = {
