@@ -483,19 +483,6 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     return 'document'
   }
 
-  // Converter File em base64 para envio via Evolution API / sendMedia
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => {
-        const result = reader.result as string
-        resolve(result)
-      }
-      reader.onerror = (err) => reject(err)
-      reader.readAsDataURL(file)
-    })
-  }
-
   // Envio REAL de anexo selecionado pelo clipe
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -548,15 +535,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       // 2. Despachar mídia externamente — SEMPRE via /backend/v1/whatsapp/send,
       // mesmo sem credenciais visíveis no frontend (o backend resolve as
       // credenciais da Evolution/Meta e responde com o erro real se falhar).
-      // media_base64 evita que a Evolution precise baixar a media_url do
-      // PocketBase (que exige autenticação).
-      let base64Data: string | undefined
-      try {
-        base64Data = await fileToBase64(file)
-      } catch (b64Err) {
-        console.warn('Não foi possível gerar base64 para anexo:', b64Err)
-      }
-
+      // A conversão para base64 é feita SERVER-SIDE (hook /whatsapp/send lê o
+      // arquivo do armazenamento PocketBase): o frontend não gera base64 e a
+      // Evolution nunca precisa de URL pública/autenticada.
       const sendRes = await whatsappService.sendMessage({
         whatsappNumberId: selectedNumber.id,
         contactNumber: selectedContact,
@@ -574,7 +555,6 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         media_mime: file.type || 'application/octet-stream',
         media_size: file.size,
         media_url: mediaPbUrl,
-        media_base64: base64Data,
       })
 
       if (!sendRes.success) {

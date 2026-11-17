@@ -1682,7 +1682,6 @@ export const whatsappService = {
     media_mime?: string
     media_size?: number
     media_url?: string
-    media_base64?: string
   }): Promise<{
     success: boolean
     message_id?: string
@@ -1714,7 +1713,6 @@ export const whatsappService = {
           media_mime: params.media_mime,
           media_size: params.media_size,
           media_url: params.media_url,
-          media_base64: params.media_base64,
         },
       })
       return res

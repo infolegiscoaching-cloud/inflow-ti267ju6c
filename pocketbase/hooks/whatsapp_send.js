@@ -81,6 +81,81 @@ routerAdd(
       // Registro já criado no espelho (anexo): atualiza em vez de duplicar
       const existingMessageId = (body.existing_message_id || '').trim()
 
+      // Converte bytes para base64 (goja não expõe Buffer/btoa)
+      const bytesToBase64 = (bytes) => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+        const parts = []
+        const len = bytes.length
+        for (let i = 0; i < len; i += 3) {
+          const b1 = bytes[i]
+          const b2 = i + 1 < len ? bytes[i + 1] : 0
+          const b3 = i + 2 < len ? bytes[i + 2] : 0
+          parts.push(
+            chars[b1 >> 2] +
+              chars[((b1 & 3) << 4) | (b2 >> 4)] +
+              (i + 1 < len ? chars[((b2 & 15) << 2) | (b3 >> 6)] : '=') +
+              (i + 2 < len ? chars[b3 & 63] : '='),
+          )
+        }
+        return parts.join('')
+      }
+
+      // Lê o arquivo de mídia armazenado no próprio PocketBase (registro
+      // whatsapp_messages, campo media_file) e devolve o conteúdo em base64 cru.
+      // A Evolution API exige base64 ou URL pública — caminhos relativos
+      // (/api/files/...) não são legíveis por ela, por isso a conversão é feita
+      // server-side, sem depender do frontend.
+      const readStoredMediaAsBase64 = (msgRecord, filename) => {
+        let fsys = null
+        let reader = null
+        try {
+          const fileKey = `${msgRecord.baseFilesPath()}/${filename}`
+          fsys = $app.newFilesystem()
+          reader = fsys.getReader(fileKey)
+          const bytes = toBytes(reader)
+          if (!bytes || bytes.length === 0) return ''
+          return bytesToBase64(bytes)
+        } catch (err) {
+          console.log('[whatsapp_send] Erro ao ler mídia do armazenamento PocketBase:', err.message)
+          return ''
+        } finally {
+          try {
+            if (reader) reader.close()
+          } catch (_) {}
+          try {
+            if (fsys) fsys.close()
+          } catch (_) {}
+        }
+      }
+
+      // Resolve a mídia em base64 server-side: usa o base64 recebido do
+      // frontend (se houver) ou lê o arquivo do armazenamento PocketBase.
+      let evoMediaBase64 = ''
+      if (isMedia) {
+        if (mediaBase64) {
+          evoMediaBase64 = mediaBase64.includes('base64,')
+            ? mediaBase64.split('base64,')[1]
+            : mediaBase64
+        } else if (mediaFile) {
+          let storedMsg = null
+          try {
+            storedMsg = existingMessageId
+              ? $app.findRecordById('whatsapp_messages', existingMessageId)
+              : null
+          } catch (_) {
+            storedMsg = null
+          }
+          if (storedMsg && storedMsg.getString('media_file')) {
+            evoMediaBase64 = readStoredMediaAsBase64(storedMsg, storedMsg.getString('media_file'))
+          }
+        }
+        if (!evoMediaBase64) {
+          errorMessage = mediaFile
+            ? 'Arquivo de mídia não encontrado no armazenamento do PocketBase. Reenvie o anexo.'
+            : 'Nenhuma mídia válida (base64 ou arquivo armazenado) foi recebida para o envio.'
+        }
+      }
+
       // Resolve o wam_id real da mensagem citada (o id pode ser interno do PocketBase)
       const resolveQuotedWamId = () => {
         try {
@@ -166,7 +241,7 @@ routerAdd(
 
       let wamId = ''
       let sendSuccess = false
-      let errorMessage = ''
+      errorMessage = ''
 
       // TENTATIVA 1: Evolution API
       if (hasEvolution) {
@@ -174,7 +249,7 @@ routerAdd(
           evolutionServerUrl = evolutionServerUrl.slice(0, -1)
         }
 
-        if (isMedia) {
+        if (isMedia && evoMediaBase64) {
           // Envio de mídia via Evolution API (/message/sendMedia)
           const evoMediaUrl = `${evolutionServerUrl}/message/sendMedia/${encodeURIComponent(evolutionInstance)}`
           let evoMediaType = 'document'
@@ -187,7 +262,7 @@ routerAdd(
             mediatype: evoMediaType,
             mimetype: mediaMime || 'application/octet-stream',
             caption: externalFormattedText || '',
-            media: mediaBase64 || mediaUrl || '',
+            media: evoMediaBase64,
             fileName: mediaFilename || 'arquivo',
             delay: 1200,
           }
@@ -296,7 +371,14 @@ routerAdd(
         const graphUrl = `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`
         let metaPayload = null
 
-        if (isMedia && mediaUrl) {
+        if (
+          isMedia &&
+          mediaUrl &&
+          (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://'))
+        ) {
+          // A Meta Cloud API só aceita URL pública para mídia (não base64 nem
+          // caminho relativo do PocketBase): sem URL utilizável, não envia e
+          // preserva o erro já registrado (ex. arquivo não encontrado).
           let metaMediaType = 'document'
           if (mediaType === 'image') metaMediaType = 'image'
           else if (mediaType === 'audio') metaMediaType = 'audio'
@@ -313,6 +395,9 @@ routerAdd(
               filename: mediaFilename || undefined,
             },
           }
+        } else if (isMedia) {
+          // Mídia sem URL pública utilizável: nada a enviar via Meta
+          metaPayload = null
         } else {
           metaPayload = {
             messaging_product: 'whatsapp',
@@ -326,32 +411,34 @@ routerAdd(
           }
         }
 
-        try {
-          const response = $http.send({
-            url: graphUrl,
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
-            },
-            body: JSON.stringify(metaPayload),
-            timeout: 25,
-          })
+        if (metaPayload) {
+          try {
+            const response = $http.send({
+              url: graphUrl,
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify(metaPayload),
+              timeout: 25,
+            })
 
-          const resBody = response.json || {}
-          if (response.statusCode >= 200 && response.statusCode < 300) {
-            sendSuccess = true
-            wamId =
-              resBody.messages && resBody.messages[0] && resBody.messages[0].id
-                ? resBody.messages[0].id
-                : `meta_${Date.now()}`
-          } else {
-            errorMessage =
-              (resBody.error && resBody.error.message) ||
-              `Erro retornado pelo WhatsApp Meta (status ${response.statusCode})`
+            const resBody = response.json || {}
+            if (response.statusCode >= 200 && response.statusCode < 300) {
+              sendSuccess = true
+              wamId =
+                resBody.messages && resBody.messages[0] && resBody.messages[0].id
+                  ? resBody.messages[0].id
+                  : `meta_${Date.now()}`
+            } else {
+              errorMessage =
+                (resBody.error && resBody.error.message) ||
+                `Erro retornado pelo WhatsApp Meta (status ${response.statusCode})`
+            }
+          } catch (metaErr) {
+            errorMessage = metaErr.message || 'Falha ao conectar à API da Meta.'
           }
-        } catch (metaErr) {
-          errorMessage = metaErr.message || 'Falha ao conectar à API da Meta.'
         }
       }
 
@@ -398,6 +485,7 @@ routerAdd(
         failedMsg.set('delivery_status', 'failed')
         failedMsg.set('error_message', errorMessage)
         $app.save(failedMsg)
+        console.log(`[whatsapp_send] Falha no envio para ${cleanedPhone}: ${errorMessage}`)
 
         return e.json(400, {
           error: `Falha no envio da mensagem: ${errorMessage}`,
