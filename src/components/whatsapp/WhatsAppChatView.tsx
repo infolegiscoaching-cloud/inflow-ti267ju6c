@@ -445,6 +445,106 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }
   }
 
+  // ===== Ações da mensagem (Responder) — menu de contexto + toque longo =====
+  // Touch: matchMedia('(hover: none)') — telas sem hover não têm o botão de
+  // hover, então o toque longo (~500ms) no balão abre o menu de ações.
+  const [isTouchDevice] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(
+        window.matchMedia?.('(hover: none)').matches ||
+        window.matchMedia?.('(pointer: coarse)').matches,
+      ),
+  )
+  // Menu de ações da mensagem com posição fixa na viewport (position:fixed
+  // ignora o overflow dos containers — nunca é cortado nas bordas).
+  const [messageActionMenu, setMessageActionMenu] = useState<{
+    msg: WhatsAppMessageRecord
+    x: number
+    y: number
+  } | null>(null)
+  const longPressTimerRef = useRef<number | null>(null)
+  const longPressStartRef = useRef<{ x: number; y: number } | null>(null)
+
+  const openMessageActionMenu = (msg: WhatsAppMessageRecord, x: number, y: number) => {
+    if (!isAuthorizedToSendMessage) return
+    const MENU_W = 200
+    const MENU_H = 120
+    setMessageActionMenu({
+      msg,
+      x: Math.max(8, Math.min(x, window.innerWidth - MENU_W - 8)),
+      y: Math.max(8, Math.min(y, window.innerHeight - MENU_H - 8)),
+    })
+  }
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+    longPressStartRef.current = null
+  }
+
+  // Toque longo (~500ms) no balão abre o menu de ações; cancela se o dedo
+  // mover/rolar mais de ~10px (gesto de scroll) ou soltar antes do tempo.
+  const handleBubbleTouchStart = (msg: WhatsAppMessageRecord) => (e: React.TouchEvent) => {
+    if (!isAuthorizedToSendMessage) return
+    const touch = e.touches[0]
+    if (!touch) return
+    cancelLongPress()
+    longPressStartRef.current = { x: touch.clientX, y: touch.clientY }
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null
+      const start = longPressStartRef.current
+      if (!start) return
+      longPressStartRef.current = null
+      try {
+        navigator.vibrate?.(30)
+      } catch {
+        /* vibração indisponível no dispositivo */
+      }
+      openMessageActionMenu(msg, start.x, start.y)
+    }, 500)
+  }
+
+  const handleBubbleTouchMove = (e: React.TouchEvent) => {
+    const touch = e.touches[0]
+    const start = longPressStartRef.current
+    if (!touch || !start) return
+    if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10) {
+      cancelLongPress()
+    }
+  }
+
+  // Fecha o menu de ações ao rolar a lista de mensagens
+  useEffect(() => {
+    const container = scrollContainerRef.current
+    if (!container) return
+    const onScroll = () => setMessageActionMenu(null)
+    container.addEventListener('scroll', onScroll, { passive: true })
+    return () => container.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // Limpa o timer de toque longo ao desmontar
+  useEffect(() => cancelLongPress, [])
+
+  // Fecha o menu com Escape
+  useEffect(() => {
+    if (!messageActionMenu) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMessageActionMenu(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [messageActionMenu])
+
+  const handleMenuReply = () => {
+    if (!messageActionMenu) return
+    setReplyingToMessage(messageActionMenu.msg)
+    setMessageActionMenu(null)
+    textareaRef.current?.focus()
+  }
+
   // Rola até a mensagem original citada e aplica destaque dourado temporário
   const scrollToQuotedMessage = (quotedId?: string) => {
     if (!quotedId) return
@@ -1261,6 +1361,18 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                             >
                               {/* Balão escuro unificado: recebidos #161922 com border-white/10, enviados bg-emerald-500/20 com border-emerald-500/30 */}
                               <div
+                                // Desktop: clique com o botão direito abre o menu de ações (Responder)
+                                onContextMenu={(e) => {
+                                  e.preventDefault()
+                                  openMessageActionMenu(msg, e.clientX, e.clientY)
+                                }}
+                                // Touch: toque longo (~500ms) abre o menu de ações
+                                onTouchStart={
+                                  isTouchDevice ? handleBubbleTouchStart(msg) : undefined
+                                }
+                                onTouchMove={isTouchDevice ? handleBubbleTouchMove : undefined}
+                                onTouchEnd={isTouchDevice ? cancelLongPress : undefined}
+                                onTouchCancel={isTouchDevice ? cancelLongPress : undefined}
                                 className={`relative w-fit max-w-[95%] sm:max-w-[88%] md:max-w-[84%] lg:max-w-[80%] xl:max-w-[75%] px-3.5 pt-2 pb-1.5 shadow-2xs text-[13.5px] leading-relaxed break-words rounded-2xl transition-all ${
                                   highlightedMessageId === msg.id
                                     ? 'ring-2 ring-[#D4AF37] ring-offset-2 ring-offset-[#0B0C11]'
@@ -1271,15 +1383,20 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                     : 'bg-[#161922] text-[#F3F4F6] rounded-tl-xs mr-auto border border-white/10'
                                 }`}
                               >
-                                {/* Botão de Responder (visível no hover e no toque mobile) */}
+                                {/* Botão de Responder — DENTRO do balão (não cortado pelo container).
+                                    Desktop: aparece no hover; Touch: sempre visível */}
                                 {isAuthorizedToSendMessage && (
                                   <button
                                     type="button"
                                     onClick={() => setReplyingToMessage(msg)}
                                     title="Responder a esta mensagem"
-                                    className={`absolute -top-3 ${
-                                      isOutbound ? '-left-8' : '-right-8'
-                                    } opacity-0 group-hover/msg:opacity-100 focus:opacity-100 transition-opacity p-1.5 rounded-full bg-[#1B1F2A] hover:bg-[#D4AF37] hover:text-[#0B0C11] text-[#94A3B8] border border-white/10 shadow-md cursor-pointer z-10`}
+                                    className={`absolute top-0.5 ${
+                                      isOutbound ? 'left-1.5' : 'right-1.5'
+                                    } p-1 rounded-full bg-black/25 hover:bg-[#D4AF37] hover:text-[#0B0C11] text-white/70 border border-white/15 shadow-md cursor-pointer z-10 transition-colors ${
+                                      isTouchDevice
+                                        ? 'opacity-60'
+                                        : 'opacity-0 group-hover/msg:opacity-100 focus:opacity-100'
+                                    }`}
                                   >
                                     <Reply className="w-3.5 h-3.5" />
                                   </button>
@@ -1306,8 +1423,13 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                                   </svg>
                                 )}
 
-                                {/* Cabeçalho do Balão com Nome do Remetente */}
-                                <div className="flex items-center justify-between gap-3 text-[11px] font-bold mb-1">
+                                {/* Cabeçalho do Balão com Nome do Remetente (reserva espaço à esquerda
+                                    p/ o botão Responder em outbound; à direita p/ inbound) */}
+                                <div
+                                  className={`flex items-center justify-between gap-3 text-[11px] font-bold mb-1 ${
+                                    isOutbound ? 'pl-7' : 'pr-7'
+                                  }`}
+                                >
                                   <span
                                     className={`flex items-center gap-1.5 ${
                                       isOutbound
@@ -1468,6 +1590,39 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 )}
                 <div ref={messagesEndRef} />
               </div>
+
+              {/* Menu de ações da mensagem (Responder / futuro Apagar).
+                  position:fixed na viewport — nunca é cortado pelo overflow do container. */}
+              {messageActionMenu && (
+                <>
+                  {/* Camada que fecha ao tocar/clicar fora */}
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setMessageActionMenu(null)}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      setMessageActionMenu(null)
+                    }}
+                  />
+                  <div
+                    className="fixed z-50 w-48 rounded-xl bg-[#1B1F2A] border border-white/10 shadow-2xl py-1 overflow-hidden"
+                    style={{ left: messageActionMenu.x, top: messageActionMenu.y }}
+                  >
+                    <div className="px-3 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-[#64748B] font-bold select-none">
+                      Ações da mensagem
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleMenuReply}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#F3F4F6] hover:bg-[#D4AF37]/15 hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
+                    >
+                      <Reply className="w-3.5 h-3.5 shrink-0" />
+                      Responder
+                    </button>
+                    {/* Futuras ações (ex.: Apagar) entram aqui no mesmo menu */}
+                  </div>
+                </>
+              )}
 
               {/* =========================================================================
                   ÁREA DE DIGITAÇÃO FIXA EMBAIXO (Estilo WhatsApp Web - Dark)
