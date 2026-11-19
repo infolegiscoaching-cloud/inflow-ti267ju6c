@@ -23,6 +23,7 @@ import {
   ShieldAlert,
   History,
   Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -149,9 +150,17 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
     })
   }
 
+  // Estado local otimista do interruptor Íris por linha (B4): reflete na hora,
+  // antes da confirmação do banco; revertido em caso de erro.
+  const [aiOptimistic, setAiOptimistic] = useState<Record<string, boolean>>({})
+  const [togglingAiId, setTogglingAiId] = useState<string | null>(null)
+
   const handleToggleAi = async (num: WhatsAppNumberRecord) => {
-    if (!isGestor) return
-    const nextState = !num.ai_auto_reply
+    if (togglingAiId) return
+    const nextState = !(aiOptimistic[num.id] ?? num.ai_auto_reply !== false)
+    // Atualização otimista: chip/faixa mudam imediatamente
+    setAiOptimistic((prev) => ({ ...prev, [num.id]: nextState }))
+    setTogglingAiId(num.id)
     try {
       await whatsappService.updateNumberConfig(num.id, {
         ai_auto_reply: nextState,
@@ -164,11 +173,19 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
       })
       await onReload()
     } catch (err: any) {
+      // Reverte a atualização otimista
+      setAiOptimistic((prev) => {
+        const next = { ...prev }
+        delete next[num.id]
+        return next
+      })
       toast({
         title: 'Erro ao atualizar IA',
-        description: err.message,
+        description: err.message || 'Não foi possível alterar o interruptor da Íris.',
         variant: 'destructive',
       })
+    } finally {
+      setTogglingAiId(null)
     }
   }
 
@@ -502,37 +519,50 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         })()}
                       </div>
 
-                      {/* Controle do Agente de IA para este número */}
+                      {/* Controle do Agente de IA para este número — acessível a TODO
+                          operador que já vê a linha (visibilidade por setor acima) */}
                       <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                          <Bot className="w-3.5 h-3.5 text-emerald-400" />
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <Bot className="w-3.5 h-3.5 shrink-0" />
                           <span className="text-xs font-semibold text-[#F8FAFC]/90">
                             Resposta automática — Íris:
                           </span>
-                          <span
-                            className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-                              aiEnabled
-                                ? 'bg-emerald-500/10 text-emerald-400'
-                                : 'bg-[#1B1F2A] text-[#94A3B8]'
-                            }`}
-                          >
-                            {aiEnabled ? 'Ativa' : 'Pausada'}
-                          </span>
+                          {aiEnabled ? (
+                            <span
+                              className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1"
+                              title="A Íris responde automaticamente os clientes nesta linha"
+                            >
+                              <Check className="w-2.5 h-2.5" />
+                              Íris ativa
+                            </span>
+                          ) : (
+                            <span
+                              className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/40 flex items-center gap-1 animate-pulse"
+                              title="As respostas automáticas estão DESLIGADAS — religar no fim do expediente"
+                            >
+                              <AlertCircle className="w-2.5 h-2.5" />
+                              Íris pausada
+                            </span>
+                          )}
                         </div>
 
-                        {isGestor && (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleAi(num)}
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-colors ${
-                              aiEnabled
-                                ? 'bg-[#1B1F2A] hover:bg-[#1B1F2A] text-[#F8FAFC]/90'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                            }`}
-                          >
-                            {aiEnabled ? 'Pausar' : 'Ligar'}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAi(num)}
+                          disabled={togglingAiId === num.id}
+                          title={
+                            aiEnabled
+                              ? 'Pausar a Íris nesta linha (desliga as respostas automáticas)'
+                              : 'Religar a Íris nesta linha (reativa as respostas automáticas)'
+                          }
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                            aiEnabled
+                              ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30'
+                              : 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500/40'
+                          }`}
+                        >
+                          {togglingAiId === num.id ? '...' : aiEnabled ? 'Pausar' : 'Religar'}
+                        </button>
                       </div>
 
                       {num.notes && (

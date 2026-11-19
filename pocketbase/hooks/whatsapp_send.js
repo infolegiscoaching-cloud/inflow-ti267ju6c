@@ -208,6 +208,56 @@ routerAdd(
         }
       }
 
+      // REDE DE PROTEÇÃO CONTRA DUPLICAÇÃO: antes de despachar à Evolution/Meta,
+      // verifica se uma mensagem outbound IDÊNTICA (mesma linha, mesmo contato,
+      // mesmo texto) já foi confirmada pela API (wam_id preenchido) nos últimos
+      // ~10 segundos. Duplo disparo do frontend (Enter + botão, duplo-clique,
+      // re-render) chega aqui 2x e o cliente receberia a mesma mensagem 2x —
+      // nesse caso NÃO reenvia: apenas retorna o registro já enviado.
+      if (text && !existingMessageId) {
+        let recent = []
+        try {
+          recent = $app.findRecordsByFilter(
+            'whatsapp_messages',
+            `whatsapp_number = "${whatsappNumberId}" && contact_number = "${cleanedPhone}" && direction = "outbound" && text = "${text}" && wam_id != ""`,
+            '-created',
+            1,
+            0,
+          )
+        } catch (dedupeErr) {
+          console.log('[whatsapp_send] dedupe: erro ao buscar recentes:', dedupeErr.message)
+          recent = []
+        }
+        if (recent && recent.length > 0) {
+          let candidate = recent[0]
+          let recentText = candidate.getString('text') || ''
+          let recentWamId = candidate.getString('wam_id') || ''
+          // O texto gravado no espelho vem com prefixo "Nome: " — comparar sem prefixo
+          let normalizedRecent = recentText
+          if (normalizedRecent.startsWith(plainPrefix)) {
+            normalizedRecent = normalizedRecent.slice(plainPrefix.length)
+          }
+          if (normalizedRecent === text && recentWamId) {
+            let createdStr = candidate.getString('created') || ''
+            let createdMs = createdStr ? new Date(createdStr).getTime() : NaN
+            let nowMs = Date.now()
+            if (!isNaN(createdMs) && nowMs - createdMs <= 10 * 1000) {
+              console.log(
+                `[whatsapp_send] dedupe: envio idêntico já confirmado (${recentWamId}) há ${nowMs - createdMs}ms — não reenviando.`,
+              )
+              return e.json(200, {
+                success: true,
+                message_id: candidate.id,
+                wam_id: recentWamId,
+                operator_name: candidate.getString('operator_name') || operatorName,
+                text: recentText,
+                deduped: true,
+              })
+            }
+          }
+        }
+      }
+
       // 4. Obter credenciais: Evolution API (prioritária) ou Meta API (fallback)
       // Checa variáveis de ambiente do backend ou campos do número
       let evolutionServerUrl =

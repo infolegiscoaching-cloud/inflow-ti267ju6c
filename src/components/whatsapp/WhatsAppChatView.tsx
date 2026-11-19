@@ -101,6 +101,10 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const [groupContacts, setGroupContacts] = useState<WhatsAppGroupContact[]>([])
   const [messageInput, setMessageInput] = useState('')
   const [sending, setSending] = useState(false)
+  // Trava single-flight de envio: ref síncrona impede que um segundo evento
+  // (Enter repetido, duplo-clique no botão, submit + Enter) dispare um segundo
+  // POST antes do primeiro concluir — causa de mensagens DUPLICADAS no cliente.
+  const isSendingRef = useRef(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [isTestModeSending, setIsTestModeSending] = useState(false)
   // Estado de citação/resposta para a mensagem selecionada
@@ -699,6 +703,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
+    if (isSendingRef.current) return
     if (!messageInput.trim() || !selectedContact) return
 
     if (!isAuthorizedToSendMessage) {
@@ -710,6 +715,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       return
     }
     setSending(true)
+    isSendingRef.current = true
     const textToSend = messageInput.trim()
 
     // Preparar dados de citação/quote se houver mensagem sendo respondida
@@ -753,6 +759,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
         variant: 'destructive',
       })
     } finally {
+      isSendingRef.current = false
       setSending(false)
     }
   }
@@ -1277,6 +1284,17 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                 </div>
               </div>
 
+              {/* ALERTA DE PAUSA DA ÍRIS: faixa fixa no topo da conversa para TODOS
+                  que abrirem a linha — ninguém esquece de religar no fim do expediente */}
+              {selectedNumber.ai_auto_reply === false && (
+                <div className="shrink-0 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 flex items-center gap-2 z-10">
+                  <Bot className="w-4 h-4 text-amber-400 shrink-0" />
+                  <p className="text-xs font-semibold text-amber-300 leading-snug">
+                    A Íris está pausada nesta linha — as respostas automáticas estão desligadas.
+                  </p>
+                </div>
+              )}
+
               {/* ÁREA DE MENSAGENS COM TEXTURA SUTIL ESCURA ESTILO INFLOW */}
               <div
                 ref={scrollContainerRef}
@@ -1764,10 +1782,12 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                         />
                       </div>
 
-                      {/* Botão de enviar em círculo verde */}
+                      {/* Botão de enviar em círculo verde — desabilitado durante o envio
+                          (single-flight: duplo-clique não dispara segunda chamada) */}
                       <button
-                        type="submit"
-                        disabled={sending || !messageInput.trim()}
+                        type="button"
+                        onClick={() => handleSendMessage()}
+                        disabled={sending || isSendingRef.current || !messageInput.trim()}
                         className="w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-[#475569] text-white flex items-center justify-center shrink-0 shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed"
                         title="Enviar mensagem (Enter)"
                       >
