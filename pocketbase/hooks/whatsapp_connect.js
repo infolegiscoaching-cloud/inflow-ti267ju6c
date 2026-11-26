@@ -92,6 +92,15 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
     return base + '/backend/v1/whatsapp/webhook'
   }
 
+  // URL do webhook a usar no re-registro: prioriza a URL JÁ PERSISTIDA no registro
+  // (corrigida pela migration 1773000017 para o host shrd03) e só cai no cálculo
+  // dinâmico quando o campo está vazio. Assim o re-registro nunca "desfaz" a correção.
+  function urlWebhookAlvo(rec, request) {
+    var salva = String(rec.getString('evolution_webhook_url') || '')
+    if (salva) return salva
+    return getWebhookUrl(request)
+  }
+
   function registrarWebhook(instanceName, webhookTargetUrl) {
     var payload = {
       webhook: {
@@ -637,13 +646,31 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
     }
 
     var webhookRes = null
-    var webhookUrl = getWebhookUrl(e.request)
+    var webhookUrl = urlWebhookAlvo(rec, e.request)
     var importResult = null
 
     if (statusAtual === 'conectado') {
       var jaRegistrado =
         rec.getString('evolution_webhook_status') === 'configurado' &&
         rec.getString('evolution_webhook_url') === webhookUrl
+      if (jaRegistrado) {
+        // Campos locais podem dizer "configurado" com a URL persistida enquanto a
+        // Evolution ainda tem a URL ANTIGA registrada (ex.: host shrd00 antes da
+        // migration 1773000017). Confronta com o webhook REAL da instância:
+        var atual = evoCall('GET', '/webhook/find/' + encodeURIComponent(instanceName))
+        if (atual.ok && atual.data && atual.data.webhook) {
+          var urlAtual = String(atual.data.webhook.url || '').replace(/\/$/, '')
+          if (urlAtual && urlAtual !== webhookUrl.replace(/\/$/, '')) {
+            console.log(
+              '[whatsapp_connect] Webhook divergente na Evolution (',
+              urlAtual,
+              '→ alvo:',
+              webhookUrl + ') — re-registrando.',
+            )
+            jaRegistrado = false
+          }
+        }
+      }
       if (!jaRegistrado) {
         var reg = registrarWebhook(instanceName, webhookUrl)
         if (reg.ok) {
@@ -652,7 +679,6 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
           rec.set('evolution_webhook_error', '')
         } else {
           rec.set('evolution_webhook_status', 'falha')
-          rec.set('evolution_webhook_url', webhookUrl)
           rec.set('evolution_webhook_error', reg.error)
         }
       }
@@ -754,6 +780,15 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
     if (!base) base = 'https://api.infolegis.net'
     return base + '/backend/v1/whatsapp/webhook'
   }
+  // URL do webhook a usar no re-registro: prioriza a URL JÁ PERSISTIDA no registro
+  // (corrigida pela migration 1773000017 para o host shrd03) e só cai no cálculo
+  // dinâmico quando o campo está vazio. Assim o re-registro nunca "desfaz" a correção.
+  function urlWebhookAlvo(rec, request) {
+    var salva = String(rec.getString('evolution_webhook_url') || '')
+    if (salva) return salva
+    return getWebhookUrl(request)
+  }
+
   function registrarWebhook(instanceName, webhookTargetUrl) {
     var payload = {
       webhook: {
@@ -1266,6 +1301,9 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
       if (status === 'conectado') {
         rec.set('status', 'conectado')
 
+        // Re-registro usa a URL persistida (shrd03), nunca uma calculada do request antigo.
+        var webhookUrl = urlWebhookAlvo(rec, e.request)
+
         var jaRegistrado =
           rec.getString('evolution_webhook_status') === 'configurado' &&
           rec.getString('evolution_webhook_url') === webhookUrl
@@ -1278,7 +1316,6 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
             rec.set('evolution_webhook_error', '')
           } else {
             rec.set('evolution_webhook_status', 'falha')
-            rec.set('evolution_webhook_url', webhookUrl)
             rec.set('evolution_webhook_error', reg.error)
           }
         }
