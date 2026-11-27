@@ -611,6 +611,7 @@ export interface WhatsAppNumberRecord {
   evolution_webhook_status?: 'configurado' | 'falha' | 'pendente' | string
   evolution_webhook_url?: string
   evolution_webhook_error?: string
+  evolution_last_webhook_at?: string
 }
 
 export interface WhatsAppWebhookInfo {

@@ -460,6 +460,19 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
       const targetSector = targetNumber.getString('sector') || 'Administrativo'
       const targetNumberId = targetNumber.id
 
+      // Marca o instante do último webhook recebido desta linha (confiabilidade:
+      // o CanaisArea exibe o chip "Recepção atrasada — sincronizando" quando o
+      // campo está nulo ou tem mais de 15 min, e o backfill cobre a janela de falha)
+      try {
+        targetNumber.set('evolution_last_webhook_at', new Date().toISOString())
+        $app.save(targetNumber)
+      } catch (stampErr) {
+        console.log(
+          '[whatsapp_webhook] Erro ao gravar evolution_last_webhook_at:',
+          stampErr.message,
+        )
+      }
+
       // =========================================================================
       // GRUPOS: nome do remetente (pushName do participante) e nome do grupo
       // =========================================================================
@@ -1432,6 +1445,18 @@ routerAdd('POST', '/backend/v1/whatsapp/webhook', (e) => {
 
           const targetSector = targetNumber ? targetNumber.getString('sector') : 'Administrativo'
           const targetNumberId = targetNumber ? targetNumber.id : ''
+
+          if (targetNumber) {
+            try {
+              targetNumber.set('evolution_last_webhook_at', new Date().toISOString())
+              $app.save(targetNumber)
+            } catch (stampErr) {
+              console.log(
+                '[whatsapp_webhook] Erro ao gravar evolution_last_webhook_at (Meta):',
+                stampErr.message,
+              )
+            }
+          }
 
           const messages = value.messages || []
           const contacts = value.contacts || []

@@ -1663,6 +1663,37 @@ export const whatsappService = {
     })
   },
 
+  // Página de mensagens do espelho (confiabilidade: carregar rápido as últimas ~50
+  // e trazer as antigas só quando o usuário rolar para cima). Retorna em ordem
+  // cronológica com hasMore/cursor para o scroll infinito do WhatsAppChatView.
+  async getMessagesPaginated(
+    numberId: string,
+    contactNumber?: string,
+    options?: { limit?: number; before?: string },
+  ): Promise<{
+    messages: WhatsAppMessageRecord[]
+    hasMore: boolean
+    cursor?: string
+  }> {
+    const limit = Math.max(1, Math.min(options?.limit ?? 50, 200))
+    let filter = `whatsapp_number = "${numberId}"`
+    if (contactNumber) {
+      filter += ` && contact_number = "${contactNumber}"`
+    }
+    const res = await pb.collection('whatsapp_messages').getList<WhatsAppMessageRecord>(1, limit, {
+      filter: options?.before ? `${filter} && created < "${options.before}"` : filter,
+      sort: '-created',
+      expand: 'operator_user,whatsapp_number',
+    })
+    const items = res.items || []
+    const pageMessages = items.slice().reverse()
+    return {
+      messages: pageMessages,
+      hasMore: res.totalItems > (res.page - 1) * res.perPage + items.length,
+      cursor: items.length > 0 ? items[items.length - 1].created : undefined,
+    }
+  },
+
   // Enviar mensagem via backend pb_hooks oficial WhatsApp Cloud API / Evolution
   async sendMessage(params: {
     whatsappNumberId: string

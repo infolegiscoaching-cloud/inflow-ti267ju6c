@@ -571,6 +571,34 @@ export const CanaisArea: React.FC<CanaisAreaProps> = ({
                         </p>
                       )}
 
+                      {/* Confiabilidade: chip de recepção atrasada (sem webhook há > 15 min) */}
+                      {(() => {
+                        const evolutionLine =
+                          Boolean(num.evolution_instance_name) ||
+                          Boolean(num.evolution_server_url) ||
+                          Boolean(num.evolution_api_key)
+                        const lastAt = num.evolution_last_webhook_at
+                        const lastMs = lastAt ? new Date(lastAt).getTime() : 0
+                        const atrasada =
+                          isConnected &&
+                          evolutionLine &&
+                          (!lastAt || !lastMs || Date.now() - lastMs > 15 * 60 * 1000)
+                        if (!atrasada) return null
+                        return (
+                          <div
+                            className="mt-2.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-center gap-1.5"
+                            title={
+                              lastAt
+                                ? 'Último webhook recebido há mais de 15 minutos — o backfill automático está sincronizando as mensagens'
+                                : 'Nenhum webhook recebido ainda nesta linha — o backfill automático está sincronizando as mensagens'
+                            }
+                          >
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0 animate-pulse" />
+                            Recepção atrasada — sincronizando
+                          </div>
+                        )
+                      })()}
+
                       {/* Status de Sincronização e Botão de Histórico no Card */}
                       {num.status === 'conectado' && (
                         <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2">

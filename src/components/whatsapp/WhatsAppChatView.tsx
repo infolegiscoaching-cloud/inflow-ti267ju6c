@@ -23,6 +23,7 @@ import {
   ArrowLeft,
   Calendar,
   Users,
+  Loader2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -86,6 +87,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
   const { allSectors, waUnreadCounts, markWhatsAppConversationAsRead } = useAuth()
   const [messages, setMessages] = useState<WhatsAppMessageRecord[]>([])
   const [loading, setLoading] = useState(false)
+  // Paginação do espelho (confiabilidade): abre com as últimas ~50 mensagens do
+  // contato e traz as antigas só quando o usuário rola para cima no container.
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [hasMoreMessages, setHasMoreMessages] = useState(false)
+  const oldestCursorRef = useRef<string | undefined>(undefined)
+  const paginationContactRef = useRef<string | null>(null)
+  // Ref do "ancorinho": mensagens antigas inseridas no topo deslocam o conteúdo;
+  // guardo o height ANTES e ajusto o scrollTop DEPOIS para o espelho não "pular".
+  const preserveScrollRef = useRef<{ prevHeight: number } | null>(null)
   const [selectedContact, setSelectedContact] = useState<string | null>(
     initialContactNumber || null,
   )
@@ -158,22 +168,47 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }
   }, [initialContactNumber])
 
+  // Se o usuário ainda não tiver nenhum contato selecionado (primeira carga),
+  // seleciona a conversa com atividade mais recente a partir da última mensagem.
+  const autoSelectLatestContact = (list: WhatsAppMessageRecord[]) => {
+    if (!selectedContactRef.current && list.length > 0) {
+      const latestMsg = [...list].sort(
+        (a, b) => new Date(b.created).getTime() - new Date(a.created).getTime(),
+      )[0]
+      if (latestMsg?.contact_number) {
+        changeSelectedContact(latestMsg.contact_number)
+      }
+    }
+  }
+
+  // Carga inicial rápida: só as últimas ~50 mensagens da conversa selecionada.
   const loadMessages = async (silent = false) => {
     try {
       if (!silent) setLoading(true)
-      const list = await whatsappService.getMessages(selectedNumber.id)
-      setMessages(list)
+      const contact = selectedContactRef.current
 
-      // Se o usuário ainda não tiver nenhum contato selecionado (primeira carga),
-      // seleciona a conversa com atividade mais recente. NUNCA sobrescreve se já houver contato selecionado!
-      if (!selectedContactRef.current && list.length > 0) {
-        const latestMsg = [...list].sort(
-          (a, b) => new Date(b.created).getTime() - new Date(a.created).getTime(),
-        )[0]
-        if (latestMsg?.contact_number) {
-          changeSelectedContact(latestMsg.contact_number)
+      if (!contact) {
+        // Sem contato selecionado ainda: pega a página mais recente da LINHA
+        // inteira apenas para descobrir a conversa com atividade mais recente
+        try {
+          const latest = await whatsappService.getMessagesPaginated(selectedNumber.id, '', {
+            limit: 1,
+          })
+          autoSelectLatestContact(latest.messages)
+        } catch {
+          // Silencioso: a lista de conversas ainda surge quando mensagens chegarem
         }
+        return
       }
+
+      const page = await whatsappService.getMessagesPaginated(selectedNumber.id, contact, {
+        limit: 50,
+      })
+      setMessages(page.messages)
+      oldestCursorRef.current = page.cursor
+      setHasMoreMessages(page.hasMore)
+      paginationContactRef.current = contact
+      autoSelectLatestContact(page.messages)
     } catch (err) {
       console.error('Erro ao carregar mensagens:', err)
     } finally {
@@ -181,14 +216,77 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     }
   }
 
+  // Rolar para cima: traz a página anterior de mensagens antigas (cursor = created
+  // da mensagem mais antiga já carregada) e preserva a posição do scroll.
+  const loadOlderMessages = async () => {
+    const contact = selectedContactRef.current
+    if (!contact || loadingOlder || !hasMoreMessages) return
+    if (paginationContactRef.current !== contact) return
+
+    setLoadingOlder(true)
+    try {
+      const container = scrollContainerRef.current
+      const prevHeight = container?.scrollHeight || 0
+      preserveScrollRef.current = { prevHeight }
+
+      const page = await whatsappService.getMessagesPaginated(selectedNumber.id, contact, {
+        limit: 50,
+        before: oldestCursorRef.current,
+      })
+      if (page.messages.length > 0) {
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => m.id))
+          const older = page.messages.filter((m) => !seen.has(m.id))
+          const merged = [...older, ...prev]
+          // Reordena garantindo ordem cronológica (realtime + paginação sem duplicar)
+          return merged.sort(
+            (a, b) => new Date(a.created).getTime() - new Date(b.created).getTime(),
+          )
+        })
+        oldestCursorRef.current = page.cursor
+        setHasMoreMessages(page.hasMore)
+      } else {
+        setHasMoreMessages(false)
+      }
+    } catch (err) {
+      console.error('Erro ao carregar mensagens antigas:', err)
+    } finally {
+      preserveScrollRef.current = null
+      setLoadingOlder(false)
+    }
+  }
+
+  // Quando mensagens antigas são inseridas no topo, ajusta o scrollTop pela
+  // diferença de altura — a conversa não "pula" para o fim nem para o começo.
+  useEffect(() => {
+    const anchor = preserveScrollRef.current
+    if (!anchor) return
+    const container = scrollContainerRef.current
+    if (!container) return
+    const delta = container.scrollHeight - anchor.prevHeight
+    if (delta > 0) {
+      container.scrollTop += delta
+    }
+    preserveScrollRef.current = null
+  }, [messages])
+
   useEffect(() => {
     loadMessages(false)
-    // Polling suave em background sem piscar tela de loading
+    // Polling suave em background sem piscar tela de loading (recarrega a página
+    // atual da conversa aberta — o backfill cron cobre o resto no banco)
     const interval = setInterval(() => {
       loadMessages(true)
     }, 10000)
     return () => clearInterval(interval)
   }, [selectedNumber.id])
+
+  // Recarrega a página atual da conversa quando o usuário troca de contato
+  useEffect(() => {
+    if (selectedContact) {
+      loadMessages(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedContact])
 
   // Carrega os GRUPOS (@g.us / @lid) da linha via contacts-search.
   // O hook já aplica a regra de setores do operador (colaborador vê só os grupos dos seus setores).
@@ -393,19 +491,22 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedContact, selectedNumber.id, currentConversationMessages.length])
 
-  // Gerenciamento inteligente de scroll para não pular a leitura do usuário
+  // Gerenciamento inteligente de scroll para não pular a leitura do usuário.
+  // NÃO rola ao fundo quando a mudança veio da PAGINAÇÃO (mensagens antigas
+  // inseridas no topo) — a posição é preservada pelo efeito do preserveScrollRef.
   useEffect(() => {
     const contactChanged = prevContactForScrollRef.current !== selectedContact
     const currentCount = currentConversationMessages.length
     const hadNewMessages = currentCount > prevMessagesCountRef.current
+    const paginationJustLoaded = preserveScrollRef.current !== null
 
     prevContactForScrollRef.current = selectedContact
     prevMessagesCountRef.current = currentCount
 
-    if (contactChanged) {
+    if (contactChanged && !paginationJustLoaded) {
       // Ao trocar de conversa pelo clique do usuário, rola até o final
       messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
-    } else if (hadNewMessages) {
+    } else if (hadNewMessages && !paginationJustLoaded) {
       // Se novas mensagens chegaram na conversa aberta, checa se o usuário estava próximo ao final
       const container = scrollContainerRef.current
       if (container) {
@@ -417,6 +518,15 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       }
     }
   }, [messages, selectedContact, currentConversationMessages.length])
+
+  // Scroll-top infinito: rolar perto do topo traz a página anterior de mensagens
+  const handleScrollTopPagination = () => {
+    const container = scrollContainerRef.current
+    if (!container || loadingOlder || !hasMoreMessages) return
+    if (container.scrollTop <= 80) {
+      loadOlderMessages()
+    }
+  }
 
   // Ajustar altura dinâmica do textarea de digitação até ~4 linhas (~120px)
   useEffect(() => {
@@ -1298,6 +1408,7 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
               {/* ÁREA DE MENSAGENS COM TEXTURA SUTIL ESCURA ESTILO INFLOW */}
               <div
                 ref={scrollContainerRef}
+                onScroll={handleScrollTopPagination}
                 className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-6 py-3 space-y-2 select-text w-full bg-[#0B0C11]"
                 style={{
                   backgroundImage: `
@@ -1307,6 +1418,12 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
                   backgroundSize: '24px 24px',
                 }}
               >
+                {loadingOlder && (
+                  <div className="flex items-center justify-center py-2 gap-2 text-[11px] font-semibold text-[#94A3B8]">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Carregando mensagens antigas...
+                  </div>
+                )}
                 {currentConversationMessages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[#94A3B8]">
                     <div className="w-14 h-14 rounded-full bg-[#1B1F2A] shadow-xs flex items-center justify-center mb-3">
