@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { useRealtime } from '@/hooks/use-realtime'
 import { useToast } from '@/hooks/use-toast'
 import { whatsappService } from '@/services/dataService'
 import { AtendimentosArea } from './AtendimentosArea'
@@ -144,7 +145,22 @@ export const CommercialModule: React.FC = () => {
 
   useEffect(() => {
     loadData()
+    // Sem polling de assignments: uma carga ao entrar + realtime da coleção
+    // mantém Canais/WhatsApp atualizados sem rajadas de GET (causa dos 429).
   }, [])
+
+  // Atualização push: criação/alteração de vínculo reflete em todas as telas
+  // abertas sem refetch em cadeia.
+  useRealtime<WhatsAppAssignmentRecord>(
+    'whatsapp_assignments',
+    () => {
+      whatsappService
+        .getAssignments()
+        .then((allAssigns) => setAssignments(allAssigns))
+        .catch(() => {})
+    },
+    true,
+  )
 
   // Registrar handler para abrir o canal WhatsApp certo quando clicar no popup
   useEffect(() => {

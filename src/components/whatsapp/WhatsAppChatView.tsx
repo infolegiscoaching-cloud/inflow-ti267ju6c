@@ -272,11 +272,12 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
 
   useEffect(() => {
     loadMessages(false)
-    // Polling suave em background sem piscar tela de loading (recarrega a página
-    // atual da conversa aberta — o backfill cron cobre o resto no banco)
+    // Polling de segurança em background SEM piscar tela de loading (o realtime
+    // cobre as mensagens novas; o backfill cron cobre o resto no banco).
+    // Espaçado para não gerar rajadas de GET (o realtime é a via principal).
     const interval = setInterval(() => {
       loadMessages(true)
-    }, 10000)
+    }, 30000)
     return () => clearInterval(interval)
   }, [selectedNumber.id])
 
@@ -319,7 +320,9 @@ export const WhatsAppChatView: React.FC<WhatsAppChatViewProps> = ({
       }
     }
     loadGroups()
-    const groupsInterval = setInterval(loadGroups, 30000)
+    // Espaçado: contacts-search consulta a Evolution API (~1.3s por chamada);
+    // 30s gerava chamadas quase contínuas ao host Evolution por navegador aberto.
+    const groupsInterval = setInterval(loadGroups, 120000)
     return () => {
       cancelled = true
       clearInterval(groupsInterval)

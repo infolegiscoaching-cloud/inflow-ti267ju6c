@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T15:43:07.138Z",
+  "generatedAt": "2026-11-27T15:52:13.946Z",
   "collections": [
     {
       "name": "users",
@@ -64,8 +64,8 @@
           "system": false
         },
         {
-          "name": "evolution_webhook_error",
-          "type": "text",
+          "name": "setores",
+          "type": "json",
           "required": false,
           "system": false
         }

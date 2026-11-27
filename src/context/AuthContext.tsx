@@ -6,6 +6,7 @@ import type {
   ChatMessageRecord,
   ChatNotificationItem,
   WhatsAppMessageRecord,
+  WhatsAppAssignmentRecord,
 } from '@/types'
 import { sectorService, userService, whatsappService } from '@/services/dataService'
 import { useRealtime } from '@/hooks/use-realtime'
@@ -488,6 +489,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return Object.values(waUnreadCounts).reduce((acc, curr) => acc + curr, 0)
   }, [waUnreadCounts])
 
+  // ---------------------------------------------------------------------------
+  // Cache de vínculos ativos de WhatsApp (whatsapp_assignments).
+  // Antes: cada mensagem recebida via realtime consultava getActiveAssignments
+  // (GET full-list) — com o backfill inserindo mensagens em lote, cada navegador
+  // aberto disparava dezenas de GETs por segundo (429 Too Many Requests).
+  // Agora: uma única consulta ao entrar + realtime da própria coleção mantendo
+  // o cache fresco. Zero GETs por mensagem recebida.
+  // ---------------------------------------------------------------------------
+  const [waActiveAssignments, setWaActiveAssignments] = useState<WhatsAppAssignmentRecord[]>([])
+  const waAssignmentsInFlightRef = React.useRef(false)
+  const refreshWaActiveAssignments = useCallback(async () => {
+    if (waAssignmentsInFlightRef.current) return
+    waAssignmentsInFlightRef.current = true
+    try {
+      const list = await whatsappService.getActiveAssignments()
+      setWaActiveAssignments(list)
+    } catch {
+      /* falha silenciosa: mantém o cache anterior */
+    } finally {
+      waAssignmentsInFlightRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (currentUser?.id) {
+      refreshWaActiveAssignments()
+    }
+  }, [currentUser?.id, refreshWaActiveAssignments])
+
+  useRealtime<WhatsAppAssignmentRecord>(
+    'whatsapp_assignments',
+    () => {
+      refreshWaActiveAssignments()
+    },
+    Boolean(currentUser),
+  )
+
   // Global realtime listener for chat messages:
   // Individual notification ONLY if the message's conversation involves the logged-in user:
   // - Direct conversation where currentUser is in participants
@@ -674,14 +712,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 s.toLowerCase() === 'administrativo'),
           )
 
-          // Checar se o colaborador está ativo neste número de WhatsApp
-          let isAssigned = false
-          try {
-            const activeList = await whatsappService.getActiveAssignments(waMsg.whatsapp_number)
-            isAssigned = activeList.some((a) => a.user === currentUser?.id && a.is_active)
-          } catch {
-            /* intentionally ignored */
-          }
+          // Checar se o colaborador está ativo neste número de WhatsApp via cache
+          // local (zero GETs por mensagem — ver refreshWaActiveAssignments)
+          const isAssigned = waActiveAssignments.some(
+            (a) =>
+              a.whatsapp_number === waMsg.whatsapp_number &&
+              a.user === currentUser?.id &&
+              a.is_active,
+          )
 
           if (!isGestor && !isMySector && !isAssigned) {
             return
@@ -752,10 +790,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshSectors()
   })
 
-  useRealtime<UserRecord>('users', () => {
-    refreshUsers()
-    checkSetupStatus()
-  })
+  // Realtime de users APENAS para mudanças de perfil/conta (create/delete).
+  // O heartbeat grava last_seen a cada 45s por operador e dispara um evento
+  // 'update' — sem este filtro, TODOS os navegadores refaziam refreshUsers +
+  // checkSetupStatus em cadeia a cada heartbeat (rajada de GETs por segundo).
+  useRealtime<UserRecord>(
+    'users',
+    (e) => {
+      if (e.action === 'update') {
+        const changed = (e.record || {}) as Partial<UserRecord>
+        const interesting =
+          'verified' in changed ||
+          'name' in changed ||
+          'role' in changed ||
+          'sector' in changed ||
+          'setores' in changed ||
+          'is_active' in changed ||
+          'avatar' in changed
+        if (!interesting) {
+          return
+        }
+      }
+      refreshUsers()
+      checkSetupStatus()
+    },
+    Boolean(currentUser),
+  )
 
   return (
     <AuthContext.Provider
