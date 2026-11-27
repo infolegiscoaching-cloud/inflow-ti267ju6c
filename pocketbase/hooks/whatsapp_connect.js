@@ -9,6 +9,34 @@
  */
 
 routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
+  // Eventos obrigatórios para a recepção ao vivo. Registrar o webhook só com a URL
+  // (ou só com MESSAGES_UPSERT) faz a Evolution não disparar os eventos de mensagem.
+  const EVENTOS_OBRIGATORIOS = [
+    'MESSAGES_UPSERT',
+    'MESSAGES_UPDATE',
+    'MESSAGES_DELETE',
+    'CONNECTION_UPDATE',
+    'QRCODE_UPDATED',
+  ]
+
+  // Compara a configuração REAL da instância (GET /webhook/find) com a desejada.
+  // Retorna true quando divergente (precisa regravar). Aceita as formas camelCase
+  // (webhookByEvents/byEvents) que a Evolution v2 devolve.
+  function webhookDivergente(wh, targetUrl) {
+    if (!wh) return true
+    var urlAtual = String(wh.url || '').replace(/\/$/, '')
+    if (!urlAtual || urlAtual !== String(targetUrl || '').replace(/\/$/, '')) return true
+    if (wh.enabled === false) return true
+    var byEvents = typeof wh.webhookByEvents !== 'undefined' ? wh.webhookByEvents : wh.byEvents
+    if (byEvents === true) return true
+    var evs = Array.isArray(wh.events) ? wh.events : []
+    if (evs.length < EVENTOS_OBRIGATORIOS.length) return true
+    for (var di = 0; di < EVENTOS_OBRIGATORIOS.length; di++) {
+      if (evs.indexOf(EVENTOS_OBRIGATORIOS[di]) === -1) return true
+    }
+    return false
+  }
+
   function evoBase() {
     var base = $os.getenv('EVOLUTION_API_URL') || $os.getenv('EVOLUTION_SERVER_URL') || ''
     if (base.endsWith('/')) base = base.slice(0, -1)
@@ -108,7 +136,7 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
         url: webhookTargetUrl,
         byEvents: false,
         base64: true,
-        events: ['MESSAGES_UPSERT'],
+        events: EVENTOS_OBRIGATORIOS,
       },
     }
     var res = evoCall('POST', '/webhook/set/' + encodeURIComponent(instanceName), payload)
@@ -654,18 +682,19 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
         rec.getString('evolution_webhook_status') === 'configurado' &&
         rec.getString('evolution_webhook_url') === webhookUrl
       if (jaRegistrado) {
-        // Campos locais podem dizer "configurado" com a URL persistida enquanto a
-        // Evolution ainda tem a URL ANTIGA registrada (ex.: host shrd00 antes da
-        // migration 1773000017). Confronta com o webhook REAL da instância:
+        // Campos locais podem dizer "configurado" enquanto a Evolution tem URL antiga,
+        // eventos faltando (ex.: só MESSAGES_UPSERT) ou webhook_by_events ligado.
+        // Confronta com a configuração REAL da instância (URL + eventos):
         var atual = evoCall('GET', '/webhook/find/' + encodeURIComponent(instanceName))
-        if (atual.ok && atual.data && atual.data.webhook) {
-          var urlAtual = String(atual.data.webhook.url || '').replace(/\/$/, '')
-          if (urlAtual && urlAtual !== webhookUrl.replace(/\/$/, '')) {
+        if (atual.ok) {
+          var whAtual = (atual.data && atual.data.webhook) || null
+          if (webhookDivergente(whAtual, webhookUrl)) {
             console.log(
-              '[whatsapp_connect] Webhook divergente na Evolution (',
-              urlAtual,
-              '→ alvo:',
-              webhookUrl + ') — re-registrando.',
+              '[whatsapp_connect] Webhook divergente na Evolution (URL/eventos) — alvo:',
+              webhookUrl,
+              '| atual:',
+              whAtual ? JSON.stringify(whAtual).slice(0, 300) : 'ausente',
+              '— re-registrando.',
             )
             jaRegistrado = false
           }
@@ -719,6 +748,32 @@ routerAdd('POST', '/backend/v1/whatsapp-numbers/{id}/connect', (e) => {
 })
 
 routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
+  // Eventos obrigatórios para a recepção ao vivo (mesma lista do /connect):
+  // registrar o webhook só com MESSAGES_UPSERT faz a Evolution não disparar eventos.
+  const EVENTOS_OBRIGATORIOS = [
+    'MESSAGES_UPSERT',
+    'MESSAGES_UPDATE',
+    'MESSAGES_DELETE',
+    'CONNECTION_UPDATE',
+    'QRCODE_UPDATED',
+  ]
+
+  // Compara a configuração REAL da instância (GET /webhook/find) com a desejada.
+  function webhookDivergente(wh, targetUrl) {
+    if (!wh) return true
+    var urlAtual = String(wh.url || '').replace(/\/$/, '')
+    if (!urlAtual || urlAtual !== String(targetUrl || '').replace(/\/$/, '')) return true
+    if (wh.enabled === false) return true
+    var byEvents = typeof wh.webhookByEvents !== 'undefined' ? wh.webhookByEvents : wh.byEvents
+    if (byEvents === true) return true
+    var evs = Array.isArray(wh.events) ? wh.events : []
+    if (evs.length < EVENTOS_OBRIGATORIOS.length) return true
+    for (var di = 0; di < EVENTOS_OBRIGATORIOS.length; di++) {
+      if (evs.indexOf(EVENTOS_OBRIGATORIOS[di]) === -1) return true
+    }
+    return false
+  }
+
   function evoBase() {
     var base = $os.getenv('EVOLUTION_API_URL') || $os.getenv('EVOLUTION_SERVER_URL') || ''
     if (base.endsWith('/')) base = base.slice(0, -1)
@@ -796,7 +851,7 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
         url: webhookTargetUrl,
         byEvents: false,
         base64: true,
-        events: ['MESSAGES_UPSERT'],
+        events: EVENTOS_OBRIGATORIOS,
       },
     }
     var res = evoCall('POST', '/webhook/set/' + encodeURIComponent(instanceName), payload)
@@ -1307,6 +1362,22 @@ routerAdd('GET', '/backend/v1/whatsapp-numbers/{id}/status', (e) => {
         var jaRegistrado =
           rec.getString('evolution_webhook_status') === 'configurado' &&
           rec.getString('evolution_webhook_url') === webhookUrl
+
+        if (jaRegistrado) {
+          // Campos locais podem dizer "configurado" enquanto a Evolution tem URL antiga,
+          // eventos faltando (ex.: só MESSAGES_UPSERT) ou webhook_by_events ligado.
+          // Confronta com a configuração REAL da instância (URL + eventos):
+          var atualSt = evoCall('GET', '/webhook/find/' + encodeURIComponent(instanceName))
+          if (atualSt.ok) {
+            var whSt = (atualSt.data && atualSt.data.webhook) || null
+            if (webhookDivergente(whSt, webhookUrl)) {
+              console.log(
+                '[whatsapp_status] Webhook divergente na Evolution (URL/eventos) — re-registrando.',
+              )
+              jaRegistrado = false
+            }
+          }
+        }
 
         if (!jaRegistrado) {
           var reg = registrarWebhook(instanceName, webhookUrl)

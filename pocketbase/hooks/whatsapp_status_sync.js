@@ -89,6 +89,34 @@ cronAdd('whatsapp_reconcile', '*/5 * * * *', () => {
       return url
     }
 
+    // Eventos obrigatórios para a recepção ao vivo. Registrar o webhook só com a URL
+    // (ou só com MESSAGES_UPSERT) faz a Evolution não disparar os eventos de mensagem.
+    const EVENTOS_OBRIGATORIOS = [
+      'MESSAGES_UPSERT',
+      'MESSAGES_UPDATE',
+      'MESSAGES_DELETE',
+      'CONNECTION_UPDATE',
+      'QRCODE_UPDATED',
+    ]
+
+    // Compara a configuração REAL da instância (GET /webhook/find) com a desejada.
+    // Retorna true quando divergente (precisa regravar). Aceita as formas camelCase
+    // (webhookByEvents/byEvents) que a Evolution v2 devolve.
+    function webhookDivergente(wh, targetUrl) {
+      if (!wh) return true
+      const urlAtual = String(wh.url || '').replace(/\/$/, '')
+      if (!urlAtual || urlAtual !== String(targetUrl || '').replace(/\/$/, '')) return true
+      if (wh.enabled === false) return true
+      const byEvents = typeof wh.webhookByEvents !== 'undefined' ? wh.webhookByEvents : wh.byEvents
+      if (byEvents === true) return true
+      const evs = Array.isArray(wh.events) ? wh.events : []
+      if (evs.length < EVENTOS_OBRIGATORIOS.length) return true
+      for (let d = 0; d < EVENTOS_OBRIGATORIOS.length; d++) {
+        if (evs.indexOf(EVENTOS_OBRIGATORIOS[d]) === -1) return true
+      }
+      return false
+    }
+
     function registrarWebhook(rec, instanceName, webhookTargetUrl) {
       const base0 = String(rec.getString('evolution_server_url') || envBase || '').replace(
         /\/$/,
@@ -104,7 +132,7 @@ cronAdd('whatsapp_reconcile', '*/5 * * * *', () => {
           url: webhookTargetUrl,
           byEvents: false,
           base64: true,
-          events: ['MESSAGES_UPSERT'],
+          events: EVENTOS_OBRIGATORIOS,
         },
       }
       try {
@@ -174,22 +202,21 @@ cronAdd('whatsapp_reconcile', '*/5 * * * *', () => {
           statusWebhook === 'falha' ||
           String(rec.getString('evolution_webhook_url') || '') !== alvo
         if (!precisaRegistrar) {
-          // O registro pode dizer "configurado" e ainda apontar para uma URL antiga
-          // registrada na Evolution (ex.: host shrd00 corrigido para shrd03 pela
-          // migration 1773000017). Confere o webhook REAL da instância:
+          // O registro pode dizer "configurado" e ainda divergir da config REAL da
+          // instância: URL antiga (ex.: host shrd00), eventos faltando (ex.: só
+          // MESSAGES_UPSERT), webhook desabilitado ou byEvents ligado. Confere tudo:
           const atual = evoCall(rec, '/webhook/find/' + encodeURIComponent(instanceName))
           if (atual.ok && atual.data && atual.data.webhook) {
-            const urlAtual = String(atual.data.webhook.url || '').replace(/\/$/, '')
-            if (urlAtual && urlAtual !== alvo.replace(/\/$/, '')) {
+            if (webhookDivergente(atual.data.webhook, alvo)) {
               precisaRegistrar = true
               console.log(
                 TAG,
                 'Webhook divergente em',
                 instanceName,
-                '(Evolution:',
-                urlAtual,
-                '→ alvo:',
-                alvo + ')',
+                '(URL/eventos) — alvo:',
+                alvo,
+                '| atual:',
+                JSON.stringify(atual.data.webhook).slice(0, 300),
               )
             }
           }
@@ -202,7 +229,15 @@ cronAdd('whatsapp_reconcile', '*/5 * * * *', () => {
             rec.set('evolution_webhook_url', alvo)
             rec.set('evolution_webhook_error', '')
             mudou = true
-            console.log(TAG, 'Webhook re-registrado em', instanceName, '→', alvo)
+            console.log(
+              TAG,
+              'Webhook re-registrado em',
+              instanceName,
+              'com',
+              EVENTOS_OBRIGATORIOS.length,
+              'eventos →',
+              alvo,
+            )
           } else {
             rec.set('evolution_webhook_status', 'falha')
             rec.set('evolution_webhook_error', reg.error)
