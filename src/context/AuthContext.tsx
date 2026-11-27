@@ -145,15 +145,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
+  // Single-flight: se já existe um GET users em andamento, novos pedidos são
+  // coalescidos em vez de disparar outro GET em paralelo (evita rajadas 429).
+  const usersInFlightRef = React.useRef(false)
+  const usersPendingRef = React.useRef(false)
   const refreshUsers = async () => {
+    if (usersInFlightRef.current) {
+      usersPendingRef.current = true
+      return
+    }
+    usersInFlightRef.current = true
     try {
       const usersList = await pb.collection('users').getFullList<UserRecord>({
         sort: 'name',
       })
       setAllUsers(usersList)
-      return
     } catch (err) {
       console.error('Error refreshing users:', err)
+    } finally {
+      usersInFlightRef.current = false
+      if (usersPendingRef.current) {
+        usersPendingRef.current = false
+        // Repete UMA vez depois que o voo anterior terminou (coalescência)
+        setTimeout(() => {
+          refreshUsers()
+        }, 0)
+      }
     }
   }
 
@@ -792,27 +809,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Realtime de users APENAS para mudanças de perfil/conta (create/delete).
   // O heartbeat grava last_seen a cada 45s por operador e dispara um evento
-  // 'update' — sem este filtro, TODOS os navegadores refaziam refreshUsers +
+  // 'update' — sem filtro, TODOS os navegadores refaziam refreshUsers +
   // checkSetupStatus em cadeia a cada heartbeat (rajada de GETs por segundo).
+  // IMPORTANTE: e.record do PocketBase traz o registro COMPLETO (não só os
+  // campos alterados), então "campo in record" é sempre verdadeiro. O filtro
+  // correto compara o registro recebido contra o cache local (allUsers).
+  const allUsersRef = React.useRef<UserRecord[]>([])
+  allUsersRef.current = allUsers
+  const refreshUsersRef = React.useRef(refreshUsers)
+  refreshUsersRef.current = refreshUsers
   useRealtime<UserRecord>(
     'users',
     (e) => {
-      if (e.action === 'update') {
-        const changed = (e.record || {}) as Partial<UserRecord>
-        const interesting =
-          'verified' in changed ||
-          'name' in changed ||
-          'role' in changed ||
-          'sector' in changed ||
-          'setores' in changed ||
-          'is_active' in changed ||
-          'avatar' in changed
-        if (!interesting) {
-          return
-        }
+      if (e.action !== 'update') {
+        // create/delete: sempre recarrega
+        refreshUsersRef.current()
+        checkSetupStatus()
+        return
       }
-      refreshUsers()
-      checkSetupStatus()
+      const rec = (e.record || {}) as Partial<UserRecord>
+      if (!rec?.id) return
+      const known = allUsersRef.current.find((u) => u.id === rec.id)
+      if (!known) {
+        // Usuário novo ou lista ainda não carregada
+        refreshUsersRef.current()
+        checkSetupStatus()
+        return
+      }
+      // Heartbeat (só last_seen mudou) NÃO passa por aqui
+      const profileChanged =
+        known.name !== rec.name ||
+        known.role !== rec.role ||
+        known.verified !== rec.verified ||
+        known.avatar !== rec.avatar ||
+        JSON.stringify(extractUserSectors(known)) !==
+          JSON.stringify(extractUserSectors(rec as UserRecord))
+      if (profileChanged) {
+        refreshUsersRef.current()
+        checkSetupStatus()
+      }
     },
     Boolean(currentUser),
   )

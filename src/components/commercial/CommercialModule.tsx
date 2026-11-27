@@ -94,6 +94,34 @@ export const CommercialModule: React.FC = () => {
   const [currentView, setCurrentView] = useState<'cards' | 'chat'>('cards')
   const [loading, setLoading] = useState(true)
 
+  // Debounce/merge do refetch de assignments: o realtime pode entregar vários
+  // eventos em rajada (ex.: backfill gravando vínculos em lote); sem coalescer,
+  // cada evento disparava um GET full-list (rajada de 16:26 nos logs).
+  const assignmentsTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const assignmentsInFlightRef = React.useRef(false)
+  const assignmentsPendingRef = React.useRef(false)
+  const refreshAssignments = async () => {
+    if (assignmentsInFlightRef.current) {
+      assignmentsPendingRef.current = true
+      return
+    }
+    assignmentsInFlightRef.current = true
+    try {
+      const allAssigns = await whatsappService.getAssignments()
+      setAssignments(allAssigns)
+    } catch {
+      /* mantém o cache anterior */
+    } finally {
+      assignmentsInFlightRef.current = false
+      if (assignmentsPendingRef.current) {
+        assignmentsPendingRef.current = false
+        setTimeout(() => {
+          refreshAssignments()
+        }, 0)
+      }
+    }
+  }
+
   const isGestor = currentUser?.role === 'gestor'
   const loadData = async () => {
     try {
@@ -154,10 +182,11 @@ export const CommercialModule: React.FC = () => {
   useRealtime<WhatsAppAssignmentRecord>(
     'whatsapp_assignments',
     () => {
-      whatsappService
-        .getAssignments()
-        .then((allAssigns) => setAssignments(allAssigns))
-        .catch(() => {})
+      // Coalescido: vários eventos em rajada viram no máx. 1 GET após 1,5s
+      if (assignmentsTimerRef.current) clearTimeout(assignmentsTimerRef.current)
+      assignmentsTimerRef.current = setTimeout(() => {
+        refreshAssignments()
+      }, 1500)
     },
     true,
   )
